@@ -81,7 +81,9 @@ Multi-agent collaboration is organized around logical roles independent of the u
 ## Git Rules
 
 - Before editing any files, check `git status` and verify that [`.gitignore`](.gitignore) (and area `.gitignore` files) cover any generated or sensitive artifacts.
-- **Absolute prohibitions without explicit user instruction:** never run `git commit`, `git push`, `git rebase`, `git reset --hard`, destructive `git checkout`/`switch`, or any other Git history mutation.
+- **Protected `main` branch:** `main` is a protected integration branch. Direct commits and direct pushes to `main` (or `master`) are prohibited and blocked locally by [`.githooks/pre-commit`](.githooks/pre-commit) and [`.githooks/pre-push`](.githooks/pre-push) (`git config core.hooksPath .githooks`). Never bypass Git hooks with `--no-verify`.
+- **Branch and Pull Request workflow:** all changes must be developed on a dedicated working branch (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`, or `chore/<slug>`) branched from `main` and integrated into `main` via Pull Request using [`.github/pull_request_template.md`](.github/pull_request_template.md) after verification and independent review.
+- **Absolute prohibitions without explicit user instruction:** never run `git commit`, `git push`, `git rebase`, `git reset --hard`, destructive `git checkout`/`switch`, branch creation, PR creation/merge, or any other Git history mutation.
 - Never leave temporary or scratch files in the repository working tree.
 
 ## Testing
