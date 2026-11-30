@@ -2,54 +2,53 @@
 
 ## System Overview
 
-Monorepo di **ProjectElumia**. Il repository contiene attualmente lo scaffold tecnico iniziale e la struttura documentale e operativa per lo sviluppo multi-agente basato su Elephant-Goldfish Model (EGM); **il prodotto e le relative funzionalità di dominio non sono ancora stati definiti**.
+Monorepo for **ProjectElumia**. The repository currently provides the verified technical scaffold alongside the governance and multi-agent delivery architecture based on the Elephant-Goldfish Model (EGM); **the product vision and domain features have not been defined yet** (canonical target location: `docs/product/PRODUCT_BRIEF.md`).
 
-Lo stack baseline approvato comprende:
-- **Client mobile / web (`apps/mobile/`):** React Native `0.88.1`, Expo SDK `~58.1.0`, TypeScript `~6.0.3`, Expo Router `~58.0.33`.
-- **Backend API (`apps/api/`):** Python `>=3.13` (`uv`), FastAPI, Pydantic Settings.
-- **Dati, autenticazione e storage (`supabase/`):** Supabase locale/cloud — PostgreSQL `17`, Supabase Auth, Supabase Storage.
-- **Package condivisi pianificati (`packages/api-client/`):** directory predisposta nel workspace `pnpm`, attualmente vuota (nessun codice o manifest ancora creato).
+The approved baseline stack comprises:
+- **Mobile / web client (`apps/mobile/`):** React Native `0.88.1`, Expo SDK `~58.1.0`, TypeScript `~6.0.3`, Expo Router `~58.0.33`, ESLint `^9.39.5` (`eslint-config-expo` `~58.0.4`).
+- **Backend API (`apps/api/`):** Python `>=3.13` (`uv`, `uv_build`), FastAPI, Pydantic Settings, Ruff, Pytest.
+- **Data, authentication, and storage (`supabase/`):** Local/cloud Supabase — PostgreSQL `17`, Supabase Auth, Supabase Storage.
+- **Planned shared packages (`packages/api-client/`):** workspace directory registered in `pnpm-workspace.yaml`, currently empty until API contracts are approved.
 
-**Esclusioni esplicite della prima fase:** Redis, worker asincroni dedicati e microservizi sono esclusi dall'architettura iniziale salvo approvazione esplicita tramite ADR.
+**Explicit initial-phase exclusions:** Redis, dedicated asynchronous workers, and microservices are excluded from the initial architecture unless explicitly approved through an `Accepted` ADR.
 
 ## Local Interface & Invariants
 
-- `[package.json:name="ProjectElumia"]` — Manifest root del monorepo (`type = "module"`, `devDependencies.supabase = "^3.4.0"`).
-- `[package.json:packageManager="pnpm@12.23.0"]` / `[package.json:devEngines.packageManager]` — Vincolo sul gestore pacchetti JavaScript/TypeScript (`pnpm` `12.23.0`).
-- `[pnpm-workspace.yaml:packages]` — Definizione dei workspace monorepo: `"apps/*"` e `"packages/*"`.
-- `[AGENTS.md](./AGENTS.md)` — Regole operative permanenti del monorepo per agenti e collaboratori (gerarchia delle fonti di verità, confini di implementazione, sicurezza, dipendenze e gate umani).
+- `[package.json:name="ProjectElumia"]` — Private root monorepo manifest (`private = true`, `type = "module"`, `devDependencies.supabase = "^3.4.0"`).
+- `[package.json:packageManager="pnpm@12.23.0"]` / `[package.json:devEngines.packageManager]` — Enforces `pnpm` `12.23.0` with `onFail = "error"` (no automatic silent package manager downloads).
+- `[package.json:scripts]` — Root convenience scripts targeting the mobile workspace: `lint:mobile` (`pnpm --filter mobile run lint`) and `typecheck:mobile` (`pnpm --filter mobile exec tsc --noEmit`).
+- `[pnpm-workspace.yaml:packages]` — Monorepo workspace globs: `"apps/*"` and `"packages/*"`.
+- [AGENTS.md](./AGENTS.md) — Permanent repository rules for AI agents and collaborators (English-only repository standard, source-of-truth hierarchy, implementation boundaries, security, dependency governance, and human approval gates).
 
 ## Subdirectories & System Boundaries
 
-- `apps`: [./apps/README.md](./apps/README.md) - Contenitore delle applicazioni del monorepo:
-  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) - Backend Python 3.13 / FastAPI gestito con `uv` (espone `GET /health` in `[apps/api/app/main.py:health_check]` e lo stub CLI in `[apps/api/src/api/__init__.py:main]`).
-  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) - Client Expo / React Native / TypeScript con regole locali in [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md) (le cartelle `src/` e `scripts/` ospitano attualmente solo lo starter temporaneo `create-expo-app`, escluso dai contratti permanenti).
-- `packages/api-client` *(pianificato, vuoto)*: workspace predisposto da `[pnpm-workspace.yaml:packages]`, privo di file finché non verranno definiti i contratti API.
-- `supabase`: configurazione locale Supabase CLI in [./supabase/config.jsonc](./supabase/config.jsonc) (`project_id = "ProjectElumia"`, PostgreSQL `17`, Auth, Storage); le cartelle `migrations/`, `snippets/` e `tests/` sono attualmente vuote.
-- `docs`: documentazione di governance, architettura, requisiti, design, delivery e tooling indicizzata in [./docs/INDEX.md](./docs/INDEX.md) (include [AGENT_WORKFLOW.md](./docs/delivery/AGENT_WORKFLOW.md), [DEFINITION_OF_READY.md](./docs/delivery/DEFINITION_OF_READY.md), [DEFINITION_OF_DONE.md](./docs/delivery/DEFINITION_OF_DONE.md) e [AGENT_TOOLING.md](./docs/operations/AGENT_TOOLING.md)).
+- `apps`: [./apps/README.md](./apps/README.md) — Container for executable monorepo applications:
+  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — Python 3.13 / FastAPI backend managed with `uv` (`src/api/main.py` exposing `GET /health`, verified by `tests/test_health.py`).
+  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo / React Native / TypeScript client governed locally by [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md) (`src/` and `scripts/` currently hold only the temporary `create-expo-app` starter, excluded from permanent component contracts).
+- `packages/api-client` *(planned, empty)*: workspace placeholder declared by `[pnpm-workspace.yaml:packages]`, containing no files until API contracts are defined.
+- `supabase`: local Supabase CLI configuration in [./supabase/config.jsonc](./supabase/config.jsonc) (`project_id = "ProjectElumia"`, PostgreSQL `17`, Auth, Storage, `db.seed.enabled = false`); `migrations/`, `snippets/`, and `tests/` are currently empty.
+- `docs`: governance, product, requirements, design, architecture, delivery, and tooling documentation indexed in [./docs/INDEX.md](./docs/INDEX.md) (including [AGENT_WORKFLOW.md](./docs/delivery/AGENT_WORKFLOW.md), [DEFINITION_OF_READY.md](./docs/delivery/DEFINITION_OF_READY.md), [DEFINITION_OF_DONE.md](./docs/delivery/DEFINITION_OF_DONE.md), and [AGENT_TOOLING.md](./docs/operations/AGENT_TOOLING.md)).
 
 ## Global Invariants
 
-- `[AGENTS.md]` / `[.gitignore]` — È vietato introdurre `package-lock.json` o `yarn.lock`; usare `pnpm` alla root, `npx expo install <package>` in `apps/mobile/` e `uv` in `apps/api/`, sempre previa approvazione umana per nuove dipendenze o aggiornamenti.
-- `[AGENTS.md]` — Gli agenti di implementazione non possono modificare autonomamente documenti approvati in `docs/product/`, `docs/requirements/`, `docs/designs/` o `docs/architecture/`, né inventare requisiti, endpoint o entità di dominio.
-- `[AGENTS.md]` / `[.gitignore]` / `[supabase/.gitignore]` — È vietato creare, leggere per esporre, stampare nei log o versionare file `.env`, `.env.*` (eccetto `.env.example`), segreti, chiavi di servizio Supabase o contenuti di `supabase/.temp/`.
-- `[AGENTS.md]` — Ogni futura tabella PostgreSQL, bucket Storage o endpoint API che accede a dati utente deve applicare il principio del minimo privilegio (Supabase Auth + RLS + policy Storage + validazione Pydantic/FastAPI).
-- `[AGENTS.md]` — Nessun comando `git commit`, `git push` o operazione Git distruttiva può essere eseguito senza istruzione esplicita dell'utente.
+- `[AGENTS.md]` — All repository files, documentation, `AGENTS.md` files, `README.md` contracts, templates, and code comments must be written in **English**.
+- `[AGENTS.md]` / `[.gitignore]` — Introducing `package-lock.json` or `yarn.lock` is prohibited; use `pnpm` at the root, `npx expo install <package>` in `apps/mobile/`, and `uv` in `apps/api/`, always after explicit human approval for new or upgraded dependencies.
+- `[AGENTS.md]` — Implementation agents must not autonomously modify approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`, nor invent unapproved requirements, endpoints, or domain entities; all user stories (`US-NNNN`) trace back to the canonical `docs/product/PRODUCT_BRIEF.md`.
+- `[AGENTS.md]` / `[.gitignore]` / `[supabase/.gitignore]` — Creating, reading to expose, logging, or committing `.env` or `.env.*` files (except `.env.example`), secrets, Supabase service-role keys, or contents of `supabase/.temp/` is prohibited.
+- `[AGENTS.md]` — Every future PostgreSQL table, Storage bucket, or API endpoint accessing user data must enforce least privilege (Supabase Auth + PostgreSQL RLS + Storage policies + Pydantic/FastAPI payload validation).
+- `[AGENTS.md]` — No `git commit`, `git push`, or destructive Git command may be executed without explicit user instruction.
 
 ## Global Side Effects
 
-- `None` a livello applicativo integrato nello stato corrente dello scaffold (nessuna comunicazione attiva tra `apps/mobile`, `apps/api` e `supabase`, né migrazioni SQL applicate).
+- `None` at the integrated application level in the current scaffold state (no active runtime communication between `apps/mobile`, `apps/api`, and `supabase`, and no SQL migrations applied yet).
 
 ## System Verification
 
-- **Root (`package.json`):** `[package.json:scripts.test]` è attualmente un placeholder che termina con errore (`echo "Error: no test specified" && exit 1`).
-- **Backend (`apps/api/`):** eseguire `uv run ruff check` e `uv run pytest` dalla directory `apps/api/`.
-- **Mobile (`apps/mobile/`):** eseguire `npx tsc --noEmit` dalla directory `apps/mobile/` (non eseguire `npx expo lint` finché ESLint non sarà approvato e configurato in `apps/mobile/package.json`).
+- **Root (`package.json`):** `pnpm run lint:mobile` and `pnpm run typecheck:mobile`.
+- **Backend (`apps/api/`):** run `uv run ruff check` and `uv run pytest` from `apps/api/`.
+- **Mobile (`apps/mobile/`):** run `npx expo lint` and `npx tsc --noEmit` from `apps/mobile/` (run `npx expo customize tsconfig.json` once on a fresh clone if gitignored `expo-env.d.ts` has not been generated yet).
 
-### Debito tecnico iniziale rilevato (da valutare successivamente)
+### Deferred Pre-Feature Test Tooling
 
-1. **Doppio entry point in `apps/api/`:** coesistenza tra l'app FastAPI `[apps/api/app/main.py:app]` e lo stub `[apps/api/src/api/__init__.py:main]` collegato a `[apps/api/pyproject.toml:project.scripts.api]`.
-2. **Riferimento a seed SQL mancante in `supabase/`:** `[supabase/config.jsonc:db.seed]` ha `enabled = true` con `sql_paths = ["./seed.sql"]`, ma `supabase/seed.sql` non esiste ancora.
-3. **Script `pnpm test` placeholder alla root:** `[package.json:scripts.test]` restituisce exit code `1`.
-4. **Configurazioni di lint e test mancanti:** assenza di ESLint e test runner in `apps/mobile/package.json`, assenza della cartella `tests/` in `apps/api/` e `supabase/tests/` vuota.
-5. **Residui del manifest root (`package.json`):** `[package.json:main="index.js"]` punta a un file non presente sul disco, manca `"private": true` nel manifest root del workspace e `[package.json:devEngines.packageManager.onFail="download"]` imposta il download automatico del package manager in caso di versione non allineata.
+1. **Mobile unit test runner (`apps/mobile/`):** no Jest/`jest-expo` test runner is configured yet while `apps/mobile/src/` still holds temporary starter demo code; to be added upon human approval when the starter is reset for approved product features.
+2. **Database SQL tests (`supabase/tests/`):** currently empty; pgTAP / SQL migration checks will be added once initial database schemas and RLS policies are approved.

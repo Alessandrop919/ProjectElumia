@@ -1,46 +1,47 @@
-# TASK-NNNN: [Titolo tecnico del task]
+# TASK-NNNN: [Technical Task Title]
 
 - **ID:** `TASK-NNNN`
-- **User Story collegata:** `[US-NNNN]`
-- **Stato:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Parent User Story:** `[US-NNNN]`
+- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `[apps/mobile | apps/api | supabase | packages/api-client | docs | root]`
-- **Ruolo assegnato:** `[Area Implementer | Architecture / Design Author | Verification / QA Agent | Product / Requirements Analyst | Independent Reviewer | Orchestrator]`
-- **Dipendenze:** `[nessuna | TASK-XXXX | ADR-XXXX]`
+- **Assigned Role:** `[Area Implementer | Architecture / Design Author | Verification / QA Agent | Product / Requirements Analyst | Independent Reviewer | Orchestrator]`
+- **Dependencies:** `[none | TASK-XXXX | ADR-XXXX]`
 
-## Obiettivo tecnico
+## Technical Objective
 
-[Descrizione precisa e circoscritta del cambiamento da realizzare.]
+[Precise, tightly scoped description of the change to implement.]
 
-## Perimetro dei file
+## File Scope
 
-- **File da leggere prima di iniziare:** `[elenco percorsi, incluso eventuale AGENTS.md locale]`
-- **File da creare / modificare:** `[elenco esatto]`
-- **File da NON toccare:** `[confini espliciti]`
+- **Files to read before starting:** `[exact paths, including any area AGENTS.md and README.md contracts]`
+- **Files to create / modify:** `[exact list]`
+- **Files NOT to touch:** `[explicit boundaries]`
 
-## Piano di esecuzione
+## Execution Plan
 
-1. [Passo atomico 1]
-2. [Passo atomico 2]
-3. [Passo atomico 3]
+1. [Atomic step 1]
+2. [Atomic step 2]
+3. [Atomic step 3]
 
-## Piano di verifica e test
+## Verification and Test Plan
 
-- **Comandi da eseguire:** `[es. npx tsc --noEmit, npx expo lint (quando configurato, senza installazioni automatiche), uv run pytest, uv run ruff check]`
-- **Criteri di verifica attesi:** `[comportamento verificato, copertura dei criteri di accettazione della US collegata]`
+- **Commands to run:** `[e.g., npx tsc --noEmit, npx expo lint, uv run pytest, uv run ruff check]`
+- **Expected verification outcomes:** `[verified behavior and coverage of parent US acceptance criteria]`
 
-## Sicurezza e impatti sui dati
+## Security and Data Impact
 
-- **Dati / Auth / Storage:** `[nessuno | dettagli su migrazioni, RLS, permessi, validazione input]`
-- **Dipendenze introdotte:** `[nessuna | pacchetto + motivazione + approvazione umana]`
+- **Data / Auth / Storage:** `[none | details on migrations, RLS, Storage policies, input validation]`
+- **Dependencies introduced:** `[none | package + rationale + human approval reference]`
 
-## Rischi e rollback
+## Risks and Rollback
 
-- **Rischi noti:** `[elenco]`
-- **Strategia di rollback:** `[come annullare la modifica in sicurezza prima del commit]`
+- **Known risks:** `[list]`
+- **Rollback strategy:** `[how to safely revert changes prior to commit]`
 
-## Checklist operativa (DoR / DoD)
+## Operational Checklist (DoR / DoD)
 
-- `[ ]` Soddisfa [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md) prima dell'avvio.
-- `[ ]` Soddisfa [DEFINITION_OF_DONE.md](../delivery/DEFINITION_OF_DONE.md) al completamento.
-- `[ ]` Revisione indipendente completata: `[esito e rilievi risolti]`.
-- `[ ]` Approvazione umana ottenuta (dove richiesta da [AGENTS.md](../../AGENTS.md)).
+<!-- Note: adjust relative paths below (e.g., ../DEFINITION_OF_*.md and ../../../AGENTS.md) when instantiating under docs/delivery/tasks/ -->
+- `[ ]` Satisfies [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md) prior to start.
+- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../delivery/DEFINITION_OF_DONE.md) upon completion.
+- `[ ]` Independent review completed: `[outcome and resolved findings]`.
+- `[ ]` Explicit human approval obtained where required by [AGENTS.md](../../AGENTS.md).

@@ -1,9 +1,9 @@
-# src
+# src (`apps/api/src`)
 
 ## Overview
 
-Directory contenitore del layout `src/` generato dallo scaffold `uv init` per il pacchetto Python installabile `api` (`apps/api/src/`). Raggruppa il modulo stub iniziale, distinto dall'applicazione FastAPI situata in [../app/README.md](../app/README.md).
+Source layout container (`src/`) packaged by `uv_build` for the `ProjectElumia` backend workspace (`apps/api/`). Houses the installable `api` Python package exposing the FastAPI ASGI service.
 
 ## Subdirectories & Boundaries
 
-- `api`: [./api/README.md](./api/README.md) - Pacchetto Python stub generato da `uv init` che espone l'entry point CLI `main()` collegato a `[../pyproject.toml:project.scripts.api]`.
+- `api`: [./api/README.md](./api/README.md) — Core FastAPI ASGI package (`api.main:app`) exposing the `GET /health` endpoint.

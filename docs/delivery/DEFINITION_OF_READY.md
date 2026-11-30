@@ -1,19 +1,19 @@
 # Definition of Ready (`DEFINITION_OF_READY.md`)
 
-Una User Story o un Task può entrare in fase di implementazione solo quando soddisfa tutti i criteri seguenti. Se manca uno o più punti, l'attività resta in `Draft` o `Blocked` fino a chiarimento con l'utente.
+A User Story or Task may enter implementation only when it satisfies every criterion below. If one or more items are missing, the item remains in `Draft` or `Blocked` until clarified with the user.
 
-## Requisiti comuni (User Story e Task)
+## Common Requirements (User Stories and Tasks)
 
-1. **Origine e approvazione:** il requisito o l'obiettivo deriva da una richiesta esplicita o approvazione dell'utente; nessuna funzionalità o entità è stata dedotta o inventata dagli agenti.
-2. **Chiarezza e verificabilità:** l'obiettivo è descritto senza ambiguità e dispone di criteri di accettazione oggettivi e testabili.
-3. **Perimetro definito:** è indicato esplicitamente sia ciò che rientra nel lavoro sia ciò che è escluso (*Out of Scope*).
-4. **Coerenza con lo stack e le esclusioni iniziali:** la soluzione è compatibile con lo stack previsto (React Native/Expo/TypeScript, Python/FastAPI, Supabase PostgreSQL/Auth/Storage) e non richiede Redis, worker dedicati o microservizi salvo ADR già in stato `Accepted`.
-5. **Decisioni architetturali risolte:** eventuali scelte di design o vincoli trasversali sono già documentati e approvati (design doc o ADR `Accepted`), senza decisioni aperte lasciate all'implementatore.
-6. **Dipendenze sbloccate:** eventuali task propedeutici, contratti API o migrazioni dati necessari sono completati o esplicitamente sequenziati.
-7. **Sicurezza e dati valutati:** gli impatti su autenticazione, autorizzazione, RLS PostgreSQL, policy Supabase Storage, validazione input e gestione segreti sono identificati.
+1. **Origin and approval:** the requirement or objective derives from an explicit user request or approval (anchored to `docs/product/PRODUCT_BRIEF.md` for product features); no feature or domain entity has been inferred or invented by agents.
+2. **Clarity and verifiability:** the objective is stated unambiguously with objective, testable acceptance criteria.
+3. **Defined scope:** both in-scope items and explicit exclusions (*Out of Scope*) are documented.
+4. **Alignment with initial stack and exclusions:** the solution fits the approved stack (React Native/Expo/TypeScript, Python/FastAPI, Supabase PostgreSQL/Auth/Storage) and requires no Redis, dedicated asynchronous workers, or microservices unless an `Accepted` ADR already authorizes them.
+5. **Architectural decisions resolved:** cross-cutting design choices and constraints are already documented and approved (design doc or `Accepted` ADR), leaving no open design decisions to the implementer.
+6. **Dependencies unblocked:** prerequisite tasks, API contracts, or database migrations are completed or explicitly sequenced.
+7. **Security and data assessed:** impacts on authentication, authorization, PostgreSQL RLS, Supabase Storage policies, input validation, and secret handling are identified.
 
-## Requisiti aggiuntivi per i Task tecnici
+## Additional Requirements for Technical Tasks
 
-8. **File e confini mappati:** sono stati identificati i file da leggere, i file da modificare/creare e gli eventuali `AGENTS.md` locali applicabili (es. [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)).
-9. **Piano di verifica definito:** sono specificati i comandi di test, lint o typecheck attesi (o è esplicitamente annotato quale tooling di verifica andrà predisposto).
-10. **Approvazione su eventuali nuove dipendenze:** se il task prevede nuove librerie o modifiche a schemi/sicurezza, la necessità è già stata approvata dall'utente secondo [AGENTS.md](../../AGENTS.md).
+8. **Files and boundaries mapped:** files to read, files to create/edit, and applicable area `AGENTS.md` files (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)) are explicitly listed.
+9. **Verification plan defined:** expected test, lint, and typecheck commands are specified (or any unconfigured verification suite is explicitly noted).
+10. **Human approval for new dependencies or schema/security changes:** if the task introduces or upgrades dependencies or modifies schemas/security configurations, explicit user approval has already been obtained per [AGENTS.md](../../AGENTS.md).

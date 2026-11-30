@@ -1,47 +1,48 @@
-# US-NNNN: [Titolo breve della User Story]
+# US-NNNN: [Short User Story Title]
 
 - **ID:** `US-NNNN`
-- **Stato:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
-- **Priorità:** `[Alta | Media | Bassa]`
-- **Aree impattate:** `[mobile | api | supabase | api-client]`
-- **Origine / Documento di prodotto:** `[Link a documento approvato in docs/product/ o conferma umana]`
-- **Design / ADR collegati:** `[Link a docs/designs/..., docs/designs/features/... e docs/architecture/adr/...]`
+- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Priority:** `[High | Medium | Low]`
+- **Impacted Areas:** `[mobile | api | supabase | api-client]`
+- **Origin / Product Vision:** `[docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section / Requirement reference`
+- **Related Designs / ADRs:** `[Links to docs/designs/..., docs/designs/features/..., and docs/architecture/adr/...]`
 
-## Dichiarazione
+## Statement
 
-**Come** `[ruolo dell'utente o attore]`
-**Voglio** `[capacità o azione richiesta]`
-**Affinché** `[valore o risultato atteso]`
+**As a** `[user role or actor]`
+**I want** `[requested capability or action]`
+**So that** `[expected value or outcome]`
 
-## Contesto
+## Context
 
-[Breve contesto funzionale basato esclusivamente su requisiti approvati. Non introdurre dettagli implementativi speculativi.]
+[Brief functional context grounded strictly in approved requirements from `docs/product/PRODUCT_BRIEF.md`. Do not introduce speculative implementation details.]
 
-## Criteri di accettazione
+## Acceptance Criteria
 
-Ogni criterio deve essere verificabile oggettivamente tramite test o ispezione:
+Every criterion must be objectively verifiable through automated tests or inspection:
 
-1. **CA-1:** Dato `[precondizione]`, quando `[azione]`, allora `[risultato osservabile]`.
-2. **CA-2:** Dato `[precondizione]`, quando `[azione]`, allora `[risultato osservabile]`.
+1. **AC-1:** Given `[precondition]`, when `[action]`, then `[observable outcome]`.
+2. **AC-2:** Given `[precondition]`, when `[action]`, then `[observable outcome]`.
 
-## Fuori perimetro (Out of Scope)
+## Out of Scope
 
-- [Cosa NON è incluso in questa user story.]
-- [Eventuali componenti esclusi dallo scope iniziale (es. Redis, worker dedicati, microservizi).]
+- [What is explicitly NOT included in this user story.]
+- [Components excluded from initial scope if relevant (e.g., Redis, dedicated workers, microservices).]
 
-## Dipendenze e vincoli
+## Dependencies and Constraints
 
-- **Dipendenze da altre story/ADR:** `[nessuna | elenco]`
-- **Vincoli tecnici e di sicurezza:** `[autenticazione, RLS, validazione payload, policy Storage, compatibilità offline/mobile]`
+- **Story / ADR dependencies:** `[none | list]`
+- **Technical and security constraints:** `[authentication, PostgreSQL RLS, payload validation, Storage policies, mobile/web compatibility]`
 
-## Task derivati
+## Derived Tasks
 
-- `[ ]` `[TASK-NNNN]` — `[Titolo]` (vedi [TASK_TEMPLATE.md](TASK_TEMPLATE.md))
+- `[ ]` `[TASK-NNNN]` — `[Title]` (see [TASK_TEMPLATE.md](TASK_TEMPLATE.md))
 
-## Verifica Definition of Ready
+## Definition of Ready Checklist
 
-Prima di passare allo stato `Ready`, verificare tutti i punti in [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md):
+<!-- Note: adjust relative paths below (e.g., ../../delivery/...) when instantiating under docs/requirements/user-stories/ -->
+Before transitioning to `Ready`, verify every item in [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md):
 
-- `[ ]` Requisito approvato dall'utente e privo di ambiguità bloccanti.
-- `[ ]` Criteri di accettazione verificabili e *Out of Scope* esplicito.
-- `[ ]` Dipendenze, contratti API/dati e aspetti di sicurezza chiariti.
+- `[ ]` Requirement approved by the user in `docs/product/PRODUCT_BRIEF.md` with no blocking ambiguities.
+- `[ ]` Testable acceptance criteria and explicit *Out of Scope* defined.
+- `[ ]` Dependencies, API/data contracts, and security controls clarified.

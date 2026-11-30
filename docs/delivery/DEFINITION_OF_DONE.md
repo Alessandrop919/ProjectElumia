@@ -1,18 +1,18 @@
 # Definition of Done (`DEFINITION_OF_DONE.md`)
 
-Un Task o una User Story può essere dichiarato `Done` solo quando tutti i criteri applicabili risultano verificati sul repository reale.
+A Task or User Story may be marked `Done` only when all applicable criteria below are verified against the actual repository state.
 
-## Criteri obbligatori
+## Mandatory Criteria
 
-1. **Aderenza ai criteri di accettazione:** tutti i criteri di accettazione definiti nella User Story e nel Task sono soddisfatti e verificabili.
-2. **Rispetto delle istruzioni di progetto:** le modifiche rispettano [AGENTS.md](../../AGENTS.md) e gli eventuali `AGENTS.md` locali di sottocartella (es. [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)).
-3. **Perimetro rispettato:** nessuna modifica non richiesta fuori dai file concordati; nessuna logica di prodotto o infrastruttura fuori scope (inclusi Redis, worker dedicati o microservizi non approvati).
-4. **Gestione corretta delle dipendenze:** eventuali nuove dipendenze sono state approvate dall'utente e installate con il gestore corretto per area (`pnpm` alla root, `npx expo install` in `apps/mobile/`, `uv` in `apps/api/`).
-5. **Verifica tecnica eseguita e riportata fedelmente:**
-   - per l'area modificata sono stati eseguiti i controlli applicabili dopo l'ultima modifica (`npx tsc --noEmit` e, quando configurato senza installazioni automatiche, `npx expo lint` in `apps/mobile/`, `uv run pytest` e `uv run ruff check` in `apps/api/`, verifiche migrazioni/SQL in `supabase/`);
-   - tutti i casi eseguiti sono passati senza assertion rilassate o ignorate;
-   - se una suite di test o un linter non è ancora configurato nel repository, non vengono avviate né accettate installazioni automatiche di dipendenze e lo stato è dichiarato esplicitamente nel report finale.
-6. **Sicurezza e igiene dei dati:** nessun file `.env`, segreto, token o file temporaneo aggiunto o esposto; validazione input e controlli di autorizzazione verificati.
-7. **Revisione indipendente completata:** il lavoro (design, codice o documentazione sostanziale) è stato sottoposto a revisione indipendente in contesto isolato e i rilievi bloccanti sono stati risolti.
-8. **Documentazione allineata:** [docs/INDEX.md](../INDEX.md), README/contratti impattati e stato di User Story/Task/ADR sono aggiornati.
-9. **Stato Git controllato:** `git status` mostra solo le modifiche attese; nessun commit, push o alterazione della cronologia è stato eseguito autonomamente senza esplicita richiesta umana.
+1. **Acceptance criteria satisfied:** every acceptance criterion defined in the User Story and Task is met and verifiable.
+2. **Project instructions respected:** changes comply with root [AGENTS.md](../../AGENTS.md) (including the English-only repository standard) and any applicable area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)).
+3. **Scope respected:** no unrequested edits outside agreed files; no out-of-scope product logic or infrastructure (including unapproved Redis, dedicated workers, or microservices).
+4. **Dependency governance respected:** any new or updated dependencies were approved by the user and installed with the mandated area tool (`pnpm` at root, `npx expo install` in `apps/mobile/`, `uv` in `apps/api/`).
+5. **Technical verification executed and reported truthfully:**
+   - all checks applicable to the modified area were run after the final edit (`npx tsc --noEmit` and `npx expo lint` in `apps/mobile/`, `uv run pytest` and `uv run ruff check` in `apps/api/`, SQL/migration checks in `supabase/` when migrations exist);
+   - every executed check passed without weakened or skipped assertions;
+   - if a test suite is not yet configured for an area (such as unit tests in `apps/mobile/` or `supabase/tests/`), no automatic or interactive dependency installation was triggered, and its absence is stated explicitly in the final report.
+6. **Security and data hygiene:** no `.env` file, secret, token, or scratch artifact was added or exposed; input validation and least-privilege authorization rules are respected.
+7. **Independent review completed:** substantive design, code, or documentation changes underwent independent review in an isolated context, and all blocking findings were resolved.
+8. **Documentation aligned:** [docs/INDEX.md](../INDEX.md), impacted EGM `README.md` contracts, and User Story/Task/ADR statuses are updated.
+9. **Git state verified:** `git status` shows only expected changes; no autonomous `git commit`, `git push`, or history mutation was executed without explicit user instruction.

@@ -1,53 +1,53 @@
-# ADR-NNNN: [Titolo breve della decisione]
+# ADR-NNNN: [Short Decision Title]
 
 - **ID:** `ADR-NNNN`
-- **Stato:** `Proposed` <!-- Proposed | Accepted | Deprecated | Superseded by ADR-XXXX -->
-- **Data:** `YYYY-MM-DD`
-- **Autore / Proponente:** `[Ruolo o nome]`
-- **Decisore umano:** `[In attesa di approvazione | Nome]`
-- **Documenti correlati:** `[Link a design doc, user story o altre ADR]`
+- **Status:** `Proposed` <!-- Proposed | Accepted | Deprecated | Superseded by ADR-XXXX -->
+- **Date:** `YYYY-MM-DD`
+- **Author / Proposer:** `[Role or name]`
+- **Human Decision-Maker:** `[Pending approval | Name]`
+- **Related Documents:** `[Links to PRODUCT_BRIEF.md, design docs, user stories, or other ADRs]`
 
-## Contesto e problema
+## Context and Problem Statement
 
-[Descrivi il problema tecnico o architetturale concreto, il contesto attuale del repository e il motivo per cui è necessaria una decisione esplicita.]
+[Describe the concrete technical or architectural problem, the current repository state, and why an explicit decision is required.]
 
-## Vincoli e criteri decisionali
+## Constraints and Decision Drivers
 
-- **Coerenza con lo stack iniziale:** verifica di compatibilità con React Native/Expo/TypeScript (`apps/mobile/`), Python/FastAPI (`apps/api/`) e Supabase PostgreSQL/Auth/Storage (`supabase/`).
-- **Esclusioni iniziali:** verifica che la proposta non introduca Redis, worker asincroni dedicati o microservizi, oppure motiva esplicitamente la necessità di derogare allo scope iniziale.
-- **Altri vincoli:** [prestazioni, sicurezza, costi, portabilità, manutenibilità, vincoli di piattaforma mobile/web].
+- **Alignment with initial stack:** compatibility with React Native/Expo/TypeScript (`apps/mobile/`), Python/FastAPI (`apps/api/`), and Supabase PostgreSQL/Auth/Storage (`supabase/`).
+- **Initial scope exclusions:** confirm that the proposal does not introduce Redis, dedicated asynchronous workers, or microservices — or explicitly justify why deviating from initial boundaries is necessary.
+- **Additional drivers:** [performance, security, cost, portability, maintainability, mobile/web platform constraints].
 
-## Opzioni considerate
+## Considered Options
 
-### Opzione A: [Nome opzione]
+### Option A: [Option Name]
 
-- **Descrizione:** [Come funziona in concreto.]
-- **Pro:** [Vantaggi oggettivi.]
-- **Contro:** [Svantaggi, complessità o costi.]
+- **Description:** [How it works in practice.]
+- **Pros:** [Objective benefits.]
+- **Cons:** [Drawbacks, complexity, or cost.]
 
-### Opzione B: [Nome opzione]
+### Option B: [Option Name]
 
-- **Descrizione:** [Come funziona in concreto.]
-- **Pro:** [Vantaggi oggettivi.]
-- **Contro:** [Svantaggi, complessità o costi.]
+- **Description:** [How it works in practice.]
+- **Pros:** [Objective benefits.]
+- **Cons:** [Drawbacks, complexity, or cost.]
 
-## Decisione
+## Decision
 
-[Indica l'opzione scelta e le motivazioni tecniche principali. Compilare solo dopo allineamento e approvazione umana per passare allo stato `Accepted`.]
+[State the selected option and core technical rationale. Finalize transition to `Accepted` only after explicit human approval.]
 
-## Conseguenze
+## Consequences
 
-- **Positive:** [Effetti desiderati.]
-- **Negative / Trade-off:** [Debito tecnico, limiti accettati o complessità aggiunta.]
-- **Rischi e mitigazioni:** [Rischi residui e come vengono contenuti.]
+- **Positive:** [Expected benefits.]
+- **Negative / Trade-offs:** [Accepted limitations, technical debt, or added complexity.]
+- **Risks and Mitigations:** [Residual risks and how they are contained.]
 
-## Impatti sul repository
+## Repository Impact
 
-- **Codice / Package coinvolti:** `[percorsi]`
-- **Schema dati / Auth / Storage:** `[nessuno | dettagli]`
-- **Sicurezza:** `[controlli richiesti]`
-- **Documentazione da aggiornare:** `[docs/INDEX.md, README, design doc]`
+- **Code / Packages affected:** `[paths]`
+- **Data Schema / Auth / Storage:** `[none | details]`
+- **Security:** `[required controls]`
+- **Documentation to update:** `[docs/INDEX.md, README.md contracts, design docs]`
 
-## Criteri di revisione
+## Re-evaluation Triggers
 
-[Condizioni oggettive che richiederebbero di rivedere o sostituire questa ADR in futuro.]
+[Objective conditions under which this ADR should be revisited or superseded in the future.]

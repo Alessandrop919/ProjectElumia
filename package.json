@@ -1,23 +1,21 @@
 {
   "name": "ProjectElumia",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
+  "private": true,
+  "type": "module",
   "license": "ISC",
+  "packageManager": "pnpm@12.23.0",
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
       "version": "12.23.0",
-      "onFail": "download"
+      "onFail": "error"
     }
   },
-  "packageManager": "pnpm@12.23.0",
-  "type": "module",
+  "scripts": {
+    "lint:mobile": "pnpm --filter mobile run lint",
+    "typecheck:mobile": "pnpm --filter mobile exec tsc --noEmit"
+  },
   "devDependencies": {
     "supabase": "^3.4.0"
   }

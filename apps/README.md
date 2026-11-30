@@ -2,9 +2,9 @@
 
 ## Overview
 
-Directory contenitore delle applicazioni eseguibili del monorepo `ProjectElumia`, governate dalle regole centrali in [../AGENTS.md](../AGENTS.md) e registrate nel workspace JavaScript/TypeScript `[../pnpm-workspace.yaml:packages]` per la parte client. Raggruppa il servizio backend Python/FastAPI e l'applicazione client multi-piattaforma Expo/React Native.
+Container directory for executable applications in the `ProjectElumia` monorepo, governed by root [../AGENTS.md](../AGENTS.md) and registered in `[../pnpm-workspace.yaml:packages]` for JavaScript/TypeScript workspaces. Groups the Python/FastAPI backend service and the cross-platform Expo/React Native client application.
 
 ## Subdirectories & Boundaries
 
-- `api`: [./api/README.md](./api/README.md) - Workspace del backend Python 3.13 / FastAPI gestito con `uv`, comprendente il modulo HTTP `app/` (`GET /health`) e lo scaffold iniziale `src/api/`.
-- `mobile`: [./mobile/README.md](./mobile/README.md) - Workspace del client mobile (iOS, Android) e web basato su Expo SDK 58, React Native 0.88, Expo Router e TypeScript strict, regolato localmente da [./mobile/AGENTS.md](./mobile/AGENTS.md).
+- `api`: [./api/README.md](./api/README.md) — Python 3.13 / FastAPI backend workspace managed with `uv` (`uv_build`), containing the ASGI package `src/api/` (`GET /health`) and its `pytest` verification suite `tests/`.
+- `mobile`: [./mobile/README.md](./mobile/README.md) — Cross-platform mobile (iOS, Android) and web client workspace built on Expo SDK 58, React Native 0.88, Expo Router, ESLint flat config, and strict TypeScript, specialized locally by [./mobile/AGENTS.md](./mobile/AGENTS.md).

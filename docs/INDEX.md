@@ -1,51 +1,52 @@
-# Indice della Documentazione (`docs/INDEX.md`)
+# Documentation Index (`docs/INDEX.md`)
 
-Questo indice è la mappa centrale della documentazione di `ProjectElumia`. Ogni agente e collaboratore deve consultarlo per individuare i documenti vigenti e mantenerlo aggiornato quando vengono aggiunti, spostati o deprecati file permanenti.
+This index is the central documentation map for `ProjectElumia`. Every agent and collaborator must consult it to locate active governance, contracts, and specifications, and must update it whenever permanent documents are added, moved, or deprecated.
 
-## Documenti attivi
+## Active Documents
 
-| Documento | Percorso | Responsabilità | Stato |
+| Document | Path | Responsibility | Status |
 | :--- | :--- | :--- | :--- |
-| Istruzioni centrali | [AGENTS.md](../AGENTS.md) | Regole permanenti del monorepo per agenti AI e collaboratori | Attivo |
-| Root Blueprint (Hay) | [README.md](../README.md) | Panoramica del monorepo, confini tra sottosistemi, invarianti globali e stato verifiche | Attivo |
-| Blueprint Applicazioni | [apps/README.md](../apps/README.md) | Indice intermedio EGM delle applicazioni eseguibili (`api`, `mobile`) | Attivo |
-| Contratto Backend API | [apps/api/README.md](../apps/api/README.md) | Contratto EGM del workspace `apps/api` (manifest `uv`, invarianti, verifica, debito tecnico) | Attivo |
-| Contratto Modulo FastAPI | [apps/api/app/README.md](../apps/api/app/README.md) | Contratto EGM (*Peanuts*) dell'app ASGI FastAPI (`GET /health`) | Attivo |
-| Blueprint Layout `src` API | [apps/api/src/README.md](../apps/api/src/README.md) | Indice intermedio EGM del layout `apps/api/src/` | Attivo |
-| Contratto Stub CLI `api` | [apps/api/src/api/README.md](../apps/api/src/api/README.md) | Contratto EGM (*Peanuts*) dello stub `uv init` (`src/api/__init__.py`) | Attivo |
-| Istruzioni locali Mobile | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) | Regole specifiche per Expo SDK 58, React Native, Expo Router ed EAS allineate alla root | Attivo |
-| Contratto Client Mobile | [apps/mobile/README.md](../apps/mobile/README.md) | Contratto EGM (*Peanuts*) del pacchetto `mobile` (escluso lo starter demo temporaneo) | Attivo |
-| Indice documentazione | [INDEX.md](INDEX.md) | Mappa centrale dei documenti e delle cartelle `docs/` | Attivo |
-| Workflow multi-agente | [AGENT_WORKFLOW.md](delivery/AGENT_WORKFLOW.md) | Ruoli, fasi operative, handoff, vincoli sugli agenti e gate di approvazione | Attivo |
-| Definition of Ready | [DEFINITION_OF_READY.md](delivery/DEFINITION_OF_READY.md) | Criteri minimi per avviare l'implementazione di story/task | Attivo |
-| Definition of Done | [DEFINITION_OF_DONE.md](delivery/DEFINITION_OF_DONE.md) | Criteri di completamento e verifica prima della chiusura | Attivo |
-| Tooling degli agenti | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | Plugin EGM, raccordo con il workflow, reviewer Goldfish, subagent e portabilità | Attivo |
-| Template ADR | [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Modello standard per le Architectural Decision Records | Attivo (template) |
-| Template User Story | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Modello standard per la stesura delle user story | Attivo (template) |
-| Template Task | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Modello standard per la scomposizione in task tecnici | Attivo (template) |
+| Root Agent Instructions | [AGENTS.md](../AGENTS.md) | Permanent monorepo rules, English-only standard, stack boundaries, security, and human gates | Active |
+| Root Blueprint (Hay) | [README.md](../README.md) | Monorepo overview, subsystem boundaries, global invariants, and verification status | Active |
+| Applications Blueprint (Hay) | [apps/README.md](../apps/README.md) | Intermediate EGM index of executable applications (`api`, `mobile`) | Active |
+| Backend API Contract | [apps/api/README.md](../apps/api/README.md) | EGM contract for the `apps/api` workspace (`uv` manifest, invariants, verification) | Active |
+| API `src` Layout Blueprint | [apps/api/src/README.md](../apps/api/src/README.md) | Intermediate EGM index of `apps/api/src/` | Active |
+| FastAPI Package Contract | [apps/api/src/api/README.md](../apps/api/src/api/README.md) | EGM (*Peanuts*) contract of the `api` ASGI package (`GET /health`) | Active |
+| API Test Suite Contract | [apps/api/tests/README.md](../apps/api/tests/README.md) | EGM (*Peanuts*) contract of the `pytest` suite (`test_health.py`) | Active |
+| Mobile Agent Instructions | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) | Area-specific rules for Expo SDK 58, React Native, Expo Router, ESLint, and EAS | Active |
+| Mobile Client Contract | [apps/mobile/README.md](../apps/mobile/README.md) | EGM (*Peanuts*) contract of the `mobile` workspace (excluding temporary starter demo files) | Active |
+| Documentation Index | [INDEX.md](INDEX.md) | Central map of `docs/` and repository contracts | Active |
+| Multi-Agent Workflow | [AGENT_WORKFLOW.md](delivery/AGENT_WORKFLOW.md) | Logical roles, delivery phases, handoffs, agent constraints, and human approval gates | Active |
+| Definition of Ready | [DEFINITION_OF_READY.md](delivery/DEFINITION_OF_READY.md) | Minimum readiness criteria before starting story/task implementation | Active |
+| Definition of Done | [DEFINITION_OF_DONE.md](delivery/DEFINITION_OF_DONE.md) | Mandatory completion and verification criteria prior to closure | Active |
+| Agent Tooling & Portability | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | EGM plugin skills, canonical `PRODUCT_BRIEF.md` convention, Goldfish reviewers, and portability | Active |
+| ADR Template | [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Standard template for Architectural Decision Records | Active (template) |
+| User Story Template | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Standard template for user stories anchored to `docs/product/PRODUCT_BRIEF.md` | Active (template) |
+| Task Template | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Standard template for atomic technical tasks | Active (template) |
 
-## Mappa delle cartelle `docs/`
+## `docs/` Directory Map
 
-| Cartella | Scopo previsto | Stato attuale |
+| Directory / Canonical File | Intended Purpose | Current State |
 | :--- | :--- | :--- |
-| `docs/product/` | Visione, obiettivi di prodotto e perimetro approvato | Vuota (prodotto non ancora definito) |
-| `docs/requirements/` | Documentazione dei requisiti approvati e contenitore delle user story | Contiene `user-stories/` |
-| `docs/requirements/user-stories/` | User story approvate derivate dal template [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Vuota (nessuna user story generata) |
-| `docs/designs/` | Brief architetturali e design tecnici trasversali approvati (standard EGM) | Popolata solo dalla sottocartella `features/` (nessun design ancora creato) |
-| `docs/designs/features/` | Specifiche e design tecnici approvati per singole feature | Vuota |
-| `docs/architecture/` | Documentazione architetturale approvata e contenitore delle ADR | Contiene `adr/` |
-| `docs/architecture/adr/` | Architectural Decision Records generate con [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Vuota (nessuna ADR creata) |
-| `docs/delivery/` | Regole del ciclo di delivery (`AGENT_WORKFLOW`, `DoR`, `DoD`) | Popolata |
-| `docs/delivery/tasks/` | Task operativi derivati dalle user story con [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Vuota (nessun task generato) |
-| `docs/operations/` | Documentazione operativa, runbook e tooling agenti | Popolata ([AGENT_TOOLING.md](operations/AGENT_TOOLING.md)) |
-| `docs/templates/` | Modelli standard riutilizzabili per ADR, user story e task | Popolata |
+| `docs/product/` (`PRODUCT_BRIEF.md`) | Single canonical root document (`docs/product/PRODUCT_BRIEF.md`) for product vision, goals, and approved scope referenced by all `US-NNNN` | Empty (product not yet defined) |
+| `docs/requirements/` | Approved requirements container | Contains `user-stories/` |
+| `docs/requirements/user-stories/` | Approved user stories authored with [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Empty (no user stories created yet) |
+| `docs/designs/` | Approved cross-cutting technical briefs and system design documents (EGM standard) | Contains `features/` subdirectory (no designs created yet) |
+| `docs/designs/features/` | Approved feature-specific technical designs | Empty |
+| `docs/architecture/` | Approved architectural documentation container | Contains `adr/` |
+| `docs/architecture/adr/` | Architectural Decision Records authored with [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Empty (no ADRs created yet) |
+| `docs/delivery/` | Delivery lifecycle governance (`AGENT_WORKFLOW`, `DoR`, `DoD`) | Populated |
+| `docs/delivery/tasks/` | Atomic implementation tasks authored with [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Empty (no tasks created yet) |
+| `docs/operations/` | Operational runbooks and agent tooling mappings | Populated ([AGENT_TOOLING.md](operations/AGENT_TOOLING.md)) |
+| `docs/templates/` | Reusable Markdown templates for ADRs, user stories, and tasks | Populated |
 
-## Esclusioni temporanee dal bootstrap EGM
+## Temporary EGM Bootstrap Exclusions
 
-Le directory `apps/mobile/scripts/` e `apps/mobile/src/**` contengono attualmente solo il codice dimostrativo di `create-expo-app` e sono temporaneamente escluse dai contratti `README.md` permanenti finché lo starter non verrà resettato e sostituito da codice di prodotto approvato.
+`apps/mobile/scripts/` and `apps/mobile/src/**` currently hold only the temporary `create-expo-app` demo starter and remain excluded from permanent component `README.md` contracts until the starter is reset and replaced by approved product code.
 
-## Regole di manutenzione
+## Maintenance Rules
 
-1. Ogni nuovo documento permanente in `docs/` o contratto `README.md` deve essere registrato nella tabella *Documenti attivi* all'interno della stessa modifica che lo introduce.
-2. Le bozze temporanee di lavoro (es. in `.dev/docs/` o nella directory artefatti dell'harness) non vanno indicizzate qui finché non sono approvate dall'utente.
-3. I documenti superati devono essere marcati esplicitamente come `Deprecated` o `Superseded` con link al documento sostitutivo, senza lasciare riferimenti ambigui.
+1. Every new permanent document in `docs/` or `README.md` contract must be registered in the *Active Documents* table within the same change that introduces it.
+2. Temporary working drafts (e.g., in `.dev/docs/` or the harness artifact directory) must not be indexed here until approved by the user.
+3. Superseded documents must be explicitly marked `Deprecated` or `Superseded` with a link to their replacement, leaving no ambiguous references.
+4. All permanent documents and contracts must be written in **English** per [AGENTS.md](../AGENTS.md).

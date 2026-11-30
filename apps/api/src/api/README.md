@@ -1,12 +1,14 @@
-# api (`src/api`)
+# api (`apps/api/src/api`)
 
 ## Overview
 
-Pacchetto Python minimale generato dallo scaffold iniziale `uv init` (`apps/api/src/api/`) e referenziato dallo script CLI `api = "api:main"` in `[../../pyproject.toml:project.scripts.api]`. Contiene esclusivamente una funzione stub dimostrativa e nessuna logica di dominio o servizio HTTP.
+Core Python package of the `ProjectElumia` backend (`apps/api/src/api/`), built via `uv_build` and registered as the FastAPI CLI entrypoint (`[../../pyproject.toml:tool.fastapi.entrypoint="api.main:app"]`). Exposes the ASGI application instance and baseline health-check route.
 
 ## Interface
 
-- `[__init__.py:main]` — Funzione `main() -> None` generata dallo scaffold `uv init`, registrata come entry point CLI del pacchetto.
+- `[__init__.py]` — Package marker module for `api`.
+- `[main.py:app]` — `FastAPI(title="ProjectElumia API")` ASGI application instance.
+- `[main.py:health_check]` — Synchronous route handler bound to `GET /health` (`@app.get("/health")`) returning `{"status": "ok"}` (`dict[str, str]`).
 
 ## Invariants
 
@@ -14,9 +16,9 @@ Pacchetto Python minimale generato dallo scaffold iniziale `uv init` (`apps/api/
 
 ## Side Effects
 
-- `[__init__.py:main]` — Scrive la stringa `"Hello from api!"` sullo standard output tramite `print(...)`.
+- `None`
 
 ## Verification
 
-- Run: `uv run ruff check` (dalla directory `apps/api/`)
-- Run: `uv run pytest` (dalla directory `apps/api/`; debito tecnico aperto: non è ancora presente una directory `tests/` con casi di test configurati)
+- Run: `uv run ruff check` (from `apps/api/`)
+- Run: `uv run pytest` (from `apps/api/`)
