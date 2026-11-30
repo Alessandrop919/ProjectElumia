@@ -32,7 +32,7 @@ This document defines how multiple AI agents collaborate with the human user on 
 2. Every task is verified against [DEFINITION_OF_READY.md](DEFINITION_OF_READY.md) before moving to `In Progress`.
 
 ### Phase 4 — Scoped Area Implementation
-1. The assigned agent checks `git status` and reads [AGENTS.md](../../AGENTS.md), any area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)), and the `README.md` contracts of the target area.
+1. The assigned agent checks `git status` and the active branch (confirming with the user before creating a working branch `feat/*`, `fix/*`, `docs/*`, or `chore/*` if currently on `main`), and reads [AGENTS.md](../../AGENTS.md), any area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)), and the `README.md` contracts of the target area.
 2. Applies strictly the changes required by the task, using the mandated package managers (`pnpm` at root, `npx expo install` in `apps/mobile/`, `uv` in `apps/api/`).
 3. An *Area Implementer* **must not autonomously modify** approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`: if an instruction conflict, missing requirement, or need to update approved docs arises, it stops, reports the issue, and awaits human approval.
 
@@ -47,7 +47,7 @@ This document defines how multiple AI agents collaborate with the human user on 
 ### Phase 7 — Closure (DoD) and Final Human Gate
 1. Full check against [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) and update of [docs/INDEX.md](../INDEX.md) if permanent documents were added, moved, or removed.
 2. Delivery of a concise summary to the user listing modified files, verification results, and any open items.
-3. **Human Gate:** final review and Git operations (`git add`, `git commit`, `git push`) remain under human control or explicit user instruction.
+3. **Human Gate:** final review, Git operations (`git add`, `git commit`, `git push`), and Pull Request creation/merge into `main` (using [`.github/pull_request_template.md`](../../.github/pull_request_template.md)) remain under human control or explicit user instruction. Direct commits or pushes to `main` are prohibited.
 
 ## Handoff Rules
 
