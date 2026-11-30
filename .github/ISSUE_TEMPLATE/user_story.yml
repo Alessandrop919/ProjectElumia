@@ -1,0 +1,62 @@
+name: User Story (US-NNNN)
+description: Approved user story anchored to docs/product/PRODUCT_BRIEF.md and mirrored from docs/requirements/user-stories/
+title: "US-NNNN: "
+labels: ["type:story", "status:draft"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mirrors an approved User Story authored in `docs/requirements/user-stories/US-NNNN-<slug>.md` using `docs/templates/USER_STORY_TEMPLATE.md`.
+  - type: input
+    id: story_path
+    attributes:
+      label: Canonical Repository File
+      description: Relative path to the Markdown specification in the repository
+      placeholder: docs/requirements/user-stories/US-0001-example.md
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: checkboxes
+    id: areas
+    attributes:
+      label: Impacted Areas
+      options:
+        - label: mobile (`apps/mobile`)
+        - label: api (`apps/api`)
+        - label: supabase (`supabase`)
+        - label: api-client (`packages/api-client`)
+  - type: textarea
+    id: statement
+    attributes:
+      label: User Story Statement
+      description: As a <role>, I want <capability>, so that <outcome>.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Testable Given / When / Then criteria matching the repository file.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of Scope
+      description: Explicit exclusions for this story.
+    validations:
+      required: true
+  - type: textarea
+    id: derived_tasks
+    attributes:
+      label: Derived Tasks
+      description: Task breakdown (`TASK-NNNN` items and linked sub-issues).

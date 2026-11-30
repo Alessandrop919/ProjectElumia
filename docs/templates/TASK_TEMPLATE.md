@@ -1,7 +1,8 @@
 # TASK-NNNN: [Technical Task Title]
 
 - **ID:** `TASK-NNNN`
-- **Parent User Story:** `[US-NNNN]`
+- **Tracking Issue:** `[#N | pending]`
+- **Parent User Story:** `[US-NNNN]` (`[#M | pending]`)
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `[apps/mobile | apps/api | supabase | packages/api-client | docs | root]`
 - **Assigned Role:** `[Area Implementer | Architecture / Design Author | Verification / QA Agent | Product / Requirements Analyst | Independent Reviewer | Orchestrator]`

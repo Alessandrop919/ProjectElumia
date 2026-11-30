@@ -19,10 +19,14 @@ This index is the central documentation map for `ProjectElumia`. Every agent and
 | Multi-Agent Workflow | [AGENT_WORKFLOW.md](delivery/AGENT_WORKFLOW.md) | Logical roles, delivery phases, handoffs, agent constraints, and human approval gates | Active |
 | Definition of Ready | [DEFINITION_OF_READY.md](delivery/DEFINITION_OF_READY.md) | Minimum readiness criteria before starting story/task implementation | Active |
 | Definition of Done | [DEFINITION_OF_DONE.md](delivery/DEFINITION_OF_DONE.md) | Mandatory completion and verification criteria prior to closure | Active |
-| Agent Tooling & Portability | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | EGM plugin skills, canonical `PRODUCT_BRIEF.md` convention, Goldfish reviewers, and portability | Active |
+| Agent Tooling & Portability | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | EGM plugin skills, GitHub Project v2 & Issue sync, workspace task skills, Goldfish reviewers, and portability | Active |
+| GitHub Task Planner Skill | [.agents/skills/github-task-planner/SKILL.md](../.agents/skills/github-task-planner/SKILL.md) | Workspace skill decomposing approved stories/prompts into dual-mirrored `docs/delivery/tasks/` files, GitHub Issues, and Project v2 items | Active |
+| GitHub Task Runner Skill | [.agents/skills/github-task-runner/SKILL.md](../.agents/skills/github-task-runner/SKILL.md) | Workspace skill orchestrating isolated implementation and review subagents across `Ready` tasks | Active |
 | ADR Template | [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Standard template for Architectural Decision Records | Active (template) |
-| User Story Template | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Standard template for user stories anchored to `docs/product/PRODUCT_BRIEF.md` | Active (template) |
-| Task Template | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Standard template for atomic technical tasks | Active (template) |
+| User Story Template | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Standard template for user stories anchored to `docs/product/PRODUCT_BRIEF.md` and mirrored to GitHub Issues | Active (template) |
+| Task Template | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Standard template for atomic technical tasks mirrored to GitHub Issues and Project v2 | Active (template) |
+| GitHub Story Issue Template | [.github/ISSUE_TEMPLATE/user_story.yml](../.github/ISSUE_TEMPLATE/user_story.yml) | GitHub Issue form mirroring `USER_STORY_TEMPLATE.md` | Active (template) |
+| GitHub Task Issue Template | [.github/ISSUE_TEMPLATE/task.yml](../.github/ISSUE_TEMPLATE/task.yml) | GitHub Issue form mirroring `TASK_TEMPLATE.md` | Active (template) |
 
 ## `docs/` Directory Map
 

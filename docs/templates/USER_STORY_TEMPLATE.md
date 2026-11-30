@@ -1,6 +1,7 @@
 # US-NNNN: [Short User Story Title]
 
 - **ID:** `US-NNNN`
+- **Tracking Issue:** `[#N | pending]`
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `[High | Medium | Low]`
 - **Impacted Areas:** `[mobile | api | supabase | api-client]`
