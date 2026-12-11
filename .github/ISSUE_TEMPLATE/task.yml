@@ -1,0 +1,67 @@
+name: Technical Task (TASK-NNNN)
+description: Atomic implementation task mirrored from docs/delivery/tasks/TASK-NNNN-<slug>.md
+title: "TASK-NNNN: "
+labels: ["type:task", "status:draft"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Mirrors an atomic technical task authored in `docs/delivery/tasks/TASK-NNNN-<slug>.md` using `docs/templates/TASK_TEMPLATE.md`.
+  - type: input
+    id: task_path
+    attributes:
+      label: Canonical Repository File
+      description: Relative path to the task Markdown specification in the repository
+      placeholder: docs/delivery/tasks/TASK-0001-example.md
+    validations:
+      required: true
+  - type: input
+    id: parent_story
+    attributes:
+      label: Parent User Story
+      description: User Story ID and GitHub Issue reference (e.g., US-0001 / #12, or "N/A (direct user request)")
+      placeholder: "US-0001 (#12)"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Workspace
+      options:
+        - apps/mobile
+        - apps/api
+        - supabase
+        - packages/api-client
+        - docs
+        - root
+    validations:
+      required: true
+  - type: input
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: Blocking task IDs / Issue numbers or ADRs, or "none"
+      placeholder: "none"
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Technical Objective
+      description: Tightly scoped description of the change to implement.
+    validations:
+      required: true
+  - type: textarea
+    id: file_scope
+    attributes:
+      label: File Scope
+      description: Files to read, files to create/modify, and files NOT to touch.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification and Test Plan
+      description: Exact commands to run and expected verification outcomes.
+    validations:
+      required: true

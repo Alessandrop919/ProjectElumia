@@ -28,6 +28,8 @@ The approved baseline stack comprises:
 - `packages/api-client` *(planned, empty)*: workspace placeholder declared by `[pnpm-workspace.yaml:packages]`, containing no files until API contracts are defined.
 - `supabase`: local Supabase CLI configuration in [./supabase/config.jsonc](./supabase/config.jsonc) (`project_id = "ProjectElumia"`, PostgreSQL `17`, Auth, Storage, `db.seed.enabled = false`); `migrations/`, `snippets/`, and `tests/` are currently empty.
 - `docs`: governance, product, requirements, design, architecture, delivery, and tooling documentation indexed in [./docs/INDEX.md](./docs/INDEX.md) (including [AGENT_WORKFLOW.md](./docs/delivery/AGENT_WORKFLOW.md), [DEFINITION_OF_READY.md](./docs/delivery/DEFINITION_OF_READY.md), [DEFINITION_OF_DONE.md](./docs/delivery/DEFINITION_OF_DONE.md), and [AGENT_TOOLING.md](./docs/operations/AGENT_TOOLING.md)).
+- `.agents/skills`: workspace agent skills (`github-task-planner`, `github-task-runner`) synchronizing `docs/delivery/tasks/` with GitHub Issues and the **ProjectElumia Delivery** GitHub Project v2 Kanban board.
+- `.github`: Pull Request template ([pull_request_template.md](./.github/pull_request_template.md)) and Issue form templates (`ISSUE_TEMPLATE/user_story.yml`, `ISSUE_TEMPLATE/task.yml`).
 
 ## Global Invariants
 

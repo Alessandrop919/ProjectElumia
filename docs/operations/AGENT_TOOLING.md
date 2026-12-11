@@ -63,8 +63,8 @@ To avoid ambiguity between `docs/product/` and `docs/designs/`:
 | :--- | :--- | :--- | :--- |
 | **Phase 1 — Analysis & Product Concept** | `egm-brainstorm` (inline `concepts_brief.md`) + `USER_STORY_TEMPLATE.md` | Optional: `heilmeier-standard.md` via `egm-review-loop` | Canonical product vision in `docs/product/PRODUCT_BRIEF.md`; user stories in `docs/requirements/user-stories/` |
 | **Phase 2 — Technical Design & ADR** | `egm-draft` (`skills/egm-draft/references/design_doc.md`) + `ADR_TEMPLATE.md` (optional feature RFC via `egm-brainstorm`) | `egm-review` (`zoom-out-standard.md`, `feature-spec-standard.md`, `implementation-readiness-standard.md`) + `egm-resolve` | Cross-cutting designs in `docs/designs/`, feature designs in `docs/designs/features/`, ADRs in `docs/architecture/adr/` |
-| **Phase 3 — Readiness & Tasks** | `TASK_TEMPLATE.md` | Checked against `implementation-readiness-standard.md` (in `egm-review` Stage 9 or via `egm-review-loop`) | Atomic tasks in `docs/delivery/tasks/` |
-| **Phases 4–6 — Fast Iterations / Review** | `egm-lite` | `egm-review-loop` (with target-appropriate rubric) | Area code + temporary reports/drafts outside the repo or in `.dev/docs/` (gitignored) |
+| **Phase 3 — Readiness & Tasks** | `TASK_TEMPLATE.md` + `github-task-planner` (`.agents/skills/github-task-planner/SKILL.md`) | Checked against `implementation-readiness-standard.md` (in `egm-review` Stage 9 or via `egm-review-loop`) | Atomic tasks in `docs/delivery/tasks/` mirrored to GitHub Issues + Project v2 (`#1`) |
+| **Phases 4–6 — Scoped Execution & Review** | `github-task-runner` (`.agents/skills/github-task-runner/SKILL.md`) or `egm-lite` | Isolated Reviewer Subagent + `egm-review-loop` (with target-appropriate rubric) | Area code verified locally (`In Review` on GitHub Issue + Project v2) + temporary drafts in `.dev/docs/` or harness scratch dir |
 | **Code Contract Alignment** | `egm-bootstrap` (`skills/egm-bootstrap/references/templates.md`) | `egm-drift-report` / `re-implementation-standard.md` via `egm-review-loop` | `README.md` contracts (*Peanuts* and *Hay*) on stable code directories within approved scope |
 
 ## Goldfish Reviewers (8 Review Personas)
@@ -99,10 +99,30 @@ The `egm` plugin provides 8 specialized reviewers, each targeting a distinct cri
 4. **Nesting Support:** where the harness supports nested subagents (e.g., Antigravity via `invoke_subagent` or Claude Code via the Agent tool within runtime limits), `egm-synthesizer` may be used; where nesting is unsupported, the primary agent launches individual reviewers directly.
 5. **Host Instruction File Exposure:** in some harnesses (including Antigravity and Codex), project `AGENTS.md` files are automatically injected into isolated subagent contexts. Therefore, [AGENTS.md](../../AGENTS.md) must contain only stable workspace governance rules — never product assumptions or architectural proposals that Goldfish reviewers must remain free to challenge.
 
+## GitHub Issues, Project v2 Kanban, and Workspace Task Skills
+
+Task planning and multi-subagent execution use a **dual-mirror** architecture backed by GitHub CLI (`gh`, requiring scopes `repo`, `workflow`, and `project`):
+
+- **Canonical Git files:** `docs/requirements/user-stories/US-NNNN-<slug>.md` and `docs/delivery/tasks/TASK-NNNN-<slug>.md` (plus GitHub Issue form templates in [`.github/ISSUE_TEMPLATE/user_story.yml`](../../.github/ISSUE_TEMPLATE/user_story.yml) and [`.github/ISSUE_TEMPLATE/task.yml`](../../.github/ISSUE_TEMPLATE/task.yml)).
+- **GitHub Project v2 Kanban board:** **ProjectElumia Delivery** (`Project #1`, owner `Alessandrop919`, URL `https://github.com/users/Alessandrop919/projects/1`, node ID `PVT_kwHOBdqvi84Bt-ji`, `Status` field ID `PVTSSF_lAHOBdqvi84Bt-jizhsFRrE`) linked to `Alessandrop919/ProjectElumia` with 6 columns matching [TASK_TEMPLATE.md](../templates/TASK_TEMPLATE.md): `Draft`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Done`.
+- **Standard Repository Labels:**
+  - Type: `type:story`, `type:task`
+  - Area: `area:mobile`, `area:api`, `area:supabase`, `area:api-client`, `area:docs`, `area:root`
+  - Status: `status:draft`, `status:ready`, `status:in-progress`, `status:in-review`, `status:blocked`, `status:done`
+
+### Active Workspace Skills (`.agents/skills/`)
+
+Unlike the global EGM skills, workspace task skills omit `disable-model-invocation` so harnesses supporting progressive disclosure load them automatically when relevant:
+
+| Skill | Path | Responsibility |
+| :--- | :--- | :--- |
+| `github-task-planner` | [`.agents/skills/github-task-planner/SKILL.md`](../../.agents/skills/github-task-planner/SKILL.md) | Decomposes approved User Stories or explicit user prompts into `docs/delivery/tasks/TASK-NNNN-<slug>.md`, creates linked GitHub Issues + native sub-issues, adds items to Project `#1`, and records `#Issue` numbers back in `docs/`. |
+| `github-task-runner` | [`.agents/skills/github-task-runner/SKILL.md`](../../.agents/skills/github-task-runner/SKILL.md) | Schedules `Ready` tasks in disjoint parallel or dependency-ordered waves, runs isolated `Area Implementer` + `Independent Reviewer` subagents, posts structured handoff comments on GitHub Issues, moves cards to `In Review`, and stops locally before any `git commit` or `git push`. |
+
 ## Portability Principles Across Antigravity, Claude Code, and Codex
 
 1. **Single Rule Source in `AGENTS.md`:** keep project rules in [AGENTS.md](../../AGENTS.md) (and area files such as [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)). Note that **Claude Code** reads `AGENTS.md` only when no `CLAUDE.md` exists; if a `CLAUDE.md` file is ever added, it should strictly point to `AGENTS.md` without duplicating rules.
 2. **No Proprietary Tool Names in Governance Docs:** never mention `invoke_subagent`, `Agent`, `spawn_agent`, specific model IDs, or IDE-specific commands inside `AGENTS.md`, `docs/delivery/*`, or `docs/templates/*`. Describe capabilities abstractly (e.g., "independent review in an isolated context").
 3. **Separation Between Drafts and Approved Docs:** store temporary working drafts outside the repository, in the harness artifact directory, or in `.dev/docs/` (excluded via [`.gitignore`](../../.gitignore) for local `EGM artifact directory: .dev/docs` usage); place only user-approved documents under `docs/`.
-4. **Standard Shell-Verifiable Commands:** in operational docs and templates, always use reproducible CLI commands (`pnpm`, `npx`, `uv`, `git`) rather than single-editor UI actions.
-5. **Reserved Customization and Automation Directories:** `.agents/agents/`, `.agents/rules/`, `.agents/skills/`, and `.github/workflows/` at the root are currently empty and reserved for future local extensions or CI pipelines, to be introduced only after explicit human approval.
+4. **Standard Shell-Verifiable Commands:** in operational docs and templates, always use reproducible CLI commands (`pnpm`, `npx`, `uv`, `git`, `gh`) rather than single-editor UI actions.
+5. **Customization and Automation Directories:** `.agents/skills/` hosts the approved GitHub task orchestration skills (`github-task-planner`, `github-task-runner`), `.github/` hosts PR and Issue templates, while `.agents/agents/`, `.agents/rules/`, and `.github/workflows/` remain empty and reserved for future extensions upon explicit human approval.

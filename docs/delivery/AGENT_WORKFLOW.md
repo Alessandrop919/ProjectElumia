@@ -27,9 +27,10 @@ This document defines how multiple AI agents collaborate with the human user on 
 2. An *Independent Reviewer* (in an isolated context) audits the design and flags gaps, hidden assumptions, or violations of initial stack boundaries.
 3. **Human Gate:** the user approves the design and any transition of an ADR to `Accepted`.
 
-### Phase 3 — Task Decomposition and DoR Check
-1. Each approved User Story is decomposed into atomic tasks in `docs/delivery/tasks/` using [TASK_TEMPLATE.md](../templates/TASK_TEMPLATE.md), ensuring no two parallel agents edit the same files concurrently.
-2. Every task is verified against [DEFINITION_OF_READY.md](DEFINITION_OF_READY.md) before moving to `In Progress`.
+### Phase 3 — Task Decomposition, DoR Check, and Issue Sync
+1. Each approved User Story (or explicit technical/governance request) is decomposed into atomic tasks in `docs/delivery/tasks/` using [TASK_TEMPLATE.md](../templates/TASK_TEMPLATE.md), ensuring no two parallel agents edit the same files concurrently.
+2. Every task is verified against [DEFINITION_OF_READY.md](DEFINITION_OF_READY.md) before moving to `Ready` or `In Progress`.
+3. **Dual-mirror tracking:** canonical Markdown files in `docs/requirements/user-stories/` and `docs/delivery/tasks/` remain the versioned source of truth in Git and are mirrored 1:1 to repository GitHub Issues (using [`.github/ISSUE_TEMPLATE/`](../../.github/ISSUE_TEMPLATE/)) and the repository Kanban board (`Draft`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Done`), recording the Issue number back in each Markdown file.
 
 ### Phase 4 — Scoped Area Implementation
 1. The assigned agent checks `git status` and the active branch (confirming with the user before creating a working branch `feat/*`, `fix/*`, `docs/*`, or `chore/*` if currently on `main`), and reads [AGENTS.md](../../AGENTS.md), any area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)), and the `README.md` contracts of the target area.
@@ -46,8 +47,9 @@ This document defines how multiple AI agents collaborate with the human user on 
 
 ### Phase 7 — Closure (DoD) and Final Human Gate
 1. Full check against [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) and update of [docs/INDEX.md](../INDEX.md) if permanent documents were added, moved, or removed.
-2. Delivery of a concise summary to the user listing modified files, verification results, and any open items.
-3. **Human Gate:** final review, Git operations (`git add`, `git commit`, `git push`), and Pull Request creation/merge into `main` (using [`.github/pull_request_template.md`](../../.github/pull_request_template.md)) remain under human control or explicit user instruction. Direct commits or pushes to `main` are prohibited.
+2. Synchronization of the local task file, mirrored GitHub Issue (with a structured handoff comment), and Kanban board item to `In Review`, leaving all verified edits in the local working tree.
+3. Delivery of a concise summary to the user listing modified files, verification results, Issue links, and any open items.
+4. **Human Gate:** final review, Git operations (`git add`, `git commit`, `git push`), Pull Request creation/merge into `main` (using [`.github/pull_request_template.md`](../../.github/pull_request_template.md)), and final Issue closure (`Done`) remain under human control or explicit user instruction. Direct commits or pushes to `main` are prohibited.
 
 ## Handoff Rules
 
