@@ -1,0 +1,230 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
+import { supabase } from '@/lib/supabase';
+
+type CallbackPhase = 'processing' | 'cross_device_fallback' | 'error';
+
+function readParam(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function isMissingVerifierError(code: string | undefined, message: string): boolean {
+  if (code === 'pkce_code_verifier_not_found' || code === 'flow_state_not_found') {
+    return true;
+  }
+  return /code verifier|pkce|flow state|invalid grant/i.test(message);
+}
+
+export default function AuthCallbackScreen() {
+  const router = useRouter();
+  const { refreshMe } = useAuth();
+  const params = useLocalSearchParams<{
+    code?: string | string[];
+    error?: string | string[];
+    error_code?: string | string[];
+    error_description?: string | string[];
+  }>();
+
+  const code = readParam(params.code);
+  const urlError = readParam(params.error);
+  const urlErrorCode = readParam(params.error_code);
+  const urlErrorDescription = readParam(params.error_description);
+
+  const [phase, setPhase] = useState<CallbackPhase>('processing');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const processedKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const effectKey = `${code ?? ''}|${urlError ?? ''}|${urlErrorCode ?? ''}|${urlErrorDescription ?? ''}`;
+    if (processedKeyRef.current === effectKey) {
+      return;
+    }
+    processedKeyRef.current = effectKey;
+
+    let cancelled = false;
+
+    const handleCallback = async () => {
+      if (urlError || urlErrorDescription) {
+        scrubWebAuthUrlParams();
+        const combined = urlErrorDescription ?? urlError ?? 'Verification failed.';
+        if (!cancelled) {
+          if (isMissingVerifierError(urlErrorCode ?? undefined, combined)) {
+            setPhase('cross_device_fallback');
+          } else {
+            setErrorMessage(combined);
+            setPhase('error');
+          }
+        }
+        return;
+      }
+
+      try {
+        if (Platform.OS === 'web') {
+          const { data: webSessionData } = await supabase.auth.getSession();
+          if (webSessionData.session) {
+            scrubWebAuthUrlParams();
+            await refreshMe();
+            return;
+          }
+        }
+
+        if (code) {
+          const { error } = await supabase.auth.exchangeCodeForSession(code);
+          scrubWebAuthUrlParams();
+
+          if (cancelled) {
+            return;
+          }
+
+          if (error) {
+            if (isMissingVerifierError(error.code, error.message)) {
+              setPhase('cross_device_fallback');
+            } else {
+              setErrorMessage(error.message || 'Unable to complete verification.');
+              setPhase('error');
+            }
+            return;
+          }
+
+          await refreshMe();
+          return;
+        }
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        scrubWebAuthUrlParams();
+
+        if (cancelled) {
+          return;
+        }
+
+        if (sessionData.session) {
+          await refreshMe();
+          return;
+        }
+
+        setPhase('cross_device_fallback');
+      } catch (err) {
+        scrubWebAuthUrlParams();
+        if (cancelled) {
+          return;
+        }
+        const message =
+          err instanceof Error && err.message.trim()
+            ? err.message
+            : 'Unable to complete verification.';
+        if (isMissingVerifierError(undefined, message)) {
+          setPhase('cross_device_fallback');
+        } else {
+          setErrorMessage(message);
+          setPhase('error');
+        }
+      }
+    };
+
+    void handleCallback();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [code, refreshMe, urlError, urlErrorCode, urlErrorDescription]);
+
+  if (phase === 'processing') {
+    return (
+      <ScreenContainer
+        title="Verifying your email"
+        subtitle="Completing sign-in and loading your account..."
+        testID="callback-processing"
+      >
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color="#0F172A" />
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (phase === 'cross_device_fallback') {
+    return (
+      <ScreenContainer
+        title="Email confirmed"
+        subtitle="Your email address has been verified. Because this link was opened on a different device or browser, please sign in manually."
+        testID="callback-cross-device-fallback"
+      >
+        <View style={styles.infoBox}>
+          <Text style={styles.infoText}>
+            Continue to sign in with your email address and password.
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          testID="callback-continue-signin-button"
+          style={styles.primaryButton}
+          onPress={() => router.replace('/(auth)/login')}
+        >
+          <Text style={styles.primaryButtonText}>Continue to Sign in</Text>
+        </Pressable>
+      </ScreenContainer>
+    );
+  }
+
+  return (
+    <ScreenContainer
+      title="Verification failed"
+      subtitle="We could not complete your email verification link."
+      testID="callback-error-screen"
+    >
+      <ErrorBanner
+        message={errorMessage ?? 'This verification link is invalid or has expired.'}
+        testID="callback-error-banner"
+      />
+      <Pressable
+        accessibilityRole="button"
+        testID="callback-continue-signin-button"
+        style={styles.primaryButton}
+        onPress={() => router.replace('/(auth)/login')}
+      >
+        <Text style={styles.primaryButtonText}>Continue to Sign in</Text>
+      </Pressable>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  infoBox: {
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 8,
+    padding: 12,
+  },
+  infoText: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#166534',
+  },
+  primaryButton: {
+    backgroundColor: '#0F172A',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
