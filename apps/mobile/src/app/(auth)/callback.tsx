@@ -8,7 +8,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
 import { supabase } from '@/lib/supabase';
 
-type CallbackPhase = 'processing' | 'cross_device_fallback' | 'error';
+type CallbackPhase = 'processing' | 'success' | 'cross_device_fallback' | 'error';
 
 function readParam(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -28,7 +28,7 @@ function isMissingVerifierError(code: string | undefined, message: string): bool
 
 export default function AuthCallbackScreen() {
   const router = useRouter();
-  const { refreshMe } = useAuth();
+  const { status, authError, clearAuthError, refreshMe } = useAuth();
   const params = useLocalSearchParams<{
     code?: string | string[];
     error?: string | string[];
@@ -42,8 +42,14 @@ export default function AuthCallbackScreen() {
   const urlErrorDescription = readParam(params.error_description);
 
   const [phase, setPhase] = useState<CallbackPhase>('processing');
+  const [awaitingAuthResolution, setAwaitingAuthResolution] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const processedKeyRef = useRef<string | null>(null);
+
+  const handleContinueToSignIn = () => {
+    clearAuthError();
+    router.replace('/(auth)/login');
+  };
 
   useEffect(() => {
     const effectKey = `${code ?? ''}|${urlError ?? ''}|${urlErrorCode ?? ''}|${urlErrorDescription ?? ''}`;
@@ -69,12 +75,24 @@ export default function AuthCallbackScreen() {
         return;
       }
 
+      const finishWithSession = async () => {
+        const loadedMe = await refreshMe();
+        if (cancelled) {
+          return;
+        }
+        if (loadedMe) {
+          setPhase('success');
+        } else {
+          setAwaitingAuthResolution(true);
+        }
+      };
+
       try {
         if (Platform.OS === 'web') {
           const { data: webSessionData } = await supabase.auth.getSession();
           if (webSessionData.session) {
             scrubWebAuthUrlParams();
-            await refreshMe();
+            await finishWithSession();
             return;
           }
         }
@@ -97,7 +115,7 @@ export default function AuthCallbackScreen() {
             return;
           }
 
-          await refreshMe();
+          await finishWithSession();
           return;
         }
 
@@ -109,7 +127,7 @@ export default function AuthCallbackScreen() {
         }
 
         if (sessionData.session) {
-          await refreshMe();
+          await finishWithSession();
           return;
         }
 
@@ -139,7 +157,23 @@ export default function AuthCallbackScreen() {
     };
   }, [code, refreshMe, urlError, urlErrorCode, urlErrorDescription]);
 
-  if (phase === 'processing') {
+  const effectivePhase: CallbackPhase =
+    phase === 'processing' && awaitingAuthResolution
+      ? status === 'Completed' || status === 'NeedsProfile'
+        ? 'success'
+        : status === 'Unauthenticated'
+          ? 'error'
+          : 'processing'
+      : phase;
+
+  const effectiveErrorMessage =
+    errorMessage ??
+    (awaitingAuthResolution
+      ? (authError ??
+        'We could not verify your session after email confirmation. Please sign in to continue.')
+      : 'This verification link is invalid or has expired.');
+
+  if (effectivePhase === 'processing') {
     return (
       <ScreenContainer
         title="Verifying your email"
@@ -153,7 +187,23 @@ export default function AuthCallbackScreen() {
     );
   }
 
-  if (phase === 'cross_device_fallback') {
+  if (effectivePhase === 'success') {
+    return (
+      <ScreenContainer
+        title="Email verified"
+        subtitle="Your email address has been verified. Taking you to your account..."
+        testID="callback-success-screen"
+      >
+        <View style={styles.infoBox} testID="callback-success-banner">
+          <Text style={styles.infoText}>
+            Verification complete. Loading your account now.
+          </Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (effectivePhase === 'cross_device_fallback') {
     return (
       <ScreenContainer
         title="Email confirmed"
@@ -169,7 +219,7 @@ export default function AuthCallbackScreen() {
           accessibilityRole="button"
           testID="callback-continue-signin-button"
           style={styles.primaryButton}
-          onPress={() => router.replace('/(auth)/login')}
+          onPress={handleContinueToSignIn}
         >
           <Text style={styles.primaryButtonText}>Continue to Sign in</Text>
         </Pressable>
@@ -183,15 +233,12 @@ export default function AuthCallbackScreen() {
       subtitle="We could not complete your email verification link."
       testID="callback-error-screen"
     >
-      <ErrorBanner
-        message={errorMessage ?? 'This verification link is invalid or has expired.'}
-        testID="callback-error-banner"
-      />
+      <ErrorBanner message={effectiveErrorMessage} testID="callback-error-banner" />
       <Pressable
         accessibilityRole="button"
         testID="callback-continue-signin-button"
         style={styles.primaryButton}
-        onPress={() => router.replace('/(auth)/login')}
+        onPress={handleContinueToSignIn}
       >
         <Text style={styles.primaryButtonText}>Continue to Sign in</Text>
       </Pressable>

@@ -29,6 +29,8 @@ export interface AuthContextValue {
   session: Session | null;
   me: MeResponse | null;
   bootstrapError: string | null;
+  authError: string | null;
+  clearAuthError: () => void;
   enterPasswordRecovery: () => void;
   retryBootstrap: () => Promise<void>;
   refreshMe: () => Promise<MeResponse | null>;
@@ -40,6 +42,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const DEFAULT_BOOTSTRAP_ERROR =
   'Unable to reach the server. Check your connection and try again.';
+const DEFAULT_SESSION_ERROR =
+  'Your session could not be verified or has expired. Please sign in again.';
 
 function extractErrorMessage(error: unknown): string {
   if (error && typeof error === 'object' && 'error' in error) {
@@ -59,11 +63,16 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [me, setMe] = useState<MeResponse | null>(null);
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Refs are accessed exclusively inside effects and callbacks (React Compiler compliant).
   const isMountedRef = useRef(true);
   const requestSeqRef = useRef(0);
   const passwordRecoveryRef = useRef(false);
+
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
 
   const loadMeForSession = useCallback(
     async (activeSession: Session): Promise<MeResponse | null> => {
@@ -71,6 +80,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       setSession(activeSession);
       setBootstrapError(null);
+      setAuthError(null);
 
       try {
         const result = await getMe({ client: apiClient });
@@ -87,6 +97,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (result.data) {
           setMe(result.data);
           setBootstrapError(null);
+          setAuthError(null);
           setStatus(
             result.data.onboarding_state === 'completed' ? 'Completed' : 'NeedsProfile',
           );
@@ -103,6 +114,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
               setSession(null);
               setMe(null);
               setBootstrapError(null);
+              setAuthError(DEFAULT_SESSION_ERROR);
               setStatus('Unauthenticated');
             }
           }
@@ -176,6 +188,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     requestSeqRef.current += 1;
     passwordRecoveryRef.current = true;
     setBootstrapError(null);
+    setAuthError(null);
     setMe(null);
     setStatus('PasswordRecovery');
   }, []);
@@ -184,6 +197,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     if (!passwordRecoveryRef.current) {
       setStatus('Bootstrapping');
       setBootstrapError(null);
+      setAuthError(null);
     }
     await runBootstrap();
   }, [runBootstrap]);
@@ -210,6 +224,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     requestSeqRef.current += 1;
     setMe(nextMe);
     setBootstrapError(null);
+    setAuthError(null);
     setStatus(nextMe.onboarding_state === 'completed' ? 'Completed' : 'NeedsProfile');
   }, []);
 
@@ -223,6 +238,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(null);
         setMe(null);
         setBootstrapError(null);
+        setAuthError(null);
         setStatus('Unauthenticated');
       }
     }
@@ -238,6 +254,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(null);
         setMe(null);
         setBootstrapError(null);
+        setAuthError(DEFAULT_SESSION_ERROR);
         setStatus('Unauthenticated');
       }
     });
@@ -256,6 +273,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(nextSession);
         setMe(null);
         setBootstrapError(null);
+        setAuthError(null);
         setStatus('PasswordRecovery');
         return;
       }
@@ -272,6 +290,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       if (event === 'SIGNED_IN') {
         scrubWebAuthUrlParams();
+        setAuthError(null);
         if (passwordRecoveryRef.current) {
           setSession(nextSession);
           setStatus('PasswordRecovery');
@@ -306,6 +325,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       session,
       me,
       bootstrapError,
+      authError,
+      clearAuthError,
       enterPasswordRecovery,
       retryBootstrap,
       refreshMe,
@@ -317,6 +338,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       session,
       me,
       bootstrapError,
+      authError,
+      clearAuthError,
       enterPasswordRecovery,
       retryBootstrap,
       refreshMe,

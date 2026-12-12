@@ -111,6 +111,37 @@ async def test_verify_valid_es256_token_and_ttl_cache_hit(
         await client.aclose()
 
 
+async def test_verify_supabase_shaped_token_without_nbf(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, call_count = jwks_transport_factory([es256_keypair.public_jwk])
+    client = _build_client(transport, fake_clock)
+    user_id = uuid4()
+    issued_at = int(time.time())
+    token = make_es256_token(
+        es256_keypair,
+        sub=str(user_id),
+        include_nbf=False,
+        extra_claims={"iat": issued_at},
+    )
+
+    try:
+        user = await client.verify_token(token)
+        assert user.user_id == user_id
+        assert user.role == "authenticated"
+        assert user.aud == "authenticated"
+        assert user.raw_claims["sub"] == str(user_id)
+        assert user.raw_claims["iat"] == issued_at
+        assert "nbf" not in user.raw_claims
+        assert call_count[0] == 1
+    finally:
+        await client.aclose()
+
+
 async def test_verify_token_accepts_leeway_window(
     es256_keypair: ES256KeyPair,
     fake_clock: FakeClock,
@@ -232,7 +263,6 @@ async def test_rejects_hs256_and_none_algorithms_without_fetching_jwks(
         {"exp_offset_seconds": -60},
         {"nbf_offset_seconds": 60},
         {"include_exp": False},
-        {"include_nbf": False},
         {"include_sub": False},
         {"sub": "not-a-uuid"},
         {"omit_kid": True},
