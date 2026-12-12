@@ -3,7 +3,7 @@
 - **ID:** `TASK-0005`
 - **Tracking Issue:** `#8`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0004](TASK-0004-api-client-openapi-codegen-build.md) (`#7`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
@@ -98,6 +98,6 @@ Implement the client foundation of Wave 4 ([v1-auth-onboarding-profile.md](../..
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (isolated reviewer verified starter reset, Expo/Jest/ESLint config, security compliance, React Compiler compliance, 6-state `AuthProvider`, and 17 passing tests).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

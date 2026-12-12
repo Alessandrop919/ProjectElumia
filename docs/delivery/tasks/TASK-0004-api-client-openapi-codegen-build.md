@@ -3,7 +3,7 @@
 - **ID:** `TASK-0004`
 - **Tracking Issue:** `#7`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0003](TASK-0003-api-me-endpoints-openapi-tests.md) (`#6`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
@@ -76,6 +76,6 @@ Implement Wave 3 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (isolated reviewer verified OpenAPI 3.1 export, `@hey-api/openapi-ts` codegen, `src/index.ts` re-exports, `dist/` build/gitignore, and scope).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

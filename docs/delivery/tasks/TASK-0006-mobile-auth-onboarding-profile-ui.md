@@ -3,7 +3,7 @@
 - **ID:** `TASK-0006`
 - **Tracking Issue:** `#9`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0005](TASK-0005-mobile-reset-infra-auth-provider.md) (`#8`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
@@ -97,6 +97,6 @@ Complete Wave 4 of [v1-auth-onboarding-profile.md](../../designs/features/v1-aut
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (zero blocking findings; 2 minor non-blocking notes on deep-link param forwarding and helper deduplication).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

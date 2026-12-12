@@ -3,7 +3,7 @@
 - **ID:** `TASK-0007`
 - **Tracking Issue:** `#10`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Architecture / Design Author`
 - **Dependencies:** [TASK-0006](TASK-0006-mobile-auth-onboarding-profile-ui.md) (`#9`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) & [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
@@ -73,6 +73,6 @@ Implement Wave 5 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (zero blocking findings; 1 non-blocking note on updating `docs/INDEX.md` task statuses to `In Review`, addressed during closure sync).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

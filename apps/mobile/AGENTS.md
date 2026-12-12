@@ -21,11 +21,12 @@ npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm add — resolv
 npx expo start              # start the dev server
 npx expo lint               # run ESLint flat config check (eslint.config.js)
 npx tsc --noEmit            # run TypeScript static typecheck
+npx jest                    # run Jest (jest-expo + RNTL) unit/component tests (or `pnpm --filter mobile run test` from repo root)
 npx expo-doctor             # diagnose dependency and config issues (requires human approval before any package download/install)
 npx expo install --fix      # fix incompatible package versions (requires human approval)
 ```
 
-Run both typecheck (`npx tsc --noEmit`) and lint (`npx expo lint`) before declaring any task done. A unit test runner is not yet configured in `package.json`: state that truthfully in verification reports rather than installing unapproved test packages. Likewise, neither `expo-doctor` nor `eas-cli` is currently installed in `package.json`: obtain explicit human approval per root [AGENTS.md](../../AGENTS.md) before running `npx expo-doctor` or `npx eas-cli@latest <command>` if doing so would download or install packages.
+Run typecheck (`npx tsc --noEmit` / `pnpm run typecheck:mobile`), lint (`npx expo lint` / `pnpm run lint:mobile`), and unit/component tests (`npx jest` / `pnpm --filter mobile run test`) before declaring any task done. On a fresh clone, build `@elumia/api-client` first (`pnpm --filter @elumia/api-client run build`) so `packages/api-client/dist/` exists. Neither `expo-doctor` nor `eas-cli` is currently installed in `package.json`: obtain explicit human approval per root [AGENTS.md](../../AGENTS.md) before running `npx expo-doctor` or `npx eas-cli@latest <command>` if doing so would download or install packages.
 
 ## Navigation & Routing
 

@@ -2,15 +2,15 @@
 
 ## System Overview
 
-Monorepo for **ProjectElumia**. The repository currently provides the verified technical scaffold alongside the governance and multi-agent delivery architecture based on the Elephant-Goldfish Model (EGM); **the product vision and domain features have not been defined yet** (canonical target location: `docs/product/PRODUCT_BRIEF.md`).
+Monorepo for **ProjectElumia**. The repository implements the **V1 Foundation vertical slice** anchored to [docs/product/PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md) (`Approved`), [US-0001](./docs/requirements/user-stories/US-0001-auth-onboarding-profile.md), [v1-auth-onboarding-profile.md](./docs/designs/features/v1-auth-onboarding-profile.md), [ADR-0001](./docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), and [ADR-0002](./docs/architecture/adr/ADR-0002-session-persistence-web-client-contract.md) — covering email/password authentication (mandatory email confirmation, PKCE callbacks, password recovery, local sign-out), atomic onboarding, and account profile management — alongside the Elephant-Goldfish Model (EGM) governance and multi-agent delivery architecture.
 
 The approved baseline stack comprises:
-- **Mobile / web client (`apps/mobile/`):** React Native `0.88.1`, Expo SDK `~58.1.0`, TypeScript `~6.0.3`, Expo Router `~58.0.33`, ESLint `^9.39.5` (`eslint-config-expo` `~58.0.4`).
-- **Backend API (`apps/api/`):** Python `>=3.13` (`uv`, `uv_build`), FastAPI, Pydantic Settings, Ruff, Pytest.
-- **Data, authentication, and storage (`supabase/`):** Local/cloud Supabase — PostgreSQL `17`, Supabase Auth, Supabase Storage.
-- **Planned shared packages (`packages/api-client/`):** workspace directory registered in `pnpm-workspace.yaml`, currently empty until API contracts are approved.
+- **Mobile / web client (`apps/mobile/`):** React Native `0.88.1`, Expo SDK `~58.1.0`, TypeScript `~6.0.3`, Expo Router `~58.0.33` (web `output: "single"` SPA, custom scheme `elumia`), `@supabase/supabase-js`, `expo-secure-store`, `@elumia/api-client`, ESLint `^9.39.5` (`eslint-config-expo` `~58.0.4`), and Jest (`jest-expo` + `@testing-library/react-native`).
+- **Backend API (`apps/api/`):** Python `>=3.13` (`uv`, `uv_build`), FastAPI, Pydantic Settings, `pyjwt[crypto]` (`ES256` JWKS verification), `httpx`, `psycopg[binary]` + `psycopg-pool` (transaction-scoped RLS), `tzdata`, Ruff, and Pytest.
+- **Shared API client (`packages/api-client/`):** `@elumia/api-client`, generated from FastAPI's OpenAPI 3.1 schema via `@hey-api/openapi-ts` (`@hey-api/client-fetch`).
+- **Data, authentication, and storage (`supabase/`):** Local/cloud Supabase — PostgreSQL `17` (`app.profiles` + `FORCE ROW LEVEL SECURITY` + `elumia_api` `NOINHERIT NOBYPASSRLS` role), Supabase Auth (`ES256` JWKS + PKCE), and Supabase Storage (unused in V1).
 
-**Explicit initial-phase exclusions:** Redis, dedicated asynchronous workers, and microservices are excluded from the initial architecture unless explicitly approved through an `Accepted` ADR.
+**Explicit initial-phase exclusions:** Redis, dedicated asynchronous workers, and microservices are excluded from the initial architecture unless explicitly approved through an `Accepted` ADR. Deferred V1 items (`avatar_url`, Storage buckets, OAuth/MFA, `pgTAP` SQL tests, Playwright E2E) are not implemented.
 
 ## Local Interface & Invariants
 
@@ -23,11 +23,11 @@ The approved baseline stack comprises:
 ## Subdirectories & System Boundaries
 
 - `apps`: [./apps/README.md](./apps/README.md) — Container for executable monorepo applications:
-  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — Python 3.13 / FastAPI backend managed with `uv` (`src/api/main.py` exposing `GET /health`, verified by `tests/test_health.py`).
-  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo / React Native / TypeScript client governed locally by [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md) (`src/` and `scripts/` currently hold only the temporary `create-expo-app` starter, excluded from permanent component contracts).
-- `packages/api-client` *(planned, empty)*: workspace placeholder declared by `[pnpm-workspace.yaml:packages]`, containing no files until API contracts are defined.
-- `supabase`: local Supabase CLI configuration in [./supabase/config.jsonc](./supabase/config.jsonc) (`project_id = "ProjectElumia"`, PostgreSQL `17`, Auth, Storage, `db.seed.enabled = false`); `migrations/`, `snippets/`, and `tests/` are currently empty.
-- `docs`: governance, product, requirements, design, architecture, delivery, and tooling documentation indexed in [./docs/INDEX.md](./docs/INDEX.md) (including [AGENT_WORKFLOW.md](./docs/delivery/AGENT_WORKFLOW.md), [DEFINITION_OF_READY.md](./docs/delivery/DEFINITION_OF_READY.md), [DEFINITION_OF_DONE.md](./docs/delivery/DEFINITION_OF_DONE.md), and [AGENT_TOOLING.md](./docs/operations/AGENT_TOOLING.md)).
+  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — Python 3.13 / FastAPI backend managed with `uv` (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile`, async `ES256` JWKS verifier, `psycopg_pool` transaction-scoped RLS, OpenAPI export script, unit and RLS integration tests).
+  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo / React Native / TypeScript client governed locally by [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md) (Auth, Onboarding, and Account Profile Expo Router flows, `AuthProvider` state machine, `@elumia/api-client` integration, and `jest-expo` + RNTL test suite).
+- `packages/api-client`: [./packages/api-client/README.md](./packages/api-client/README.md) — Generated `@elumia/api-client` TypeScript SDK (`@hey-api/openapi-ts` + `tsc` `dist/` build) consumed by `apps/mobile/`.
+- `supabase`: [./supabase/README.md](./supabase/README.md) — Local/cloud Supabase configuration ([./supabase/config.jsonc](./supabase/config.jsonc)), `app.profiles` + RLS + `elumia_api` SQL migration, and local `seed.sql`.
+- `docs`: governance, product, requirements, design, architecture, delivery, and tooling documentation indexed in [./docs/INDEX.md](./docs/INDEX.md) (including [PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md), [AGENT_WORKFLOW.md](./docs/delivery/AGENT_WORKFLOW.md), [DEFINITION_OF_READY.md](./docs/delivery/DEFINITION_OF_READY.md), [DEFINITION_OF_DONE.md](./docs/delivery/DEFINITION_OF_DONE.md), and [AGENT_TOOLING.md](./docs/operations/AGENT_TOOLING.md)).
 - `.agents/skills`: workspace agent skills (`github-task-planner`, `github-task-runner`) synchronizing `docs/delivery/tasks/` with GitHub Issues and the **ProjectElumia Delivery** GitHub Project v2 Kanban board.
 - `.github`: Pull Request template ([pull_request_template.md](./.github/pull_request_template.md)) and Issue form templates (`ISSUE_TEMPLATE/user_story.yml`, `ISSUE_TEMPLATE/task.yml`).
 
@@ -35,22 +35,26 @@ The approved baseline stack comprises:
 
 - `[AGENTS.md]` — All repository files, documentation, `AGENTS.md` files, `README.md` contracts, templates, and code comments must be written in **English**.
 - `[AGENTS.md]` / `[.gitignore]` — Introducing `package-lock.json` or `yarn.lock` is prohibited; use `pnpm` at the root, `npx expo install <package>` in `apps/mobile/`, and `uv` in `apps/api/`, always after explicit human approval for new or upgraded dependencies.
-- `[AGENTS.md]` — Implementation agents must not autonomously modify approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`, nor invent unapproved requirements, endpoints, or domain entities; all user stories (`US-NNNN`) trace back to the canonical `docs/product/PRODUCT_BRIEF.md`.
-- `[AGENTS.md]` / `[.gitignore]` / `[supabase/.gitignore]` — Creating, reading to expose, logging, or committing `.env` or `.env.*` files (except `.env.example`), secrets, Supabase service-role keys, or contents of `supabase/.temp/` is prohibited.
-- `[AGENTS.md]` — Every future PostgreSQL table, Storage bucket, or API endpoint accessing user data must enforce least privilege (Supabase Auth + PostgreSQL RLS + Storage policies + Pydantic/FastAPI payload validation).
+- `[AGENTS.md]` — Implementation agents must not autonomously modify approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`, nor invent unapproved requirements, endpoints, or domain entities; all user stories (`US-NNNN`) trace back to the canonical [docs/product/PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md).
+- `[AGENTS.md]` / `[.gitignore]` / `[supabase/.gitignore]` — Creating, reading to expose, logging, or committing `.env` or `.env.*` files (except `.env.example`), secrets, Supabase service-role keys, `supabase/signing_keys.json`, or contents of `supabase/.temp/` is prohibited.
+- `[AGENTS.md]` / `[ADR-0001]` — Dual-plane auth boundary: clients authenticate directly against Supabase Auth (PKCE + publishable key only) and send Bearer JWTs to `apps/api/`; `apps/api/` verifies `ES256` tokens via JWKS and enforces PostgreSQL `FORCE ROW LEVEL SECURITY` on PostgREST-isolated `app.profiles` through the `elumia_api` (`NOINHERIT NOBYPASSRLS`) role.
 - `[AGENTS.md]` — No `git commit`, `git push`, or destructive Git command may be executed without explicit user instruction.
 
 ## Global Side Effects
 
-- `None` at the integrated application level in the current scaffold state (no active runtime communication between `apps/mobile`, `apps/api`, and `supabase`, and no SQL migrations applied yet).
+- **Local Supabase (`supabase/`):** `pnpm exec supabase start` and `pnpm exec supabase db reset` run local Docker services (`127.0.0.1:54321–54324`), apply `migrations/*.sql`, and execute `seed.sql`.
+- **Backend API (`apps/api/`):** fetches JWKS from `SUPABASE_URL/auth/v1/.well-known/jwks.json` and opens a `psycopg_pool.AsyncConnectionPool` to `DATABASE_URL` during ASGI lifespan.
+- **API Client (`packages/api-client/`):** `generate` overwrites `src/generated/` and `build` writes gitignored `dist/` (required before mobile checks on a fresh clone).
+- **Mobile/Web Client (`apps/mobile/`):** communicates with Supabase Auth and `apps/api/`, persists sessions in `expo-secure-store` (native) or `window.localStorage` (web SPA), and handles auth deep links (`elumia://` / web origin).
 
 ## System Verification
 
-- **Root (`package.json`):** `pnpm run lint:mobile` and `pnpm run typecheck:mobile`.
-- **Backend (`apps/api/`):** run `uv run ruff check` and `uv run pytest` from `apps/api/`.
-- **Mobile (`apps/mobile/`):** run `npx expo lint` and `npx tsc --noEmit` from `apps/mobile/` (run `npx expo customize tsconfig.json` once on a fresh clone if gitignored `expo-env.d.ts` has not been generated yet).
+- **Supabase (`supabase/`, from repo root):** generate `supabase/signing_keys.json` (fresh clone), then run `pnpm exec supabase start` and `pnpm exec supabase db reset`.
+- **Backend (`apps/api/`, from `apps/api/`):** `uv run ruff check` and `uv run pytest -rs` (runs unit tests plus RLS integration tests when local Supabase PostgreSQL is reachable; reports any skipped integration tests truthfully).
+- **Shared API Client (`packages/api-client/`, from repo root — build `dist/` before mobile checks on a fresh clone):** `uv run --directory apps/api python scripts/export_openapi.py --check`, `pnpm --filter @elumia/api-client run build`, and `pnpm --filter @elumia/api-client run typecheck`.
+- **Mobile (`apps/mobile/`, from repo root or `apps/mobile/`):** `pnpm run typecheck:mobile` (`npx tsc --noEmit`), `pnpm run lint:mobile` (`npx expo lint`), and `pnpm --filter mobile run test` (`npx jest`).
 
-### Deferred Pre-Feature Test Tooling
+### Deferred Test Tooling
 
-1. **Mobile unit test runner (`apps/mobile/`):** no Jest/`jest-expo` test runner is configured yet while `apps/mobile/src/` still holds temporary starter demo code; to be added upon human approval when the starter is reset for approved product features.
-2. **Database SQL tests (`supabase/tests/`):** currently empty; pgTAP / SQL migration checks will be added once initial database schemas and RLS policies are approved.
+1. **Database SQL tests (`supabase/tests/`):** currently empty; `pgTAP` SQL tests remain deferred in V1 (RLS, trigger, fail-closed role, and cascade-delete invariants are verified via `apps/api/tests/test_rls_integration.py`).
+2. **Browser E2E automation (Playwright):** deferred in V1; Web CUJs 1–6 are covered by `jest-expo`/RNTL tests and targeted manual checks against local Supabase + Mailpit.

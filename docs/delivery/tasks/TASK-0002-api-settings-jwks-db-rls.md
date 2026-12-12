@@ -3,7 +3,7 @@
 - **ID:** `TASK-0002`
 - **Tracking Issue:** `#5`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0001](TASK-0001-supabase-auth-profiles-rls.md) (`#4`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`)
@@ -86,6 +86,6 @@ Implement the core backend security and database infrastructure of Wave 2 ([v1-a
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (isolated reviewer verified ES256 JWKS singleflight/cooldown, RLS transaction dependency, scope, and 29 passing tests).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

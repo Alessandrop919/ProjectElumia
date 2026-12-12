@@ -1,8 +1,136 @@
-from fastapi import FastAPI
+import logging
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="ProjectElumia API")
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from psycopg_pool import AsyncConnectionPool
+
+from api.auth.jwks import JWKSClient
+from api.config import CorsSettings, Settings
+from api.db.session import create_db_pool
+from api.routers.me import router as me_router
+from api.schemas.errors import ApiError, ErrorDetail, ErrorResponse
+
+logger = logging.getLogger(__name__)
+
+_REDACTED_HEADERS = frozenset({"authorization", "cookie", "proxy-authorization"})
 
 
-@app.get("/health")
-def health_check() -> dict[str, str]:
-    return {"status": "ok"}
+def _scrub_headers(headers: Mapping[str, str]) -> dict[str, str]:
+    """Return a log-safe copy of request headers with credentials redacted."""
+    return {
+        key: "[REDACTED]" if key.lower() in _REDACTED_HEADERS else value
+        for key, value in headers.items()
+    }
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Lazily initialize Settings, JWKSClient, and AsyncConnectionPool on startup."""
+    preinjected_jwks = getattr(app.state, "jwks_client", None) is not None
+    preinjected_pool = getattr(app.state, "db_pool", None) is not None
+
+    settings: Settings | None = getattr(app.state, "settings", None)
+    if not (preinjected_jwks and preinjected_pool) and settings is None:
+        settings = Settings()
+        app.state.settings = settings
+
+    created_jwks: JWKSClient | None = None
+    if not preinjected_jwks:
+        assert settings is not None
+        created_jwks = JWKSClient.from_settings(settings)
+        app.state.jwks_client = created_jwks
+
+    created_pool: AsyncConnectionPool | None = None
+    if not preinjected_pool:
+        assert settings is not None
+        created_pool = create_db_pool(settings)
+        await created_pool.open()
+        app.state.db_pool = created_pool
+
+    try:
+        yield
+    finally:
+        if created_pool is not None:
+            await created_pool.close()
+            delattr(app.state, "db_pool")
+        if created_jwks is not None:
+            await created_jwks.aclose()
+            delattr(app.state, "jwks_client")
+
+
+def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
+    """Construct the FastAPI ASGI application without requiring full runtime Settings."""
+    origins = (
+        list(cors_origins) if cors_origins is not None else CorsSettings().cors_origins
+    )
+
+    application = FastAPI(title="ProjectElumia API", lifespan=lifespan)
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=False,
+        allow_methods=["GET", "PUT", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+    @application.exception_handler(ApiError)
+    async def api_error_handler(_request: Request, exc: ApiError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=exc.to_response_model().model_dump(mode="json"),
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        payload = ErrorResponse(
+            error=ErrorDetail(
+                code="validation_error",
+                message="Request validation failed.",
+                details=jsonable_encoder(exc.errors()),
+            )
+        )
+        return JSONResponse(
+            status_code=422,
+            content=payload.model_dump(mode="json"),
+        )
+
+    @application.exception_handler(Exception)
+    async def unhandled_exception_handler(
+        request: Request, exc: Exception
+    ) -> JSONResponse:
+        logger.error(
+            "Unhandled exception during %s %s (headers=%s)",
+            request.method,
+            request.url.path,
+            _scrub_headers(request.headers),
+            exc_info=(type(exc), exc, exc.__traceback__),
+        )
+        payload = ErrorResponse(
+            error=ErrorDetail(
+                code="internal_error",
+                message="An unexpected internal error occurred.",
+                details=None,
+            )
+        )
+        return JSONResponse(
+            status_code=500,
+            content=payload.model_dump(mode="json"),
+        )
+
+    @application.get("/health")
+    def health_check() -> dict[str, str]:
+        return {"status": "ok"}
+
+    application.include_router(me_router)
+    return application
+
+
+app = create_app()

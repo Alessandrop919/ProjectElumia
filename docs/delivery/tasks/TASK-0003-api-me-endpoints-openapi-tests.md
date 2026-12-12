@@ -3,7 +3,7 @@
 - **ID:** `TASK-0003`
 - **Tracking Issue:** `#6`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0002](TASK-0002-api-settings-jwks-db-rls.md) (`#5`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`)
@@ -93,6 +93,6 @@ Complete Wave 2 of [v1-auth-onboarding-profile.md](../../designs/features/v1-aut
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (isolated reviewer verified `/v1/me`, `PUT /v1/me/profile`, validation, `main.py`, `export_openapi.py`, and tests; 3 live RLS integration tests skipped while Docker Desktop is unavailable).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

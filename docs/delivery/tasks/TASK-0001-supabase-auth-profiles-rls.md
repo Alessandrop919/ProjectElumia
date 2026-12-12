@@ -3,7 +3,7 @@
 - **ID:** `TASK-0001`
 - **Tracking Issue:** `#4`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none` ([ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`)
@@ -78,6 +78,6 @@ Implement Wave 1 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
 ## Operational Checklist (DoR / DoD)
 
 - `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[pending]`.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Independent review completed: `PASS` (isolated reviewer verified SQL/RLS/config/security; runtime `supabase start`/`db reset` pending local Docker Desktop).
 - `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).

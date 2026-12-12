@@ -1,0 +1,337 @@
+import type { ErrorResponse, MeResponse } from '@elumia/api-client';
+import type { Session } from '@supabase/supabase-js';
+import {
+  createContext,
+  type PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+
+import { apiClient, getMe, onApiUnauthorized } from '@/lib/api';
+import { supabase } from '@/lib/supabase';
+
+import { scrubWebAuthUrlParams } from './deep-links';
+
+export type AuthStatus =
+  | 'Bootstrapping'
+  | 'Unauthenticated'
+  | 'PasswordRecovery'
+  | 'NetworkError'
+  | 'NeedsProfile'
+  | 'Completed';
+
+export interface AuthContextValue {
+  status: AuthStatus;
+  session: Session | null;
+  me: MeResponse | null;
+  bootstrapError: string | null;
+  enterPasswordRecovery: () => void;
+  retryBootstrap: () => Promise<void>;
+  refreshMe: () => Promise<MeResponse | null>;
+  setMeProfile: (nextMe: MeResponse) => void;
+  signOutLocal: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const DEFAULT_BOOTSTRAP_ERROR =
+  'Unable to reach the server. Check your connection and try again.';
+
+function extractErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'error' in error) {
+    const maybeEnvelope = error as ErrorResponse;
+    if (typeof maybeEnvelope.error?.message === 'string' && maybeEnvelope.error.message.trim()) {
+      return maybeEnvelope.error.message;
+    }
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  return DEFAULT_BOOTSTRAP_ERROR;
+}
+
+export function AuthProvider({ children }: PropsWithChildren) {
+  const [status, setStatus] = useState<AuthStatus>('Bootstrapping');
+  const [session, setSession] = useState<Session | null>(null);
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
+
+  // Refs are accessed exclusively inside effects and callbacks (React Compiler compliant).
+  const isMountedRef = useRef(true);
+  const requestSeqRef = useRef(0);
+  const passwordRecoveryRef = useRef(false);
+
+  const loadMeForSession = useCallback(
+    async (activeSession: Session): Promise<MeResponse | null> => {
+      const seq = ++requestSeqRef.current;
+
+      setSession(activeSession);
+      setBootstrapError(null);
+
+      try {
+        const result = await getMe({ client: apiClient });
+
+        if (!isMountedRef.current || seq !== requestSeqRef.current) {
+          return null;
+        }
+
+        if (passwordRecoveryRef.current) {
+          setStatus('PasswordRecovery');
+          return null;
+        }
+
+        if (result.data) {
+          setMe(result.data);
+          setBootstrapError(null);
+          setStatus(
+            result.data.onboarding_state === 'completed' ? 'Completed' : 'NeedsProfile',
+          );
+          return result.data;
+        }
+
+        const httpStatus = result.response?.status;
+        if (httpStatus === 401) {
+          passwordRecoveryRef.current = false;
+          try {
+            await supabase.auth.signOut({ scope: 'local' });
+          } finally {
+            if (isMountedRef.current) {
+              setSession(null);
+              setMe(null);
+              setBootstrapError(null);
+              setStatus('Unauthenticated');
+            }
+          }
+          return null;
+        }
+
+        // Preserve the stored session on network failures, 503, or other transient errors.
+        setBootstrapError(extractErrorMessage(result.error));
+        setStatus('NetworkError');
+        return null;
+      } catch (err) {
+        if (!isMountedRef.current || seq !== requestSeqRef.current) {
+          return null;
+        }
+
+        if (passwordRecoveryRef.current) {
+          setStatus('PasswordRecovery');
+          return null;
+        }
+
+        setBootstrapError(extractErrorMessage(err));
+        setStatus('NetworkError');
+        return null;
+      }
+    },
+    [],
+  );
+
+  const runBootstrap = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
+
+    try {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!isMountedRef.current || seq !== requestSeqRef.current) {
+        return;
+      }
+
+      if (passwordRecoveryRef.current) {
+        setSession(data.session ?? null);
+        setStatus('PasswordRecovery');
+        return;
+      }
+
+      if (error || !data.session) {
+        setSession(null);
+        setMe(null);
+        setBootstrapError(null);
+        setStatus('Unauthenticated');
+        return;
+      }
+
+      scrubWebAuthUrlParams();
+      await loadMeForSession(data.session);
+    } catch (err) {
+      if (!isMountedRef.current || seq !== requestSeqRef.current) {
+        return;
+      }
+
+      if (passwordRecoveryRef.current) {
+        setStatus('PasswordRecovery');
+        return;
+      }
+
+      setBootstrapError(extractErrorMessage(err));
+      setStatus('NetworkError');
+    }
+  }, [loadMeForSession]);
+
+  const enterPasswordRecovery = useCallback(() => {
+    requestSeqRef.current += 1;
+    passwordRecoveryRef.current = true;
+    setBootstrapError(null);
+    setMe(null);
+    setStatus('PasswordRecovery');
+  }, []);
+
+  const retryBootstrap = useCallback(async () => {
+    if (!passwordRecoveryRef.current) {
+      setStatus('Bootstrapping');
+      setBootstrapError(null);
+    }
+    await runBootstrap();
+  }, [runBootstrap]);
+
+  const refreshMe = useCallback(async (): Promise<MeResponse | null> => {
+    const { data, error } = await supabase.auth.getSession();
+    if (!isMountedRef.current) {
+      return null;
+    }
+
+    if (error || !data.session) {
+      passwordRecoveryRef.current = false;
+      setSession(null);
+      setMe(null);
+      setBootstrapError(null);
+      setStatus('Unauthenticated');
+      return null;
+    }
+
+    return loadMeForSession(data.session);
+  }, [loadMeForSession]);
+
+  const setMeProfile = useCallback((nextMe: MeResponse) => {
+    requestSeqRef.current += 1;
+    setMe(nextMe);
+    setBootstrapError(null);
+    setStatus(nextMe.onboarding_state === 'completed' ? 'Completed' : 'NeedsProfile');
+  }, []);
+
+  const signOutLocal = useCallback(async () => {
+    requestSeqRef.current += 1;
+    passwordRecoveryRef.current = false;
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } finally {
+      if (isMountedRef.current) {
+        setSession(null);
+        setMe(null);
+        setBootstrapError(null);
+        setStatus('Unauthenticated');
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    const unsubscribeUnauthorized = onApiUnauthorized(() => {
+      requestSeqRef.current += 1;
+      passwordRecoveryRef.current = false;
+      if (isMountedRef.current) {
+        setSession(null);
+        setMe(null);
+        setBootstrapError(null);
+        setStatus('Unauthenticated');
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!isMountedRef.current) {
+        return;
+      }
+
+      if (event === 'PASSWORD_RECOVERY') {
+        requestSeqRef.current += 1;
+        passwordRecoveryRef.current = true;
+        scrubWebAuthUrlParams();
+        setSession(nextSession);
+        setMe(null);
+        setBootstrapError(null);
+        setStatus('PasswordRecovery');
+        return;
+      }
+
+      if (event === 'SIGNED_OUT') {
+        requestSeqRef.current += 1;
+        passwordRecoveryRef.current = false;
+        setSession(null);
+        setMe(null);
+        setBootstrapError(null);
+        setStatus('Unauthenticated');
+        return;
+      }
+
+      if (event === 'SIGNED_IN') {
+        scrubWebAuthUrlParams();
+        if (passwordRecoveryRef.current) {
+          setSession(nextSession);
+          setStatus('PasswordRecovery');
+          return;
+        }
+        if (nextSession) {
+          setStatus('Bootstrapping');
+          void loadMeForSession(nextSession);
+        }
+        return;
+      }
+
+      if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        if (nextSession) {
+          setSession(nextSession);
+        }
+      }
+    });
+
+    void Promise.resolve().then(() => runBootstrap());
+
+    return () => {
+      isMountedRef.current = false;
+      unsubscribeUnauthorized();
+      subscription.unsubscribe();
+    };
+  }, [loadMeForSession, runBootstrap]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      session,
+      me,
+      bootstrapError,
+      enterPasswordRecovery,
+      retryBootstrap,
+      refreshMe,
+      setMeProfile,
+      signOutLocal,
+    }),
+    [
+      status,
+      session,
+      me,
+      bootstrapError,
+      enterPasswordRecovery,
+      retryBootstrap,
+      refreshMe,
+      setMeProfile,
+      signOutLocal,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return ctx;
+}
