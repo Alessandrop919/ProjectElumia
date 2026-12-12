@@ -59,6 +59,8 @@ function AuthTestHarness() {
     session,
     me,
     bootstrapError,
+    authError,
+    clearAuthError,
     enterPasswordRecovery,
     retryBootstrap,
     setMeProfile,
@@ -71,6 +73,10 @@ function AuthTestHarness() {
       <Text testID="has-session">{session ? 'yes' : 'no'}</Text>
       <Text testID="display-name">{me?.profile?.display_name ?? 'none'}</Text>
       <Text testID="bootstrap-error">{bootstrapError ?? 'none'}</Text>
+      <Text testID="auth-error">{authError ?? 'none'}</Text>
+      <Pressable testID="btn-clear-auth-error" onPress={clearAuthError}>
+        <Text>Clear Auth Error</Text>
+      </Pressable>
       <Pressable testID="btn-retry" onPress={() => void retryBootstrap()}>
         <Text>Retry</Text>
       </Pressable>
@@ -246,7 +252,7 @@ describe('AuthProvider', () => {
     expect(supabase.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('signs out locally and transitions to Unauthenticated on 401 response', async () => {
+  it('signs out locally, sets authError, and transitions to Unauthenticated on 401 response', async () => {
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
       data: { session: MOCK_SESSION },
       error: null,
@@ -273,6 +279,63 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('has-session').props.children).toBe('no');
     expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(screen.getByTestId('auth-error').props.children).toBe(
+      'Your session could not be verified or has expired. Please sign in again.',
+    );
+
+    // A delayed SIGNED_OUT event from local sign-out must not erase the 401 authError.
+    await act(async () => {
+      authCallback?.('SIGNED_OUT', null);
+    });
+    expect(screen.getByTestId('auth-error').props.children).toBe(
+      'Your session could not be verified or has expired. Please sign in again.',
+    );
+
+    // Explicit dismissal clears authError.
+    await fireEvent.press(screen.getByTestId('btn-clear-auth-error'));
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-error').props.children).toBe('none');
+    });
+  });
+
+  it('clears authError on subsequent successful auth transition', async () => {
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: { session: MOCK_SESSION },
+      error: null,
+    });
+    mockFetch
+      .mockResolvedValueOnce(
+        makeJsonResponse(401, {
+          error: {
+            code: 'unauthorized',
+            message: 'Invalid token',
+            details: null,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME));
+
+    await render(
+      <AuthProvider>
+        <AuthTestHarness />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Unauthenticated');
+    });
+    expect(screen.getByTestId('auth-error').props.children).toBe(
+      'Your session could not be verified or has expired. Please sign in again.',
+    );
+
+    await act(async () => {
+      authCallback?.('SIGNED_IN', MOCK_SESSION);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    });
+    expect(screen.getByTestId('auth-error').props.children).toBe('none');
   });
 
   it('holds PasswordRecovery across native PKCE SIGNED_IN and exits via local sign-out', async () => {

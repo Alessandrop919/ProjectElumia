@@ -106,7 +106,7 @@ class JWKSClient:
                 audience=self._audience,
                 leeway=30,
                 options={
-                    "require": ["exp", "nbf", "sub"],
+                    "require": ["exp", "sub"],
                     "verify_signature": True,
                     "verify_exp": True,
                     "verify_nbf": True,

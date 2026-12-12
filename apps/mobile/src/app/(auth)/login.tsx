@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { supabase } from '@/lib/supabase';
 
 function isUnverifiedEmailError(code: string | undefined, message: string): boolean {
@@ -16,6 +17,7 @@ function isUnverifiedEmailError(code: string | undefined, message: string): bool
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { authError, clearAuthError } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -48,6 +50,7 @@ export default function LoginScreen() {
 
     setBannerError(null);
     setNeedsVerificationEmail(null);
+    clearAuthError();
     setSubmitting(true);
 
     try {
@@ -77,13 +80,24 @@ export default function LoginScreen() {
     }
   };
 
+  const displayedError = bannerError ?? authError;
+
+  const handleDismissError = () => {
+    setBannerError(null);
+    clearAuthError();
+  };
+
   return (
     <ScreenContainer
       title="Sign in"
       subtitle="Access your ProjectElumia account."
       testID="login-screen"
     >
-      <ErrorBanner message={bannerError} testID="login-error-banner" />
+      <ErrorBanner
+        message={displayedError}
+        onDismiss={displayedError ? handleDismissError : undefined}
+        testID="login-error-banner"
+      />
 
       {needsVerificationEmail ? (
         <Pressable
