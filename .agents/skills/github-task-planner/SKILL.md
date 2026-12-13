@@ -25,7 +25,7 @@ This skill implements Phase 1–3 of [AGENT_WORKFLOW.md](../../../docs/delivery/
 ### 1. Inspect Context and Assign Sequential IDs
 
 1. Read [AGENTS.md](../../../AGENTS.md), [DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md), [USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md), and [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md).
-2. Check existing files in `docs/requirements/user-stories/`, `docs/delivery/tasks/`, and open/closed GitHub Issues (`gh issue list --state all --limit 100`) to assign the next monotonic IDs (`US-0001`, `TASK-0001`, etc.).
+2. Check existing files in `docs/requirements/user-stories/`, `docs/delivery/tasks/` (including `docs/delivery/tasks/archive/`), and open/closed GitHub Issues (`gh issue list --state all --limit 100`) to assign the next monotonic IDs (`US-0001`, `TASK-0001`, etc.).
 3. Inspect every target workspace (`apps/mobile`, `apps/api`, `supabase`, `packages/api-client`) and its local `AGENTS.md` / `README.md` contracts so `File Scope` lists real paths and prevents parallel file collisions.
 
 ### 2. Present Breakdown for Human Approval
@@ -40,7 +40,7 @@ Present a concise breakdown table to the user showing:
 
 Once approved by the user:
 1. If creating or updating a User Story, write `docs/requirements/user-stories/US-NNNN-<slug>.md` using [USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md).
-2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (adjusting relative links inside `docs/delivery/tasks/` to `../DEFINITION_OF_READY.md`, `../DEFINITION_OF_DONE.md`, and `../../../AGENTS.md`).
+2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (adjusting relative links inside `docs/delivery/tasks/` to `../DEFINITION_OF_READY.md`, `../DEFINITION_OF_DONE.md`, and `../../../AGENTS.md`). Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` and record only task-specific execution constraints, `File Scope`, and verification commands.
 3. Ensure tasks scheduled for parallel execution have **strictly disjoint** `Files to create / modify` sets; otherwise add explicit `Dependencies: TASK-XXXX` to sequence them.
 4. In `Verification and Test Plan`, require at least one targeted test that fails if risky logic breaks (complex branches, parsers, auth/RLS, data writes, bug fixes, and boundary values such as empty, zero, and just below/above limits) rather than generic coverage targets; omit artificial tests for trivial changes.
 
