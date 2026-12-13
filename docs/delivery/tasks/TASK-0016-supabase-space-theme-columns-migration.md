@@ -3,7 +3,7 @@
 - **ID:** `TASK-0016`
 - **Tracking Issue:** `#25`
 - **Parent User Story:** `US-0003` (`#24`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`

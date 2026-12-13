@@ -3,7 +3,7 @@
 - **ID:** `TASK-0001`
 - **Tracking Issue:** `#4`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none` ([ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`)

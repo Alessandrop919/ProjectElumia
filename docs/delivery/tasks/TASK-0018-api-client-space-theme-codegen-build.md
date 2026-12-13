@@ -3,7 +3,7 @@
 - **ID:** `TASK-0018`
 - **Tracking Issue:** `#27`
 - **Parent User Story:** `US-0003` (`#24`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0017`

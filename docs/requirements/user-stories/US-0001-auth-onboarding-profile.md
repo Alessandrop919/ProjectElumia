@@ -2,7 +2,7 @@
 
 - **ID:** `US-0001`
 - **Tracking Issue:** `#3`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, api, supabase, api-client`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3 (*Approved V1 Product Scope: 3.1 Authentication and Session Lifecycle, 3.2 First-Time Onboarding and Account Profile Management, 3.3 Security, Data Isolation, and Contract Integrity*)

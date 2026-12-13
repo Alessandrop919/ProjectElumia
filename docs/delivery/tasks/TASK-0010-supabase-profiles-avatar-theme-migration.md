@@ -3,7 +3,7 @@
 - **ID:** `TASK-0010`
 - **Tracking Issue:** `#16`
 - **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none` ([ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`, [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) `Approved`)

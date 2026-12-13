@@ -3,7 +3,7 @@
 - **ID:** `TASK-0013`
 - **Tracking Issue:** `#19`
 - **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0012](TASK-0012-api-client-v1-1-openapi-codegen-build.md) (`#18`)

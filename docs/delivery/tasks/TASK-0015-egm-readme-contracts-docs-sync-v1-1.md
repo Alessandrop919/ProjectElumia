@@ -3,7 +3,7 @@
 - **ID:** `TASK-0015`
 - **Tracking Issue:** `#21`
 - **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0014](TASK-0014-mobile-app-tabs-home-profile-personalization.md) (`#20`)

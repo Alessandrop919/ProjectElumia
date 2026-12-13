@@ -3,7 +3,7 @@
 - **ID:** `TASK-0012`
 - **Tracking Issue:** `#18`
 - **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0011](TASK-0011-api-dicebear-avatar-theme-endpoints-tests.md) (`#17`)

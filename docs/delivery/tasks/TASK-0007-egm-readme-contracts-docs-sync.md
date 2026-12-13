@@ -3,7 +3,7 @@
 - **ID:** `TASK-0007`
 - **Tracking Issue:** `#10`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Architecture / Design Author`
 - **Dependencies:** [TASK-0006](TASK-0006-mobile-auth-onboarding-profile-ui.md) (`#9`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) & [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
