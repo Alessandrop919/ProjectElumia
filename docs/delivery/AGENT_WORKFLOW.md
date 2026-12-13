@@ -59,6 +59,7 @@ Every handoff between agents must be self-contained and grounded in repository f
 - **File state:** exact list of files read, created, modified, or deleted.
 - **Verified decisions & assumptions:** what was confirmed from code or approved docs.
 - **Executed verifications:** exact commands run and observed outcomes (or declared absence of a test suite).
+- **Not checked / Skipped:** 1–2 concise lines noting any relevant flow, device, edge case, or load condition not verified (or `none`).
 - **Open risks or blockers:** any discrepancies, config conflicts, or decisions requiring human input.
 
 ## Handling Conflicts and Drift

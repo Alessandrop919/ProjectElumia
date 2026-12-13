@@ -11,6 +11,7 @@ A Task or User Story may be marked `Done` only when all applicable criteria belo
 5. **Technical verification executed and reported truthfully:**
    - all checks applicable to the modified area were run after the final edit (`npx tsc --noEmit` and `npx expo lint` in `apps/mobile/`, `uv run pytest` and `uv run ruff check` in `apps/api/`, SQL/migration checks in `supabase/` when migrations exist);
    - every executed check passed without weakened or skipped assertions;
+   - new non-trivial or risky logic (complex branches, parsers, auth/RLS, data writes, bug fixes) includes at least one targeted test that fails when the logic breaks — exercising boundary values (empty, zero, just below/above limits) — without adding cosmetic tests for trivial changes;
    - if a test suite is not yet configured for an area (such as unit tests in `apps/mobile/` or `supabase/tests/`), no automatic or interactive dependency installation was triggered, and its absence is stated explicitly in the final report.
 6. **Security and data hygiene:** no `.env` file, secret, token, or scratch artifact was added or exposed; input validation and least-privilege authorization rules are respected.
 7. **Independent review completed:** substantive design, code, or documentation changes underwent independent review in an isolated context, and all blocking findings were resolved.

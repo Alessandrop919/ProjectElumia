@@ -9,6 +9,7 @@ This index is the central documentation map for `ProjectElumia`. Every agent and
 | Root Agent Instructions | [AGENTS.md](../AGENTS.md) | Permanent monorepo rules, English-only standard, stack boundaries, security, and human gates | Active |
 | Root Blueprint (Hay) | [README.md](../README.md) | Monorepo overview, V1/V1.1/`US-0003` subsystem boundaries, global invariants, and verification commands | Active |
 | Applications Blueprint (Hay) | [apps/README.md](../apps/README.md) | Intermediate EGM index of executable applications (`api`, `mobile`) | Active |
+| Backend API Agent Instructions | [apps/api/AGENTS.md](../apps/api/AGENTS.md) | Area-specific rules for `uv`/Python 3.13, FastAPI `ES256` JWKS, `psycopg_pool` RLS, OpenAPI sync, and verified API gotchas | Active |
 | Backend API Contract | [apps/api/README.md](../apps/api/README.md) | EGM contract for the `apps/api` workspace (`uv` manifest, OpenAPI export, RLS/JWKS & DiceBear invariants, verification) | Active |
 | API `src` Layout Blueprint | [apps/api/src/README.md](../apps/api/src/README.md) | Intermediate EGM index of `apps/api/src/` | Active |
 | FastAPI Package Contract | [apps/api/src/api/README.md](../apps/api/src/api/README.md) | EGM (*Peanuts*) contract of the `api` ASGI package (`/health`, `/v1/me`, `/v1/me/profile`, DiceBear `9.x` allowlist, `ES256` JWKS, `psycopg_pool` RLS) | Active |
@@ -16,6 +17,7 @@ This index is the central documentation map for `ProjectElumia`. Every agent and
 | Mobile Agent Instructions | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) | Area-specific rules for Expo SDK 58, React Native, Expo Router, ESLint, Jest (`jest-expo`), and EAS | Active |
 | Mobile Client Contract | [apps/mobile/README.md](../apps/mobile/README.md) | EGM (*Peanuts*) contract of the `mobile` workspace (Auth, Onboarding, `(app)` Precision Dock `Home` + `Profile`, `ElumiaLogo`, Space Themes `elumia.appearance.v2`, `UserAvatar`, `ThemeProvider`, `@elumia/api-client`, `jest-expo` tests) | Active |
 | Shared API Client Contract | [packages/api-client/README.md](../packages/api-client/README.md) | EGM (*Peanuts*) contract of `@elumia/api-client` (`openapi.json`, `@hey-api/openapi-ts` codegen, `dist/` build prerequisite) | Active |
+| Supabase Agent Instructions | [supabase/AGENTS.md](../supabase/AGENTS.md) | Area-specific rules for PostgreSQL migrations, `ENABLE`/`FORCE` RLS, `(SELECT auth.uid())`, indexing, `elumia_api` fail-closed role, and secret hygiene | Active |
 | Supabase Workspace Contract | [supabase/README.md](../supabase/README.md) | EGM (*Peanuts*) contract of `supabase/` (`config.jsonc`, `app.profiles` + avatar/Space Theme migrations, `elumia_api`, local `seed.sql`) | Active |
 | Documentation Index | [INDEX.md](INDEX.md) | Central map of `docs/` and repository contracts | Active |
 | Product Brief | [PRODUCT_BRIEF.md](product/PRODUCT_BRIEF.md) | Canonical product vision, target users, approved V1 scope, and explicit exclusions | Approved |

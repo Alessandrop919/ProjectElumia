@@ -46,15 +46,16 @@ Before spawning implementer subagents for a wave, update all three mirrors for e
 ### 3. Delegate Scoped Implementation & Verification (`Area Implementer`)
 
 Spawn an isolated implementation subagent per task in the wave (`self` subagent in Antigravity, or equivalent isolated worker in other harnesses), explicitly passing the `Model` resolved from the task's capability tier (including `Mandatory Deep` scopes) per [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md) — never omit `Model` to fall back silently to `inherit` — with a self-contained prompt containing:
-- Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)), and relevant EGM `README.md` contracts.
+- Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` ([apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../../supabase/AGENTS.md)), and relevant EGM `README.md` contracts.
 - Strict instruction to:
   1. Edit **only** the files authorized in `File Scope` (and update impacted EGM `README.md` contracts if public interfaces/invariants changed within scope).
-  2. Never modify approved docs in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`, and never run `git commit` or `git push`.
-  3. Run the mandatory verification checks after the final edit without automatic package downloads:
+  2. Aim for the **smallest complete diff**: reuse existing repo helpers/components/patterns, stdlib/platform APIs, and installed dependencies before writing custom code; avoid single-implementation abstractions, pass-through wrappers, or unrequested options/config. For bug fixes, follow **systematic debugging**: reproduce and confirm root cause before patching, add a failing regression test first (when a test suite exists), grep all callers and fix once in shared code, and stop as `Blocked` after 2 failed fix attempts instead of shotgun-patching. Mark any deliberate simplification with a known ceiling as `shortcut: <known limit>, <upgrade trigger>`. Never cut trust-boundary validation, RLS/security, anti-data-loss error handling, accessibility, or approved requirements.
+  3. Never modify approved docs in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`, and never run `git commit` or `git push`.
+  4. Run the mandatory verification checks after the final edit without automatic package downloads:
      - `apps/mobile/`: `npx tsc --noEmit` and `npx expo lint`
      - `apps/api/`: `uv run pytest` and `uv run ruff check`
      - `supabase/`: local SQL/migration verification when SQL files exist
-  4. Return a structured handoff report per [AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md) (`Identifier`, `File state`, `Verified decisions & assumptions`, `Executed verifications`, `Open risks or blockers`).
+  5. Return a structured handoff report per [AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md) (`Identifier`, `File state`, `Verified decisions & assumptions`, `Executed verifications`, `Not checked / Skipped`, `Open risks or blockers`).
 
 **If a subagent hits a blocker** (instruction conflict, missing requirement, unapproved dependency, or schema/security gate):
 - Update local task file to `Blocked`, set GitHub Issue label to `status:blocked`, set Project v2 `Status` to `Blocked`, post a blocker comment on the Issue detailing the required human decision, and halt dependent tasks.
@@ -66,8 +67,16 @@ Once the implementer subagent reports passing checks:
    - Path to `docs/delivery/tasks/TASK-NNNN-<slug>.md` and parent `US-NNNN` file (if any)
    - Root and area `AGENTS.md` + [DEFINITION_OF_DONE.md](../../../docs/delivery/DEFINITION_OF_DONE.md)
    - The list of modified files / `git diff` output and observed verification results
-2. If the reviewer reports **blocking findings**:
-   - Route the findings back to an implementer subagent to fix strictly within scope, re-run all area verification checks after the final edit, and re-run an isolated review until clean (max 3 iterations before escalating as `Blocked` to the user).
+   - On review round 2+, a compact `Decisions already made` list of findings previously rejected as proven *false positive* or *intended* (backed by code, ADR, or spec) so the fresh reviewer does not re-raise them without a new concrete case
+   - Instruct the reviewer to:
+     - Inspect callers of any changed signature, return value, or behavior — not only the diff.
+     - When `supabase/migrations/` is touched, explicitly verify the RLS & Postgres checklist in [supabase/AGENTS.md](../../../supabase/AGENTS.md) (`ENABLE`/`FORCE ROW LEVEL SECURITY`, `(SELECT auth.uid())`, no unintended `USING (true)`, indexes on FK/RLS columns, passwordless migrations, `NOBYPASSRLS`).
+     - Audit in priority order: **1. Bug & boundary edge cases → 2. Security & data loss → 3. Concurrency / scale → 4. Missing test on risky logic → 5. Performance → 6. Lean / YAGNI**.
+     - Follow **no case, no finding**: every finding must include a concrete failure/risk case (`file:line`), minimal fix, and impact if skipped (no style taste or vague "consider" remarks); treat valid `shortcut:` comments whose limit is not exceeded as deliberate decisions.
+     - Group numbered findings (`1..N`) into **`Must fix`** (blocking), **`Should fix`** (blocking when in scope for missing risky tests or clear duplication/dead code), and **`Nice to have`** (non-blocking, surfaced in the final handoff), and end with `Not checked:` if anything relevant could not be verified.
+2. If the reviewer reports **blocking findings** (`Must fix` or in-scope blocking `Should fix`):
+   - Evaluate each finding objectively (*real issue*, *false positive* proven from code, or *intended* per spec/ADR); record any rejected finding in `Decisions already made`.
+   - Route real blocking findings back to an implementer subagent to fix strictly within scope, re-run all area verification checks after the final edit, and re-run an isolated review until clean (max 3 iterations before escalating as `Blocked` to the user).
 
 ### 5. Synchronize Completion to `In Review` (Handoff & Human Gate)
 
@@ -79,7 +88,8 @@ When both technical verification and independent review pass:
 3. Post a structured English handoff comment on the GitHub Issue (using a temporary file in the harness scratch directory for `--body-file`) containing:
    - Summary of changes & touched files
    - Exact verification commands executed and observed outputs
-   - Independent review verdict and resolved findings
+   - Independent review verdict, resolved findings, and any non-blocking `Nice to have` items
+   - `Not checked / Skipped` summary (1–2 lines, or `none`)
    - Note that changes are verified locally on branch `<branch-name>` awaiting final Human Gate (`commit` / `push` / PR).
 4. Move the GitHub Issue and Project v2 item to `In Review`:
    ```powershell

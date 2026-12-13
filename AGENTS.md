@@ -5,7 +5,7 @@ This document defines the permanent operational rules for the `ProjectElumia` re
 ## Scope, Hierarchy, and Language Standard
 
 - These rules apply across the entire monorepo.
-- Area-specific `AGENTS.md` files (currently [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md), and any future `apps/api/AGENTS.md` or `supabase/AGENTS.md`) specialize these instructions for their directory without overriding repository-wide rules.
+- Area-specific `AGENTS.md` files (currently [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md), [apps/api/AGENTS.md](apps/api/AGENTS.md), and [supabase/AGENTS.md](supabase/AGENTS.md)) specialize these instructions for their directory without overriding repository-wide rules.
 - **Repository language standard:** all files in the repository — including all `AGENTS.md` files, EGM `README.md` contracts, governance and delivery documents, product/requirements/design/architecture documents, templates, and code comments — must be written in **English**.
 - If you detect any conflict between instructions or documents, **stop**, do not improvise, and ask the user for resolution before editing files.
 
@@ -43,6 +43,9 @@ Multi-agent collaboration is organized around logical roles independent of the u
 - Read all affected files, local manifests, and any area-specific `AGENTS.md` before proposing or applying changes.
 - Satisfy [docs/delivery/DEFINITION_OF_READY.md](docs/delivery/DEFINITION_OF_READY.md) before starting any implementation work.
 - Keep every change strictly within the assigned task scope; avoid unrequested opportunistic refactoring.
+- **Minimal complete diff:** reuse existing repository helpers, components, patterns, standard library/platform APIs, and already-installed dependencies before writing custom code. Avoid single-implementation abstractions, pass-through wrappers, or unrequested options/config. Never cut trust-boundary validation, RLS/security, anti-data-loss error handling, accessibility, or approved requirements.
+- **Bug fixes & systematic debugging:** reproduce the issue and confirm the root cause before patching; when a test suite exists, write a failing regression test first; grep all callers of the affected function or contract and fix the root cause once in shared code rather than patching a single caller. If 2 fix attempts fail, stop, reassess hypotheses, and report the blocker instead of shotgun-patching.
+- **Deliberate shortcuts:** mark any intentional simplification with a known ceiling using an inline comment `shortcut: <known limit>, <upgrade trigger>` so technical debt stays auditable via `git grep`.
 - Implementation agents must not autonomously modify approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`: flag any required change and wait for human approval.
 - Do not duplicate configuration or application logic that already exists in the repository.
 - Inside `apps/mobile/`, follow [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md) in full:
@@ -99,6 +102,7 @@ Multi-agent collaboration is organized around logical roles independent of the u
 
 - Every substantive change to code, data schemas, or design documents requires an independent review before being considered done.
 - The review must verify: requirement adherence, absence of out-of-scope code or dependencies, security compliance, test coverage, and documentation consistency.
+- Every finding must cite a concrete failure or risk case (`file:line` + minimal fix) rather than style preferences or vague suggestions; a valid `shortcut:` comment whose stated limit is not exceeded by current requirements is treated as a deliberate decision rather than a defect.
 - Operational procedures for running isolated-context reviews are documented in [docs/operations/AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md).
 
 ## Human Approvals

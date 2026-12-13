@@ -42,6 +42,7 @@ Once approved by the user:
 1. If creating or updating a User Story, write `docs/requirements/user-stories/US-NNNN-<slug>.md` using [USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md).
 2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (adjusting relative links inside `docs/delivery/tasks/` to `../DEFINITION_OF_READY.md`, `../DEFINITION_OF_DONE.md`, and `../../../AGENTS.md`).
 3. Ensure tasks scheduled for parallel execution have **strictly disjoint** `Files to create / modify` sets; otherwise add explicit `Dependencies: TASK-XXXX` to sequence them.
+4. In `Verification and Test Plan`, require at least one targeted test that fails if risky logic breaks (complex branches, parsers, auth/RLS, data writes, bug fixes, and boundary values such as empty, zero, and just below/above limits) rather than generic coverage targets; omit artificial tests for trivial changes.
 
 ### 4. Create Mirrored GitHub Issues and Add to Project v2 Board
 
