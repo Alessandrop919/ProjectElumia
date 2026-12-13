@@ -39,6 +39,12 @@ Run typecheck (`npx tsc --noEmit` / `pnpm run typecheck:mobile`), lint (`npx exp
 EAS is **not yet configured** in this repository (`eas.json`, `expo.extra.eas`, and `expo.updates` are not present — do not assume `eas.json` exists or create it without explicit human approval). Once EAS is approved and configured, use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. When approved, run EAS CLI as `npx eas-cli@latest <command>` (requesting human approval before any CLI package download/install); substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## Design System & Visual Identity
+
+- All UI components, screens, typography, brand marks, and themes in `apps/mobile/` must follow the approved [Frontend Design System & Space Theme Specification](../../docs/designs/DESIGN_SYSTEM.md).
+- Use the 10 approved space-themed palettes (**5 Dark**, default `umbra`; **5 Light**, default `aphelion`), the signature `brandAmber` accent (logo, primary CTAs, active dock indicator, `PR★`, peaks), `IBM Plex Sans` + `JetBrains Mono` (`tabular-nums`), and the approved component patterns (Wireframe A + Terminal C buttons, Bracketed A tags, Hybrid B+A technical cards, Prompt B + Grid A inputs, Precision Dock A navigation, Hybrid B+A constellation maps, Hairline A orbital rings, and Telemetry Charts A/B/C).
+- Do not introduce ad-hoc color hex values, color-named themes, or unapproved visual styles outside `docs/designs/DESIGN_SYSTEM.md` without explicit human approval.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
