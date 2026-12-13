@@ -99,6 +99,39 @@ The `egm` plugin provides 8 specialized reviewers, each targeting a distinct cri
 4. **Nesting Support:** where the harness supports nested subagents (e.g., Antigravity via `invoke_subagent` or Claude Code via the Agent tool within runtime limits), `egm-synthesizer` may be used; where nesting is unsupported, the primary agent launches individual reviewers directly.
 5. **Host Instruction File Exposure:** in some harnesses (including Antigravity and Codex), project `AGENTS.md` files are automatically injected into isolated subagent contexts. Therefore, [AGENTS.md](../../AGENTS.md) must contain only stable workspace governance rules — never product assumptions or architectural proposals that Goldfish reviewers must remain free to challenge.
 
+## Subagent Model Selection
+
+Subagents must not implicitly inherit the parent conversation's model. For each subagent, the orchestrating agent selects an abstract capability tier using the criteria below, then resolves it through the harness mapping table. Tier names are harness-neutral; concrete model identifiers appear only in the mapping table of this file.
+
+### Tier Criteria
+
+| Tier | Use for | Typical roles |
+| :--- | :--- | :--- |
+| **Economy** | Mechanical, low-ambiguity work: a single file, a narrow `File Scope`, small code/config/doc edits, no new logic branches. | Small-task implementers; `research` lookups; `browser` UI tasks; running checks and reporting results verbatim. |
+| **Standard** | Multi-file changes or non-trivial logic within a single area; rubric-driven reviews. | Implementers; `egm-structural`, `egm-style`, `egm-comprehension`, `egm-codebase-details`, `egm-synthesizer`, `egm-bootstrap-orchestrator` and its workers. |
+| **Deep** | Open-ended reasoning, trade-offs, cross-area design, or anything security-sensitive. | `egm-design`, `egm-zoom-out`, `egm-implementation-readiness`, `egm-inventive-catalyst`; ADR/design authoring; threat modeling. |
+
+**Mandatory Deep (regardless of size):** changes to `supabase/` migrations, RLS policies, Auth/Storage configuration, secrets handling, API trust boundaries, or dependency manifests and lockfiles.
+
+When in doubt between two tiers, pick the lower one and rely on escalation (rule 2), except for Mandatory Deep scopes.
+
+### Harness Mapping (Antigravity)
+
+| Tier | `invoke_subagent` `Model` | Notes |
+| :--- | :--- | :--- |
+| Economy | `flash_lite` (`flash` for code edits) | The `browser` subagent defaults to `flash`. |
+| Standard | `flash` | |
+| Deep | `pro`, or `inherit` only if the parent conversation already runs a deep-reasoning model | Never use `inherit` as a shortcut to avoid choosing a tier. |
+
+### Rules
+
+1. **Declare the choice:** state the selected tier and resolved model in every subagent handoff and in the final task report.
+2. **Escalation:** escalate one tier only for capability failures (incorrect output, failing independent review twice, or inability to complete a well-specified task). Blockers caused by missing requirements, permissions, or conflicting documents are never escalated: report them per [AGENT_WORKFLOW.md](../delivery/AGENT_WORKFLOW.md). If a Deep subagent fails, stop and ask the user.
+3. **Reviewer floor:** an independent reviewer of a change must run at a tier at least equal to the implementer's tier.
+4. **No silent fallback:** on quota or availability errors, report to the user instead of switching models autonomously.
+5. **Precedence:** explicit user instruction > skill- or harness-mandated model > this table.
+6. **Portability:** concrete model identifiers live only in the mapping table above; never in `AGENTS.md`, `docs/delivery/*`, or `docs/templates/*`. Abstract tier names may be referenced elsewhere.
+
 ## GitHub Issues, Project v2 Kanban, and Workspace Task Skills
 
 Task planning and multi-subagent execution use a **dual-mirror** architecture backed by GitHub CLI (`gh`, requiring scopes `repo`, `workflow`, and `project`):

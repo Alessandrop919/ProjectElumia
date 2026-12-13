@@ -18,6 +18,7 @@ This skill executes Phases 4–7 of [AGENT_WORKFLOW.md](../../../docs/delivery/A
 3. **Definition of Ready Enforcement:** Never start a task whose status is `Draft` or `Blocked`, whose prerequisite `Dependencies` are not yet `In Review`/`Done`, or that requires unapproved dependencies, DB migrations/RLS changes, or ADRs without prior human approval.
 4. **Strict Context Isolation for Review:** Every completed implementation must be audited by a fresh isolated reviewer subagent with zero author conversation history ([AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md)).
 5. **No Repository Scratch Files:** Never create temporary Markdown/JSON comment files inside the repository working tree; write temporary files for `gh issue comment --body-file` only in the harness scratch/artifact directory outside the repository.
+6. **Subagent Model Selection:** Before spawning any implementer or reviewer subagent, select its capability tier and resolve the concrete model per the "Subagent Model Selection" section of [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md) (tier criteria, Mandatory Deep scopes, reviewer floor, escalation). Declare the selected tier and model in each subagent handoff, in the task's Issue progress comment, and in the final execution report.
 
 ## Orchestration Procedure
 
