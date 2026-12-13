@@ -77,7 +77,7 @@ This proposal defines two Antigravity lifecycle hooks backed by zero-dependency 
     ```json
     "command": "node ../scripts/agent-audit/hook-pre-invoke-subagent.mjs --enforce"
     ```
-  - **Recommendation:** Keep blocking disabled until real delegation data has been collected and the routing policy in [AGENT_TOOLING.md](AGENT_TOOLING.md) is finalized.
+  - **Recommendation:** Keep blocking disabled until real delegation data has been collected and the routing policy in [MODEL_ROUTING.md](MODEL_ROUTING.md) is finalized.
 - **What can go wrong:**
   - **Synchronous latency:** Runs before every `invoke_subagent` call; a 5s timeout caps worst-case delay.
   - **False blocks in `--enforce` mode:** If a valid workflow intentionally omits `Model` (e.g., relying on `inherit` when the parent is already at the target tier), `--enforce` would deny the call unless `Model: "inherit"` is passed explicitly.
