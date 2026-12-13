@@ -2,7 +2,7 @@
 
 - **ID:** `TASK-0013`
 - **Tracking Issue:** `#19`
-- **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
+- **Parent User Story:** [US-0002](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
@@ -10,16 +10,16 @@
 
 ## Technical Objective
 
-Implement Wave 4a of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md): build the WCAG 2.1 AA-verified theme token engine (`light`/`dark` + 6 curated accent presets), synchronous zero-flash local appearance cache (`elumia.appearance.v1` via `expo-secure-store` on native and `window.localStorage` on Web), `ThemeProvider` + `AppearanceProfileSync` bridge, DiceBear `9.x` client helpers, and `expo-image`-backed `UserAvatar` component with deterministic offline initials fallback; migrate shared components and existing root/auth/onboarding screens to `useTheme()`, update Jest mocks and `MeResponse` test fixtures, and add dedicated unit/component tests.
+Implement Wave 4a of [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md): build the WCAG 2.1 AA-verified theme token engine (`light`/`dark` + 6 curated accent presets), synchronous zero-flash local appearance cache (`elumia.appearance.v1` via `expo-secure-store` on native and `window.localStorage` on Web), `ThemeProvider` + `AppearanceProfileSync` bridge, DiceBear `9.x` client helpers, and `expo-image`-backed `UserAvatar` component with deterministic offline initials fallback; migrate shared components and existing root/auth/onboarding screens to `useTheme()`, update Jest mocks and `MeResponse` test fixtures, and add dedicated unit/component tests.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
+  - [AGENTS.md](../../../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
   - `apps/mobile/README.md`
-  - [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) (Cross-Platform Client Architecture Sections 1–3 + Wave 4a)
-  - [ADR-0002-session-persistence-web-client-contract.md](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
-  - [US-0002-app-shell-avatar-theme.md](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-4`, `AC-5`, `AC-6`)
+  - [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) (Cross-Platform Client Architecture Sections 1–3 + Wave 4a)
+  - [ADR-0002-session-persistence-web-client-contract.md](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
+  - [US-0002-app-shell-avatar-theme.md](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-4`, `AC-5`, `AC-6`)
   - `apps/mobile/package.json`, `apps/mobile/app.json`, `apps/mobile/jest.setup.ts`
   - `packages/api-client/src/generated/types.gen.ts`
   - `apps/mobile/src/components/ScreenContainer.tsx`, `FormField.tsx`, `ErrorBanner.tsx`
@@ -49,7 +49,7 @@ Implement Wave 4a of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-
 ## Execution Plan
 
 1. **Create theme token & synchronous persistence modules (`src/features/theme/`):**
-   - In `tokens.ts`, export `type ThemeMode = ProfileResponse['theme_mode']`, `type AccentColor = ProfileResponse['accent_color']`, `THEME_MODES`, `ACCENT_COLOR_PRESETS`, and `resolveThemeColors(resolvedScheme, accentColor)` using the exact WCAG 2.1 AA-verified hex tokens from [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) (including `onDanger` for `ErrorBanner` retry buttons and `textSecondary` for non-disabled captions on `surfaceMuted`).
+   - In `tokens.ts`, export `type ThemeMode = ProfileResponse['theme_mode']`, `type AccentColor = ProfileResponse['accent_color']`, `THEME_MODES`, `ACCENT_COLOR_PRESETS`, and `resolveThemeColors(resolvedScheme, accentColor)` using the exact WCAG 2.1 AA-verified hex tokens from [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) (including `onDanger` for `ErrorBanner` retry buttons and `textSecondary` for non-disabled captions on `surfaceMuted`).
    - In `appearance-storage.ts`, implement `readCachedAppearance()` (`window.localStorage.getItem('elumia.appearance.v1')` on Web, synchronous `SecureStore.getItem('elumia.appearance.v1')` on native inside `try/catch` with strict schema validation and `{ themeMode: 'system', accentColor: 'indigo' }` fallback), `writeCachedAppearance(...)` (`localStorage.setItem` / `SecureStore.setItem`), and `clearCachedAppearance()` (`localStorage.removeItem` / `SecureStore.deleteItemAsync`).
    - In `ThemeProvider.tsx`, provide a non-null `DEFAULT_THEME_CONTEXT_VALUE` on `ThemeContext` (so isolated tests without `<ThemeProvider>` never crash), hydrate initial state synchronously via `useState(() => readCachedAppearance())`, combine `themeMode` with `useColorScheme()` into `resolvedScheme`, and expose `{ themeMode, accentColor, resolvedScheme, colors, previewAppearance, commitAppearance, resetAppearance }` via `useTheme()` (100% React 19 / React Compiler compliant — no render-time ref reads or mutations).
 2. **Create DiceBear client helpers & `UserAvatar` component (`src/features/profile/avatar.ts`, `src/components/UserAvatar.tsx`):**
@@ -86,7 +86,7 @@ Implement Wave 4a of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
 - `[x]` Independent review completed: `APPROVED` (2026-12-13, isolated Standard-tier `flash` reviewer; 0 blocking findings; `lint:mobile`, `typecheck:mobile`, and 6 suites / 46 Jest tests verified green).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md) (`2026-12-13`).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md) (`2026-12-13`).

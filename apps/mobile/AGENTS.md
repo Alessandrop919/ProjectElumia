@@ -42,7 +42,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Design System & Visual Identity
 
 - All UI components, screens, typography, brand marks, and themes in `apps/mobile/` must follow the approved [Frontend Design System & Space Theme Specification](../../docs/designs/DESIGN_SYSTEM.md).
-- Use the 10 approved space-themed palettes (**5 Dark**, default `umbra`; **5 Light**, default `aphelion`), the signature `brandAmber` accent (logo, primary CTAs, active dock indicator, `PR★`, peaks), `IBM Plex Sans` + `JetBrains Mono` (`tabular-nums`), and the approved component patterns (Wireframe A + Terminal C buttons, Bracketed A tags, Hybrid B+A technical cards, Prompt B + Grid A inputs, Precision Dock A navigation, Hybrid B+A constellation maps, Hairline A orbital rings, and Telemetry Charts A/B/C).
+- Use the 10 approved space-themed palettes (**5 Dark**, default `umbra`; **5 Light**, default `aphelion`), the signature `brandAmber` accent (logo, primary CTAs, active dock indicator; `PR★` and peaks are *Future / Deferred until approved in `PRODUCT_BRIEF.md`*), `IBM Plex Sans` + `JetBrains Mono` (`tabular-nums`), and the approved component patterns (Wireframe A + Terminal C buttons, Bracketed A tags, Hybrid B+A technical cards, Prompt B + Grid A inputs, Precision Dock A navigation; Hybrid B+A constellation maps, Hairline A orbital rings, and Telemetry Charts A/B/C are *Future / Deferred until approved in `PRODUCT_BRIEF.md`*).
 - Do not introduce ad-hoc color hex values, color-named themes, or unapproved visual styles outside `docs/designs/DESIGN_SYSTEM.md` without explicit human approval.
 
 ## Rules

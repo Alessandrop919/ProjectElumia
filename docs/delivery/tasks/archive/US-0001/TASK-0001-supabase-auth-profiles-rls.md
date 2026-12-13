@@ -2,23 +2,23 @@
 
 - **ID:** `TASK-0001`
 - **Tracking Issue:** `#4`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** `none` ([ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`)
+- **Dependencies:** `none` ([ADR-0001](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`)
 
 ## Technical Objective
 
-Implement Wave 1 of [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md): harden local Supabase Auth configuration (`supabase/config.jsonc`), exclude local ES256 signing keys from Git (`supabase/.gitignore`), create the passwordless SQL migration establishing the PostgREST-isolated `app.profiles` table, least-privilege `elumia_api` (`NOINHERIT NOBYPASSRLS`) database role, grants, trigger, and `FORCE ROW LEVEL SECURITY` policies, and configure `supabase/seed.sql` for local development password provisioning.
+Implement Wave 1 of [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md): harden local Supabase Auth configuration (`supabase/config.jsonc`), exclude local ES256 signing keys from Git (`supabase/.gitignore`), create the passwordless SQL migration establishing the PostgREST-isolated `app.profiles` table, least-privilege `elumia_api` (`NOINHERIT NOBYPASSRLS`) database role, grants, trigger, and `FORCE ROW LEVEL SECURITY` policies, and configure `supabase/seed.sql` for local development password provisioning.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (Database & Migration Layer + Wave 1)
-  - [ADR-0001-auth-jwks-psycopg-rls.md](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
-  - [US-0001-auth-onboarding-profile.md](../../requirements/user-stories/US-0001-auth-onboarding-profile.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (Database & Migration Layer + Wave 1)
+  - [ADR-0001-auth-jwks-psycopg-rls.md](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
+  - [US-0001-auth-onboarding-profile.md](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md)
   - `supabase/config.jsonc`
   - `supabase/.gitignore`
 - **Files to create / modify:**
@@ -62,7 +62,7 @@ Implement Wave 1 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
   - `pnpm exec supabase db reset`
 - **Expected verification outcomes:**
   - `supabase/signing_keys.json` is confirmed gitignored and never appears in `git status`.
-  - Migration `20261202000001_create_app_profiles_and_rls.sql` and `seed.sql` apply cleanly without errors on PostgreSQL 17 (if local Docker Desktop is unavailable, report that truthfully per [AGENTS.md](../../../AGENTS.md)).
+  - Migration `20261202000001_create_app_profiles_and_rls.sql` and `seed.sql` apply cleanly without errors on PostgreSQL 17 (if local Docker Desktop is unavailable, report that truthfully per [AGENTS.md](../../../../../AGENTS.md)).
   - Covers `US-0001` `AC-1`, `AC-4`, and `AC-6` database schema, PostgREST isolation, `ON DELETE CASCADE`, and `FORCE ROW LEVEL SECURITY` foundations.
 
 ## Security and Data Impact
@@ -77,7 +77,7 @@ Implement Wave 1 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated reviewer verified SQL/RLS/config/security; runtime `supabase start`/`db reset` pending local Docker Desktop).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

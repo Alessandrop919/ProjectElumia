@@ -83,7 +83,7 @@ Fix two user-facing authentication UX bugs discovered during live browser QA of 
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review completed: `PASS` (isolated `research` reviewer, zero blocking findings).
-- [x] Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- [x] Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

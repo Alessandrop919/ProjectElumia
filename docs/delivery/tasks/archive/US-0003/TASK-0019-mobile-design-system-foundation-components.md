@@ -52,7 +52,7 @@ Establish the Elumia Design System foundation in `apps/mobile/`: install approve
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated Deep/`pro` review; zero blocking findings).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md) (`react-native-svg` and local `.ttf` font strategy approved on `2026-12-13`).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md) (`react-native-svg` and local `.ttf` font strategy approved on `2026-12-13`).

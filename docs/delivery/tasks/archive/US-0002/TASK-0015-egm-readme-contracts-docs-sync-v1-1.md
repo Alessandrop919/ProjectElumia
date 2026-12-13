@@ -2,7 +2,7 @@
 
 - **ID:** `TASK-0015`
 - **Tracking Issue:** `#21`
-- **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
+- **Parent User Story:** [US-0002](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
@@ -10,14 +10,14 @@
 
 ## Technical Objective
 
-Implement Wave 5 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md): synchronize all affected root, intermediate (*Hay*), and leaf (*Peanuts*) EGM `README.md` contracts plus [docs/INDEX.md](../../INDEX.md) with the verified V1.1 implementation (`app.profiles` avatar/theme columns and `CHECK` constraints, FastAPI DiceBear `9.x` allowlist & reconstruction, regenerated `@elumia/api-client`, unified `(app)` `Tabs` shell with `Home` + `Profile`, `UserAvatar` offline fallback, and `ThemeProvider` zero-flash local cache).
+Implement Wave 5 of [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md): synchronize all affected root, intermediate (*Hay*), and leaf (*Peanuts*) EGM `README.md` contracts plus [docs/INDEX.md](../../../../INDEX.md) with the verified V1.1 implementation (`app.profiles` avatar/theme columns and `CHECK` constraints, FastAPI DiceBear `9.x` allowlist & reconstruction, regenerated `@elumia/api-client`, unified `(app)` `Tabs` shell with `Home` + `Profile`, `UserAvatar` offline fallback, and `ThemeProvider` zero-flash local cache).
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) (Wave 5 + Verification Plan)
-  - [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md)
+  - [AGENTS.md](../../../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) (Wave 5 + Verification Plan)
+  - [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md)
   - `README.md`, `apps/README.md`, `supabase/README.md`, `apps/api/README.md`, `apps/api/src/api/README.md`, `apps/api/tests/README.md`, `packages/api-client/README.md`, `apps/mobile/README.md`, `docs/INDEX.md`
   - Verified implementation files modified in `TASK-0010` through `TASK-0014`
 - **Files to create / modify:**
@@ -71,7 +71,7 @@ Implement Wave 5 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
 - `[x]` Independent review completed: `APPROVED` (2026-12-13, isolated Standard-tier `flash` reviewer; 0 blocking findings; all 9 EGM/index docs verified against actual code, 0 broken relative Markdown links, and all 7 cross-workspace checks passing).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md) (`2026-12-13`).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md) (`2026-12-13`).

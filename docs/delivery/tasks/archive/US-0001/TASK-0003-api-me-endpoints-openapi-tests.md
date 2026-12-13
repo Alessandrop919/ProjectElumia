@@ -2,23 +2,23 @@
 
 - **ID:** `TASK-0003`
 - **Tracking Issue:** `#6`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** [TASK-0002](TASK-0002-api-settings-jwks-db-rls.md) (`#5`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`)
+- **Dependencies:** [TASK-0002](TASK-0002-api-settings-jwks-db-rls.md) (`#5`), [ADR-0001](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`)
 
 ## Technical Objective
 
-Complete Wave 2 of [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md): implement Pydantic v2 profile request/response models with strict validation (`extra="forbid"`, non-blank `display_name`, BCP-47-like `locale`, `zoneinfo` IANA `timezone`, `unit_system`, explicit-`null` rejection), implement `GET /v1/me` and atomic idempotent upsert `PUT /v1/me/profile`, wire `CORSMiddleware`, `lifespan`, and `ErrorResponse` exception handlers (scrubbing `Authorization` headers) in `apps/api/src/api/main.py`, add the zero-env deterministic `scripts/export_openapi.py` exporter, and verify endpoints and PostgreSQL RLS isolation with `pytest`.
+Complete Wave 2 of [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md): implement Pydantic v2 profile request/response models with strict validation (`extra="forbid"`, non-blank `display_name`, BCP-47-like `locale`, `zoneinfo` IANA `timezone`, `unit_system`, explicit-`null` rejection), implement `GET /v1/me` and atomic idempotent upsert `PUT /v1/me/profile`, wire `CORSMiddleware`, `lifespan`, and `ErrorResponse` exception handlers (scrubbing `Authorization` headers) in `apps/api/src/api/main.py`, add the zero-env deterministic `scripts/export_openapi.py` exporter, and verify endpoints and PostgreSQL RLS isolation with `pytest`.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
-  - [apps/api/README.md](../../../apps/api/README.md), [apps/api/src/api/README.md](../../../apps/api/src/api/README.md), [apps/api/tests/README.md](../../../apps/api/tests/README.md)
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (Backend API Layer + API Request/Response Schemas + Error Taxonomy + Wave 2 items 10–14)
-  - [ADR-0001-auth-jwks-psycopg-rls.md](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
+  - [apps/api/README.md](../../../../../apps/api/README.md), [apps/api/src/api/README.md](../../../../../apps/api/src/api/README.md), [apps/api/tests/README.md](../../../../../apps/api/tests/README.md)
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (Backend API Layer + API Request/Response Schemas + Error Taxonomy + Wave 2 items 10–14)
+  - [ADR-0001-auth-jwks-psycopg-rls.md](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
   - `apps/api/src/api/config.py`, `apps/api/src/api/schemas/errors.py`, `apps/api/src/api/auth/dependencies.py`, `apps/api/src/api/db/session.py`, `apps/api/src/api/main.py`
   - `supabase/migrations/20261202000001_create_app_profiles_and_rls.sql`
 - **Files to create / modify:**
@@ -76,7 +76,7 @@ Complete Wave 2 of [v1-auth-onboarding-profile.md](../../designs/features/v1-aut
   - `uv run ruff format --check`
   - `uv run pytest -rs`
 - **Expected verification outcomes:**
-  - All Ruff checks and `pytest` unit + RLS integration tests pass (with zero unexpected skips when local Supabase from `TASK-0001` is running; report truthfully per [AGENTS.md](../../../AGENTS.md) if skipped due to Docker unavailability).
+  - All Ruff checks and `pytest` unit + RLS integration tests pass (with zero unexpected skips when local Supabase from `TASK-0001` is running; report truthfully per [AGENTS.md](../../../../../AGENTS.md) if skipped due to Docker unavailability).
   - `app.openapi()` exports deterministically with zero environment variables loaded and exposes `ErrorResponse` on `422`.
   - Covers `US-0001` `AC-1`, `AC-2`, `AC-3`, `AC-4`, and `AC-6` backend and database requirements.
 
@@ -92,7 +92,7 @@ Complete Wave 2 of [v1-auth-onboarding-profile.md](../../designs/features/v1-aut
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated reviewer verified `/v1/me`, `PUT /v1/me/profile`, validation, `main.py`, `export_openapi.py`, and tests; 3 live RLS integration tests skipped while Docker Desktop is unavailable).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

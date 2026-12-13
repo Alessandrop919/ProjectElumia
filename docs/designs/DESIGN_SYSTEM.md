@@ -64,15 +64,17 @@ All theme names must be strictly astronomical (never named after colors) and chr
 
 ### 4.3 Derived Opacity & Semantic Tokens
 
-- **Amber Tint:** `brandAmber` at `11%` opacity (dark) / `10–11%` opacity (light).
-- **Amber Glow:** `brandAmber` at `28%` opacity (dark) / `22%` opacity (light).
-- **Accent Tints:** `accentPrimary` / `accentSecondary` at `8–10%` opacity.
-- **Dot-Matrix Grid:** `inkSecondary` at `13–14%` opacity (dark) / `inkPrimary` at `9%` opacity (light), `1px` dot on `20px × 20px` pitch.
-- **Semantic Status:** `warn` (`#F59E0B` / `#FBBF24` dark, `#B45309` light), `danger` (`#F87171` / `#FB7185` dark, `#DC2626` / `#B91C1C` light).
+- **Amber Tint (`brandAmberTint`):** `brandAmber` at `11%` opacity (dark) / `10%` opacity (light).
+- **Amber Glow (`brandAmberGlow`):** `brandAmber` at `28%` opacity (dark) / `22%` opacity (light).
+- **Accent Tints:** `accentPrimary` / `accentSecondary` at `8–10%` opacity (`9%` in `tokens.ts`).
+- **Dot-Matrix Grid (`dotMatrix`):** `inkSecondary` at `13.5%` opacity (dark) / `inkPrimary` at `9%` opacity (light), `1px` dot on `20px × 20px` pitch.
+- **Semantic Status:** `warn` (`#F59E0B` dark / `#B45309` light), `danger` (`#F87171` dark / `#DC2626` light), `dangerText` (`#FCA5A5` dark / `#B91C1C` light), `onDanger` (`#0C0C0E` dark / `#FFFFFF` light).
 
 ---
 
 ## 5. Approved Component Specifications
+
+*(Note: `Group A/C`, `Style A/B`, and `Hybrid B + A` labels below are Elumia design-catalog variant identifiers.)*
 
 | Component Family | Approved Style | Rules & Usage |
 | :--- | :--- | :--- |

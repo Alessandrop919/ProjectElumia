@@ -2,22 +2,22 @@
 
 - **ID:** `TASK-0007`
 - **Tracking Issue:** `#10`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Architecture / Design Author`
-- **Dependencies:** [TASK-0006](TASK-0006-mobile-auth-onboarding-profile-ui.md) (`#9`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) & [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Dependencies:** [TASK-0006](TASK-0006-mobile-auth-onboarding-profile-ui.md) (`#9`), [ADR-0001](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) & [ADR-0002](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Technical Objective
 
-Implement Wave 5 of [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md): author new verified EGM (*Peanuts*) `README.md` contracts for `supabase/` and `packages/api-client/`, update existing root and area `README.md` contracts (`README.md`, `apps/README.md`, `apps/api/README.md`, `apps/api/src/README.md`, `apps/api/src/api/README.md`, `apps/api/tests/README.md`, `apps/mobile/README.md`) to reflect actual verified V1 code (`Interface`, `Invariants`, `Side Effects`, `Verification`), update the unit-test runner guidance in `apps/mobile/AGENTS.md` now that `jest-expo` is configured, and register the new `README.md` contracts and removal of the temporary mobile starter exclusion in `docs/INDEX.md`.
+Implement Wave 5 of [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md): author new verified EGM (*Peanuts*) `README.md` contracts for `supabase/` and `packages/api-client/`, update existing root and area `README.md` contracts (`README.md`, `apps/README.md`, `apps/api/README.md`, `apps/api/src/README.md`, `apps/api/src/api/README.md`, `apps/api/tests/README.md`, `apps/mobile/README.md`) to reflect actual verified V1 code (`Interface`, `Invariants`, `Side Effects`, `Verification`), update the unit-test runner guidance in `apps/mobile/AGENTS.md` now that `jest-expo` is configured, and register the new `README.md` contracts and removal of the temporary mobile starter exclusion in `docs/INDEX.md`.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [docs/INDEX.md](../../INDEX.md)
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (Wave 5 item 25 & Verification Plan)
+  - [AGENTS.md](../../../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [docs/INDEX.md](../../../../INDEX.md)
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (Wave 5 item 25 & Verification Plan)
   - `README.md`, `apps/README.md`, `apps/api/README.md`, `apps/api/src/README.md`, `apps/api/src/api/README.md`, `apps/api/tests/README.md`, `apps/mobile/README.md`
   - Implemented source files across `supabase/`, `apps/api/`, `packages/api-client/`, and `apps/mobile/` to ensure 100% doc-to-code truthfulness (zero hallucinated symbols or outdated starter descriptions).
 - **Files to create / modify:**
@@ -67,12 +67,12 @@ Implement Wave 5 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
 
 ## Risks and Rollback
 
-- **Known risks:** Accidentally describing deferred items (`avatar_url`, `pgTAP`, Playwright) as implemented violates [AGENTS.md](../../../AGENTS.md) Documentation Rules; verify every cited file and symbol exists on disk.
+- **Known risks:** Accidentally describing deferred items (`avatar_url`, `pgTAP`, Playwright) as implemented violates [AGENTS.md](../../../../../AGENTS.md) Documentation Rules; verify every cited file and symbol exists on disk.
 - **Rollback strategy:** `git checkout -- README.md apps/ docs/INDEX.md` and remove `supabase/README.md` and `packages/api-client/README.md`.
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (zero blocking findings; 1 non-blocking note on updating `docs/INDEX.md` task statuses to `In Review`, addressed during closure sync).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

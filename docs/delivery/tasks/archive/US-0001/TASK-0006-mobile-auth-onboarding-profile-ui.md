@@ -2,23 +2,23 @@
 
 - **ID:** `TASK-0006`
 - **Tracking Issue:** `#9`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** [TASK-0005](TASK-0005-mobile-reset-infra-auth-provider.md) (`#8`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Dependencies:** [TASK-0005](TASK-0005-mobile-reset-infra-auth-provider.md) (`#8`), [ADR-0002](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Technical Objective
 
-Complete Wave 4 of [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md): build the shared UI form/error components (`ScreenContainer`, `FormField`, `ErrorBanner`), wire the root Expo Router auth/recovery/onboarding navigation guard in `apps/mobile/src/app/_layout.tsx` and `index.tsx`, implement all `(auth)`, `(onboarding)`, and `(app)` screens satisfying CUJs 1–6 across iOS, Android, and Web, and add React Native Testing Library integration tests for onboarding, profile editing, callback handling, password recovery, and in-place vs. bootstrap error handling.
+Complete Wave 4 of [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md): build the shared UI form/error components (`ScreenContainer`, `FormField`, `ErrorBanner`), wire the root Expo Router auth/recovery/onboarding navigation guard in `apps/mobile/src/app/_layout.tsx` and `index.tsx`, implement all `(auth)`, `(onboarding)`, and `(app)` screens satisfying CUJs 1–6 across iOS, Android, and Web, and add React Native Testing Library integration tests for onboarding, profile editing, callback handling, password recovery, and in-place vs. bootstrap error handling.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md) *(keep non-route components/hooks/utilities outside `src/app/`; consult Expo SDK 58 Router docs)*
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (CUJs 1–6 + Expo Router Navigation Layout + Wave 4 items 22–24)
-  - [ADR-0002-session-persistence-web-client-contract.md](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
-  - [US-0001-auth-onboarding-profile.md](../../requirements/user-stories/US-0001-auth-onboarding-profile.md)
+  - [AGENTS.md](../../../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md) *(keep non-route components/hooks/utilities outside `src/app/`; consult Expo SDK 58 Router docs)*
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (CUJs 1–6 + Expo Router Navigation Layout + Wave 4 items 22–24)
+  - [ADR-0002-session-persistence-web-client-contract.md](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
+  - [US-0001-auth-onboarding-profile.md](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md)
   - `apps/mobile/src/features/auth/AuthProvider.tsx`, `apps/mobile/src/features/auth/deep-links.ts`, `apps/mobile/src/features/auth/device-defaults.ts`, `apps/mobile/src/lib/api.ts`, `apps/mobile/src/lib/supabase.ts`
   - `packages/api-client/src/index.ts`
 - **Files to create / modify:**
@@ -96,7 +96,7 @@ Complete Wave 4 of [v1-auth-onboarding-profile.md](../../designs/features/v1-aut
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (zero blocking findings; 2 minor non-blocking notes on deep-link param forwarding and helper deduplication).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

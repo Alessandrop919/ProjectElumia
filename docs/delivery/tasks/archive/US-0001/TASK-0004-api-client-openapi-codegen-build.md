@@ -2,22 +2,22 @@
 
 - **ID:** `TASK-0004`
 - **Tracking Issue:** `#7`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** [TASK-0003](TASK-0003-api-me-endpoints-openapi-tests.md) (`#6`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Dependencies:** [TASK-0003](TASK-0003-api-me-endpoints-openapi-tests.md) (`#6`), [ADR-0002](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Technical Objective
 
-Implement Wave 3 of [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md): initialize the `@elumia/api-client` workspace package in `packages/api-client/`, export FastAPI's deterministic OpenAPI 3.1 specification to `packages/api-client/openapi.json`, generate typed TypeScript models and `@hey-api/client-fetch` operations into committed `packages/api-client/src/generated/`, re-export the generated surface from `src/index.ts` without hand-written client wrappers, and compile ESM + `.d.ts` artifacts to gitignored `dist/` via `tsc`.
+Implement Wave 3 of [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md): initialize the `@elumia/api-client` workspace package in `packages/api-client/`, export FastAPI's deterministic OpenAPI 3.1 specification to `packages/api-client/openapi.json`, generate typed TypeScript models and `@hey-api/client-fetch` operations into committed `packages/api-client/src/generated/`, re-export the generated surface from `src/index.ts` without hand-written client wrappers, and compile ESM + `.d.ts` artifacts to gitignored `dist/` via `tsc`.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (Shared API Contract + Wave 3 items 15–16)
-  - [ADR-0002-session-persistence-web-client-contract.md](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (Shared API Contract + Wave 3 items 15–16)
+  - [ADR-0002-session-persistence-web-client-contract.md](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
   - `package.json`, `pnpm-workspace.yaml`, `.gitignore`
   - `apps/api/scripts/export_openapi.py`
 - **Files to create / modify:**
@@ -75,7 +75,7 @@ Implement Wave 3 of [v1-auth-onboarding-profile.md](../../designs/features/v1-au
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated reviewer verified OpenAPI 3.1 export, `@hey-api/openapi-ts` codegen, `src/index.ts` re-exports, `dist/` build/gitignore, and scope).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

@@ -66,7 +66,7 @@ function main() {
     const decision = enforce && missingModel ? "deny" : "allow";
     const reason = missingModel
       ? enforce
-        ? "Blocked by pre-invoke-subagent hook: explicit Model parameter is required per docs/operations/AGENT_TOOLING.md."
+        ? "Blocked by pre-invoke-subagent hook: explicit Model parameter is required per docs/operations/MODEL_ROUTING.md."
         : "Warning: invoke_subagent called without explicit Model parameter (implicit inherit)."
       : undefined;
 

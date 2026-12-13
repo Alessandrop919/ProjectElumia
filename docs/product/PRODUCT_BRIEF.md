@@ -20,14 +20,14 @@ To prevent security debt, broken trust boundaries, and schema coupling before do
 
 ## 2. Target Users
 
-- **Authenticated Individual End Users (V1):** People accessing ProjectElumia on native mobile devices (iOS and Android) or desktop/mobile Web browsers who need:
+- **Authenticated Individual End Users (Current Approved Scope):** People accessing ProjectElumia on native mobile devices (iOS and Android) or desktop/mobile Web browsers who need:
   - straightforward email-and-password registration with verified email ownership;
   - resilient sign-in sessions that survive app restarts and temporary network interruptions without unexpected logouts;
   - self-service password recovery when credentials are forgotten;
   - an unambiguous first-time account setup step and editable personal preferences (`display_name`, `locale`, `timezone`, and `unit_system`);
   - strict isolation of their personal account record from all other users and safe single-device sign-out.
 
-## 3. Approved V1 Product Scope
+## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003`)
 
 ### 3.1 Authentication and Session Lifecycle
 
@@ -62,7 +62,7 @@ To prevent security debt, broken trust boundaries, and schema coupling before do
 - **Automatic illustrated avatar generation (DiceBear):** First-time onboarding remains fast and unchanged; upon profile creation (`PUT /v1/me/profile`), the backend automatically assigns a DiceBear `9.x` PNG avatar URL stored in `app.profiles.avatar_url` (with deterministic backfill for existing profiles). From `Profile`, users can switch among a curated whitelist of approved DiceBear styles and trigger "Regenerate" (new seed). FastAPI strictly validates/constructs `avatar_url` against the approved DiceBear whitelist (rejecting arbitrary external URLs), and the client renders a deterministic local initials fallback if offline or if image loading fails.
 - **Synced Space Theme personalization ([DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md)):** Users configure `theme_mode` (`"system"`, `"light"`, or `"dark"`, defaulting to `"system"`), `dark_theme` from 5 Dark Observatory themes (`"umbra"` default, `"betelgeuse"`, `"cassiopeia"`, `"europa"`, `"kepler"`), and `light_theme` from 5 Daylight Ephemeris themes (`"aphelion"` default, `"solstice"`, `"lyra"`, `"aurora"`, `"ares"`), paired with the cross-theme signature `brandAmber` accent. Preferences persist in `app.profiles` (synced across devices via `GET /v1/me` and `PUT /v1/me/profile`) and are cached locally on the device (`elumia.appearance.v2`) using existing platform storage to avoid visual theme flashes on cold startup.
 
-## 4. Explicit V1 Exclusions (Out of Scope)
+## 4. Explicit Exclusions (Out of Scope)
 
 - **Future product domain modules:** Any domain-specific entities, screens, or endpoints beyond account authentication, onboarding, and profile preferences.
 - **Manual avatar uploads and file storage:** User-uploaded image files, image pickers, MIME/size validation, and Supabase Storage buckets/policies (deferred; `V1.1` provides automatic DiceBear avatar URLs only).
@@ -79,9 +79,10 @@ To prevent security debt, broken trust boundaries, and schema coupling before do
 4. **OAuth, MFA, Cross-Device Recovery & Session Controls:** Expand identity options and global session revocation.
 5. **CI Verification & E2E Automation:** Add Playwright + Mailpit Web E2E, `pgTAP`, and automated OpenAPI client drift gates in CI.
 
-## 6. Success Criteria (V1)
+## 6. Success Criteria (Current Approved Scope)
 
 - All six Critical User Journeys (CUJs 1–6) defined in [v1-auth-onboarding-profile.md](../designs/features/v1-auth-onboarding-profile.md) pass verification across `pytest` (unit and PostgreSQL RLS integration suites), `jest-expo` + React Native Testing Library, and targeted manual checks on Web (with Mailpit) and an Android Development Build.
+- The post-login `(app)` Precision Dock shell (`Home` + `Profile`), DiceBear `9.x` allowlist/fallback pipeline ([v1-1-app-shell-avatar-theme.md](../designs/features/v1-1-app-shell-avatar-theme.md)), and 10 Space Themes (`dark_theme`, `light_theme`, `elumia.appearance.v2`, [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md), [US-0003](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md)) pass backend, OpenAPI client, and mobile test suites.
 - Zero cross-user profile read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
 - Zero manual DTO duplication between FastAPI Pydantic schemas and `apps/mobile/`.
 

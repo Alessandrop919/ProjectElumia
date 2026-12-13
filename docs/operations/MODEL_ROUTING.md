@@ -13,12 +13,13 @@ Operational model-tiering, harness mapping, and delegation traceability policy f
 7. **Delegation traceability:**
    - The Elephant's final output **must** end with the traceability footer:
      `[agent=<name> | model=<id> | source=<VERIFIED|DECLARED|SELF-REPORTED|UNAVAILABLE> | task=<id>]`
+     where `VERIFIED` = observed in runtime `transcript.jsonl`, `DECLARED` = declared from explicit harness/UI selection when no transcript exists, `SELF-REPORTED` = unverified self-claim (never authoritative), and `UNAVAILABLE` = transcript missing or unreadable.
    - Subagents have no access to their own verified model ID and **must not** guess it. They emit `model=unknown | source=UNAVAILABLE`, or omit the footer when the Elephant writes it.
    - The Elephant writes **only** the traceability footer; the subagent delegation log (verified `model`, summed `input_tokens`/`cache_read_tokens`/`output_tokens`, duration, conversation ID, and start timestamp) can be generated on demand from runtime `transcript.jsonl` files using [`scripts/agent-audit/delegation-report.mjs`](../../scripts/agent-audit/delegation-report.mjs) (e.g., `node scripts/agent-audit/delegation-report.mjs --brain <brain-dir> --since <ISO> --out .dev/logs/delegations.md`).
-   - If a transcript is missing or unreadable, report `model=unknown | UNAVAILABLE`. Never fill the field from memory, from the tier table, or from the subagent's self-report.
+   - If a transcript is missing or unreadable, report `model=unknown | source=UNAVAILABLE`. Never fill the field from memory, from the tier table, or from the subagent's self-report.
 8. **Explicit `Model` on every delegation:**
-   - Every `invoke_subagent` call **must** pass an explicit `Model` parameter according to the Tier -> `Model` table below. Omitting it (implicit `inherit`) is allowed only when the parent already runs at the intended tier, and the log row must then show `inherit`.
-   - A log row with `requested=omitted` for a task whose tier differs from the parent's tier is a policy violation and **must** be flagged in the handoff report.
+   - Every `invoke_subagent` call **must** pass an explicit `Model` parameter according to the Tier -> `Model` table below — never omit `Model` to fall back silently. When the parent already runs at the intended tier, pass `Model: "inherit"` explicitly.
+   - Any delegation log row whose `Requested model` column is `omitted (inherit)` is a policy violation and **must** be flagged in the handoff report.
    - Re-evaluate this rule to add child `Model` propagation if either: (a) a custom subagent is defined with `define_subagent(..., EnableSubagentTools=true)` (flag verified present in Antigravity's `define_subagent` tool declaration on `2026-12-13`), or (b) the runtime ever exposes `invoke_subagent` to plugin subagents (verified on `2026-12-13`: neither `egm-synthesizer` nor `egm-bootstrap-orchestrator` can launch children in this runtime).
 
 ## Primary Session (Elephant) Model Selection

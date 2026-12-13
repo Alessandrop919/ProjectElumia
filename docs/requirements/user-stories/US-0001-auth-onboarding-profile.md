@@ -84,6 +84,6 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 Before transitioning to `Ready`, verify every item in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md):
 
-- `[x]` Requirement approved by the user in `docs/product/PRODUCT_BRIEF.md` with no blocking ambiguities.
-- `[x]` Testable acceptance criteria and explicit *Out of Scope* defined.
-- `[x]` Dependencies, API/data contracts, and security controls clarified (`ADR-0001` and `ADR-0002` in `Accepted` status; schema, security, and dependency additions approved by the user).
+- [x] Requirement approved by the user in `docs/product/PRODUCT_BRIEF.md` with no blocking ambiguities.
+- [x] Testable acceptance criteria and explicit *Out of Scope* defined.
+- [x] Dependencies, API/data contracts, and security controls clarified (`ADR-0001` and `ADR-0002` in `Accepted` status; schema, security, and dependency additions approved by the user).

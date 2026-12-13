@@ -77,6 +77,6 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 Before transitioning to `Ready`, verify every item in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md):
 
-- `[x]` Requirement approved by the user (grounded in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.4 and [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md)) with no blocking ambiguities.
-- `[x]` Testable acceptance criteria and explicit *Out of Scope* defined.
-- `[x]` Dependencies, API/data contracts, and security controls clarified (schema evolution and `react-native-svg` approved on `2026-12-13`).
+- [x] Requirement approved by the user (grounded in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.4 and [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md)) with no blocking ambiguities.
+- [x] Testable acceptance criteria and explicit *Out of Scope* defined.
+- [x] Dependencies, API/data contracts, and security controls clarified (schema evolution and `react-native-svg` approved on `2026-12-13`).

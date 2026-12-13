@@ -1,10 +1,10 @@
 # US-0002: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization
 
+> **Note (Partially Superseded):** The `accent_color` preset model and `elumia.appearance.v1` cache delivered in this story were superseded by [US-0003](US-0003-design-system-alignment-space-themes.md) and [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md), which replaced `accent_color` with `dark_theme` (`umbra` default) and `light_theme` (`aphelion` default), 10 Space Themes, signature `brandAmber`, and `elumia.appearance.v2`. The `(app)` two-tab shell (`Home` + `Profile`) and DiceBear `9.x` avatar pipeline remain active.
+
 - **ID:** `US-0002`
 - **Tracking Issue:** `#15`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
-
-> **Note (Partially Superseded):** The `accent_color` preset model and `elumia.appearance.v1` cache delivered in this story were superseded by [US-0003](US-0003-design-system-alignment-space-themes.md) and [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md), which replaced `accent_color` with `dark_theme` (`umbra` default) and `light_theme` (`aphelion` default), 10 Space Themes, signature `brandAmber`, and `elumia.appearance.v2`. The `(app)` two-tab shell (`Home` + `Profile`) and DiceBear `9.x` avatar pipeline remain active.
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, api, supabase, api-client`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.4 (*Post-Login Application Shell, Generated Avatar, and Theme Personalization*)
@@ -88,6 +88,6 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 Before transitioning to `Ready`, verify every item in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md):
 
-- `[x]` Requirement approved by the user in `docs/product/PRODUCT_BRIEF.md` with no blocking ambiguities.
-- `[x]` Testable acceptance criteria and explicit *Out of Scope* defined.
-- `[x]` Dependencies, API/data contracts, and security controls clarified ([v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) `Approved` and PostgreSQL `app.profiles` migration approved on `2026-12-13`).
+- [x] Requirement approved by the user in `docs/product/PRODUCT_BRIEF.md` with no blocking ambiguities.
+- [x] Testable acceptance criteria and explicit *Out of Scope* defined.
+- [x] Dependencies, API/data contracts, and security controls clarified ([v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) `Approved` and PostgreSQL `app.profiles` migration approved on `2026-12-13`).
