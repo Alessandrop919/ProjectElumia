@@ -2,7 +2,7 @@
 
 ## Overview
 
-Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud PostgreSQL 17, Supabase Auth (email/password with PKCE and asymmetric `ES256` JWKS), and Supabase Storage (unused; manual binary avatar uploads remain deferred). Governs the V1 identity and `app.profiles` persistence boundary (extended in V1.1 with `avatar_url`, `theme_mode`, and `accent_color`) defined in [../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), [../docs/designs/features/v1-1-app-shell-avatar-theme.md](../docs/designs/features/v1-1-app-shell-avatar-theme.md), and root [../AGENTS.md](../AGENTS.md).
+Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud PostgreSQL 17, Supabase Auth (email/password with PKCE and asymmetric `ES256` JWKS), and Supabase Storage (unused; manual binary avatar uploads remain deferred). Governs the V1 identity and `app.profiles` persistence boundary (extended in V1.1 with `avatar_url` and `theme_mode`, and evolved in `US-0003` to `dark_theme` and `light_theme`) defined in [../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), [../docs/designs/features/v1-1-app-shell-avatar-theme.md](../docs/designs/features/v1-1-app-shell-avatar-theme.md), [../docs/designs/DESIGN_SYSTEM.md](../docs/designs/DESIGN_SYSTEM.md), and root [../AGENTS.md](../AGENTS.md).
 
 ## Interface
 
@@ -18,9 +18,13 @@ Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud P
   - `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` on `app.profiles` with policies `profiles_select_own`, `profiles_insert_own`, and `profiles_update_own` scoped to `authenticated` via `id = (SELECT auth.uid())`.
 - `[migrations/20261213000001_add_profile_avatar_and_theme.sql]` — Passwordless additive V1.1 SQL migration extending `app.profiles` with:
   - `avatar_url TEXT NOT NULL` (added nullable, populated for pre-existing rows via deterministic salted SHA-256 backfill `'https://api.dicebear.com/9.x/bottts-neutral/png?seed=' || substr(encode(sha256(convert_to('elumia-avatar-v1:' || id::text, 'UTF8')), 'hex'), 1, 16) || '&size=128'` using PostgreSQL 17 core `pg_catalog` functions, then altered to `SET NOT NULL` with **no static table `DEFAULT`** so every `INSERT` must supply a per-user seeded URL).
-  - `theme_mode TEXT NOT NULL DEFAULT 'system'` and `accent_color TEXT NOT NULL DEFAULT 'indigo'`.
+  - `theme_mode TEXT NOT NULL DEFAULT 'system'` (plus the initial V1.1 color-preset column later superseded by `20261213000002_replace_accent_color_with_space_themes.sql`).
   - Temporary `DISABLE TRIGGER set_app_profiles_updated_at` / `ENABLE TRIGGER set_app_profiles_updated_at` around the backfill `UPDATE` inside the same transaction so historical `updated_at` timestamps are preserved.
-  - Named `CHECK` constraints: `profiles_avatar_url_dicebear_check` (`char_length(avatar_url) <= 200` and regex `^https://api\.dicebear\.com/9\.x/(bottts-neutral|lorelei|pixel-art|thumbs|shapes|identicon)/png\?seed=[A-Za-z0-9_-]{1,64}&size=128$`), `profiles_theme_mode_check` (`theme_mode IN ('system', 'light', 'dark')`), and `profiles_accent_color_check` (`accent_color IN ('indigo', 'emerald', 'ocean', 'amber', 'rose', 'violet')`), while keeping existing `authenticated` grants, `elumia_api`, RLS policies, and `FORCE ROW LEVEL SECURITY` intact.
+  - Named `CHECK` constraints `profiles_avatar_url_dicebear_check` (`char_length(avatar_url) <= 200` and regex `^https://api\.dicebear\.com/9\.x/(bottts-neutral|lorelei|pixel-art|thumbs|shapes|identicon)/png\?seed=[A-Za-z0-9_-]{1,64}&size=128$`) and `profiles_theme_mode_check` (`theme_mode IN ('system', 'light', 'dark')`), while keeping existing `authenticated` grants, `elumia_api`, RLS policies, and `FORCE ROW LEVEL SECURITY` intact.
+- `[migrations/20261213000002_replace_accent_color_with_space_themes.sql]` — Passwordless `US-0003` SQL migration evolving `app.profiles` to the Space Theme catalog:
+  - Adds `dark_theme TEXT NOT NULL DEFAULT 'umbra'` with `CHECK` constraint `profiles_dark_theme_check` (`dark_theme IN ('umbra', 'betelgeuse', 'cassiopeia', 'europa', 'kepler')`).
+  - Adds `light_theme TEXT NOT NULL DEFAULT 'aphelion'` with `CHECK` constraint `profiles_light_theme_check` (`light_theme IN ('aphelion', 'solstice', 'lyra', 'aurora', 'ares')`).
+  - Drops the superseded V1.1 color-preset column and its `CHECK` constraint metadata-only in PostgreSQL 17 without firing `set_app_profiles_updated_at`, while keeping `theme_mode`, `avatar_url`, triggers, `authenticated` grants, `elumia_api` (`NOINHERIT NOBYPASSRLS`), RLS policies, and `FORCE ROW LEVEL SECURITY` unchanged.
 - `[seed.sql]` — Local development seed only; sets the local password for `elumia_api`. Staging and production do not execute `seed.sql` and provision the role password via managed secrets.
 - `[.gitignore]` — Excludes `.branches`, `.temp`, `signing_keys.json`, and local `.env.*` files from version control.
 
@@ -30,7 +34,7 @@ Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud P
 - **Fail-closed RLS & least privilege:** `elumia_api` has `NOINHERIT NOBYPASSRLS` and zero direct grants on `app.profiles`; queries fail with `InsufficientPrivilege` unless executed inside a transaction that sets `request.jwt.claims` / `request.jwt.claim.sub` and runs `SET LOCAL ROLE authenticated`.
 - **No secrets in Git or migrations:** `migrations/*.sql` remain strictly passwordless; `signing_keys.json` and `.temp/` are gitignored and must never be committed, printed, or exposed (`[../AGENTS.md]`).
 - **Human approval gate:** modifying PostgreSQL schemas, RLS policies, or Supabase Auth/Storage settings requires explicit human approval (`[../AGENTS.md]`).
-- **V1.1 scope boundary:** `app.profiles.avatar_url` stores validated DiceBear `9.x` PNG URLs (`profiles_avatar_url_dicebear_check`) alongside `theme_mode` and `accent_color`; manual binary avatar uploads and Supabase Storage buckets/policies remain deferred.
+- **Profile media & Space Theme scope boundary:** `app.profiles.avatar_url` stores validated DiceBear `9.x` PNG URLs (`profiles_avatar_url_dicebear_check`) alongside `theme_mode` (`'system' | 'light' | 'dark'`), `dark_theme` (`'umbra' | 'betelgeuse' | 'cassiopeia' | 'europa' | 'kepler'`), and `light_theme` (`'aphelion' | 'solstice' | 'lyra' | 'aurora' | 'ares'`); manual binary avatar uploads and Supabase Storage buckets/policies remain deferred.
 
 ## Side Effects
 

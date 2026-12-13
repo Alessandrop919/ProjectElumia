@@ -1,12 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { ElumiaLogo } from '@/components/ElumiaLogo';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TelemetryTag } from '@/components/TelemetryTag';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 function readParam(value: string | string[] | undefined): string {
@@ -67,90 +72,87 @@ export default function VerifyEmailScreen() {
 
   return (
     <ScreenContainer
+      header={<ElumiaLogo size={32} testID="verify-email-logo" />}
       title="Verify your email"
       subtitle="Open the verification link we sent to activate your account before signing in."
       testID="verify-email-screen"
     >
-      <ErrorBanner message={bannerError} testID="verify-email-error-banner" />
+      <ObservatoryCard
+        code="AUTH.05 // VERIFICATION"
+        telemetry="EMAIL PENDING"
+        testID="verify-email-card"
+      >
+        <ErrorBanner message={bannerError} testID="verify-email-error-banner" />
 
-      {initialEmail ? (
-        <View
-          style={[
-            styles.emailBox,
-            {
-              backgroundColor: colors.surfaceMuted,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
-        >
-          <Text style={[styles.emailLabel, { color: colors.textSecondary }]}>
-            Verification sent to
-          </Text>
-          <Text
-            testID="verify-email-address"
-            style={[styles.emailValue, { color: colors.textPrimary }]}
+        {initialEmail ? (
+          <View
+            style={[
+              styles.emailBox,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.hairline,
+              },
+            ]}
           >
-            {initialEmail}
-          </Text>
-        </View>
-      ) : (
-        <FormField
-          label="Email"
-          value={emailInput}
-          onChangeText={setEmailInput}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          editable={!resending}
-          testID="verify-email-input"
+            <Text style={[styles.emailLabel, { color: colors.inkSecondary }]}>
+              Verification sent to
+            </Text>
+            <Text
+              testID="verify-email-address"
+              style={[styles.emailValue, { color: colors.inkPrimary }]}
+            >
+              {initialEmail}
+            </Text>
+          </View>
+        ) : (
+          <FormField
+            label="Email"
+            value={emailInput}
+            onChangeText={setEmailInput}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            editable={!resending}
+            testID="verify-email-input"
+          />
+        )}
+
+        {resendSuccess ? (
+          <View
+            style={[
+              styles.successBox,
+              {
+                backgroundColor: colors.brandAmberTint,
+                borderColor: colors.hairline,
+                borderLeftColor: colors.brandAmber,
+              },
+            ]}
+            testID="verify-email-resend-success"
+          >
+            <TelemetryTag label="dispatch" value="sent" tone="amber" />
+            <Text style={[styles.successText, { color: colors.inkPrimary }]}>{resendSuccess}</Text>
+          </View>
+        ) : null}
+
+        <Button
+          label={resending ? 'Sending...' : 'Resend verification email'}
+          variant="secondary"
+          family="wireframe"
+          loading={resending}
+          disabled={resending}
+          testID="verify-email-resend-button"
+          onPress={() => void handleResend()}
         />
-      )}
 
-      {resendSuccess ? (
-        <View
-          style={[
-            styles.successBox,
-            {
-              backgroundColor: colors.successBg,
-              borderColor: colors.successBorder,
-            },
-          ]}
-          testID="verify-email-resend-success"
-        >
-          <Text style={[styles.successText, { color: colors.successText }]}>{resendSuccess}</Text>
-        </View>
-      ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        testID="verify-email-resend-button"
-        style={[
-          styles.secondaryButton,
-          {
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-          },
-          resending && styles.buttonDisabled,
-        ]}
-        disabled={resending}
-        onPress={() => void handleResend()}
-      >
-        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
-          {resending ? 'Sending...' : 'Resend verification email'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        testID="verify-email-signin-button"
-        style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-        onPress={() => router.replace('/(auth)/login')}
-      >
-        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
-          {"I've verified my email — Sign in"}
-        </Text>
-      </Pressable>
+        <Button
+          label="I've verified my email — Sign in"
+          variant="primary"
+          family="wireframe"
+          testID="verify-email-signin-button"
+          onPress={() => router.replace('/(auth)/login')}
+        />
+      </ObservatoryCard>
     </ScreenContainer>
   );
 }
@@ -158,45 +160,31 @@ export default function VerifyEmailScreen() {
 const styles = StyleSheet.create({
   emailBox: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 2,
     padding: 12,
     gap: 4,
   },
   emailLabel: {
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 12,
+    lineHeight: 16,
   },
   emailValue: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontFamily: FONT_FAMILIES.monoMedium,
+    fontSize: 14,
+    lineHeight: 20,
+    ...TABULAR_NUMS,
   },
   successBox: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderRadius: 2,
     padding: 12,
+    gap: 8,
   },
   successText: {
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 14,
-  },
-  primaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
+    lineHeight: 20,
   },
 });

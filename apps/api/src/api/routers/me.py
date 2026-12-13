@@ -35,7 +35,8 @@ SELECT
     unit_system,
     avatar_url,
     theme_mode,
-    accent_color,
+    dark_theme,
+    light_theme,
     created_at,
     updated_at
 FROM app.profiles
@@ -51,7 +52,8 @@ INSERT INTO app.profiles (
     unit_system,
     avatar_url,
     theme_mode,
-    accent_color
+    dark_theme,
+    light_theme
 )
 VALUES (
     %s,
@@ -61,7 +63,8 @@ VALUES (
     COALESCE(%s, 'metric'),
     %s,
     COALESCE(%s, 'system'),
-    COALESCE(%s, 'indigo')
+    COALESCE(%s, 'umbra'),
+    COALESCE(%s, 'aphelion')
 )
 ON CONFLICT (id) DO UPDATE SET
     display_name = EXCLUDED.display_name,
@@ -70,7 +73,8 @@ ON CONFLICT (id) DO UPDATE SET
     unit_system = COALESCE(%s, app.profiles.unit_system),
     avatar_url = COALESCE(%s, app.profiles.avatar_url),
     theme_mode = COALESCE(%s, app.profiles.theme_mode),
-    accent_color = COALESCE(%s, app.profiles.accent_color)
+    dark_theme = COALESCE(%s, app.profiles.dark_theme),
+    light_theme = COALESCE(%s, app.profiles.light_theme)
 RETURNING
     display_name,
     locale,
@@ -78,7 +82,8 @@ RETURNING
     unit_system,
     avatar_url,
     theme_mode,
-    accent_color,
+    dark_theme,
+    light_theme,
     created_at,
     updated_at
 """
@@ -92,9 +97,10 @@ def _row_to_profile(row: tuple[Any, ...]) -> ProfileResponse:
         unit_system=row[3],
         avatar_url=row[4],
         theme_mode=row[5],
-        accent_color=row[6],
-        created_at=row[7],
-        updated_at=row[8],
+        dark_theme=row[6],
+        light_theme=row[7],
+        created_at=row[8],
+        updated_at=row[9],
     )
 
 
@@ -150,13 +156,15 @@ async def upsert_my_profile(
         payload.unit_system,
         insert_avatar_url,
         payload.theme_mode,
-        payload.accent_color,
+        payload.dark_theme,
+        payload.light_theme,
         payload.locale,
         payload.timezone,
         payload.unit_system,
         payload.avatar_url,
         payload.theme_mode,
-        payload.accent_color,
+        payload.dark_theme,
+        payload.light_theme,
     )
     async with db.cursor() as cur:
         await cur.execute(_UPSERT_PROFILE_SQL, params)

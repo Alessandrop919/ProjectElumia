@@ -2,7 +2,7 @@
 
 ## Overview
 
-Python/FastAPI backend workspace for the `ProjectElumia` monorepo, configured in `[pyproject.toml:project]` and managed with `uv` on Python 3.13 (`[.python-version:3.13]`). Implements the V1/V1.1 ASGI service (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile` including DiceBear `9.x` PNG avatar allowlist validation and appearance preferences) with async `ES256` JWKS verification, bounded `psycopg_pool` connections executing under transaction-scoped PostgreSQL RLS, canonical `ErrorResponse` envelopes, and deterministic OpenAPI 3.1 export per [../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md). Repository-wide operational rules are defined in [../../AGENTS.md](../../AGENTS.md).
+Python/FastAPI backend workspace for the `ProjectElumia` monorepo, configured in `[pyproject.toml:project]` and managed with `uv` on Python 3.13 (`[.python-version:3.13]`). Implements the ASGI service (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile` including DiceBear `9.x` PNG avatar allowlist validation and Space Theme appearance preferences `theme_mode`, `dark_theme`, `light_theme`) with async `ES256` JWKS verification, bounded `psycopg_pool` connections executing under transaction-scoped PostgreSQL RLS, canonical `ErrorResponse` envelopes, and deterministic OpenAPI 3.1 export per [../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md). Repository-wide operational rules are defined in [../../AGENTS.md](../../AGENTS.md).
 
 ## Interface
 

@@ -1,21 +1,39 @@
+import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
 import { Slot, usePathname, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/Button';
+import { ElumiaLogo } from '@/components/ElumiaLogo';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const FONT_ASSETS = {
+  [FONT_FAMILIES.sansRegular]: require('../../assets/fonts/IBMPlexSans-Regular.ttf'),
+  [FONT_FAMILIES.sansMedium]: require('../../assets/fonts/IBMPlexSans-Medium.ttf'),
+  [FONT_FAMILIES.sansSemiBold]: require('../../assets/fonts/IBMPlexSans-SemiBold.ttf'),
+  [FONT_FAMILIES.monoRegular]: require('../../assets/fonts/JetBrainsMono-Regular.ttf'),
+  [FONT_FAMILIES.monoMedium]: require('../../assets/fonts/JetBrainsMono-Medium.ttf'),
+  [FONT_FAMILIES.monoSemiBold]: require('../../assets/fonts/JetBrainsMono-SemiBold.ttf'),
+} as const;
 
 function AppearanceProfileSync() {
   const { status, me } = useAuth();
   const { commitAppearance, resetAppearance } = useTheme();
   const profileThemeMode = me?.profile?.theme_mode;
-  const profileAccentColor = me?.profile?.accent_color;
+  const profileDarkTheme = me?.profile?.dark_theme;
+  const profileLightTheme = me?.profile?.light_theme;
   const profileUpdatedAt = me?.profile?.updated_at;
 
   useEffect(() => {
@@ -28,15 +46,17 @@ function AppearanceProfileSync() {
       return;
     }
 
-    if (profileThemeMode && profileAccentColor) {
+    if (profileThemeMode && profileDarkTheme && profileLightTheme) {
       commitAppearance({
         themeMode: profileThemeMode,
-        accentColor: profileAccentColor,
+        darkTheme: profileDarkTheme,
+        lightTheme: profileLightTheme,
       });
     }
   }, [
     commitAppearance,
-    profileAccentColor,
+    profileDarkTheme,
+    profileLightTheme,
     profileThemeMode,
     profileUpdatedAt,
     resetAppearance,
@@ -139,12 +159,13 @@ function RootNavigationGuard() {
   if (status === 'Bootstrapping' && !isExemptAuthRoute) {
     return (
       <View
-        style={[styles.centered, { backgroundColor: colors.background }]}
+        style={[styles.centered, { backgroundColor: colors.void }]}
         testID="bootstrap-loading"
       >
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-          Loading ProjectElumia...
+        <ElumiaLogo size={40} testID="bootstrap-logo" />
+        <ActivityIndicator size="small" color={colors.brandAmber} />
+        <Text style={[styles.loadingText, { color: colors.inkSecondary }]}>
+          SYS.00 // INITIALIZING TELEMETRY
         </Text>
       </View>
     );
@@ -153,43 +174,46 @@ function RootNavigationGuard() {
   if (status === 'NetworkError') {
     return (
       <ScreenContainer
-        title="Unable to connect"
-        subtitle="Your session is still saved on this device. Retry when your connection is restored."
+        header={<ElumiaLogo size={32} testID="bootstrap-error-logo" />}
         testID="bootstrap-network-error-screen"
       >
-        <ErrorBanner
-          message={
-            bootstrapError ??
-            'Unable to reach the server. Check your connection and try again.'
-          }
-          testID="bootstrap-error-banner"
-        />
-        <View style={styles.buttonGroup}>
-          <Pressable
-            accessibilityRole="button"
-            testID="bootstrap-retry-button"
-            style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-            onPress={() => void retryBootstrap()}
-          >
-            <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Retry</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            testID="bootstrap-signout-button"
-            style={[
-              styles.secondaryButton,
-              {
-                borderColor: colors.border,
-                backgroundColor: colors.surface,
-              },
-            ]}
-            onPress={() => void signOutLocal()}
-          >
-            <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
-              Sign out
+        <ObservatoryCard
+          code="SYS.ERR // LINK OFFLINE"
+          telemetry="SESSION CACHED"
+          testID="bootstrap-network-error-card"
+        >
+          <View style={styles.errorHeader}>
+            <Text accessibilityRole="header" style={[styles.errorTitle, { color: colors.inkPrimary }]}>
+              Unable to connect
             </Text>
-          </Pressable>
-        </View>
+            <Text style={[styles.errorSubtitle, { color: colors.inkSecondary }]}>
+              Your session is still saved on this device. Retry when your connection is restored.
+            </Text>
+          </View>
+          <ErrorBanner
+            message={
+              bootstrapError ??
+              'Unable to reach the server. Check your connection and try again.'
+            }
+            testID="bootstrap-error-banner"
+          />
+          <View style={styles.buttonGroup}>
+            <Button
+              label="Retry"
+              variant="primary"
+              family="wireframe"
+              testID="bootstrap-retry-button"
+              onPress={() => void retryBootstrap()}
+            />
+            <Button
+              label="Sign out"
+              variant="ghost"
+              family="wireframe"
+              testID="bootstrap-signout-button"
+              onPress={() => void signOutLocal()}
+            />
+          </View>
+        </ObservatoryCard>
       </ScreenContainer>
     );
   }
@@ -210,6 +234,18 @@ function ThemedRootContent() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
@@ -226,32 +262,29 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 14,
     padding: 24,
   },
   loadingText: {
-    fontSize: 15,
+    fontFamily: FONT_FAMILIES.monoRegular,
+    fontSize: 12,
+    letterSpacing: 0.7,
+    ...TABULAR_NUMS,
+  },
+  errorHeader: {
+    gap: 6,
+  },
+  errorTitle: {
+    fontFamily: FONT_FAMILIES.sansSemiBold,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  errorSubtitle: {
+    fontFamily: FONT_FAMILIES.sansRegular,
+    fontSize: 14,
+    lineHeight: 20,
   },
   buttonGroup: {
     gap: 10,
-  },
-  primaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

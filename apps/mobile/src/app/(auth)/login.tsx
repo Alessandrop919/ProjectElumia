@@ -2,11 +2,15 @@ import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { ElumiaLogo } from '@/components/ElumiaLogo';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 function isUnverifiedEmailError(code: string | undefined, message: string): boolean {
@@ -19,7 +23,10 @@ function isUnverifiedEmailError(code: string | undefined, message: string): bool
 export default function LoginScreen() {
   const router = useRouter();
   const { authError, clearAuthError } = useAuth();
-  const { colors } = useTheme();
+  const { colors, resolvedScheme } = useTheme();
+  const isDark = resolvedScheme === 'dark';
+  const linkColor = isDark ? colors.brandAmber : colors.accentPrimary;
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -91,123 +98,93 @@ export default function LoginScreen() {
 
   return (
     <ScreenContainer
+      header={<ElumiaLogo size={32} testID="login-logo" />}
       title="Sign in"
       subtitle="Access your ProjectElumia account."
       testID="login-screen"
     >
-      <ErrorBanner
-        message={displayedError}
-        onDismiss={displayedError ? handleDismissError : undefined}
-        testID="login-error-banner"
-      />
-
-      {needsVerificationEmail ? (
-        <Pressable
-          accessibilityRole="button"
-          testID="login-go-verify-button"
-          style={[
-            styles.secondaryButton,
-            {
-              borderColor: colors.primary,
-              backgroundColor: colors.surface,
-            },
-          ]}
-          onPress={() =>
-            router.push({
-              pathname: '/(auth)/verify-email',
-              params: { email: needsVerificationEmail },
-            })
-          }
-        >
-          <Text style={[styles.secondaryButtonText, { color: colors.accentText }]}>
-            Verify email or resend link
-          </Text>
-        </Pressable>
-      ) : null}
-
-      <FormField
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="you@example.com"
-        keyboardType="email-address"
-        autoComplete="email"
-        textContentType="emailAddress"
-        error={emailError}
-        editable={!submitting}
-        testID="login-email-input"
-      />
-
-      <FormField
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        placeholder="Enter your password"
-        secureTextEntry
-        autoComplete="password"
-        textContentType="password"
-        error={passwordError}
-        editable={!submitting}
-        returnKeyType="done"
-        onSubmitEditing={() => void handleSubmit()}
-        testID="login-password-input"
-      />
-
-      <Pressable
-        accessibilityRole="button"
-        testID="login-submit-button"
-        style={[
-          styles.primaryButton,
-          { backgroundColor: colors.primary },
-          submitting && styles.buttonDisabled,
-        ]}
-        disabled={submitting}
-        onPress={() => void handleSubmit()}
+      <ObservatoryCard
+        code="AUTH.01 // SIGN IN"
+        telemetry="SUPABASE PKCE"
+        testID="login-card"
       >
-        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
-          {submitting ? 'Signing in...' : 'Sign in'}
-        </Text>
-      </Pressable>
+        <ErrorBanner
+          message={displayedError}
+          onDismiss={displayedError ? handleDismissError : undefined}
+          testID="login-error-banner"
+        />
 
-      <View style={styles.linksRow}>
-        <Link href="/(auth)/forgot-password" asChild>
-          <Pressable accessibilityRole="link" testID="login-forgot-password-link">
-            <Text style={[styles.linkText, { color: colors.accentText }]}>Forgot password?</Text>
-          </Pressable>
-        </Link>
-        <Link href="/(auth)/signup" asChild>
-          <Pressable accessibilityRole="link" testID="login-signup-link">
-            <Text style={[styles.linkText, { color: colors.accentText }]}>Create an account</Text>
-          </Pressable>
-        </Link>
-      </View>
+        {needsVerificationEmail ? (
+          <Button
+            label="Verify email or resend link"
+            variant="secondary"
+            family="wireframe"
+            testID="login-go-verify-button"
+            onPress={() =>
+              router.push({
+                pathname: '/(auth)/verify-email',
+                params: { email: needsVerificationEmail },
+              })
+            }
+          />
+        ) : null}
+
+        <FormField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+          error={emailError}
+          editable={!submitting}
+          testID="login-email-input"
+        />
+
+        <FormField
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          placeholder="Enter your password"
+          secureTextEntry
+          autoComplete="password"
+          textContentType="password"
+          error={passwordError}
+          editable={!submitting}
+          returnKeyType="done"
+          onSubmitEditing={() => void handleSubmit()}
+          testID="login-password-input"
+        />
+
+        <Button
+          label={submitting ? 'Signing in...' : 'Sign in'}
+          variant="primary"
+          family="wireframe"
+          loading={submitting}
+          disabled={submitting}
+          testID="login-submit-button"
+          onPress={() => void handleSubmit()}
+        />
+
+        <View style={styles.linksRow}>
+          <Link href="/(auth)/forgot-password" asChild>
+            <Pressable accessibilityRole="link" testID="login-forgot-password-link">
+              <Text style={[styles.linkText, { color: linkColor }]}>Forgot password?</Text>
+            </Pressable>
+          </Link>
+          <Link href="/(auth)/signup" asChild>
+            <Pressable accessibilityRole="link" testID="login-signup-link">
+              <Text style={[styles.linkText, { color: linkColor }]}>Create an account</Text>
+            </Pressable>
+          </Link>
+        </View>
+      </ObservatoryCard>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  primaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
   linksRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -215,7 +192,9 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   linkText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONT_FAMILIES.monoMedium,
+    fontSize: 13,
+    lineHeight: 18,
+    ...TABULAR_NUMS,
   },
 });

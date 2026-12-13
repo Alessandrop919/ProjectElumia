@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { UserAvatar } from '@/components/UserAvatar';
+import { writeCachedAppearance } from '@/features/theme/appearance-storage';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
 
 import {
   buildDiceBearAvatarUrl,
@@ -8,7 +12,9 @@ import {
   DICEBEAR_STYLES,
   extractDisplayInitials,
   generateClientAvatarSeed,
+  isStudioDiceBearStyle,
   parseDiceBearAvatarUrl,
+  STUDIO_DICEBEAR_STYLES,
 } from '../avatar';
 
 describe('DiceBear avatar helpers', () => {
@@ -22,6 +28,18 @@ describe('DiceBear avatar helpers', () => {
       'shapes',
       'identicon',
     ]);
+
+    expect(STUDIO_DICEBEAR_STYLES.map((style) => style.id)).toEqual([
+      'bottts-neutral',
+      'shapes',
+      'identicon',
+    ]);
+    expect(isStudioDiceBearStyle('bottts-neutral')).toBe(true);
+    expect(isStudioDiceBearStyle('shapes')).toBe(true);
+    expect(isStudioDiceBearStyle('identicon')).toBe(true);
+    expect(isStudioDiceBearStyle('lorelei')).toBe(false);
+    expect(isStudioDiceBearStyle('pixel-art')).toBe(false);
+    expect(isStudioDiceBearStyle('thumbs')).toBe(false);
 
     for (const style of DICEBEAR_STYLES) {
       expect(buildDiceBearAvatarUrl(style.id, 'seed_123')).toBe(
@@ -126,5 +144,36 @@ describe('UserAvatar', () => {
 
     await fireEvent(screen.getByTestId('avatar-image'), 'load');
     expect(screen.queryByTestId('avatar-initials')).toBeNull();
+  });
+
+  it('uses active space theme tokens for fallback initials in light and dark modes', async () => {
+    writeCachedAppearance({
+      themeMode: 'light',
+      darkTheme: 'umbra',
+      lightTheme: 'aphelion',
+    });
+    const lightRender = await render(
+      <ThemeProvider>
+        <UserAvatar avatarUrl={null} displayName="Ada Lovelace" testID="avatar-light" />
+      </ThemeProvider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('avatar-light-fallback').props.style)).toMatchObject({
+      color: LIGHT_THEME_PALETTES.aphelion.inkPrimary,
+    });
+    await lightRender.unmount();
+
+    writeCachedAppearance({
+      themeMode: 'dark',
+      darkTheme: 'kepler',
+      lightTheme: 'aphelion',
+    });
+    await render(
+      <ThemeProvider>
+        <UserAvatar avatarUrl={null} displayName="Ada Lovelace" testID="avatar-dark" />
+      </ThemeProvider>,
+    );
+    expect(StyleSheet.flatten(screen.getByTestId('avatar-dark-fallback').props.style)).toMatchObject({
+      color: DARK_THEME_PALETTES.kepler.brandAmber,
+    });
   });
 });

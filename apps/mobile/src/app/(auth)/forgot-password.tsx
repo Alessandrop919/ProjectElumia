@@ -2,15 +2,23 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { ElumiaLogo } from '@/components/ElumiaLogo';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TelemetryTag } from '@/components/TelemetryTag';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 export default function ForgotPasswordScreen() {
-  const { colors } = useTheme();
+  const { colors, resolvedScheme } = useTheme();
+  const isDark = resolvedScheme === 'dark';
+  const linkColor = isDark ? colors.brandAmber : colors.accentPrimary;
+
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -52,68 +60,71 @@ export default function ForgotPasswordScreen() {
 
   return (
     <ScreenContainer
+      header={<ElumiaLogo size={32} testID="forgot-password-logo" />}
       title="Reset password"
       subtitle="Enter your account email and we will send you a password reset link. Open the link on this same device."
       testID="forgot-password-screen"
     >
-      <ErrorBanner message={bannerError} testID="forgot-password-error-banner" />
-
-      {submittedEmail ? (
-        <View
-          style={[
-            styles.successBox,
-            {
-              backgroundColor: colors.successBg,
-              borderColor: colors.successBorder,
-            },
-          ]}
-          testID="forgot-password-success"
-        >
-          <Text style={[styles.successText, { color: colors.successText }]}>
-            If an account exists for {submittedEmail}, a password reset link has been sent. Open
-            the link on this same device or browser to set a new password.
-          </Text>
-        </View>
-      ) : null}
-
-      <FormField
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="you@example.com"
-        keyboardType="email-address"
-        autoComplete="email"
-        textContentType="emailAddress"
-        error={emailError}
-        editable={!submitting}
-        returnKeyType="done"
-        onSubmitEditing={() => void handleSubmit()}
-        testID="forgot-password-email-input"
-      />
-
-      <Pressable
-        accessibilityRole="button"
-        testID="forgot-password-submit-button"
-        style={[
-          styles.primaryButton,
-          { backgroundColor: colors.primary },
-          submitting && styles.buttonDisabled,
-        ]}
-        disabled={submitting}
-        onPress={() => void handleSubmit()}
+      <ObservatoryCard
+        code="AUTH.03 // RECOVERY"
+        telemetry="SAME-DEVICE PKCE"
+        testID="forgot-password-card"
       >
-        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
-          {submitting ? 'Sending link...' : 'Send reset link'}
-        </Text>
-      </Pressable>
+        <ErrorBanner message={bannerError} testID="forgot-password-error-banner" />
 
-      <View style={styles.footer}>
-        <Link href="/(auth)/login" asChild>
-          <Pressable accessibilityRole="link" testID="forgot-password-back-link">
-            <Text style={[styles.linkText, { color: colors.accentText }]}>Back to Sign in</Text>
-          </Pressable>
-        </Link>
-      </View>
+        {submittedEmail ? (
+          <View
+            style={[
+              styles.successBox,
+              {
+                backgroundColor: colors.brandAmberTint,
+                borderColor: colors.hairline,
+                borderLeftColor: colors.brandAmber,
+              },
+            ]}
+            testID="forgot-password-success"
+          >
+            <TelemetryTag label="dispatch" value="sent" tone="amber" />
+            <Text style={[styles.successText, { color: colors.inkPrimary }]}>
+              If an account exists for {submittedEmail}, a password reset link has been sent. Open
+              the link on this same device or browser to set a new password.
+            </Text>
+          </View>
+        ) : null}
+
+        <FormField
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
+          error={emailError}
+          editable={!submitting}
+          returnKeyType="done"
+          onSubmitEditing={() => void handleSubmit()}
+          testID="forgot-password-email-input"
+        />
+
+        <Button
+          label={submitting ? 'Sending link...' : 'Send reset link'}
+          variant="primary"
+          family="wireframe"
+          loading={submitting}
+          disabled={submitting}
+          testID="forgot-password-submit-button"
+          onPress={() => void handleSubmit()}
+        />
+
+        <View style={styles.footer}>
+          <Link href="/(auth)/login" asChild>
+            <Pressable accessibilityRole="link" testID="forgot-password-back-link">
+              <Text style={[styles.linkText, { color: linkColor }]}>Back to Sign in</Text>
+            </Pressable>
+          </Link>
+        </View>
+      </ObservatoryCard>
     </ScreenContainer>
   );
 }
@@ -121,31 +132,24 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   successBox: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderRadius: 2,
     padding: 12,
+    gap: 8,
   },
   successText: {
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 14,
     lineHeight: 20,
-  },
-  primaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
   },
   footer: {
     alignItems: 'center',
     paddingTop: 4,
   },
   linkText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontFamily: FONT_FAMILIES.monoMedium,
+    fontSize: 13,
+    lineHeight: 18,
+    ...TABULAR_NUMS,
   },
 });

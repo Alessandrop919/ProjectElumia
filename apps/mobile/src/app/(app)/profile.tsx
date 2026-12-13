@@ -1,34 +1,125 @@
 import type { MeResponse, ProfileResponse, ProfileUpsertRequest } from '@elumia/api-client';
-import { useState } from 'react';
+import { usePathname, useSegments } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { ElumiaLogo } from '@/components/ElumiaLogo';
 import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { SelectField } from '@/components/SelectField';
+import { TelemetryTag } from '@/components/TelemetryTag';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { UnitSystem } from '@/features/auth/device-defaults';
 import {
   buildDiceBearAvatarUrl,
   DEFAULT_DICEBEAR_STYLE,
-  DICEBEAR_STYLES,
   type DiceBearStyle,
   generateClientAvatarSeed,
+  isStudioDiceBearStyle,
   parseDiceBearAvatarUrl,
+  STUDIO_DICEBEAR_STYLES,
 } from '@/features/profile/avatar';
+import {
+  LOCALE_OPTIONS,
+  TIMEZONE_OPTIONS,
+  withCurrentOption,
+} from '@/features/profile/preferences';
+import type { CachedAppearance } from '@/features/theme/appearance-storage';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
-  ACCENT_COLOR_PRESETS,
-  type AccentColor,
-  DEFAULT_ACCENT_COLOR,
+  DARK_THEMES,
+  type DarkThemeId,
+  DEFAULT_DARK_THEME,
+  DEFAULT_LIGHT_THEME,
   DEFAULT_THEME_MODE,
-  resolveThemeColors,
+  FONT_FAMILIES,
+  getSpaceThemeMeta,
+  LIGHT_THEMES,
+  type LightThemeId,
+  type SpaceThemeMeta,
+  TABULAR_NUMS,
   THEME_MODES,
   type ThemeMode,
 } from '@/features/theme/tokens';
 import { apiClient, upsertMyProfile } from '@/lib/api';
 
 const MAX_DISPLAY_NAME_LENGTH = 80;
+
+interface ThemeOptionCardProps {
+  theme: SpaceThemeMeta;
+  selected: boolean;
+  disabled: boolean;
+  testID: string;
+  onPress: () => void;
+}
+
+function ThemeOptionCard({
+  theme,
+  selected,
+  disabled,
+  testID,
+  onPress,
+}: ThemeOptionCardProps) {
+  const { colors, resolvedScheme } = useTheme();
+  const isDark = resolvedScheme === 'dark';
+  const titleColor = selected ? (isDark ? colors.brandAmber : colors.inkPrimary) : colors.inkPrimary;
+
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={`${theme.name}: ${theme.reference}`}
+      accessibilityState={{ selected, disabled }}
+      testID={testID}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.themeOption,
+        {
+          borderColor: selected ? colors.brandAmber : colors.hairline,
+          backgroundColor: selected ? colors.brandAmberTint : colors.surface,
+        },
+        pressed && !disabled && !selected && {
+          backgroundColor: colors.elevated,
+        },
+        disabled && styles.buttonDisabled,
+      ]}
+    >
+      <View
+        style={[
+          styles.themeSwatchPreview,
+          {
+            backgroundColor: theme.colors.void,
+            borderColor: theme.colors.borderStrong,
+          },
+        ]}
+      >
+        <View style={[styles.themeSwatchBar, { backgroundColor: theme.colors.brandAmber }]} />
+        <View style={[styles.themeSwatchBar, { backgroundColor: theme.colors.accentPrimary }]} />
+      </View>
+
+      <View style={styles.themeMeta}>
+        <Text style={[styles.themeName, { color: titleColor }]} numberOfLines={1}>
+          {theme.name}
+        </Text>
+        <Text style={[styles.themeReference, { color: colors.inkMuted }]} numberOfLines={1}>
+          {theme.reference}
+        </Text>
+      </View>
+
+      {selected ? (
+        <View
+          testID={`${testID}-active-dot`}
+          style={[styles.activeThemeDot, { backgroundColor: colors.brandAmber }]}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
 
 interface ProfileFormProps {
   savedProfile: ProfileResponse | null;
@@ -45,8 +136,11 @@ function ProfileForm({
   onClearSuccess,
   onSignOut,
 }: ProfileFormProps) {
-  const { colors, resolvedScheme, previewAppearance } = useTheme();
+  const { colors, resolvedScheme, activeThemeId, previewAppearance } = useTheme();
+  const isDark = resolvedScheme === 'dark';
   const parsedAvatar = parseDiceBearAvatarUrl(savedProfile?.avatar_url);
+  const segments = useSegments();
+  const pathname = usePathname();
 
   const [displayName, setDisplayName] = useState(savedProfile?.display_name ?? '');
   const [locale, setLocale] = useState(savedProfile?.locale ?? 'en');
@@ -64,15 +158,70 @@ function ProfileForm({
   const [themeMode, setThemeMode] = useState<ThemeMode>(
     savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
   );
-  const [accentColor, setAccentColor] = useState<AccentColor>(
-    savedProfile?.accent_color ?? DEFAULT_ACCENT_COLOR,
+  const [darkTheme, setDarkTheme] = useState<DarkThemeId>(
+    savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
+  );
+  const [lightTheme, setLightTheme] = useState<LightThemeId>(
+    savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
   );
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const savedAppearanceRef = useRef<CachedAppearance>({
+    themeMode: savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
+    darkTheme: savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
+    lightTheme: savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
+  });
+  const hasUnsavedThemePreviewRef = useRef(false);
+  const isSigningOutRef = useRef(false);
+  const wasOnProfileRef = useRef(false);
+
+  useEffect(() => {
+    savedAppearanceRef.current = {
+      themeMode: savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
+      darkTheme: savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
+      lightTheme: savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
+    };
+  }, [savedProfile?.dark_theme, savedProfile?.light_theme, savedProfile?.theme_mode]);
+
+  const revertUnsavedPreview = useCallback(() => {
+    if (!hasUnsavedThemePreviewRef.current || isSigningOutRef.current) {
+      return;
+    }
+    hasUnsavedThemePreviewRef.current = false;
+    const saved = savedAppearanceRef.current;
+    setThemeMode(saved.themeMode);
+    setDarkTheme(saved.darkTheme);
+    setLightTheme(saved.lightTheme);
+    previewAppearance(saved);
+  }, [previewAppearance]);
+
+  const isProfileRoute =
+    pathname === '/profile' ||
+    pathname === '/(app)/profile' ||
+    (segments[0] === '(app)' && segments[1] === 'profile');
+
+  useEffect(() => {
+    if (isProfileRoute) {
+      wasOnProfileRef.current = true;
+      return;
+    }
+    if (wasOnProfileRef.current) {
+      wasOnProfileRef.current = false;
+      revertUnsavedPreview();
+    }
+  }, [isProfileRoute, revertUnsavedPreview]);
+
+  useEffect(() => {
+    return () => {
+      revertUnsavedPreview();
+    };
+  }, [revertUnsavedPreview]);
+
   const currentAvatarUrl = buildDiceBearAvatarUrl(avatarStyle, avatarSeed);
+  const activeThemeMeta = getSpaceThemeMeta(activeThemeId);
 
   const handleSelectAvatarStyle = (nextStyle: DiceBearStyle) => {
     setAvatarStyle(nextStyle);
@@ -80,18 +229,29 @@ function ProfileForm({
   };
 
   const handleRegenerateAvatar = () => {
+    if (!isStudioDiceBearStyle(avatarStyle)) {
+      setAvatarStyle(DEFAULT_DICEBEAR_STYLE);
+    }
     setAvatarSeed(generateClientAvatarSeed());
     setAvatarTouched(true);
   };
 
   const handleSelectThemeMode = (nextMode: ThemeMode) => {
     setThemeMode(nextMode);
-    previewAppearance({ themeMode: nextMode, accentColor });
+    hasUnsavedThemePreviewRef.current = true;
+    previewAppearance({ themeMode: nextMode, darkTheme, lightTheme });
   };
 
-  const handleSelectAccentColor = (nextAccent: AccentColor) => {
-    setAccentColor(nextAccent);
-    previewAppearance({ themeMode, accentColor: nextAccent });
+  const handleSelectDarkTheme = (nextDark: DarkThemeId) => {
+    setDarkTheme(nextDark);
+    hasUnsavedThemePreviewRef.current = true;
+    previewAppearance({ themeMode, darkTheme: nextDark, lightTheme });
+  };
+
+  const handleSelectLightTheme = (nextLight: LightThemeId) => {
+    setLightTheme(nextLight);
+    hasUnsavedThemePreviewRef.current = true;
+    previewAppearance({ themeMode, darkTheme, lightTheme: nextLight });
   };
 
   const handleSave = async () => {
@@ -141,8 +301,12 @@ function ProfileForm({
       body.theme_mode = themeMode;
     }
 
-    if (accentColor !== (savedProfile?.accent_color ?? DEFAULT_ACCENT_COLOR)) {
-      body.accent_color = accentColor;
+    if (darkTheme !== (savedProfile?.dark_theme ?? DEFAULT_DARK_THEME)) {
+      body.dark_theme = darkTheme;
+    }
+
+    if (lightTheme !== (savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME)) {
+      body.light_theme = lightTheme;
     }
 
     try {
@@ -152,11 +316,13 @@ function ProfileForm({
       });
 
       if (result.data) {
+        hasUnsavedThemePreviewRef.current = false;
         onSaved(result.data);
         return;
       }
 
       if (result.response?.status === 401) {
+        hasUnsavedThemePreviewRef.current = false;
         return;
       }
 
@@ -177,39 +343,24 @@ function ProfileForm({
     }
   };
 
+  const handleSignOutPress = () => {
+    isSigningOutRef.current = true;
+    hasUnsavedThemePreviewRef.current = false;
+    void onSignOut();
+  };
+
+  const showDarkThemes = resolvedScheme === 'dark';
+  const showLightThemes = resolvedScheme === 'light';
+  const localeOptions = withCurrentOption(LOCALE_OPTIONS, locale);
+  const timezoneOptions = withCurrentOption(TIMEZONE_OPTIONS, timezone);
+
   return (
     <>
-      <ErrorBanner
-        message={bannerError}
-        onRetry={() => void handleSave()}
-        testID="profile-error-banner"
-      />
-
-      {saveSuccess ? (
-        <View
-          style={[
-            styles.successBox,
-            {
-              backgroundColor: colors.successBg,
-              borderColor: colors.successBorder,
-            },
-          ]}
-          testID="profile-save-success"
-        >
-          <Text style={[styles.successText, { color: colors.successText }]}>{saveSuccess}</Text>
-        </View>
-      ) : null}
-
-      <View
-        style={[
-          styles.sectionBox,
-          {
-            backgroundColor: colors.surfaceMuted,
-            borderColor: colors.borderSubtle,
-          },
-        ]}
+      <ObservatoryCard
+        code="SEC.01 // AVATAR STUDIO"
+        telemetry="DICEBEAR 9.X"
+        testID="profile-avatar-card"
       >
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Avatar studio</Text>
         <View style={styles.avatarPreviewRow}>
           <UserAvatar
             avatarUrl={currentAvatarUrl}
@@ -218,49 +369,39 @@ function ProfileForm({
             testID="profile-avatar-preview"
           />
           <View style={styles.avatarPreviewActions}>
-            <Text style={[styles.sectionCaption, { color: colors.textSecondary }]}>
+            <Text style={[styles.sectionCaption, { color: colors.inkSecondary }]}>
               Choose an illustrated avatar style or generate a new look.
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              testID="profile-avatar-regenerate"
-              style={[
-                styles.regenerateButton,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: colors.surface,
-                },
-                saving && styles.buttonDisabled,
-              ]}
+            <Button
+              label="Regenerate"
+              variant="secondary"
+              family="wireframe"
+              size="sm"
               disabled={saving}
               onPress={handleRegenerateAvatar}
-            >
-              <Text style={[styles.regenerateButtonText, { color: colors.textPrimary }]}>
-                Regenerate
-              </Text>
-            </Pressable>
+              testID="profile-avatar-regenerate"
+              style={styles.selfStartButton}
+            />
           </View>
         </View>
 
         <View accessibilityRole="radiogroup" style={styles.chipGrid}>
-          {DICEBEAR_STYLES.map((styleOption) => {
+          {STUDIO_DICEBEAR_STYLES.map((styleOption) => {
             const selected = avatarStyle === styleOption.id;
+            const selectedColor = isDark ? colors.brandAmber : colors.inkPrimary;
             return (
               <Pressable
                 key={styleOption.id}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 testID={`profile-avatar-style-${styleOption.id}`}
-                style={[
+                style={({ pressed }) => [
                   styles.chipOption,
                   {
-                    borderColor: colors.border,
-                    backgroundColor: colors.surface,
+                    borderColor: selected ? colors.brandAmber : colors.hairline,
+                    backgroundColor: selected ? colors.brandAmberTint : colors.surface,
                   },
-                  selected && {
-                    borderColor: colors.primary,
-                    backgroundColor: colors.primary,
-                  },
+                  pressed && !saving && !selected && { backgroundColor: colors.elevated },
                 ]}
                 disabled={saving}
                 onPress={() => handleSelectAvatarStyle(styleOption.id)}
@@ -268,8 +409,7 @@ function ProfileForm({
                 <Text
                   style={[
                     styles.chipOptionText,
-                    { color: colors.textPrimary },
-                    selected && { color: colors.onPrimary },
+                    { color: selected ? selectedColor : colors.inkSecondary },
                   ]}
                 >
                   {styleOption.label}
@@ -278,228 +418,214 @@ function ProfileForm({
             );
           })}
         </View>
+
         {fieldErrors.avatar_url ? (
-          <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.danger }]}>
+          <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.dangerText }]}>
             {fieldErrors.avatar_url}
           </Text>
         ) : null}
-      </View>
+      </ObservatoryCard>
 
-      <View
-        style={[
-          styles.sectionBox,
-          {
-            backgroundColor: colors.surfaceMuted,
-            borderColor: colors.borderSubtle,
-          },
-        ]}
+      <ObservatoryCard
+        code="SEC.02 // SPACE THEME"
+        telemetry={activeThemeMeta.name.toUpperCase()}
+        testID="profile-theme-card"
       >
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Appearance</Text>
-
         <View style={styles.fieldGroup}>
-          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>Theme mode</Text>
-          <View accessibilityRole="radiogroup" style={styles.segmentedRow}>
-            {THEME_MODES.map((modeOption) => {
-              const selected = themeMode === modeOption.id;
-              return (
-                <Pressable
-                  key={modeOption.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  testID={`profile-theme-mode-${modeOption.id}`}
-                  style={[
-                    styles.segmentedOption,
-                    {
-                      borderColor: colors.border,
-                      backgroundColor: colors.surface,
-                    },
-                    selected && {
-                      borderColor: colors.primary,
-                      backgroundColor: colors.primary,
-                    },
-                  ]}
-                  disabled={saving}
-                  onPress={() => handleSelectThemeMode(modeOption.id)}
-                >
-                  <Text
-                    style={[
-                      styles.segmentedOptionText,
-                      { color: colors.textPrimary },
-                      selected && { color: colors.onPrimary },
-                    ]}
-                  >
-                    {modeOption.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <SegmentedControl
+            label="Theme mode"
+            value={themeMode}
+            onChange={handleSelectThemeMode}
+            disabled={saving}
+            testID="profile-theme-mode"
+            options={THEME_MODES.map((modeOption) => ({
+              value: modeOption.id,
+              label: modeOption.label,
+              testID: `profile-theme-mode-${modeOption.id}`,
+            }))}
+          />
           {fieldErrors.theme_mode ? (
-            <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.danger }]}>
+            <Text
+              accessibilityRole="alert"
+              style={[styles.errorText, { color: colors.dangerText }]}
+            >
               {fieldErrors.theme_mode}
             </Text>
           ) : null}
         </View>
 
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.groupLabel, { color: colors.textSecondary }]}>Accent color</Text>
-          <View accessibilityRole="radiogroup" style={styles.chipGrid}>
-            {ACCENT_COLOR_PRESETS.map((preset) => {
-              const selected = accentColor === preset.id;
-              const swatchColor = resolveThemeColors(resolvedScheme, preset.id).primary;
-              return (
-                <Pressable
-                  key={preset.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  testID={`profile-accent-${preset.id}`}
-                  style={[
-                    styles.accentOption,
-                    {
-                      borderColor: colors.border,
-                      backgroundColor: colors.surface,
-                    },
-                    selected && {
-                      borderColor: colors.primary,
-                      backgroundColor: colors.accentSoftBg,
-                    },
-                  ]}
+        {showDarkThemes ? (
+          <View style={styles.fieldGroup} testID="profile-dark-theme-group">
+            <Text style={[styles.groupLabel, { color: colors.inkSecondary }]}>
+              Dark observatory
+            </Text>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Dark observatory theme"
+              style={styles.themeList}
+            >
+              {DARK_THEMES.map((theme) => (
+                <ThemeOptionCard
+                  key={theme.id}
+                  theme={theme}
+                  selected={darkTheme === theme.id}
                   disabled={saving}
-                  onPress={() => handleSelectAccentColor(preset.id)}
-                >
-                  <View style={[styles.swatchDot, { backgroundColor: swatchColor }]} />
-                  <Text
-                    style={[
-                      styles.chipOptionText,
-                      { color: selected ? colors.accentSoftText : colors.textPrimary },
-                    ]}
-                  >
-                    {preset.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                  testID={`profile-dark-theme-${theme.id}`}
+                  onPress={() => handleSelectDarkTheme(theme.id)}
+                />
+              ))}
+            </View>
+            {fieldErrors.dark_theme ? (
+              <Text
+                accessibilityRole="alert"
+                style={[styles.errorText, { color: colors.dangerText }]}
+              >
+                {fieldErrors.dark_theme}
+              </Text>
+            ) : null}
           </View>
-          {fieldErrors.accent_color ? (
-            <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.danger }]}>
-              {fieldErrors.accent_color}
+        ) : null}
+
+        {showLightThemes ? (
+          <View style={styles.fieldGroup} testID="profile-light-theme-group">
+            <Text style={[styles.groupLabel, { color: colors.inkSecondary }]}>
+              Daylight ephemeris
+            </Text>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Daylight ephemeris theme"
+              style={styles.themeList}
+            >
+              {LIGHT_THEMES.map((theme) => (
+                <ThemeOptionCard
+                  key={theme.id}
+                  theme={theme}
+                  selected={lightTheme === theme.id}
+                  disabled={saving}
+                  testID={`profile-light-theme-${theme.id}`}
+                  onPress={() => handleSelectLightTheme(theme.id)}
+                />
+              ))}
+            </View>
+            {fieldErrors.light_theme ? (
+              <Text
+                accessibilityRole="alert"
+                style={[styles.errorText, { color: colors.dangerText }]}
+              >
+                {fieldErrors.light_theme}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </ObservatoryCard>
+
+      <ObservatoryCard
+        code="SEC.03 // PREFERENCES"
+        telemetry="ACCOUNT"
+        testID="profile-preferences-card"
+      >
+        <FormField
+          label="Display name"
+          value={displayName}
+          onChangeText={setDisplayName}
+          placeholder="Ada Lovelace"
+          autoCapitalize="words"
+          autoComplete="name"
+          textContentType="name"
+          maxLength={MAX_DISPLAY_NAME_LENGTH}
+          error={fieldErrors.display_name}
+          editable={!saving}
+          testID="profile-display-name-input"
+        />
+
+        <SelectField
+          label="Locale"
+          value={locale}
+          options={localeOptions}
+          onChange={setLocale}
+          helperText="Language and regional formatting preference."
+          error={fieldErrors.locale}
+          disabled={saving}
+          testID="profile-locale-input"
+        />
+
+        <SelectField
+          label="Timezone"
+          value={timezone}
+          options={timezoneOptions}
+          onChange={setTimezone}
+          helperText="IANA timezone used for timestamps and schedules."
+          error={fieldErrors.timezone}
+          disabled={saving}
+          testID="profile-timezone-input"
+        />
+
+        <View style={styles.fieldGroup}>
+          <SegmentedControl
+            label="Unit system"
+            value={unitSystem}
+            onChange={setUnitSystem}
+            disabled={saving}
+            testID="profile-unit-system"
+            options={[
+              { value: 'metric', label: 'Metric', testID: 'profile-unit-metric' },
+              { value: 'imperial', label: 'Imperial', testID: 'profile-unit-imperial' },
+            ]}
+          />
+          {fieldErrors.unit_system ? (
+            <Text
+              accessibilityRole="alert"
+              style={[styles.errorText, { color: colors.dangerText }]}
+            >
+              {fieldErrors.unit_system}
             </Text>
           ) : null}
         </View>
-      </View>
+      </ObservatoryCard>
 
-      <FormField
-        label="Display name"
-        value={displayName}
-        onChangeText={setDisplayName}
-        placeholder="Ada Lovelace"
-        autoCapitalize="words"
-        autoComplete="name"
-        textContentType="name"
-        maxLength={MAX_DISPLAY_NAME_LENGTH}
-        error={fieldErrors.display_name}
-        editable={!saving}
-        testID="profile-display-name-input"
-      />
+      <View style={styles.actionsGroup}>
+        <ErrorBanner
+          message={bannerError}
+          onRetry={() => void handleSave()}
+          testID="profile-error-banner"
+        />
 
-      <FormField
-        label="Locale"
-        value={locale}
-        onChangeText={setLocale}
-        placeholder="en"
-        helperText="Language/region tag (for example, en or en-US)."
-        error={fieldErrors.locale}
-        editable={!saving}
-        testID="profile-locale-input"
-      />
-
-      <FormField
-        label="Timezone"
-        value={timezone}
-        onChangeText={setTimezone}
-        placeholder="UTC"
-        helperText="IANA timezone identifier (for example, UTC or Europe/Rome)."
-        error={fieldErrors.timezone}
-        editable={!saving}
-        testID="profile-timezone-input"
-      />
-
-      <View style={styles.fieldGroup}>
-        <Text style={[styles.unitLabel, { color: colors.textPrimary }]}>Unit system</Text>
-        <View accessibilityRole="radiogroup" style={styles.segmentedRow}>
-          {(['metric', 'imperial'] as const).map((option) => {
-            const selected = unitSystem === option;
-            return (
-              <Pressable
-                key={option}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                testID={`profile-unit-${option}`}
-                style={[
-                  styles.segmentedOption,
-                  {
-                    borderColor: colors.border,
-                    backgroundColor: colors.surface,
-                  },
-                  selected && {
-                    borderColor: colors.primary,
-                    backgroundColor: colors.primary,
-                  },
-                ]}
-                disabled={saving}
-                onPress={() => setUnitSystem(option)}
-              >
-                <Text
-                  style={[
-                    styles.segmentedOptionText,
-                    { color: colors.textPrimary },
-                    selected && { color: colors.onPrimary },
-                  ]}
-                >
-                  {option === 'metric' ? 'Metric' : 'Imperial'}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        {fieldErrors.unit_system ? (
-          <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.danger }]}>
-            {fieldErrors.unit_system}
-          </Text>
+        {saveSuccess ? (
+          <View
+            style={[
+              styles.successBox,
+              {
+                backgroundColor: colors.brandAmberTint,
+                borderColor: colors.hairline,
+                borderLeftColor: colors.brandAmber,
+              },
+            ]}
+            testID="profile-save-success"
+          >
+            <TelemetryTag label="status" value="saved" tone="amber" />
+            <Text style={[styles.successText, { color: colors.inkPrimary }]}>{saveSuccess}</Text>
+          </View>
         ) : null}
+
+        <Button
+          label={saving ? 'Saving...' : 'Save changes'}
+          variant="primary"
+          family="wireframe"
+          loading={saving}
+          disabled={saving}
+          testID="profile-save-button"
+          onPress={() => void handleSave()}
+        />
+
+        <Button
+          label="Sign out"
+          variant="ghost"
+          family="terminal"
+          disabled={saving}
+          testID="profile-signout-button"
+          onPress={handleSignOutPress}
+        />
       </View>
-
-      <Pressable
-        accessibilityRole="button"
-        testID="profile-save-button"
-        style={[
-          styles.primaryButton,
-          { backgroundColor: colors.primary },
-          saving && styles.buttonDisabled,
-        ]}
-        disabled={saving}
-        onPress={() => void handleSave()}
-      >
-        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
-          {saving ? 'Saving...' : 'Save changes'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        testID="profile-signout-button"
-        style={[
-          styles.secondaryButton,
-          {
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-          },
-        ]}
-        disabled={saving}
-        onPress={() => void onSignOut()}
-      >
-        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>Sign out</Text>
-      </Pressable>
     </>
   );
 }
@@ -515,7 +641,8 @@ export default function ProfileScreen() {
     if (nextMe.profile) {
       commitAppearance({
         themeMode: nextMe.profile.theme_mode,
-        accentColor: nextMe.profile.accent_color,
+        darkTheme: nextMe.profile.dark_theme,
+        lightTheme: nextMe.profile.light_theme,
       });
     }
     setSaveSuccess('Profile updated.');
@@ -523,25 +650,23 @@ export default function ProfileScreen() {
 
   return (
     <ScreenContainer
+      centered={false}
+      header={<ElumiaLogo size={28} testID="profile-logo" />}
       title="Account profile"
-      subtitle="Manage your avatar, appearance, and account preferences."
+      subtitle="Manage your avatar, space theme, and account preferences."
       testID="profile-screen"
     >
       {session?.user?.email ? (
-        <View
-          style={[
-            styles.emailBox,
-            {
-              backgroundColor: colors.surfaceMuted,
-              borderColor: colors.borderSubtle,
-            },
-          ]}
+        <ObservatoryCard
+          code="ID.00 // IDENTITY"
+          telemetry="VERIFIED"
+          testID="profile-identity-card"
         >
-          <Text style={[styles.emailLabel, { color: colors.textSecondary }]}>Signed in as</Text>
-          <Text testID="profile-email" style={[styles.emailValue, { color: colors.textPrimary }]}>
+          <Text style={[styles.emailLabel, { color: colors.inkSecondary }]}>Signed in as</Text>
+          <Text testID="profile-email" style={[styles.emailValue, { color: colors.inkPrimary }]}>
             {session.user.email}
           </Text>
-        </View>
+        </ObservatoryCard>
       ) : null}
 
       <ProfileForm
@@ -557,38 +682,31 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  emailBox: {
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    gap: 4,
-  },
   emailLabel: {
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 12,
+    lineHeight: 16,
   },
   emailValue: {
+    fontFamily: FONT_FAMILIES.monoMedium,
     fontSize: 14,
-    fontWeight: '600',
+    lineHeight: 20,
+    ...TABULAR_NUMS,
   },
   successBox: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderRadius: 2,
     padding: 12,
+    gap: 8,
   },
   successText: {
+    fontFamily: FONT_FAMILIES.sansMedium,
     fontSize: 14,
-  },
-  sectionBox: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 14,
-    gap: 12,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    lineHeight: 20,
   },
   sectionCaption: {
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -601,16 +719,8 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 8,
   },
-  regenerateButton: {
+  selfStartButton: {
     alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  regenerateButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   chipGrid: {
     flexDirection: 'row',
@@ -619,77 +729,79 @@ const styles = StyleSheet.create({
   },
   chipOption: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 2,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
   chipOptionText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  accentOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  swatchDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    fontFamily: FONT_FAMILIES.monoMedium,
+    fontSize: 12,
+    lineHeight: 16,
+    ...TABULAR_NUMS,
   },
   fieldGroup: {
-    gap: 6,
+    gap: 8,
   },
   groupLabel: {
+    fontFamily: FONT_FAMILIES.sansMedium,
     fontSize: 13,
-    fontWeight: '600',
+    lineHeight: 18,
   },
-  unitLabel: {
-    fontSize: 14,
-    fontWeight: '600',
+  themeList: {
+    gap: 8,
   },
-  segmentedRow: {
+  themeOption: {
     flexDirection: 'row',
-    gap: 10,
-  },
-  segmentedOption: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 10,
     alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
   },
-  segmentedOptionText: {
-    fontSize: 14,
-    fontWeight: '600',
+  themeSwatchPreview: {
+    width: 30,
+    height: 24,
+    borderRadius: 2,
+    borderWidth: 1,
+    padding: 3,
+    justifyContent: 'space-between',
+  },
+  themeSwatchBar: {
+    height: 4,
+    borderRadius: 1,
+    width: '100%',
+  },
+  themeMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  themeName: {
+    fontFamily: FONT_FAMILIES.monoSemiBold,
+    fontSize: 13,
+    lineHeight: 17,
+    ...TABULAR_NUMS,
+  },
+  themeReference: {
+    fontFamily: FONT_FAMILIES.sansRegular,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  activeThemeDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   errorText: {
+    fontFamily: FONT_FAMILIES.sansMedium,
     fontSize: 13,
+    lineHeight: 18,
   },
-  primaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
+  actionsGroup: {
+    gap: 10,
+    paddingBottom: 8,
   },
   buttonDisabled: {
-    opacity: 0.6,
+    opacity: 0.5,
   },
 });

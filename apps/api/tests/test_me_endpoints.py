@@ -28,7 +28,8 @@ from api.auth.jwks import JWKSClient
 from api.main import app, create_app
 from api.schemas.profile import (
     APPROVED_DICEBEAR_STYLES,
-    AccentColor,
+    DarkTheme,
+    LightTheme,
     ThemeMode,
     validate_and_normalize_dicebear_url,
 )
@@ -46,7 +47,8 @@ class _StoredProfile:
     unit_system: str
     avatar_url: str
     theme_mode: str
-    accent_color: str
+    dark_theme: str
+    light_theme: str
     created_at: datetime
     updated_at: datetime
 
@@ -80,7 +82,8 @@ class _FakeCursor:
                     profile.unit_system,
                     profile.avatar_url,
                     profile.theme_mode,
-                    profile.accent_color,
+                    profile.dark_theme,
+                    profile.light_theme,
                     profile.created_at,
                     profile.updated_at,
                 )
@@ -93,13 +96,15 @@ class _FakeCursor:
                 insert_unit_system,
                 insert_avatar_url,
                 insert_theme_mode,
-                insert_accent_color,
+                insert_dark_theme,
+                insert_light_theme,
                 update_locale,
                 update_timezone,
                 update_unit_system,
                 update_avatar_url,
                 update_theme_mode,
-                update_accent_color,
+                update_dark_theme,
+                update_light_theme,
             ) = params
             assert insert_avatar_url is not None
             existing = self._conn.store.get(user_id)
@@ -118,10 +123,13 @@ class _FakeCursor:
                     theme_mode=(
                         insert_theme_mode if insert_theme_mode is not None else "system"
                     ),
-                    accent_color=(
-                        insert_accent_color
-                        if insert_accent_color is not None
-                        else "indigo"
+                    dark_theme=(
+                        insert_dark_theme if insert_dark_theme is not None else "umbra"
+                    ),
+                    light_theme=(
+                        insert_light_theme
+                        if insert_light_theme is not None
+                        else "aphelion"
                     ),
                     created_at=now,
                     updated_at=now,
@@ -154,10 +162,15 @@ class _FakeCursor:
                         if update_theme_mode is not None
                         else existing.theme_mode
                     ),
-                    accent_color=(
-                        update_accent_color
-                        if update_accent_color is not None
-                        else existing.accent_color
+                    dark_theme=(
+                        update_dark_theme
+                        if update_dark_theme is not None
+                        else existing.dark_theme
+                    ),
+                    light_theme=(
+                        update_light_theme
+                        if update_light_theme is not None
+                        else existing.light_theme
                     ),
                     created_at=existing.created_at,
                     updated_at=now,
@@ -171,7 +184,8 @@ class _FakeCursor:
                 profile.unit_system,
                 profile.avatar_url,
                 profile.theme_mode,
-                profile.accent_color,
+                profile.dark_theme,
+                profile.light_theme,
                 profile.created_at,
                 profile.updated_at,
             )
@@ -327,7 +341,9 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
         initial_avatar_url = created["profile"]["avatar_url"]
         assert _DEFAULT_AVATAR_URL_PATTERN.fullmatch(initial_avatar_url)
         assert created["profile"]["theme_mode"] == "system"
-        assert created["profile"]["accent_color"] == "indigo"
+        assert created["profile"]["dark_theme"] == "umbra"
+        assert created["profile"]["light_theme"] == "aphelion"
+        assert "accent_color" not in created["profile"]
 
         # 2. GET /v1/me now reports completed with persisted profile.
         me_resp = client.get("/v1/me", headers=headers)
@@ -336,7 +352,9 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
         assert me_resp.json()["profile"]["display_name"] == "Ada Lovelace"
         assert me_resp.json()["profile"]["avatar_url"] == initial_avatar_url
         assert me_resp.json()["profile"]["theme_mode"] == "system"
-        assert me_resp.json()["profile"]["accent_color"] == "indigo"
+        assert me_resp.json()["profile"]["dark_theme"] == "umbra"
+        assert me_resp.json()["profile"]["light_theme"] == "aphelion"
+        assert "accent_color" not in me_resp.json()["profile"]
 
         # 3. Update optional preferences explicitly (canonicalizing avatar_url without &size=128).
         full_update = client.put(
@@ -349,7 +367,8 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
                 "unit_system": "imperial",
                 "avatar_url": "  https://api.dicebear.com/9.x/lorelei/png?seed=Ada_Seed-42  ",
                 "theme_mode": "dark",
-                "accent_color": "emerald",
+                "dark_theme": "betelgeuse",
+                "light_theme": "solstice",
             },
         )
         assert full_update.status_code == 200
@@ -362,7 +381,8 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
             == "https://api.dicebear.com/9.x/lorelei/png?seed=Ada_Seed-42&size=128"
         )
         assert full_profile["theme_mode"] == "dark"
-        assert full_profile["accent_color"] == "emerald"
+        assert full_profile["dark_theme"] == "betelgeuse"
+        assert full_profile["light_theme"] == "solstice"
 
         # 4. Partial update omitting optional fields preserves existing values.
         partial_update = client.put(
@@ -381,7 +401,27 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
             == "https://api.dicebear.com/9.x/lorelei/png?seed=Ada_Seed-42&size=128"
         )
         assert profile["theme_mode"] == "dark"
-        assert profile["accent_color"] == "emerald"
+        assert profile["dark_theme"] == "betelgeuse"
+        assert profile["light_theme"] == "solstice"
+
+        # 5. Updating only one space theme preserves the other independently.
+        light_only = client.put(
+            "/v1/me/profile",
+            headers=headers,
+            json={"display_name": "Countess Ada", "light_theme": "aurora"},
+        )
+        assert light_only.status_code == 200
+        assert light_only.json()["profile"]["dark_theme"] == "betelgeuse"
+        assert light_only.json()["profile"]["light_theme"] == "aurora"
+
+        dark_only = client.put(
+            "/v1/me/profile",
+            headers=headers,
+            json={"display_name": "Countess Ada", "dark_theme": "europa"},
+        )
+        assert dark_only.status_code == 200
+        assert dark_only.json()["profile"]["dark_theme"] == "europa"
+        assert dark_only.json()["profile"]["light_theme"] == "aurora"
 
 
 def test_put_profile_accepts_all_approved_dicebear_styles_and_appearance_presets(
@@ -448,21 +488,39 @@ def test_put_profile_accepts_all_approved_dicebear_styles_and_appearance_presets
                 == f"https://api.dicebear.com/9.x/{style}/png?seed={seed}&size=128"
             )
 
-        # Every theme_mode and accent_color literal value is accepted and persisted.
+        # Every theme_mode, dark_theme, and light_theme literal value is accepted and persisted.
+        assert get_args(DarkTheme) == (
+            "umbra",
+            "betelgeuse",
+            "cassiopeia",
+            "europa",
+            "kepler",
+        )
+        assert get_args(LightTheme) == (
+            "aphelion",
+            "solstice",
+            "lyra",
+            "aurora",
+            "ares",
+        )
         for theme_mode in get_args(ThemeMode):
-            for accent_color in get_args(AccentColor):
-                resp = client.put(
-                    "/v1/me/profile",
-                    headers=user_a_headers,
-                    json={
-                        "display_name": "User A",
-                        "theme_mode": theme_mode,
-                        "accent_color": accent_color,
-                    },
-                )
-                assert resp.status_code == 200
-                assert resp.json()["profile"]["theme_mode"] == theme_mode
-                assert resp.json()["profile"]["accent_color"] == accent_color
+            for dark_theme in get_args(DarkTheme):
+                for light_theme in get_args(LightTheme):
+                    resp = client.put(
+                        "/v1/me/profile",
+                        headers=user_a_headers,
+                        json={
+                            "display_name": "User A",
+                            "theme_mode": theme_mode,
+                            "dark_theme": dark_theme,
+                            "light_theme": light_theme,
+                        },
+                    )
+                    assert resp.status_code == 200
+                    profile = resp.json()["profile"]
+                    assert profile["theme_mode"] == theme_mode
+                    assert profile["dark_theme"] == dark_theme
+                    assert profile["light_theme"] == light_theme
 
 
 def test_validate_and_normalize_dicebear_url_canonicalization() -> None:
@@ -499,9 +557,15 @@ def test_validate_and_normalize_dicebear_url_canonicalization() -> None:
         {"display_name": "Ada", "unit_system": None},
         {"display_name": "Ada", "avatar_url": None},
         {"display_name": "Ada", "theme_mode": None},
-        {"display_name": "Ada", "accent_color": None},
+        {"display_name": "Ada", "dark_theme": None},
+        {"display_name": "Ada", "light_theme": None},
         {"display_name": "Ada", "theme_mode": "midnight"},
-        {"display_name": "Ada", "accent_color": "crimson"},
+        {"display_name": "Ada", "dark_theme": "midnight"},
+        {"display_name": "Ada", "dark_theme": "aphelion"},
+        {"display_name": "Ada", "light_theme": "crimson"},
+        {"display_name": "Ada", "light_theme": "umbra"},
+        {"display_name": "Ada", "accent_color": "indigo"},
+        {"display_name": "Ada", "accent_color": None},
         {"display_name": "Ada", "avatar_url": ""},
         {"display_name": "Ada", "avatar_url": "   "},
         {
@@ -815,7 +879,16 @@ def test_openapi_schema_uses_error_response_for_422_and_exports_deterministicall
     assert "HTTPValidationError" not in schema["components"]["schemas"]
     for schema_name in ("ProfileResponse", "ProfileUpsertRequest"):
         props = schema["components"]["schemas"][schema_name]["properties"]
-        assert {"avatar_url", "theme_mode", "accent_color"}.issubset(props)
+        assert {"avatar_url", "theme_mode", "dark_theme", "light_theme"}.issubset(
+            props
+        )
+        assert "accent_color" not in props
+
+    profile_response_props = schema["components"]["schemas"]["ProfileResponse"][
+        "properties"
+    ]
+    assert profile_response_props["dark_theme"]["enum"] == list(get_args(DarkTheme))
+    assert profile_response_props["light_theme"]["enum"] == list(get_args(LightTheme))
 
     # Verify scripts/export_openapi.py works in a subprocess with zero API env vars.
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "export_openapi.py"
