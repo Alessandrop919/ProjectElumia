@@ -3,6 +3,8 @@
 - **ID:** `US-0002`
 - **Tracking Issue:** `#15`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+
+> **Note (Partially Superseded):** The `accent_color` preset model and `elumia.appearance.v1` cache delivered in this story were superseded by [US-0003](US-0003-design-system-alignment-space-themes.md) and [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md), which replaced `accent_color` with `dark_theme` (`umbra` default) and `light_theme` (`aphelion` default), 10 Space Themes, signature `brandAmber`, and `elumia.appearance.v2`. The `(app)` two-tab shell (`Home` + `Profile`) and DiceBear `9.x` avatar pipeline remain active.
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, api, supabase, api-client`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.4 (*Post-Login Application Shell, Generated Avatar, and Theme Personalization*)
@@ -75,12 +77,12 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Derived Tasks
 
-- `[ ]` `#16` — [TASK-0010: Additive `app.profiles` Migration for `avatar_url`, `theme_mode`, and `accent_color`](../../delivery/tasks/TASK-0010-supabase-profiles-avatar-theme-migration.md)
-- `[ ]` `#17` — [TASK-0011: FastAPI DiceBear `9.x` Allowlist, Appearance Profile Contract, and Pytest/RLS Tests](../../delivery/tasks/TASK-0011-api-dicebear-avatar-theme-endpoints-tests.md)
-- `[ ]` `#18` — [TASK-0012: Export Updated OpenAPI 3.1 Schema and Regenerate `@elumia/api-client`](../../delivery/tasks/TASK-0012-api-client-v1-1-openapi-codegen-build.md)
-- `[ ]` `#19` — [TASK-0013: Mobile `ThemeProvider`, Synchronous Appearance Cache, `UserAvatar`, and Global Screen Theming](../../delivery/tasks/TASK-0013-mobile-theme-provider-avatar-global-theming.md)
-- `[ ]` `#20` — [TASK-0014: Unified `(app)` Tab Shell (`Home` + `Profile`), `Home` Screen, Avatar/Theme Controls, and RNTL Tests](../../delivery/tasks/TASK-0014-mobile-app-tabs-home-profile-personalization.md)
-- `[ ]` `#21` — [TASK-0015: Update EGM `README.md` Contracts and `docs/INDEX.md` for V1.1 (`US-0002`)](../../delivery/tasks/TASK-0015-egm-readme-contracts-docs-sync-v1-1.md)
+- [x] `#16` — [TASK-0010: Additive `app.profiles` Migration for `avatar_url`, `theme_mode`, and `accent_color`](../../delivery/tasks/archive/US-0002/TASK-0010-supabase-profiles-avatar-theme-migration.md)
+- [x] `#17` — [TASK-0011: FastAPI DiceBear `9.x` Allowlist, Appearance Profile Contract, and Pytest/RLS Tests](../../delivery/tasks/archive/US-0002/TASK-0011-api-dicebear-avatar-theme-endpoints-tests.md)
+- [x] `#18` — [TASK-0012: Export Updated OpenAPI 3.1 Schema and Regenerate `@elumia/api-client`](../../delivery/tasks/archive/US-0002/TASK-0012-api-client-v1-1-openapi-codegen-build.md)
+- [x] `#19` — [TASK-0013: Mobile `ThemeProvider`, Synchronous Appearance Cache, `UserAvatar`, and Global Screen Theming](../../delivery/tasks/archive/US-0002/TASK-0013-mobile-theme-provider-avatar-global-theming.md)
+- [x] `#20` — [TASK-0014: Unified `(app)` Tab Shell (`Home` + `Profile`), `Home` Screen, Avatar/Theme Controls, and RNTL Tests](../../delivery/tasks/archive/US-0002/TASK-0014-mobile-app-tabs-home-profile-personalization.md)
+- [x] `#21` — [TASK-0015: Update EGM `README.md` Contracts and `docs/INDEX.md` for V1.1 (`US-0002`)](../../delivery/tasks/archive/US-0002/TASK-0015-egm-readme-contracts-docs-sync-v1-1.md)
 
 ## Definition of Ready Checklist
 

@@ -70,13 +70,15 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Derived Tasks
 
-- `[ ]` [TASK-0001](../../delivery/tasks/TASK-0001-supabase-auth-profiles-rls.md) (`#4`) — Supabase Auth Hardening, `app.profiles` Schema, `elumia_api` Role, RLS Policies, and Local Seed
-- `[ ]` [TASK-0002](../../delivery/tasks/TASK-0002-api-settings-jwks-db-rls.md) (`#5`) — FastAPI Settings, Bounded Async ES256 JWKS Verifier, and `psycopg_pool` RLS Transaction Dependency
-- `[ ]` [TASK-0003](../../delivery/tasks/TASK-0003-api-me-endpoints-openapi-tests.md) (`#6`) — FastAPI `/v1/me` and `PUT /v1/me/profile` Endpoints, App Lifespan/CORS/Error Wiring, OpenAPI Export, and RLS Integration Tests
-- `[ ]` [TASK-0004](../../delivery/tasks/TASK-0004-api-client-openapi-codegen-build.md) (`#7`) — Shared `@elumia/api-client` Package, OpenAPI 3.1 Schema Export, `@hey-api/openapi-ts` Codegen, and `dist/` Build
-- `[ ]` [TASK-0005](../../delivery/tasks/TASK-0005-mobile-reset-infra-auth-provider.md) (`#8`) — Mobile Starter Reset, Expo/Jest Config, Supabase & API Client Infrastructure, and `AuthProvider` State Machine
-- `[ ]` [TASK-0006](../../delivery/tasks/TASK-0006-mobile-auth-onboarding-profile-ui.md) (`#9`) — Expo Router Auth, Onboarding, and Profile Screens, Route Guard Wiring, and Profile Flow Component Tests
-- `[ ]` [TASK-0007](../../delivery/tasks/TASK-0007-egm-readme-contracts-docs-sync.md) (`#10`) — EGM `README.md` Contracts, Mobile Test Governance Note, and `docs/INDEX.md` Final Alignment
+- [x] [TASK-0001](../../delivery/tasks/archive/US-0001/TASK-0001-supabase-auth-profiles-rls.md) (`#4`) — Supabase Auth Hardening, `app.profiles` Schema, `elumia_api` Role, RLS Policies, and Local Seed
+- [x] [TASK-0002](../../delivery/tasks/archive/US-0001/TASK-0002-api-settings-jwks-db-rls.md) (`#5`) — FastAPI Settings, Bounded Async ES256 JWKS Verifier, and `psycopg_pool` RLS Transaction Dependency
+- [x] [TASK-0003](../../delivery/tasks/archive/US-0001/TASK-0003-api-me-endpoints-openapi-tests.md) (`#6`) — FastAPI `/v1/me` and `PUT /v1/me/profile` Endpoints, App Lifespan/CORS/Error Wiring, OpenAPI Export, and RLS Integration Tests
+- [x] [TASK-0004](../../delivery/tasks/archive/US-0001/TASK-0004-api-client-openapi-codegen-build.md) (`#7`) — Shared `@elumia/api-client` Package, OpenAPI 3.1 Schema Export, `@hey-api/openapi-ts` Codegen, and `dist/` Build
+- [x] [TASK-0005](../../delivery/tasks/archive/US-0001/TASK-0005-mobile-reset-infra-auth-provider.md) (`#8`) — Mobile Starter Reset, Expo/Jest Config, Supabase & API Client Infrastructure, and `AuthProvider` State Machine
+- [x] [TASK-0006](../../delivery/tasks/archive/US-0001/TASK-0006-mobile-auth-onboarding-profile-ui.md) (`#9`) — Expo Router Auth, Onboarding, and Profile Screens, Route Guard Wiring, and Profile Flow Component Tests
+- [x] [TASK-0007](../../delivery/tasks/archive/US-0001/TASK-0007-egm-readme-contracts-docs-sync.md) (`#10`) — EGM `README.md` Contracts, Mobile Test Governance Note, and `docs/INDEX.md` Final Alignment
+- [x] [TASK-0008](../../delivery/tasks/archive/US-0001/TASK-0008-api-jwks-optional-nbf-supabase-jwt.md) (`#12`) — API JWKS Optional `nbf` Claim Fix for Real Supabase ES256 JWTs
+- [x] [TASK-0009](../../delivery/tasks/archive/US-0001/TASK-0009-mobile-auth-callback-hang-and-feedback.md) (`#13`) — Mobile `/callback` Hang Fix and Consistent Auth Feedback
 
 ## Definition of Ready Checklist
 

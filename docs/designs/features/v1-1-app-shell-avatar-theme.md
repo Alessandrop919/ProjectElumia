@@ -1,7 +1,9 @@
 # ProjectElumia V1.1 Vertical Slice: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization
 
+> **Status:** **Implemented — Partially Superseded by [US-0003](../../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) & [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md).** Delivered via [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`TASK-0010`–`TASK-0015`, archived in [`docs/delivery/tasks/archive/US-0002/`](../../delivery/tasks/archive/US-0002/)). The `(app)` two-tab shell (`Home` + `Profile`) and DiceBear `9.x` avatar pipeline remain active; `accent_color` and `elumia.appearance.v1` were subsequently replaced by `dark_theme`/`light_theme`, 10 Space Themes, signature `brandAmber`, and `elumia.appearance.v2` in `US-0003`.
+
 *   **Author:** Alessandro Petrini
-*   **Status:** Approved
+*   **Status:** Implemented (Partially Superseded by `US-0003` & `DESIGN_SYSTEM.md`)
 *   **Date:** 2026-12-13
 
 --------------------------------------------------------------------------------
@@ -402,120 +404,9 @@ We intentionally keep a single `avatar_url` field across PostgreSQL (`app.profil
 
 --------------------------------------------------------------------------------
 
-## Detailed Implementation Plan
+## Implementation Record
 
-Work is organized into five dependency-ordered sequential implementation waves (`Waves 1–5`, mapping to atomic tasks `TASK-0010` through `TASK-0015`) with zero parallel file overlaps and zero new package installations.
-
-### Proposed Dependency Additions
-
-**None.** All required libraries (`psycopg`, `pydantic`, `@hey-api/openapi-ts`, `expo-router`, `expo-image`, `expo-symbols`, `expo-secure-store`, `expo-status-bar`, `jest-expo`, `@testing-library/react-native`) are already installed in the workspace.
-
-### Wave-by-Wave File Plan
-
-#### Wave 1 — PostgreSQL `app.profiles` Avatar & Appearance Migration (`area:supabase` -> `TASK-0010`)
-
-1.  **`supabase/migrations/20261213000001_add_profile_avatar_and_theme.sql`** (Create)
-    *   **Type / Scope:** Additive SQL Database Migration (Passwordless; requires explicit human approval per `AGENTS.md` Gate 4)
-    *   **Proposed Changes:**
-        *   Add `avatar_url TEXT`, `theme_mode TEXT NOT NULL DEFAULT 'system'`, and `accent_color TEXT NOT NULL DEFAULT 'indigo'` to `app.profiles`.
-        *   Temporarily disable `set_app_profiles_updated_at`, backfill `avatar_url` for any pre-existing rows deterministically using `https://api.dicebear.com/9.x/bottts-neutral/png?seed=<16-char-salted-sha256-hex>&size=128`, and re-enable `set_app_profiles_updated_at` so historical `updated_at` values are preserved.
-        *   Enforce `ALTER TABLE app.profiles ALTER COLUMN avatar_url SET NOT NULL`.
-        *   Add named constraints `profiles_avatar_url_dicebear_check`, `profiles_theme_mode_check`, and `profiles_accent_color_check`.
-        *   Verify `FORCE ROW LEVEL SECURITY` and `authenticated` table privileges remain intact via `pnpm exec supabase db reset` (`apps/api` `pytest` RLS tests run in Wave 2 once `_UPSERT_PROFILE_SQL` supplies `avatar_url`).
-
-#### Wave 2 — FastAPI Avatar Allowlist, Appearance Contract & Pytest Suite (`area:api` -> `TASK-0011`)
-
-2.  **`apps/api/src/api/schemas/profile.py`** (Modify)
-    *   **Type / Scope:** Pydantic v2 Request/Response Schemas & DiceBear `9.x` Allowlist Validator
-    *   **Proposed Changes:**
-        *   Define `ThemeMode`, `AccentColor`, `DiceBearStyle`, `APPROVED_DICEBEAR_STYLES` (`bottts-neutral`, `lorelei`, `pixel-art`, `thumbs`, `shapes`, `identicon`), `DEFAULT_AVATAR_STYLE = "bottts-neutral"`, `generate_avatar_seed()` (`secrets.token_hex(8)`), `build_dicebear_avatar_url(style, seed)`, and `validate_and_normalize_dicebear_url(raw_url)` (`urllib.parse.urlsplit` + `parse_qs` + canonical string reconstruction).
-        *   Extend `ProfileResponse` with `avatar_url: str`, `theme_mode: ThemeMode`, and `accent_color: AccentColor`.
-        *   Extend `ProfileUpsertRequest` (`extra="forbid"`) with optional `avatar_url`, `theme_mode`, and `accent_color`, adding all three to `_OPTIONAL_NON_NULL_FIELDS` so explicit `null` is rejected with `422`.
-3.  **`apps/api/src/api/routers/me.py`** (Modify)
-    *   **Type / Scope:** FastAPI `/v1/me` & `PUT /v1/me/profile` Endpoints
-    *   **Proposed Changes:**
-        *   Extend `_SELECT_PROFILE_SQL`, `_UPSERT_PROFILE_SQL`, and `_row_to_profile` with `avatar_url`, `theme_mode`, and `accent_color`.
-        *   In `upsert_my_profile`, compute `insert_avatar_url = payload.avatar_url or build_dicebear_avatar_url(DEFAULT_AVATAR_STYLE, generate_avatar_seed())` for `INSERT` while passing `payload.avatar_url` to `ON CONFLICT DO UPDATE` `COALESCE(%s, app.profiles.avatar_url)`, and `COALESCE` `theme_mode` (`'system'`) and `accent_color` (`'indigo'`).
-4.  **`apps/api/tests/test_me_endpoints.py`** & **`apps/api/tests/test_rls_integration.py`** (Modify)
-    *   **Type / Scope:** Pytest Unit & PostgreSQL RLS Integration Suites
-    *   **Proposed Changes:**
-        *   Update `_StoredProfile` / `_FakeCursor` in `test_me_endpoints.py`; test default onboarding avatar/theme assignment, explicit style/seed URL canonicalization, partial updates preserving omitted `avatar_url`/`theme_mode`/`accent_color`, and `422 validation_error` rejection for `http://`, arbitrary external domains, `/svg`, `/8.x/`, unapproved styles, extra query params, malformed seeds, invalid `theme_mode`/`accent_color`, and explicit `null`.
-        *   Extend `test_rls_integration.py` against live local PostgreSQL to verify: (a) persisted defaults and updates for `avatar_url`, `theme_mode`, and `accent_color`; (b) PostgreSQL `CHECK` constraint enforcement rejecting direct invalid URL/theme/accent writes; (c) deterministic SHA-256 backfill SQL expression compliance with `profiles_avatar_url_dicebear_check`; and (d) cross-user `FORCE ROW LEVEL SECURITY` isolation across all new columns.
-
-#### Wave 3 — OpenAPI 3.1 Export & `@elumia/api-client` Codegen (`area:api-client` -> `TASK-0012`)
-
-5.  **`packages/api-client/openapi.json`** & **`packages/api-client/src/generated/**`** (Modify — generated)
-    *   **Type / Scope:** OpenAPI Contract Artifact & Generated TypeScript SDK
-    *   **Proposed Changes:** Run `export_openapi.py`, `pnpm --filter @elumia/api-client run generate`, `pnpm --filter @elumia/api-client run build`, and `pnpm --filter @elumia/api-client run typecheck` (scoped to `@elumia/api-client`; `apps/mobile` `MeResponse` test fixtures are updated in Wave 4a).
-
-#### Wave 4a — Mobile Theme Engine, Local Cache, `UserAvatar`, and Global Theming (`area:mobile` -> `TASK-0013`)
-
-6.  **`apps/mobile/src/features/theme/tokens.ts`**, **`apps/mobile/src/features/theme/appearance-storage.ts`**, & **`apps/mobile/src/features/theme/ThemeProvider.tsx`** (Create)
-    *   **Type / Scope:** WCAG AA Theme Palettes, Synchronous Platform Cache & Theme Context
-    *   **Proposed Changes:** Implement verified Light/Dark + 6-accent palettes (including `onDanger`), synchronous `elumia.appearance.v1` `SecureStore.getItem`/`setItem` + `localStorage` adapter with `clearCachedAppearance()` on `Unauthenticated`, and React Compiler-compliant `ThemeProvider` (`useTheme()` backed by non-null `DEFAULT_THEME_CONTEXT_VALUE`).
-7.  **`apps/mobile/src/features/profile/avatar.ts`** & **`apps/mobile/src/components/UserAvatar.tsx`** (Create)
-    *   **Type / Scope:** DiceBear `9.x` Client Helpers & Resilient Avatar Component
-    *   **Proposed Changes:** Implement style metadata, URL builder/parser, opaque seed generator, Unicode-safe initials extractor, and `expo-image`-backed `UserAvatar` with deterministic offline/error initials fallback and zero layout shift.
-8.  **Shared Components, Root Layout Theming & Existing Auth/Onboarding Screens** (Modify — exact file list)
-    *   `apps/mobile/src/components/ScreenContainer.tsx`
-    *   `apps/mobile/src/components/FormField.tsx`
-    *   `apps/mobile/src/components/ErrorBanner.tsx`
-    *   `apps/mobile/src/app/_layout.tsx` (wrap with `ThemeProvider`, mount `<StatusBar />` and `AppearanceProfileSync`, and migrate styles to `useTheme()`, keeping `router.replace('/(app)/profile')` until `home.tsx` is created in Wave 4b so `typedRoutes` `tsc --noEmit` stays green)
-    *   `apps/mobile/src/app/index.tsx`
-    *   `apps/mobile/src/app/(onboarding)/profile-setup.tsx`
-    *   `apps/mobile/src/app/(auth)/login.tsx`, `signup.tsx`, `verify-email.tsx`, `forgot-password.tsx`, `reset-password.tsx`, `callback.tsx`
-9.  **Jest Mocks, Fixture Alignment & Foundation Unit Tests** (Modify / Create)
-    *   **Modify:** `apps/mobile/jest.setup.ts` (add synchronous `getItem`/`setItem` to `expo-secure-store` mock, add `navigate` + `Tabs` to `'expo-router'` mock and mock `'expo-router/js-tabs'`, and mock `expo-image`, `expo-symbols`, and `expo-status-bar`), `apps/mobile/src/features/auth/__tests__/AuthProvider.test.tsx` and `apps/mobile/src/features/profile/__tests__/profile-flow.test.tsx` (populate new `avatar_url`, `theme_mode`, `accent_color` fields on `MeResponse` fixtures so workspace `tsc --noEmit` and existing tests, including `auth-screens.test.tsx`, stay 100% green).
-    *   **Create:** `apps/mobile/src/features/theme/__tests__/ThemeProvider.test.tsx` (WCAG AA contrast assertion across all 6 presets + `onDanger` in light & dark modes, synchronous cold-start cache hydration, live preview, profile sync, and `Unauthenticated` reset) and `apps/mobile/src/features/profile/__tests__/avatar.test.tsx` (URL builder/parser, multi-word initials extraction, and `UserAvatar` image load vs. `onError` fallback rendering).
-
-#### Wave 4b — Unified `(app)` Tab Shell, `Home` Screen, Enhanced `Profile` Screen & UI Tests (`area:mobile` -> `TASK-0014`)
-
-10. **`apps/mobile/src/app/_layout.tsx`** & **`apps/mobile/src/app/(app)/_layout.tsx`** (Modify)
-    *   **Type / Scope:** Default `Completed` Landing Guard & Authenticated Bottom Tab Navigator
-    *   **Proposed Changes:** Update `RootNavigationGuard` in `src/app/_layout.tsx` to route `Completed` users to `'/(app)/home'`. In `src/app/(app)/_layout.tsx`, export `unstable_settings = { initialRouteName: 'home' }`, import `{ Tabs }` from `'expo-router/js-tabs'` wrapped in a themed `colors.background` container (`sceneStyle: { backgroundColor: colors.background }`), expose `home` (`Home`) and `profile` (`Profile`) tabs with `expo-symbols` `SymbolView` (`tintColor={color}`), and apply centered desktop Web containment (`maxWidth: 520` when `Platform.OS === 'web' && width >= 640`).
-11. **`apps/mobile/src/app/(app)/home.tsx`** (Create)
-    *   **Type / Scope:** Authenticated `Home` Landing Screen
-    *   **Proposed Changes:** Implement personalized greeting header (`UserAvatar` + `display_name`), preferences summary card (`locale`, `timezone`, `unit_system`, active `theme_mode`, active `accent_color`) with `"Customize profile & appearance"` shortcut (`useRouter().navigate('/(app)/profile')`), and `"Workspace ready"` status card.
-12. **`apps/mobile/src/app/(app)/profile.tsx`** (Modify)
-    *   **Type / Scope:** Account Profile, Avatar Studio & Appearance Personalization Screen
-    *   **Proposed Changes:** Add Avatar Studio (`UserAvatar` preview, 6 DiceBear style chips, `"Regenerate"` seed button) and Appearance controls (`theme_mode` 3-option radio group + `accent_color` 6-swatch radio group wired to live `previewAppearance`), persist modified fields via `PUT /v1/me/profile`, and adopt `useTheme()` styling throughout.
-13. **`apps/mobile/src/features/profile/__tests__/home-shell.test.tsx`** & **`apps/mobile/src/features/profile/__tests__/profile-flow.test.tsx`** (Create / Modify)
-    *   **Type / Scope:** Frontend Component & Navigation Tests (`jest-expo` + RNTL)
-    *   **Proposed Changes:** Test `RootNavigationGuard` landing `Completed` users on `'/(app)/home'` while blocking `Unauthenticated` / `NeedsProfile` users, `HomeScreen` greeting/summary/shortcut/workspace-ready rendering, and `ProfileScreen` avatar style switch, seed regeneration, immediate theme/accent UI update, `PUT /v1/me/profile` payload construction, and `422`/`503` error resilience.
-
-#### Wave 5 — EGM `README.md` Contracts & Documentation Index Sync (`area:docs` -> `TASK-0015`)
-
-14. **Documentation & EGM Contract Alignment** (Modify — exact file list)
-    *   `README.md`, `apps/README.md`, `supabase/README.md`, `apps/api/README.md`, `apps/api/src/api/README.md`, `apps/api/tests/README.md`, `packages/api-client/README.md`, `apps/mobile/README.md`, `docs/INDEX.md`
-    *   **Proposed Changes:** Update verified `Interface`, `Invariants`, `Side Effects`, and `Verification` sections to reflect `app.profiles` V1.1 columns/constraints, DiceBear `9.x` allowlist, unified `(app)` `Tabs` (`home` + `profile`), `UserAvatar`, and `ThemeProvider` local cache.
-
-### Wave Execution Sequence (For `github-task-planner`)
-
-| Wave / Task | Scope | Area Label | Dependencies |
-| :--- | :--- | :--- | :--- |
-| **`TASK-0010` (Wave 1)** | Additive `app.profiles` SQL migration (`avatar_url`, `theme_mode`, `accent_color`, SHA-256 backfill, `CHECK` constraints) | `area:supabase` | Human Gate (Design + Schema Approval) |
-| **`TASK-0011` (Wave 2)** | FastAPI DiceBear `9.x` allowlist/reconstructor, `/v1/me` & `PUT /v1/me/profile` appearance fields, pytest unit + RLS suite | `area:api` | `TASK-0010` |
-| **`TASK-0012` (Wave 3)** | OpenAPI 3.1 export + `@elumia/api-client` codegen & `dist/` build | `area:api-client` | `TASK-0011` |
-| **`TASK-0013` (Wave 4a)** | Mobile `ThemeProvider` + sync cache, `UserAvatar` + helpers, global theming across shared/auth/onboarding screens & unit tests | `area:mobile` | `TASK-0012` |
-| **`TASK-0014` (Wave 4b)** | Mobile `(app)/_layout.tsx` `Tabs`, `(app)/home.tsx`, enhanced `(app)/profile.tsx` Avatar/Theme UI & RNTL tests | `area:mobile` | `TASK-0013` |
-| **`TASK-0015` (Wave 5)** | EGM `README.md` contracts & `docs/INDEX.md` synchronization | `area:docs` | `TASK-0014` |
-
-### Verification Plan
-
-*   **Database (`supabase/`, CWD: repo root):**
-    *   `pnpm exec supabase start` (if not already running) and `pnpm exec supabase db reset` — verifies clean application of both `20261202000001_create_app_profiles_and_rls.sql` and `20261213000001_add_profile_avatar_and_theme.sql` plus `seed.sql`.
-*   **Backend API (`apps/api/`, CWD: `apps/api/`):**
-    *   `uv run ruff check` and `uv run ruff format --check`
-    *   `uv run pytest -rs` — verifies all JWKS, `/v1/me`, DiceBear `9.x` allowlist (`422`), PostgreSQL `CHECK` constraint, backfill parity, and `FORCE ROW LEVEL SECURITY` tests (reporting any skipped integration tests truthfully if local Supabase is stopped).
-*   **Shared API Client (`packages/api-client/`, CWD: repo root):**
-    *   `uv run --directory apps/api python scripts/export_openapi.py --check`
-    *   `pnpm --filter @elumia/api-client run build` and `pnpm --filter @elumia/api-client run typecheck`
-*   **Mobile & Web Client (`apps/mobile/`, CWD: repo root):**
-    *   `pnpm run lint:mobile` (`npx expo lint` — runs first after adding new route files such as `(app)/home.tsx` so Expo regenerates `.expo/types/router.d.ts` for `typedRoutes`)
-    *   `pnpm run typecheck:mobile` (`npx tsc --noEmit`)
-    *   `pnpm --filter mobile run test` (`npx jest` — `jest-expo` + React Native Testing Library suite, including automated WCAG 2.1 AA `>= 4.5:1` contrast assertions for all 6 accent presets and `onDanger` in light and dark modes)
-*   **Targeted Manual Verification (Web SPA + Android Development Build):**
-    *   Verify post-login and post-onboarding default landing on `Home`, centered desktop Web bottom tab bar, shortcut navigation to `Profile`, DiceBear PNG rendering + style switch + seed regeneration, simulated offline initials fallback, live `light`/`dark`/`system` + accent switching, and zero-flash reload persistence.
+This design was executed and verified across `TASK-0010` through `TASK-0015`, and its appearance/theming contract was subsequently evolved in `TASK-0016` through `TASK-0021`. See [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md), [`docs/delivery/tasks/archive/US-0002/`](../../delivery/tasks/archive/US-0002/), and [`docs/delivery/tasks/archive/US-0003/`](../../delivery/tasks/archive/US-0003/) for completed task records.
 
 ## Additional Resources
 

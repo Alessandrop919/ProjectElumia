@@ -66,12 +66,12 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Derived Tasks
 
-- `[ ]` `#25` — [TASK-0016: Replace `accent_color` with `dark_theme` and `light_theme` in `app.profiles`](../../delivery/tasks/TASK-0016-supabase-space-theme-columns-migration.md)
-- `[ ]` `#26` — [TASK-0017: Update FastAPI Profile Contract (`dark_theme`, `light_theme`) and Pytest/RLS Tests](../../delivery/tasks/TASK-0017-api-space-theme-contract-tests.md)
-- `[ ]` `#27` — [TASK-0018: Export Updated OpenAPI 3.1 Schema and Regenerate `@elumia/api-client`](../../delivery/tasks/TASK-0018-api-client-space-theme-codegen-build.md)
-- `[ ]` `#28` — [TASK-0019: Mobile Space Theme Engine, Local Fonts, `react-native-svg`, and Core UI Primitives](../../delivery/tasks/TASK-0019-mobile-design-system-foundation-components.md)
-- `[ ]` `#29` — [TASK-0020: Align `(app)` Precision Dock, `Home`, `Profile` Space Theme Selector, and Auth/Onboarding Screens](../../delivery/tasks/TASK-0020-mobile-screens-precision-dock-alignment.md)
-- `[ ]` `#30` — [TASK-0021: Sync EGM `README.md` Contracts and `docs/INDEX.md` for `US-0003`](../../delivery/tasks/TASK-0021-egm-readme-contracts-docs-sync-us-0003.md)
+- [x] `#25` — [TASK-0016: Replace `accent_color` with `dark_theme` and `light_theme` in `app.profiles`](../../delivery/tasks/archive/US-0003/TASK-0016-supabase-space-theme-columns-migration.md)
+- [x] `#26` — [TASK-0017: Update FastAPI Profile Contract (`dark_theme`, `light_theme`) and Pytest/RLS Tests](../../delivery/tasks/archive/US-0003/TASK-0017-api-space-theme-contract-tests.md)
+- [x] `#27` — [TASK-0018: Export Updated OpenAPI 3.1 Schema and Regenerate `@elumia/api-client`](../../delivery/tasks/archive/US-0003/TASK-0018-api-client-space-theme-codegen-build.md)
+- [x] `#28` — [TASK-0019: Mobile Space Theme Engine, Local Fonts, `react-native-svg`, and Core UI Primitives](../../delivery/tasks/archive/US-0003/TASK-0019-mobile-design-system-foundation-components.md)
+- [x] `#29` — [TASK-0020: Align `(app)` Precision Dock, `Home`, `Profile` Space Theme Selector, and Auth/Onboarding Screens](../../delivery/tasks/archive/US-0003/TASK-0020-mobile-screens-precision-dock-alignment.md)
+- [x] `#30` — [TASK-0021: Sync EGM `README.md` Contracts and `docs/INDEX.md` for `US-0003`](../../delivery/tasks/archive/US-0003/TASK-0021-egm-readme-contracts-docs-sync-us-0003.md)
 
 ## Definition of Ready Checklist
 
