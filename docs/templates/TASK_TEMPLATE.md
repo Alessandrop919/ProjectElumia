@@ -1,5 +1,7 @@
 # TASK-NNNN: [Technical Task Title]
 
+<!-- Relative links in this template are authored for its destination folder: docs/delivery/tasks/ -->
+
 - **ID:** `TASK-NNNN`
 - **Tracking Issue:** `[#N | pending]`
 - **Parent User Story:** `[US-NNNN]` (`[#M | pending]`)
@@ -14,9 +16,9 @@
 
 ## File Scope
 
-- **Files to read before starting:** `[exact paths, including any area AGENTS.md and README.md contracts]`
+- **Files to read before starting:** `[exact paths, including target area AGENTS.md and README.md contracts; omit auto-loaded root AGENTS.md]`
 - **Files to create / modify:** `[exact list]`
-- **Files NOT to touch:** `[explicit boundaries]`
+- **Files NOT to touch:** `[explicit task-specific boundaries; permanent exclusions live in AGENTS.md]`
 
 ## Execution Plan
 
@@ -26,7 +28,7 @@
 
 ## Verification and Test Plan
 
-- **Commands to run:** `[e.g., npx tsc --noEmit, npx expo lint, uv run pytest, uv run ruff check]`
+- **Commands to run:** `[commands mandated by target area AGENTS.md / packages/api-client/README.md]`
 - **Expected verification outcomes:** `[verified behavior and coverage of parent US acceptance criteria]`
 
 ## Security and Data Impact
@@ -41,8 +43,6 @@
 
 ## Operational Checklist (DoR / DoD)
 
-<!-- Note: adjust relative paths below (e.g., ../DEFINITION_OF_*.md and ../../../AGENTS.md) when instantiating under docs/delivery/tasks/ -->
-- `[ ]` Satisfies [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md) prior to start.
-- `[ ]` Satisfies [DEFINITION_OF_DONE.md](../delivery/DEFINITION_OF_DONE.md) upon completion.
-- `[ ]` Independent review completed: `[outcome and resolved findings]`.
-- `[ ]` Explicit human approval obtained where required by [AGENTS.md](../../AGENTS.md).
+- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
