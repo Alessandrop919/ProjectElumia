@@ -6,6 +6,8 @@ import {
   View,
 } from 'react-native';
 
+import { useTheme } from '@/features/theme/ThemeProvider';
+
 export interface FormFieldProps {
   label: string;
   value: string;
@@ -49,19 +51,32 @@ export function FormField({
   errorTestID,
   accessibilityLabel,
 }: FormFieldProps) {
+  const { colors } = useTheme();
   const hasError = Boolean(error && error.trim().length > 0);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, { color: colors.textPrimary }]}>{label}</Text>
       <TextInput
         accessibilityLabel={accessibilityLabel ?? label}
         testID={testID}
-        style={[styles.input, hasError && styles.inputError, !editable && styles.inputDisabled]}
+        style={[
+          styles.input,
+          {
+            borderColor: colors.border,
+            color: colors.textPrimary,
+            backgroundColor: colors.surface,
+          },
+          hasError && { borderColor: colors.danger },
+          !editable && {
+            backgroundColor: colors.surfaceMuted,
+            color: colors.textMuted,
+          },
+        ]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor={colors.textMuted}
         secureTextEntry={secureTextEntry}
         autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
@@ -73,12 +88,14 @@ export function FormField({
         editable={editable}
         maxLength={maxLength}
       />
-      {helperText && !hasError ? <Text style={styles.helperText}>{helperText}</Text> : null}
+      {helperText && !hasError ? (
+        <Text style={[styles.helperText, { color: colors.textMuted }]}>{helperText}</Text>
+      ) : null}
       {hasError ? (
         <Text
           accessibilityRole="alert"
           testID={errorTestID ?? (testID ? `${testID}-error` : undefined)}
-          style={styles.errorText}
+          style={[styles.errorText, { color: colors.danger }]}
         >
           {error}
         </Text>
@@ -94,31 +111,18 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1E293B',
   },
   input: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
-    color: '#0F172A',
-    backgroundColor: '#FFFFFF',
-  },
-  inputError: {
-    borderColor: '#DC2626',
-  },
-  inputDisabled: {
-    backgroundColor: '#F1F5F9',
-    color: '#64748B',
   },
   helperText: {
     fontSize: 12,
-    color: '#64748B',
   },
   errorText: {
     fontSize: 13,
-    color: '#DC2626',
   },
 });

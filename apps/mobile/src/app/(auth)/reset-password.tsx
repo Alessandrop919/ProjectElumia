@@ -7,6 +7,7 @@ import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -32,6 +33,7 @@ function isMissingVerifierError(code: string | undefined, message: string): bool
 export default function ResetPasswordScreen() {
   const router = useRouter();
   const { enterPasswordRecovery, signOutLocal } = useAuth();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     code?: string | string[];
     error?: string | string[];
@@ -221,7 +223,7 @@ export default function ResetPasswordScreen() {
         testID="reset-password-preparing"
       >
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#0F172A" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       </ScreenContainer>
     );
@@ -241,18 +243,28 @@ export default function ResetPasswordScreen() {
         <Pressable
           accessibilityRole="button"
           testID="reset-password-request-new-button"
-          style={styles.primaryButton}
+          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
           onPress={() => void handleRequestNewLink()}
         >
-          <Text style={styles.primaryButtonText}>Request a new reset link</Text>
+          <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+            Request a new reset link
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           testID="reset-password-back-login-button"
-          style={styles.secondaryButton}
+          style={[
+            styles.secondaryButton,
+            {
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+            },
+          ]}
           onPress={() => void handleCancel()}
         >
-          <Text style={styles.secondaryButtonText}>Back to Sign in</Text>
+          <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
+            Back to Sign in
+          </Text>
         </Pressable>
       </ScreenContainer>
     );
@@ -272,18 +284,28 @@ export default function ResetPasswordScreen() {
         <Pressable
           accessibilityRole="button"
           testID="reset-password-request-new-button"
-          style={styles.primaryButton}
+          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
           onPress={() => void handleRequestNewLink()}
         >
-          <Text style={styles.primaryButtonText}>Request a new reset link</Text>
+          <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+            Request a new reset link
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
           testID="reset-password-back-login-button"
-          style={styles.secondaryButton}
+          style={[
+            styles.secondaryButton,
+            {
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+            },
+          ]}
           onPress={() => void handleCancel()}
         >
-          <Text style={styles.secondaryButtonText}>Back to Sign in</Text>
+          <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
+            Back to Sign in
+          </Text>
         </Pressable>
       </ScreenContainer>
     );
@@ -329,11 +351,15 @@ export default function ResetPasswordScreen() {
       <Pressable
         accessibilityRole="button"
         testID="reset-password-submit-button"
-        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        style={[
+          styles.primaryButton,
+          { backgroundColor: colors.primary },
+          submitting && styles.buttonDisabled,
+        ]}
         disabled={submitting}
         onPress={() => void handleSubmit()}
       >
-        <Text style={styles.primaryButtonText}>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
           {submitting ? 'Updating password...' : 'Update password'}
         </Text>
       </Pressable>
@@ -341,11 +367,17 @@ export default function ResetPasswordScreen() {
       <Pressable
         accessibilityRole="button"
         testID="reset-password-cancel-button"
-        style={styles.secondaryButton}
+        style={[
+          styles.secondaryButton,
+          {
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          },
+        ]}
         disabled={submitting}
         onPress={() => void handleCancel()}
       >
-        <Text style={styles.secondaryButtonText}>Cancel</Text>
+        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>Cancel</Text>
       </Pressable>
     </ScreenContainer>
   );
@@ -357,26 +389,21 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
   },
   secondaryButtonText: {
-    color: '#1E293B',
     fontSize: 16,
     fontWeight: '600',
   },

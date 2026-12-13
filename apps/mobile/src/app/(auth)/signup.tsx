@@ -6,12 +6,14 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function SignUpScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -135,20 +137,26 @@ export default function SignUpScreen() {
       <Pressable
         accessibilityRole="button"
         testID="signup-submit-button"
-        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        style={[
+          styles.primaryButton,
+          { backgroundColor: colors.primary },
+          submitting && styles.buttonDisabled,
+        ]}
         disabled={submitting}
         onPress={() => void handleSubmit()}
       >
-        <Text style={styles.primaryButtonText}>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
           {submitting ? 'Creating account...' : 'Create account'}
         </Text>
       </Pressable>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>Already have an account?</Text>
+        <Text style={[styles.footerText, { color: colors.textSecondary }]}>
+          Already have an account?
+        </Text>
         <Link href="/(auth)/login" asChild>
           <Pressable accessibilityRole="link" testID="signup-login-link">
-            <Text style={styles.linkText}>Sign in</Text>
+            <Text style={[styles.linkText, { color: colors.accentText }]}>Sign in</Text>
           </Pressable>
         </Link>
       </View>
@@ -158,13 +166,11 @@ export default function SignUpScreen() {
 
 const styles = StyleSheet.create({
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
@@ -180,11 +186,9 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: '#475569',
   },
   linkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2563EB',
   },
 });

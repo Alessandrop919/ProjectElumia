@@ -1,6 +1,8 @@
 import type { ErrorResponse } from '@elumia/api-client';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useTheme } from '@/features/theme/ThemeProvider';
+
 export interface ErrorBannerProps {
   message: string | null | undefined;
   onRetry?: () => void;
@@ -65,13 +67,25 @@ export function ErrorBanner({
   onDismiss,
   testID = 'error-banner',
 }: ErrorBannerProps) {
+  const { colors } = useTheme();
+
   if (!message || !message.trim()) {
     return null;
   }
 
   return (
-    <View accessibilityRole="alert" testID={testID} style={styles.container}>
-      <Text testID={`${testID}-message`} style={styles.message}>
+    <View
+      accessibilityRole="alert"
+      testID={testID}
+      style={[
+        styles.container,
+        {
+          backgroundColor: colors.dangerBg,
+          borderColor: colors.dangerBorder,
+        },
+      ]}
+    >
+      <Text testID={`${testID}-message`} style={[styles.message, { color: colors.dangerText }]}>
         {message}
       </Text>
       {onRetry || onDismiss ? (
@@ -80,10 +94,10 @@ export function ErrorBanner({
             <Pressable
               accessibilityRole="button"
               testID={`${testID}-retry`}
-              style={styles.retryButton}
+              style={[styles.retryButton, { backgroundColor: colors.danger }]}
               onPress={onRetry}
             >
-              <Text style={styles.retryText}>{retryLabel}</Text>
+              <Text style={[styles.retryText, { color: colors.onDanger }]}>{retryLabel}</Text>
             </Pressable>
           ) : null}
           {onDismiss ? (
@@ -93,7 +107,7 @@ export function ErrorBanner({
               style={styles.dismissButton}
               onPress={onDismiss}
             >
-              <Text style={styles.dismissText}>Dismiss</Text>
+              <Text style={[styles.dismissText, { color: colors.dangerText }]}>Dismiss</Text>
             </Pressable>
           ) : null}
         </View>
@@ -104,9 +118,7 @@ export function ErrorBanner({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#FECACA',
     borderRadius: 8,
     padding: 12,
     gap: 10,
@@ -114,20 +126,17 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#991B1B',
   },
   actions: {
     flexDirection: 'row',
     gap: 10,
   },
   retryButton: {
-    backgroundColor: '#DC2626',
     borderRadius: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   retryText: {
-    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -137,7 +146,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   dismissText: {
-    color: '#991B1B',
     fontSize: 13,
     fontWeight: '600',
   },

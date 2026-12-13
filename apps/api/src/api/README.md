@@ -2,7 +2,7 @@
 
 ## Overview
 
-Core Python package of the `ProjectElumia` backend (`apps/api/src/api/`), built via `uv_build` and registered as the FastAPI CLI entrypoint (`[../../pyproject.toml:tool.fastapi.entrypoint="api.main:app"]`). Exposes the ASGI application factory, lazy runtime `lifespan`, CORS middleware, canonical error handlers, `ES256` JWKS verification, transaction-scoped `psycopg_pool` RLS dependency, and V1 `/v1/me` endpoints.
+Core Python package of the `ProjectElumia` backend (`apps/api/src/api/`), built via `uv_build` and registered as the FastAPI CLI entrypoint (`[../../pyproject.toml:tool.fastapi.entrypoint="api.main:app"]`). Exposes the ASGI application factory, lazy runtime `lifespan`, CORS middleware, canonical error handlers, `ES256` JWKS verification, transaction-scoped `psycopg_pool` RLS dependency, and V1/V1.1 `/v1/me` endpoints (including DiceBear `9.x` PNG allowlist reconstruction and appearance preferences).
 
 ## Interface
 
@@ -20,8 +20,8 @@ Core Python package of the `ProjectElumia` backend (`apps/api/src/api/`), built 
 - `[db/session.py:create_db_pool]` / `[db/session.py:get_authenticated_db]` — Builds a bounded `AsyncConnectionPool` (`prepare_threshold=None`, `options="-c statement_timeout=5000"`) and yields a transaction-scoped connection after setting `request.jwt.claims`, `request.jwt.claim.sub` (`is_local=true`), and `SET LOCAL ROLE authenticated`.
 - `[routers/me.py:router]` — `/v1` router (`tags=["me"]`, documented `401`/`422`/`500`/`503` `ErrorResponse` models):
   - `GET /v1/me` (`get_me`, `operation_id="getMe"`) -> `MeResponse` (`onboarding_state="needs_profile"` when no `app.profiles` row exists, `"completed"` otherwise).
-  - `PUT /v1/me/profile` (`upsert_my_profile`, `operation_id="upsertMyProfile"`) -> atomic `INSERT ... ON CONFLICT (id) DO UPDATE` preserving omitted optional fields on update and applying DB defaults on create.
-- `[schemas/profile.py]` — Pydantic models `ProfileResponse`, `MeResponse`, `ProfileUpsertRequest` (`extra="forbid"`, trimmed `display_name` 1–80 chars, BCP-47-like `locale`, IANA `timezone` via `zoneinfo.available_timezones()`, `unit_system` `"metric" | "imperial"`, explicit `null` rejected for optional fields), and aliases `OnboardingState`, `UnitSystem`.
+  - `PUT /v1/me/profile` (`upsert_my_profile`, `operation_id="upsertMyProfile"`) -> atomic `INSERT ... ON CONFLICT (id) DO UPDATE` preserving omitted optional fields (`locale`, `timezone`, `unit_system`, `avatar_url`, `theme_mode`, `accent_color`) via `COALESCE` on update; on `INSERT`, automatically mints a per-user `bottts-neutral` DiceBear `9.x` PNG URL with a random 16-char hex seed (`secrets.token_hex(8)`) when `avatar_url` is omitted, and defaults `locale='en'`, `timezone='UTC'`, `unit_system='metric'`, `theme_mode='system'`, `accent_color='indigo'`.
+- `[schemas/profile.py]` — Pydantic models `ProfileResponse`, `MeResponse`, `ProfileUpsertRequest` (`extra="forbid"`, trimmed `display_name` 1–80 chars, BCP-47-like `locale`, IANA `timezone` via `zoneinfo.available_timezones()`, `unit_system` `"metric" | "imperial"`, `avatar_url` max 200 chars validated/reconstructed via `validate_and_normalize_dicebear_url`, `theme_mode` `"system" | "light" | "dark"`, `accent_color` `"indigo" | "emerald" | "ocean" | "amber" | "rose" | "violet"`, explicit `null` rejected with `422` for all optional fields via `_OPTIONAL_NON_NULL_FIELDS`), type aliases (`OnboardingState`, `UnitSystem`, `ThemeMode`, `AccentColor`, `DiceBearStyle`), `APPROVED_DICEBEAR_STYLES` (6-style allowlist: `bottts-neutral`, `lorelei`, `pixel-art`, `thumbs`, `shapes`, `identicon`), `DEFAULT_AVATAR_STYLE = "bottts-neutral"`, `generate_avatar_seed()`, and `build_dicebear_avatar_url()`.
 - `[schemas/errors.py]` — Canonical error envelope models `ErrorDetail`, `ErrorResponse`, and typed exceptions `ApiError`, `UnauthorizedError` (`401`), and `AuthServiceUnavailableError` (`503`).
 
 ## Invariants
@@ -29,6 +29,7 @@ Core Python package of the `ProjectElumia` backend (`apps/api/src/api/`), built 
 - **Auth before DB:** `get_current_user` always executes before `get_authenticated_db`; unauthenticated (`401`) or JWKS-unavailable (`503`) requests never check out a database connection.
 - **Strict ES256 & claim enforcement:** symmetric (`HS256`), `none`, missing-`kid`, invalid-signature, wrong-`iss`/`aud`/`role`, or non-UUID `sub` tokens are rejected with `UnauthorizedError` (`401`); upstream JWKS transport/parse errors map to `AuthServiceUnavailableError` (`503`).
 - **Transaction-scoped RLS reset:** every authenticated DB operation runs inside `conn.transaction()` with `set_config(..., true)` and `SET LOCAL ROLE authenticated`, preventing cross-request claim leakage across pooled connections.
+- **Strict DiceBear `9.x` allowlist & server-side reconstruction:** `validate_and_normalize_dicebear_url` rejects `> 200`-char strings, `"#"`, whitespace/control characters, non-`https` schemes, non-`api.dicebear.com` authorities (including userinfo/port), non-`/9.x/<approved-style>/png` paths, disallowed query keys, invalid `seed` (`^[A-Za-z0-9_-]{1,64}$`), or `size != "128"`, and reconstructs the canonical `https://api.dicebear.com/9.x/<style>/png?seed=<seed>&size=128` URL from validated tokens without ever fetching `api.dicebear.com` server-side.
 - **Log & response sanitization:** unhandled exceptions never expose internal stack traces, secrets, or Bearer tokens in responses or logs.
 
 ## Side Effects

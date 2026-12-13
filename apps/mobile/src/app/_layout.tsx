@@ -1,5 +1,6 @@
 import * as Linking from 'expo-linking';
 import { Slot, usePathname, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -8,10 +9,47 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
+import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
+
+function AppearanceProfileSync() {
+  const { status, me } = useAuth();
+  const { commitAppearance, resetAppearance } = useTheme();
+  const profileThemeMode = me?.profile?.theme_mode;
+  const profileAccentColor = me?.profile?.accent_color;
+  const profileUpdatedAt = me?.profile?.updated_at;
+
+  useEffect(() => {
+    if (status === 'Bootstrapping' || status === 'NetworkError') {
+      return;
+    }
+
+    if (status === 'Unauthenticated') {
+      resetAppearance();
+      return;
+    }
+
+    if (profileThemeMode && profileAccentColor) {
+      commitAppearance({
+        themeMode: profileThemeMode,
+        accentColor: profileAccentColor,
+      });
+    }
+  }, [
+    commitAppearance,
+    profileAccentColor,
+    profileThemeMode,
+    profileUpdatedAt,
+    resetAppearance,
+    status,
+  ]);
+
+  return null;
+}
 
 function RootNavigationGuard() {
   const { status, bootstrapError, enterPasswordRecovery, retryBootstrap, signOutLocal } =
     useAuth();
+  const { colors } = useTheme();
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
@@ -86,7 +124,7 @@ function RootNavigationGuard() {
 
     if (status === 'Completed') {
       if (!inAppGroup) {
-        router.replace('/(app)/profile');
+        router.replace('/(app)/home');
       }
     }
   }, [
@@ -100,9 +138,14 @@ function RootNavigationGuard() {
 
   if (status === 'Bootstrapping' && !isExemptAuthRoute) {
     return (
-      <View style={styles.centered} testID="bootstrap-loading">
-        <ActivityIndicator size="large" color="#0F172A" />
-        <Text style={styles.loadingText}>Loading ProjectElumia...</Text>
+      <View
+        style={[styles.centered, { backgroundColor: colors.background }]}
+        testID="bootstrap-loading"
+      >
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Loading ProjectElumia...
+        </Text>
       </View>
     );
   }
@@ -125,18 +168,26 @@ function RootNavigationGuard() {
           <Pressable
             accessibilityRole="button"
             testID="bootstrap-retry-button"
-            style={styles.primaryButton}
+            style={[styles.primaryButton, { backgroundColor: colors.primary }]}
             onPress={() => void retryBootstrap()}
           >
-            <Text style={styles.primaryButtonText}>Retry</Text>
+            <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Retry</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             testID="bootstrap-signout-button"
-            style={styles.secondaryButton}
+            style={[
+              styles.secondaryButton,
+              {
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+              },
+            ]}
             onPress={() => void signOutLocal()}
           >
-            <Text style={styles.secondaryButtonText}>Sign out</Text>
+            <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
+              Sign out
+            </Text>
           </Pressable>
         </View>
       </ScreenContainer>
@@ -146,12 +197,26 @@ function RootNavigationGuard() {
   return <Slot />;
 }
 
+function ThemedRootContent() {
+  const { resolvedScheme } = useTheme();
+
+  return (
+    <>
+      <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
+      <AppearanceProfileSync />
+      <RootNavigationGuard />
+    </>
+  );
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <RootNavigationGuard />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <ThemedRootContent />
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
@@ -161,38 +226,31 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F8FAFC',
     gap: 12,
     padding: 24,
   },
   loadingText: {
     fontSize: 15,
-    color: '#475569',
   },
   buttonGroup: {
     gap: 10,
   },
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
   },
   secondaryButtonText: {
-    color: '#1E293B',
     fontSize: 16,
     fontWeight: '600',
   },

@@ -6,6 +6,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 function isUnverifiedEmailError(code: string | undefined, message: string): boolean {
@@ -18,6 +19,7 @@ function isUnverifiedEmailError(code: string | undefined, message: string): bool
 export default function LoginScreen() {
   const router = useRouter();
   const { authError, clearAuthError } = useAuth();
+  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -103,7 +105,13 @@ export default function LoginScreen() {
         <Pressable
           accessibilityRole="button"
           testID="login-go-verify-button"
-          style={styles.secondaryButton}
+          style={[
+            styles.secondaryButton,
+            {
+              borderColor: colors.primary,
+              backgroundColor: colors.surface,
+            },
+          ]}
           onPress={() =>
             router.push({
               pathname: '/(auth)/verify-email',
@@ -111,7 +119,9 @@ export default function LoginScreen() {
             })
           }
         >
-          <Text style={styles.secondaryButtonText}>Verify email or resend link</Text>
+          <Text style={[styles.secondaryButtonText, { color: colors.accentText }]}>
+            Verify email or resend link
+          </Text>
         </Pressable>
       ) : null}
 
@@ -146,22 +156,28 @@ export default function LoginScreen() {
       <Pressable
         accessibilityRole="button"
         testID="login-submit-button"
-        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        style={[
+          styles.primaryButton,
+          { backgroundColor: colors.primary },
+          submitting && styles.buttonDisabled,
+        ]}
         disabled={submitting}
         onPress={() => void handleSubmit()}
       >
-        <Text style={styles.primaryButtonText}>{submitting ? 'Signing in...' : 'Sign in'}</Text>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+          {submitting ? 'Signing in...' : 'Sign in'}
+        </Text>
       </Pressable>
 
       <View style={styles.linksRow}>
         <Link href="/(auth)/forgot-password" asChild>
           <Pressable accessibilityRole="link" testID="login-forgot-password-link">
-            <Text style={styles.linkText}>Forgot password?</Text>
+            <Text style={[styles.linkText, { color: colors.accentText }]}>Forgot password?</Text>
           </Pressable>
         </Link>
         <Link href="/(auth)/signup" asChild>
           <Pressable accessibilityRole="link" testID="login-signup-link">
-            <Text style={styles.linkText}>Create an account</Text>
+            <Text style={[styles.linkText, { color: colors.accentText }]}>Create an account</Text>
           </Pressable>
         </Link>
       </View>
@@ -171,26 +187,21 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
   },
   secondaryButtonText: {
-    color: '#0F172A',
     fontSize: 14,
     fontWeight: '600',
   },
@@ -206,6 +217,5 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2563EB',
   },
 });

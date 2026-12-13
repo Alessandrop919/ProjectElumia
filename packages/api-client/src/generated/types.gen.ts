@@ -55,6 +55,14 @@ export type MeResponse = {
  */
 export type ProfileResponse = {
     /**
+     * Accent Color
+     */
+    accent_color: 'indigo' | 'emerald' | 'ocean' | 'amber' | 'rose' | 'violet';
+    /**
+     * Avatar Url
+     */
+    avatar_url: string;
+    /**
      * Created At
      */
     created_at: string;
@@ -66,6 +74,10 @@ export type ProfileResponse = {
      * Locale
      */
     locale: string;
+    /**
+     * Theme Mode
+     */
+    theme_mode: 'system' | 'light' | 'dark';
     /**
      * Timezone
      */
@@ -87,6 +99,14 @@ export type ProfileResponse = {
  */
 export type ProfileUpsertRequest = {
     /**
+     * Accent Color
+     */
+    accent_color?: 'indigo' | 'emerald' | 'ocean' | 'amber' | 'rose' | 'violet' | null;
+    /**
+     * Avatar Url
+     */
+    avatar_url?: string | null;
+    /**
      * Display Name
      */
     display_name: string;
@@ -94,6 +114,10 @@ export type ProfileUpsertRequest = {
      * Locale
      */
     locale?: string | null;
+    /**
+     * Theme Mode
+     */
+    theme_mode?: 'system' | 'light' | 'dark' | null;
     /**
      * Timezone
      */

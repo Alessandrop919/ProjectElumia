@@ -1,5 +1,8 @@
 import asyncio
+import hashlib
+import re
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -24,6 +27,11 @@ from psycopg_pool import AsyncConnectionPool
 
 from api.auth.jwks import JWKSClient
 from api.main import create_app
+from api.schemas.profile import validate_and_normalize_dicebear_url
+
+_DEFAULT_AVATAR_URL_PATTERN = re.compile(
+    r"^https://api\.dicebear\.com/9\.x/bottts-neutral/png\?seed=[0-9a-f]{16}&size=128$"
+)
 
 pytestmark = pytest.mark.skipif(
     not is_local_supabase_postgres_reachable(),
@@ -106,7 +114,13 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                     },
                 )
                 assert put_a.status_code == 200
-                updated_at_first = put_a.json()["profile"]["updated_at"]
+                created_profile = put_a.json()["profile"]
+                updated_at_first = created_profile["updated_at"]
+                assert _DEFAULT_AVATAR_URL_PATTERN.fullmatch(
+                    created_profile["avatar_url"]
+                )
+                assert created_profile["theme_mode"] == "system"
+                assert created_profile["accent_color"] == "indigo"
 
                 # 2. User B cannot see User A's profile.
                 me_b = await client.get("/v1/me", headers=headers_b)
@@ -114,7 +128,7 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                 assert me_b.json()["onboarding_state"] == "needs_profile"
                 assert me_b.json()["profile"] is None
 
-                # 3. Direct SQL as User B under RLS cannot SELECT or UPDATE User A's row.
+                # 3. Direct SQL as User B under RLS cannot SELECT, UPDATE, or INSERT User A's row.
                 async with pool.connection() as conn, conn.transaction():
                     await conn.execute(
                         "SELECT pg_catalog.set_config('request.jwt.claims', %s, true), "
@@ -126,18 +140,56 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                     )
                     await conn.execute("SET LOCAL ROLE authenticated")
                     cur_select = await conn.execute(
-                        "SELECT id FROM app.profiles WHERE id = %s",
+                        "SELECT id, avatar_url, theme_mode, accent_color FROM app.profiles WHERE id = %s",
                         (user_a,),
                     )
                     assert await cur_select.fetchall() == []
 
                     cur_update = await conn.execute(
-                        "UPDATE app.profiles SET display_name = 'Tampered' WHERE id = %s",
+                        "UPDATE app.profiles "
+                        "SET display_name = 'Tampered', "
+                        "avatar_url = 'https://api.dicebear.com/9.x/shapes/png?seed=tamper&size=128', "
+                        "theme_mode = 'dark', "
+                        "accent_color = 'rose' "
+                        "WHERE id = %s",
                         (user_a,),
                     )
                     assert cur_update.rowcount == 0
 
-                # 4. Updating User A advances updated_at via trigger and preserves omitted fields.
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.profiles "
+                                "(id, display_name, avatar_url, theme_mode, accent_color) "
+                                "VALUES (%s, 'Intruder', "
+                                "'https://api.dicebear.com/9.x/shapes/png?seed=intruder&size=128', "
+                                "'dark', 'rose')",
+                                (user_a,),
+                            )
+
+                # 4. Updating User A persists canonical avatar_url, theme_mode, and accent_color,
+                #    and a subsequent partial update preserves omitted fields while advancing updated_at.
+                await asyncio.sleep(0.05)
+                put_a_appearance = await client.put(
+                    "/v1/me/profile",
+                    headers=headers_a,
+                    json={
+                        "display_name": "Alice",
+                        "avatar_url": "https://api.dicebear.com/9.x/lorelei/png?seed=AliceSeed_1",
+                        "theme_mode": "dark",
+                        "accent_color": "emerald",
+                    },
+                )
+                assert put_a_appearance.status_code == 200
+                appearance_profile = put_a_appearance.json()["profile"]
+                assert (
+                    appearance_profile["avatar_url"]
+                    == "https://api.dicebear.com/9.x/lorelei/png?seed=AliceSeed_1&size=128"
+                )
+                assert appearance_profile["theme_mode"] == "dark"
+                assert appearance_profile["accent_color"] == "emerald"
+                assert appearance_profile["updated_at"] > updated_at_first
+
                 await asyncio.sleep(0.05)
                 put_a_update = await client.put(
                     "/v1/me/profile",
@@ -150,7 +202,13 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                 assert updated_profile["locale"] == "en-US"
                 assert updated_profile["timezone"] == "America/New_York"
                 assert updated_profile["unit_system"] == "imperial"
-                assert updated_profile["updated_at"] > updated_at_first
+                assert (
+                    updated_profile["avatar_url"]
+                    == "https://api.dicebear.com/9.x/lorelei/png?seed=AliceSeed_1&size=128"
+                )
+                assert updated_profile["theme_mode"] == "dark"
+                assert updated_profile["accent_color"] == "emerald"
+                assert updated_profile["updated_at"] > appearance_profile["updated_at"]
 
             # 5. Deleting User A in auth.users cascades to app.profiles.
             await delete_auth_user(admin_conn, user_a)
@@ -223,14 +281,24 @@ async def test_single_connection_pool_resets_rls_context_between_users(
                 resp_a1 = await client.put(
                     "/v1/me/profile",
                     headers=headers_a,
-                    json={"display_name": "Pool User A"},
+                    json={
+                        "display_name": "Pool User A",
+                        "avatar_url": "https://api.dicebear.com/9.x/thumbs/png?seed=PoolSeedA&size=128",
+                        "theme_mode": "dark",
+                        "accent_color": "rose",
+                    },
                 )
                 assert resp_a1.status_code == 200
 
                 resp_b1 = await client.put(
                     "/v1/me/profile",
                     headers=headers_b,
-                    json={"display_name": "Pool User B"},
+                    json={
+                        "display_name": "Pool User B",
+                        "avatar_url": "https://api.dicebear.com/9.x/identicon/png?seed=PoolSeedB&size=128",
+                        "theme_mode": "light",
+                        "accent_color": "ocean",
+                    },
                 )
                 assert resp_b1.status_code == 200
 
@@ -241,12 +309,248 @@ async def test_single_connection_pool_resets_rls_context_between_users(
 
                 assert me_a.status_code == 200
                 assert me_a.json()["profile"]["display_name"] == "Pool User A"
+                assert (
+                    me_a.json()["profile"]["avatar_url"]
+                    == "https://api.dicebear.com/9.x/thumbs/png?seed=PoolSeedA&size=128"
+                )
+                assert me_a.json()["profile"]["theme_mode"] == "dark"
+                assert me_a.json()["profile"]["accent_color"] == "rose"
+
                 assert me_b.status_code == 200
                 assert me_b.json()["profile"]["display_name"] == "Pool User B"
+                assert (
+                    me_b.json()["profile"]["avatar_url"]
+                    == "https://api.dicebear.com/9.x/identicon/png?seed=PoolSeedB&size=128"
+                )
+                assert me_b.json()["profile"]["theme_mode"] == "light"
+                assert me_b.json()["profile"]["accent_color"] == "ocean"
+
                 assert me_a_again.status_code == 200
                 assert me_a_again.json()["profile"]["display_name"] == "Pool User A"
+                assert me_a_again.json()["profile"]["theme_mode"] == "dark"
+                assert me_a_again.json()["profile"]["accent_color"] == "rose"
         finally:
             await delete_auth_user(admin_conn, user_a)
             await delete_auth_user(admin_conn, user_b)
             await pool.close()
             await jwks_client.aclose()
+
+
+async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent() -> (
+    None
+):
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=1,
+        timeout=5.0,
+        kwargs={
+            "prepare_threshold": None,
+            "options": "-c statement_timeout=5000",
+        },
+    )
+    await pool.open()
+    user_id = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with pool.connection() as conn, conn.transaction():
+                await conn.execute(
+                    "SELECT pg_catalog.set_config('request.jwt.claims', %s, true), "
+                    "pg_catalog.set_config('request.jwt.claim.sub', %s, true)",
+                    (
+                        f'{{"sub": "{user_id}", "role": "authenticated", "aud": "authenticated"}}',
+                        str(user_id),
+                    ),
+                )
+                await conn.execute("SET LOCAL ROLE authenticated")
+
+                insert_url_sql = (
+                    "INSERT INTO app.profiles (id, display_name, avatar_url) "
+                    "VALUES (%s, 'Check Test', %s)"
+                )
+                insert_theme_sql = (
+                    "INSERT INTO app.profiles (id, display_name, avatar_url, theme_mode) "
+                    "VALUES (%s, 'Check Test', "
+                    "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128', %s)"
+                )
+                insert_accent_sql = (
+                    "INSERT INTO app.profiles (id, display_name, avatar_url, accent_color) "
+                    "VALUES (%s, 'Check Test', "
+                    "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128', %s)"
+                )
+
+                invalid_inserts = (
+                    (
+                        insert_url_sql,
+                        (
+                            user_id,
+                            "http://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128",
+                        ),
+                        "profiles_avatar_url_dicebear_check",
+                    ),
+                    (
+                        insert_url_sql,
+                        (
+                            user_id,
+                            "https://api.dicebear.com/9.x/bottts-neutral/svg?seed=abc&size=128",
+                        ),
+                        "profiles_avatar_url_dicebear_check",
+                    ),
+                    (
+                        insert_url_sql,
+                        (
+                            user_id,
+                            "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc",
+                        ),
+                        "profiles_avatar_url_dicebear_check",
+                    ),
+                    (
+                        insert_url_sql,
+                        (
+                            user_id,
+                            "https://api.dicebear.com/9.x/adventurer/png?seed=abc&size=128",
+                        ),
+                        "profiles_avatar_url_dicebear_check",
+                    ),
+                    (
+                        insert_url_sql,
+                        (
+                            user_id,
+                            "https://evil.example/9.x/bottts-neutral/png?seed=abc&size=128",
+                        ),
+                        "profiles_avatar_url_dicebear_check",
+                    ),
+                    (
+                        insert_theme_sql,
+                        (user_id, "midnight"),
+                        "profiles_theme_mode_check",
+                    ),
+                    (
+                        insert_accent_sql,
+                        (user_id, "crimson"),
+                        "profiles_accent_color_check",
+                    ),
+                )
+                for sql, params, expected_constraint in invalid_inserts:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(sql, params)
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+
+                # Valid INSERT succeeds and subsequent invalid UPDATEs are also blocked by CHECK constraints.
+                await conn.execute(
+                    "INSERT INTO app.profiles (id, display_name, avatar_url) "
+                    "VALUES (%s, 'Check Test', "
+                    "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128')",
+                    (user_id,),
+                )
+                invalid_updates = (
+                    (
+                        "UPDATE app.profiles SET avatar_url = %s WHERE id = %s",
+                        ("https://evil.example/a.png", user_id),
+                        "profiles_avatar_url_dicebear_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET theme_mode = %s WHERE id = %s",
+                        ("sepia", user_id),
+                        "profiles_theme_mode_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET accent_color = %s WHERE id = %s",
+                        ("neon", user_id),
+                        "profiles_accent_color_check",
+                    ),
+                )
+                for sql, params, expected_constraint in invalid_updates:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(sql, params)
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+            await pool.close()
+
+
+async def test_deterministic_sha256_backfill_preserves_historical_updated_at() -> None:
+    user_id = uuid4()
+    historical_ts = datetime(2025, 1, 1, 0, 0, 0, tzinfo=UTC)
+    expected_seed = hashlib.sha256(f"elumia-avatar-v1:{user_id}".encode()).hexdigest()[
+        :16
+    ]
+    expected_url = (
+        f"https://api.dicebear.com/9.x/bottts-neutral/png?seed={expected_seed}&size=128"
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with admin_conn.transaction():
+                await admin_conn.execute(
+                    "INSERT INTO app.profiles "
+                    "(id, display_name, avatar_url, created_at, updated_at) "
+                    "VALUES (%s, 'Historical User', "
+                    "'https://api.dicebear.com/9.x/shapes/png?seed=placeholder&size=128', "
+                    "%s, %s)",
+                    (user_id, historical_ts, historical_ts),
+                )
+
+                await admin_conn.execute(
+                    "ALTER TABLE app.profiles DISABLE TRIGGER set_app_profiles_updated_at"
+                )
+                cur = await admin_conn.execute(
+                    """
+                    UPDATE app.profiles
+                    SET avatar_url = 'https://api.dicebear.com/9.x/bottts-neutral/png?seed='
+                        || pg_catalog.substr(
+                            pg_catalog.encode(
+                                pg_catalog.sha256(
+                                    pg_catalog.convert_to('elumia-avatar-v1:' || id::text, 'UTF8')
+                                ),
+                                'hex'
+                            ),
+                            1,
+                            16
+                        )
+                        || '&size=128'
+                    WHERE id = %s
+                    RETURNING avatar_url, updated_at
+                    """,
+                    (user_id,),
+                )
+                backfilled_row = await cur.fetchone()
+                await admin_conn.execute(
+                    "ALTER TABLE app.profiles ENABLE TRIGGER set_app_profiles_updated_at"
+                )
+
+                assert backfilled_row is not None
+                backfilled_url, backfilled_updated_at = backfilled_row
+                assert backfilled_url == expected_url
+                assert (
+                    validate_and_normalize_dicebear_url(backfilled_url) == expected_url
+                )
+                assert backfilled_updated_at == historical_ts
+
+                trig_cur = await admin_conn.execute(
+                    "SELECT tgenabled FROM pg_catalog.pg_trigger "
+                    "WHERE tgname = 'set_app_profiles_updated_at'"
+                )
+                trig_row = await trig_cur.fetchone()
+                assert trig_row is not None and trig_row[0] == "O"
+
+                # Subsequent update after re-enabling trigger advances updated_at normally.
+                after_cur = await admin_conn.execute(
+                    "UPDATE app.profiles SET display_name = 'Post Backfill' "
+                    "WHERE id = %s RETURNING updated_at",
+                    (user_id,),
+                )
+                after_row = await after_cur.fetchone()
+                assert after_row is not None and after_row[0] > historical_ts
+        finally:
+            await delete_auth_user(admin_conn, user_id)
