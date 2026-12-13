@@ -20,15 +20,26 @@ export const DICEBEAR_STYLES: readonly DiceBearStyleMeta[] = [
   { id: 'identicon', label: 'Geometric Grid' },
 ] as const;
 
+export const STUDIO_DICEBEAR_STYLES: readonly DiceBearStyleMeta[] = [
+  { id: 'bottts-neutral', label: 'Friendly Robot' },
+  { id: 'shapes', label: 'Abstract Shapes' },
+  { id: 'identicon', label: 'Geometric Grid' },
+] as const;
+
 export const DEFAULT_DICEBEAR_STYLE: DiceBearStyle = 'bottts-neutral';
 
 const APPROVED_STYLE_SET = new Set<string>(DICEBEAR_STYLES.map((style) => style.id));
+const STUDIO_STYLE_SET = new Set<string>(STUDIO_DICEBEAR_STYLES.map((style) => style.id));
 const DICEBEAR_PATH_PATTERN = /^\/9\.x\/([a-z0-9-]+)\/png$/;
 const DICEBEAR_SEED_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_AVATAR_URL_LENGTH = 200;
 
 export function isDiceBearStyle(value: unknown): value is DiceBearStyle {
   return typeof value === 'string' && APPROVED_STYLE_SET.has(value);
+}
+
+export function isStudioDiceBearStyle(value: unknown): value is DiceBearStyle {
+  return typeof value === 'string' && STUDIO_STYLE_SET.has(value);
 }
 
 export function buildDiceBearAvatarUrl(style: DiceBearStyle, seed: string): string {

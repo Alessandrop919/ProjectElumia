@@ -2,24 +2,29 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 import {
-  type AccentColor,
-  DEFAULT_ACCENT_COLOR,
+  type DarkThemeId,
+  DEFAULT_DARK_THEME,
+  DEFAULT_LIGHT_THEME,
   DEFAULT_THEME_MODE,
-  isAccentColor,
+  isDarkThemeId,
+  isLightThemeId,
   isThemeMode,
+  type LightThemeId,
   type ThemeMode,
 } from './tokens';
 
-export const APPEARANCE_STORAGE_KEY = 'elumia.appearance.v1';
+export const APPEARANCE_STORAGE_KEY = 'elumia.appearance.v2';
 
 export interface CachedAppearance {
   themeMode: ThemeMode;
-  accentColor: AccentColor;
+  darkTheme: DarkThemeId;
+  lightTheme: LightThemeId;
 }
 
 export const DEFAULT_CACHED_APPEARANCE: CachedAppearance = {
   themeMode: DEFAULT_THEME_MODE,
-  accentColor: DEFAULT_ACCENT_COLOR,
+  darkTheme: DEFAULT_DARK_THEME,
+  lightTheme: DEFAULT_LIGHT_THEME,
 };
 
 function getWebLocalStorage(): Storage | null {
@@ -31,6 +36,14 @@ function getWebLocalStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+function normalizeAppearance(input: CachedAppearance): CachedAppearance {
+  return {
+    themeMode: isThemeMode(input.themeMode) ? input.themeMode : DEFAULT_THEME_MODE,
+    darkTheme: isDarkThemeId(input.darkTheme) ? input.darkTheme : DEFAULT_DARK_THEME,
+    lightTheme: isLightThemeId(input.lightTheme) ? input.lightTheme : DEFAULT_LIGHT_THEME,
+  };
 }
 
 function parseCachedAppearance(raw: string | null): CachedAppearance {
@@ -45,13 +58,18 @@ function parseCachedAppearance(raw: string | null): CachedAppearance {
     }
 
     const record = parsed as Record<string, unknown>;
-    if (!isThemeMode(record.themeMode) || !isAccentColor(record.accentColor)) {
+    if (
+      !isThemeMode(record.themeMode) ||
+      !isDarkThemeId(record.darkTheme) ||
+      !isLightThemeId(record.lightTheme)
+    ) {
       return DEFAULT_CACHED_APPEARANCE;
     }
 
     return {
       themeMode: record.themeMode,
-      accentColor: record.accentColor,
+      darkTheme: record.darkTheme,
+      lightTheme: record.lightTheme,
     };
   } catch {
     return DEFAULT_CACHED_APPEARANCE;
@@ -60,7 +78,7 @@ function parseCachedAppearance(raw: string | null): CachedAppearance {
 
 /**
  * Synchronously reads the locally cached appearance preference so frame 0
- * renders in the saved theme without a cold-start flash.
+ * renders in the saved space theme without a cold-start flash.
  */
 export function readCachedAppearance(): CachedAppearance {
   try {
@@ -79,12 +97,7 @@ export function readCachedAppearance(): CachedAppearance {
  * Best-effort synchronous persistence of validated appearance preferences.
  */
 export function writeCachedAppearance(appearance: CachedAppearance): void {
-  const payload = JSON.stringify({
-    themeMode: isThemeMode(appearance.themeMode) ? appearance.themeMode : DEFAULT_THEME_MODE,
-    accentColor: isAccentColor(appearance.accentColor)
-      ? appearance.accentColor
-      : DEFAULT_ACCENT_COLOR,
-  });
+  const payload = JSON.stringify(normalizeAppearance(appearance));
 
   try {
     if (Platform.OS === 'web') {

@@ -16,18 +16,27 @@ import {
   writeCachedAppearance,
 } from './appearance-storage';
 import {
-  type AccentColor,
-  DEFAULT_ACCENT_COLOR,
+  type DarkThemeId,
+  DEFAULT_DARK_THEME,
+  DEFAULT_LIGHT_THEME,
   DEFAULT_THEME_MODE,
+  isDarkThemeId,
+  isLightThemeId,
+  isThemeMode,
+  type LightThemeId,
+  resolveActiveThemeId,
   type ResolvedColorScheme,
   resolveThemeColors,
+  type SpaceThemeId,
   type ThemeColors,
   type ThemeMode,
 } from './tokens';
 
 export interface ThemeContextValue {
   themeMode: ThemeMode;
-  accentColor: AccentColor;
+  darkTheme: DarkThemeId;
+  lightTheme: LightThemeId;
+  activeThemeId: SpaceThemeId;
   resolvedScheme: ResolvedColorScheme;
   colors: ThemeColors;
   previewAppearance: (next: Partial<CachedAppearance>) => void;
@@ -39,9 +48,11 @@ const noop = () => {};
 
 export const DEFAULT_THEME_CONTEXT_VALUE: ThemeContextValue = {
   themeMode: DEFAULT_THEME_MODE,
-  accentColor: DEFAULT_ACCENT_COLOR,
+  darkTheme: DEFAULT_DARK_THEME,
+  lightTheme: DEFAULT_LIGHT_THEME,
+  activeThemeId: DEFAULT_LIGHT_THEME,
   resolvedScheme: 'light',
-  colors: resolveThemeColors('light', DEFAULT_ACCENT_COLOR),
+  colors: resolveThemeColors('light', DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME),
   previewAppearance: noop,
   commitAppearance: noop,
   resetAppearance: noop,
@@ -60,37 +71,65 @@ export function ThemeProvider({ children }: PropsWithChildren) {
         : 'light'
       : appearance.themeMode;
 
+  const activeThemeId = resolveActiveThemeId(
+    resolvedScheme,
+    appearance.darkTheme,
+    appearance.lightTheme,
+  );
+
   const colors = useMemo(
-    () => resolveThemeColors(resolvedScheme, appearance.accentColor),
-    [resolvedScheme, appearance.accentColor],
+    () => resolveThemeColors(resolvedScheme, appearance.darkTheme, appearance.lightTheme),
+    [resolvedScheme, appearance.darkTheme, appearance.lightTheme],
   );
 
   const previewAppearance = useCallback((next: Partial<CachedAppearance>) => {
     setAppearance((prev) => {
-      const nextMode = next.themeMode ?? prev.themeMode;
-      const nextAccent = next.accentColor ?? prev.accentColor;
-      if (prev.themeMode === nextMode && prev.accentColor === nextAccent) {
+      const nextMode = isThemeMode(next.themeMode) ? next.themeMode : prev.themeMode;
+      const nextDark = isDarkThemeId(next.darkTheme) ? next.darkTheme : prev.darkTheme;
+      const nextLight = isLightThemeId(next.lightTheme) ? next.lightTheme : prev.lightTheme;
+
+      if (
+        prev.themeMode === nextMode &&
+        prev.darkTheme === nextDark &&
+        prev.lightTheme === nextLight
+      ) {
         return prev;
       }
-      return { themeMode: nextMode, accentColor: nextAccent };
+
+      return {
+        themeMode: nextMode,
+        darkTheme: nextDark,
+        lightTheme: nextLight,
+      };
     });
   }, []);
 
   const commitAppearance = useCallback((next: CachedAppearance) => {
+    const safeNext: CachedAppearance = {
+      themeMode: isThemeMode(next.themeMode) ? next.themeMode : DEFAULT_THEME_MODE,
+      darkTheme: isDarkThemeId(next.darkTheme) ? next.darkTheme : DEFAULT_DARK_THEME,
+      lightTheme: isLightThemeId(next.lightTheme) ? next.lightTheme : DEFAULT_LIGHT_THEME,
+    };
+
     setAppearance((prev) => {
-      if (prev.themeMode === next.themeMode && prev.accentColor === next.accentColor) {
+      if (
+        prev.themeMode === safeNext.themeMode &&
+        prev.darkTheme === safeNext.darkTheme &&
+        prev.lightTheme === safeNext.lightTheme
+      ) {
         return prev;
       }
-      return { themeMode: next.themeMode, accentColor: next.accentColor };
+      return safeNext;
     });
-    writeCachedAppearance(next);
+    writeCachedAppearance(safeNext);
   }, []);
 
   const resetAppearance = useCallback(() => {
     setAppearance((prev) => {
       if (
         prev.themeMode === DEFAULT_CACHED_APPEARANCE.themeMode &&
-        prev.accentColor === DEFAULT_CACHED_APPEARANCE.accentColor
+        prev.darkTheme === DEFAULT_CACHED_APPEARANCE.darkTheme &&
+        prev.lightTheme === DEFAULT_CACHED_APPEARANCE.lightTheme
       ) {
         return prev;
       }
@@ -102,7 +141,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   const value = useMemo<ThemeContextValue>(
     () => ({
       themeMode: appearance.themeMode,
-      accentColor: appearance.accentColor,
+      darkTheme: appearance.darkTheme,
+      lightTheme: appearance.lightTheme,
+      activeThemeId,
       resolvedScheme,
       colors,
       previewAppearance,
@@ -110,7 +151,9 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       resetAppearance,
     }),
     [
-      appearance.accentColor,
+      activeThemeId,
+      appearance.darkTheme,
+      appearance.lightTheme,
       appearance.themeMode,
       colors,
       commitAppearance,

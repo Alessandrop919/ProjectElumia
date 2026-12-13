@@ -2,17 +2,18 @@ import type { MeResponse } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
-import { Tabs } from 'expo-router/js-tabs';
+import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import type { ReactNode } from 'react';
-import { Appearance, Dimensions, Platform, Pressable, Text, View } from 'react-native';
+import { Appearance, Dimensions, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RootLayout from '@/app/_layout';
-import AppGroupLayout, { unstable_settings } from '@/app/(app)/_layout';
+import AppGroupLayout, { PrecisionDock, unstable_settings } from '@/app/(app)/_layout';
 import HomeScreen from '@/app/(app)/home';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
+import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router/js-tabs', () => ({
@@ -56,7 +57,8 @@ const COMPLETED_ME: MeResponse = {
     unit_system: 'metric',
     avatar_url: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
     theme_mode: 'system',
-    accent_color: 'indigo',
+    dark_theme: 'umbra',
+    light_theme: 'aphelion',
     created_at: '2026-12-12T00:00:00Z',
     updated_at: '2026-12-12T00:00:00Z',
   },
@@ -80,10 +82,16 @@ function ThemePreviewControls() {
   const { previewAppearance } = useTheme();
   return (
     <Pressable
-      testID="trigger-preview-dark-rose"
-      onPress={() => previewAppearance({ themeMode: 'dark', accentColor: 'rose' })}
+      testID="trigger-preview-dark-cassiopeia"
+      onPress={() =>
+        previewAppearance({
+          themeMode: 'dark',
+          darkTheme: 'cassiopeia',
+          lightTheme: 'lyra',
+        })
+      }
     >
-      <Text>Preview Dark Rose</Text>
+      <Text>Preview Dark Cassiopeia</Text>
     </Pressable>
   );
 }
@@ -98,7 +106,51 @@ function HomeTestProviders({ children }: { children: ReactNode }) {
   );
 }
 
-describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
+function buildMockTabBarProps(
+  homeProps: {
+    options: {
+      title: string;
+      tabBarButtonTestID: string;
+      tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
+    };
+  },
+  profileProps: {
+    options: {
+      title: string;
+      tabBarButtonTestID: string;
+      tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
+    };
+  },
+  activeIndex = 0,
+): {
+  props: BottomTabBarProps;
+  emitMock: jest.Mock;
+  navigateToTabMock: jest.Mock;
+} {
+  const emitMock = jest.fn(() => ({ defaultPrevented: false }));
+  const navigateToTabMock = jest.fn();
+
+  const props = {
+    state: {
+      index: activeIndex,
+      routes: [
+        { key: 'home-key', name: 'home' },
+        { key: 'profile-key', name: 'profile' },
+      ],
+    },
+    descriptors: {
+      'home-key': { options: homeProps.options },
+      'profile-key': { options: profileProps.options },
+    },
+    emitter: { emit: emitMock },
+    navigateToTab: navigateToTabMock,
+    insets: { top: 0, left: 0, right: 0, bottom: 0 },
+  } as unknown as BottomTabBarProps;
+
+  return { props, emitMock, navigateToTabMock };
+}
+
+describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   const originalOS = Platform.OS;
   const originalWindow = Dimensions.get('window');
   const originalFetch = globalThis.fetch;
@@ -220,10 +272,15 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
     });
   });
 
-  describe('(app)/_layout.tsx tab configuration', () => {
-    it('exports unstable_settings with initialRouteName home and registers home/profile tabs', async () => {
+  describe('(app)/_layout.tsx Style A Precision Dock configuration', () => {
+    it('exports unstable_settings with initialRouteName home, registers 2 approved tabs, and renders Precision Dock tokens', async () => {
       expect(unstable_settings).toEqual({ initialRouteName: 'home' });
-      writeCachedAppearance({ themeMode: 'dark', accentColor: 'emerald' });
+      writeCachedAppearance({
+        themeMode: 'dark',
+        darkTheme: 'kepler',
+        lightTheme: 'aurora',
+      });
+      const palette = DARK_THEME_PALETTES.kepler;
 
       await render(
         <ThemeProvider>
@@ -232,29 +289,30 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
       );
 
       const container = screen.getByTestId('app-tabs-container');
-      expect(container.props.style).toEqual(
-        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#0B1120' })]),
-      );
+      expect(StyleSheet.flatten(container.props.style)).toMatchObject({
+        backgroundColor: palette.void,
+      });
 
       const tabsMock = Tabs as unknown as jest.Mock;
       const screenMock = Tabs.Screen as unknown as jest.Mock;
       expect(tabsMock).toHaveBeenCalledTimes(1);
       const tabsProps = tabsMock.mock.calls[0][0] as {
         initialRouteName?: unknown;
+        tabBar: (props: BottomTabBarProps) => ReactNode;
         screenOptions: {
           headerShown: boolean;
           sceneStyle: { backgroundColor: string };
           tabBarActiveTintColor: string;
           tabBarInactiveTintColor: string;
-          tabBarStyle: unknown[];
         };
       };
 
       expect('initialRouteName' in tabsProps).toBe(false);
       expect(tabsProps.screenOptions.headerShown).toBe(false);
-      expect(tabsProps.screenOptions.sceneStyle).toEqual({ backgroundColor: '#0B1120' });
-      expect(tabsProps.screenOptions.tabBarActiveTintColor).toBe('#6EE7B7');
-      expect(tabsProps.screenOptions.tabBarInactiveTintColor).toBe('#94A3B8');
+      expect(tabsProps.screenOptions.sceneStyle).toEqual({ backgroundColor: palette.void });
+      expect(tabsProps.screenOptions.tabBarActiveTintColor).toBe(palette.brandAmber);
+      expect(tabsProps.screenOptions.tabBarInactiveTintColor).toBe(palette.inkSecondary);
+      expect(typeof tabsProps.tabBar).toBe('function');
 
       expect(screenMock).toHaveBeenCalledTimes(2);
       const homeProps = screenMock.mock.calls[0][0] as {
@@ -262,7 +320,7 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
         options: {
           title: string;
           tabBarButtonTestID: string;
-          tabBarIcon: (args: { color: string }) => ReactNode;
+          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
         };
       };
       const profileProps = screenMock.mock.calls[1][0] as {
@@ -270,7 +328,7 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
         options: {
           title: string;
           tabBarButtonTestID: string;
-          tabBarIcon: (args: { color: string }) => ReactNode;
+          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
         };
       };
 
@@ -282,38 +340,53 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
       expect(profileProps.options.title).toBe('Profile');
       expect(profileProps.options.tabBarButtonTestID).toBe('tab-profile');
 
-      const homeIconTree = await render(
-        <View>{homeProps.options.tabBarIcon({ color: '#6EE7B7' })}</View>,
+      const { props: tabBarProps, emitMock, navigateToTabMock } = buildMockTabBarProps(
+        homeProps,
+        profileProps,
+        0,
       );
-      expect(homeIconTree.toJSON()).toMatchObject({
-        children: [
-          expect.objectContaining({
-            props: expect.objectContaining({
-              name: { ios: 'house.fill', android: 'home', web: 'home' },
-              tintColor: '#6EE7B7',
-              size: 22,
-            }),
-          }),
-        ],
+
+      await render(
+        <ThemeProvider>
+          <PrecisionDock {...tabBarProps} />
+        </ThemeProvider>,
+      );
+
+      const dock = screen.getByTestId('precision-dock');
+      expect(StyleSheet.flatten(dock.props.style)).toMatchObject({
+        height: 56,
+        backgroundColor: palette.surface,
       });
 
-      const profileIconTree = await render(
-        <View>{profileProps.options.tabBarIcon({ color: '#94A3B8' })}</View>,
-      );
-      expect(profileIconTree.toJSON()).toMatchObject({
-        children: [
-          expect.objectContaining({
-            props: expect.objectContaining({
-              name: { ios: 'person.crop.circle.fill', android: 'person', web: 'person' },
-              tintColor: '#94A3B8',
-              size: 22,
-            }),
-          }),
-        ],
+      const homeTab = screen.getByTestId('tab-home');
+      expect(homeTab.props.accessibilityState).toMatchObject({ selected: true });
+      expect(StyleSheet.flatten(homeTab.props.style)).toMatchObject({
+        backgroundColor: palette.brandAmberTint,
       });
+      const activeIndicator = screen.getByTestId('tab-home-active-indicator');
+      expect(StyleSheet.flatten(activeIndicator.props.style)).toMatchObject({
+        height: 2,
+        backgroundColor: palette.brandAmber,
+      });
+
+      const profileTab = screen.getByTestId('tab-profile');
+      expect(profileTab.props.accessibilityState).toMatchObject({ selected: false });
+      expect(StyleSheet.flatten(profileTab.props.style)).toMatchObject({
+        borderLeftWidth: 1,
+        borderLeftColor: palette.hairline,
+      });
+      expect(screen.queryByTestId('tab-profile-active-indicator')).toBeNull();
+
+      await fireEvent.press(profileTab);
+      expect(emitMock).toHaveBeenCalledWith({
+        type: 'tabPress',
+        target: 'profile-key',
+        canPreventDefault: true,
+      });
+      expect(navigateToTabMock).toHaveBeenCalledWith('profile-key');
     });
 
-    it('applies centered width containment to tabBarStyle on wide Web viewports only', async () => {
+    it('centers Precision Dock cleanly on wide Web viewports only', async () => {
       Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
       try {
         Dimensions.set({
@@ -325,29 +398,31 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
           },
         });
 
-        const wideRender = await render(
+        await render(
           <ThemeProvider>
             <AppGroupLayout />
           </ThemeProvider>,
         );
 
-        const tabsMock = Tabs as unknown as jest.Mock;
-        const wideStyle = tabsMock.mock.calls[0][0].screenOptions.tabBarStyle as unknown[];
-        expect(wideStyle).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({
-              maxWidth: 520,
-              width: '100%',
-              alignSelf: 'center',
-              marginBottom: 12,
-              borderRadius: 14,
-              borderWidth: 1,
-            }),
-          ]),
+        const screenMock = Tabs.Screen as unknown as jest.Mock;
+        const homeProps = screenMock.mock.calls[0][0];
+        const profileProps = screenMock.mock.calls[1][0];
+        const { props: tabBarProps } = buildMockTabBarProps(homeProps, profileProps, 1);
+
+        const wideDockRender = await render(
+          <ThemeProvider>
+            <PrecisionDock {...tabBarProps} />
+          </ThemeProvider>,
         );
 
-        await wideRender.unmount();
-        tabsMock.mockClear();
+        expect(StyleSheet.flatten(screen.getByTestId('precision-dock').props.style)).toMatchObject({
+          maxWidth: 520,
+          alignSelf: 'center',
+          borderWidth: 1,
+          borderRadius: 2,
+          height: 56,
+        });
+        await wideDockRender.unmount();
 
         Dimensions.set({
           window: {
@@ -358,15 +433,19 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
           },
         });
 
-        const narrowRender = await render(
+        const narrowDockRender = await render(
           <ThemeProvider>
-            <AppGroupLayout />
+            <PrecisionDock {...tabBarProps} />
           </ThemeProvider>,
         );
 
-        const narrowStyle = tabsMock.mock.calls[0][0].screenOptions.tabBarStyle as unknown[];
-        expect(narrowStyle[1]).toBe(false);
-        await narrowRender.unmount();
+        const narrowStyle = StyleSheet.flatten(screen.getByTestId('precision-dock').props.style);
+        expect(narrowStyle).toMatchObject({
+          borderTopWidth: 1,
+          height: 56,
+        });
+        expect(narrowStyle.maxWidth).toBeUndefined();
+        await narrowDockRender.unmount();
       } finally {
         Dimensions.set({ window: originalWindow });
       }
@@ -374,7 +453,7 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
   });
 
   describe('HomeScreen', () => {
-    it('renders personalized greeting, avatar, preferences summary, live theme updates, workspace card, and Profile shortcut', async () => {
+    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live space theme updates, workspace TelemetryTag, and Profile CTA', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -395,30 +474,53 @@ describe('Unified (app) Tab Shell, Root Guard, and HomeScreen', () => {
         ]);
       });
 
+      expect(screen.getByTestId('home-logo')).toBeTruthy();
       expect(screen.getByTestId('home-email').props.children).toBe('ada@example.com');
       expect(screen.getByTestId('home-avatar-image').props.source).toEqual({
         uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
       });
 
-      const summaryCard = screen.getByTestId('home-preferences-card');
-      expect(summaryCard).toBeTruthy();
+      expect(screen.getByTestId('home-preferences-card-code').props.children).toBe(
+        'SEC.01 // TELEMETRY',
+      );
       expect(screen.getByTestId('home-pref-locale').props.children).toBe('en-US');
       expect(screen.getByTestId('home-pref-timezone').props.children).toBe('UTC');
       expect(screen.getByTestId('home-pref-units').props.children).toBe('Metric');
       expect(screen.getByTestId('home-pref-theme').props.children).toBe('System');
-      expect(screen.getByTestId('home-pref-accent').props.children).toBe('Indigo');
+      expect(screen.getByTestId('home-pref-dark-theme').props.children).toBe('Umbra');
+      expect(screen.getByTestId('home-pref-light-theme').props.children).toBe('Aphelion');
+      expect(
+        StyleSheet.flatten(screen.getByTestId('home-pref-light-theme-dot').props.style),
+      ).toMatchObject({
+        backgroundColor: LIGHT_THEME_PALETTES.aphelion.accentPrimary,
+      });
 
-      const workspaceCard = screen.getByTestId('home-workspace-ready-card');
-      expect(workspaceCard).toBeTruthy();
-      expect(screen.getByText('Workspace ready')).toBeTruthy();
-
-      // Live ThemeProvider preview immediately updates HomeScreen summary values and swatch dot.
-      await fireEvent.press(screen.getByTestId('trigger-preview-dark-rose'));
-      expect(screen.getByTestId('home-pref-theme').props.children).toBe('Dark');
-      expect(screen.getByTestId('home-pref-accent').props.children).toBe('Rose');
-      expect(screen.getByTestId('home-pref-accent-dot').props.style).toEqual(
-        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#FB7185' })]),
+      expect(screen.getByTestId('home-workspace-ready-card-code').props.children).toBe(
+        'SEC.02 // WORKSPACE',
       );
+      expect(screen.getByTestId('home-workspace-status-tag-text').props.children).toBe(
+        '[status: ready]',
+      );
+      expect(screen.getByTestId('home-specimen-controls-card-code').props.children).toBe(
+        'SEC.03 // UI SPECIMEN · CONTROLS',
+      );
+      expect(screen.getByTestId('home-specimen-inputs-card-code').props.children).toBe(
+        'SEC.04 // UI SPECIMEN · INPUTS & ALERTS',
+      );
+      expect(screen.getByTestId('home-specimen-brand-card-code').props.children).toBe(
+        'SEC.05 // UI SPECIMEN · BRAND & PALETTE',
+      );
+
+      // Live ThemeProvider preview immediately updates HomeScreen theme summary and swatch dots.
+      await fireEvent.press(screen.getByTestId('trigger-preview-dark-cassiopeia'));
+      expect(screen.getByTestId('home-pref-theme').props.children).toBe('Dark');
+      expect(screen.getByTestId('home-pref-dark-theme').props.children).toBe('Cassiopeia');
+      expect(screen.getByTestId('home-pref-light-theme').props.children).toBe('Lyra');
+      expect(
+        StyleSheet.flatten(screen.getByTestId('home-pref-dark-theme-dot').props.style),
+      ).toMatchObject({
+        backgroundColor: DARK_THEME_PALETTES.cassiopeia.accentPrimary,
+      });
 
       await fireEvent.press(screen.getByTestId('home-open-profile-button'));
       expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile');

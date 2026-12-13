@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { extractDisplayInitials } from '@/features/profile/avatar';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 
 export interface UserAvatarProps {
   avatarUrl: string | null | undefined;
@@ -18,7 +19,7 @@ export function UserAvatar({
   size = 48,
   testID,
 }: UserAvatarProps) {
-  const { colors } = useTheme();
+  const { colors, resolvedScheme } = useTheme();
   const [loadedUri, setLoadedUri] = useState<string | null>(null);
   const [failedUri, setFailedUri] = useState<string | null>(null);
 
@@ -32,6 +33,9 @@ export function UserAvatar({
     ? `${displayName.trim()} avatar`
     : 'User avatar';
 
+  const initialsColor =
+    resolvedScheme === 'dark' ? colors.brandAmber : colors.inkPrimary;
+
   return (
     <View
       testID={testID}
@@ -43,8 +47,8 @@ export function UserAvatar({
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: colors.accentSoftBg,
-          borderColor: colors.borderSubtle,
+          backgroundColor: colors.elevated,
+          borderColor: colors.borderStrong,
         },
       ]}
     >
@@ -70,7 +74,7 @@ export function UserAvatar({
           style={[
             styles.initials,
             {
-              color: colors.accentSoftText,
+              color: initialsColor,
               fontSize: Math.max(12, Math.round(size * 0.36)),
             },
           ]}
@@ -90,7 +94,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   initials: {
-    fontWeight: '700',
+    fontFamily: FONT_FAMILIES.monoSemiBold,
     includeFontPadding: false,
+    ...TABULAR_NUMS,
   },
 });

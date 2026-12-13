@@ -85,18 +85,6 @@
       "ProfileResponse": {
         "description": "Account profile fields persisted in app.profiles.",
         "properties": {
-          "accent_color": {
-            "enum": [
-              "indigo",
-              "emerald",
-              "ocean",
-              "amber",
-              "rose",
-              "violet"
-            ],
-            "title": "Accent Color",
-            "type": "string"
-          },
           "avatar_url": {
             "title": "Avatar Url",
             "type": "string"
@@ -106,8 +94,30 @@
             "title": "Created At",
             "type": "string"
           },
+          "dark_theme": {
+            "enum": [
+              "umbra",
+              "betelgeuse",
+              "cassiopeia",
+              "europa",
+              "kepler"
+            ],
+            "title": "Dark Theme",
+            "type": "string"
+          },
           "display_name": {
             "title": "Display Name",
+            "type": "string"
+          },
+          "light_theme": {
+            "enum": [
+              "aphelion",
+              "solstice",
+              "lyra",
+              "aurora",
+              "ares"
+            ],
+            "title": "Light Theme",
             "type": "string"
           },
           "locale": {
@@ -148,7 +158,8 @@
           "unit_system",
           "avatar_url",
           "theme_mode",
-          "accent_color",
+          "dark_theme",
+          "light_theme",
           "created_at",
           "updated_at"
         ],
@@ -159,25 +170,6 @@
         "additionalProperties": false,
         "description": "Payload for atomic onboarding creation and profile updates via PUT /v1/me/profile.",
         "properties": {
-          "accent_color": {
-            "anyOf": [
-              {
-                "enum": [
-                  "indigo",
-                  "emerald",
-                  "ocean",
-                  "amber",
-                  "rose",
-                  "violet"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accent Color"
-          },
           "avatar_url": {
             "anyOf": [
               {
@@ -191,11 +183,47 @@
             ],
             "title": "Avatar Url"
           },
+          "dark_theme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "umbra",
+                  "betelgeuse",
+                  "cassiopeia",
+                  "europa",
+                  "kepler"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dark Theme"
+          },
           "display_name": {
             "maxLength": 80,
             "minLength": 1,
             "title": "Display Name",
             "type": "string"
+          },
+          "light_theme": {
+            "anyOf": [
+              {
+                "enum": [
+                  "aphelion",
+                  "solstice",
+                  "lyra",
+                  "aurora",
+                  "ares"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Light Theme"
           },
           "locale": {
             "anyOf": [

@@ -55,10 +55,6 @@ export type MeResponse = {
  */
 export type ProfileResponse = {
     /**
-     * Accent Color
-     */
-    accent_color: 'indigo' | 'emerald' | 'ocean' | 'amber' | 'rose' | 'violet';
-    /**
      * Avatar Url
      */
     avatar_url: string;
@@ -67,9 +63,17 @@ export type ProfileResponse = {
      */
     created_at: string;
     /**
+     * Dark Theme
+     */
+    dark_theme: 'umbra' | 'betelgeuse' | 'cassiopeia' | 'europa' | 'kepler';
+    /**
      * Display Name
      */
     display_name: string;
+    /**
+     * Light Theme
+     */
+    light_theme: 'aphelion' | 'solstice' | 'lyra' | 'aurora' | 'ares';
     /**
      * Locale
      */
@@ -99,17 +103,21 @@ export type ProfileResponse = {
  */
 export type ProfileUpsertRequest = {
     /**
-     * Accent Color
-     */
-    accent_color?: 'indigo' | 'emerald' | 'ocean' | 'amber' | 'rose' | 'violet' | null;
-    /**
      * Avatar Url
      */
     avatar_url?: string | null;
     /**
+     * Dark Theme
+     */
+    dark_theme?: 'umbra' | 'betelgeuse' | 'cassiopeia' | 'europa' | 'kepler' | null;
+    /**
      * Display Name
      */
     display_name: string;
+    /**
+     * Light Theme
+     */
+    light_theme?: 'aphelion' | 'solstice' | 'lyra' | 'aurora' | 'ares' | null;
     /**
      * Locale
      */

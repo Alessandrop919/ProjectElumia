@@ -7,8 +7,13 @@ import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AuthCallbackScreen from '@/app/(auth)/callback';
+import ForgotPasswordScreen from '@/app/(auth)/forgot-password';
 import LoginScreen from '@/app/(auth)/login';
+import SignUpScreen from '@/app/(auth)/signup';
+import VerifyEmailScreen from '@/app/(auth)/verify-email';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { clearCachedAppearance } from '@/features/theme/appearance-storage';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
@@ -63,21 +68,24 @@ function AuthStatusObserver({ children }: { children: ReactNode }) {
 function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <AuthProvider>
-        <AuthStatusObserver>{children}</AuthStatusObserver>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AuthStatusObserver>{children}</AuthStatusObserver>
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-describe('Auth Screens Feedback Regressions (TASK-0009)', () => {
+describe('Auth Screens Feedback Regressions and Design System Alignment', () => {
   let mockFetch: jest.Mock;
   let mockReplace: jest.Mock;
   let mockPush: jest.Mock;
   let authCallback: AuthStateCallback | null = null;
   const originalFetch = globalThis.fetch;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await clearCachedAppearance();
     jest.clearAllMocks();
     authCallback = null;
 
@@ -142,6 +150,7 @@ describe('Auth Screens Feedback Regressions (TASK-0009)', () => {
         expect(screen.getByTestId('callback-error-screen')).toBeTruthy();
       });
 
+      expect(screen.getByTestId('callback-logo')).toBeTruthy();
       expect(screen.queryByTestId('callback-processing')).toBeNull();
       expect(screen.getByTestId('callback-error-banner-message').props.children).toBe(
         'Your session could not be verified or has expired. Please sign in again.',
@@ -180,7 +189,7 @@ describe('Auth Screens Feedback Regressions (TASK-0009)', () => {
   });
 
   describe('/login screen', () => {
-    it('displays unverified-email error banner and verify CTA on email_not_confirmed', async () => {
+    it('renders ElumiaLogo and ObservatoryCard and displays unverified-email error banner and verify CTA on email_not_confirmed', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: null },
         error: null,
@@ -202,6 +211,9 @@ describe('Auth Screens Feedback Regressions (TASK-0009)', () => {
       await waitFor(() => {
         expect(screen.getByTestId('observed-auth-status').props.children).toBe('Unauthenticated');
       });
+
+      expect(screen.getByTestId('login-logo')).toBeTruthy();
+      expect(screen.getByTestId('login-card-code').props.children).toBe('AUTH.01 // SIGN IN');
 
       await fireEvent.changeText(screen.getByTestId('login-email-input'), 'ada@example.com');
       await fireEvent.changeText(screen.getByTestId('login-password-input'), 'Password123!');
@@ -320,6 +332,80 @@ describe('Auth Screens Feedback Regressions (TASK-0009)', () => {
 
       await act(async () => {
         resolveSignIn({ data: { user: null, session: null }, error: null });
+      });
+    });
+  });
+
+  describe('/signup, /forgot-password, and /verify-email screens', () => {
+    it('renders Design System primitives and preserves signup, recovery, and email resend flows', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      (supabase.auth.signUp as jest.Mock).mockResolvedValueOnce({
+        data: { user: MOCK_SESSION.user, session: null },
+        error: null,
+      });
+      (supabase.auth.resetPasswordForEmail as jest.Mock).mockResolvedValueOnce({ error: null });
+      (supabase.auth.resend as jest.Mock).mockResolvedValueOnce({ error: null });
+
+      const signupRender = await render(
+        <TestProviders>
+          <SignUpScreen />
+        </TestProviders>,
+      );
+      expect(screen.getByTestId('signup-logo')).toBeTruthy();
+      expect(screen.getByTestId('signup-card-code').props.children).toBe('AUTH.02 // REGISTER');
+
+      await fireEvent.changeText(screen.getByTestId('signup-email-input'), 'ada@example.com');
+      await fireEvent.changeText(screen.getByTestId('signup-password-input'), 'Password123!');
+      await fireEvent.changeText(
+        screen.getByTestId('signup-confirm-password-input'),
+        'Password123!',
+      );
+      await fireEvent.press(screen.getByTestId('signup-submit-button'));
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith({
+          pathname: '/(auth)/verify-email',
+          params: { email: 'ada@example.com' },
+        });
+      });
+      await signupRender.unmount();
+
+      const forgotRender = await render(
+        <TestProviders>
+          <ForgotPasswordScreen />
+        </TestProviders>,
+      );
+      expect(screen.getByTestId('forgot-password-logo')).toBeTruthy();
+      expect(screen.getByTestId('forgot-password-card-code').props.children).toBe(
+        'AUTH.03 // RECOVERY',
+      );
+      await fireEvent.changeText(
+        screen.getByTestId('forgot-password-email-input'),
+        'ada@example.com',
+      );
+      await fireEvent.press(screen.getByTestId('forgot-password-submit-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('forgot-password-success')).toBeTruthy();
+      });
+      await forgotRender.unmount();
+
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ email: 'ada@example.com' });
+      await render(
+        <TestProviders>
+          <VerifyEmailScreen />
+        </TestProviders>,
+      );
+      expect(screen.getByTestId('verify-email-logo')).toBeTruthy();
+      expect(screen.getByTestId('verify-email-card-code').props.children).toBe(
+        'AUTH.05 // VERIFICATION',
+      );
+      expect(screen.getByTestId('verify-email-address').props.children).toBe('ada@example.com');
+      await fireEvent.press(screen.getByTestId('verify-email-resend-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('verify-email-resend-success')).toBeTruthy();
       });
     });
   });

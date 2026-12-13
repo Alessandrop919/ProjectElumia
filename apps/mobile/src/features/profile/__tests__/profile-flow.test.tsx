@@ -1,9 +1,9 @@
 import type { MeResponse } from '@elumia/api-client';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Appearance, Text, View } from 'react-native';
+import { Appearance, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ProfileScreen from '@/app/(app)/profile';
@@ -11,8 +11,9 @@ import AuthCallbackScreen from '@/app/(auth)/callback';
 import ResetPasswordScreen from '@/app/(auth)/reset-password';
 import ProfileSetupScreen from '@/app/(onboarding)/profile-setup';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
-import { clearCachedAppearance } from '@/features/theme/appearance-storage';
-import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/appearance-storage';
+import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
+import { DARK_THEME_PALETTES, DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
@@ -49,7 +50,8 @@ const COMPLETED_ME: MeResponse = {
     unit_system: 'metric',
     avatar_url: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
     theme_mode: 'system',
-    accent_color: 'indigo',
+    dark_theme: 'umbra',
+    light_theme: 'aphelion',
     created_at: '2026-12-12T00:00:00Z',
     updated_at: '2026-12-12T00:00:00Z',
   },
@@ -63,9 +65,10 @@ const UPDATED_ME: MeResponse = {
     locale: 'en-GB',
     timezone: 'Europe/London',
     unit_system: 'imperial',
-    avatar_url: 'https://api.dicebear.com/9.x/lorelei/png?seed=grace1234567890a&size=128',
+    avatar_url: 'https://api.dicebear.com/9.x/shapes/png?seed=grace1234567890a&size=128',
     theme_mode: 'dark',
-    accent_color: 'emerald',
+    dark_theme: 'kepler',
+    light_theme: 'aurora',
     created_at: '2026-12-12T00:00:00Z',
     updated_at: '2026-12-12T01:00:00Z',
   },
@@ -87,10 +90,13 @@ function makeJsonResponse(status: number, body: unknown): Response {
 
 function AuthStatusObserver({ children }: { children: ReactNode }) {
   const { status, me } = useAuth();
+  const { activeThemeId, themeMode, darkTheme, lightTheme } = useTheme();
   return (
     <View style={{ flex: 1 }}>
       <Text testID="observed-auth-status">{status}</Text>
       <Text testID="observed-display-name">{me?.profile?.display_name ?? 'none'}</Text>
+      <Text testID="observed-active-theme">{activeThemeId}</Text>
+      <Text testID="observed-theme-state">{`${themeMode}|${darkTheme}|${lightTheme}`}</Text>
       {children}
     </View>
   );
@@ -132,6 +138,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       back: jest.fn(),
     });
     (useLocalSearchParams as jest.Mock).mockReturnValue({});
+    (useSegments as jest.Mock).mockReturnValue([]);
 
     (supabase.auth.onAuthStateChange as jest.Mock).mockImplementation(
       (cb: AuthStateCallback) => {
@@ -169,6 +176,11 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await waitFor(() => {
         expect(screen.getByTestId('observed-auth-status').props.children).toBe('NeedsProfile');
       });
+
+      expect(screen.getByTestId('profile-setup-logo')).toBeTruthy();
+      expect(screen.getByTestId('profile-setup-card-code').props.children).toBe(
+        'ONB.01 // PROFILE SETUP',
+      );
 
       await fireEvent.changeText(
         screen.getByTestId('profile-setup-display-name-input'),
@@ -309,7 +321,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
   });
 
   describe('Account ProfileScreen', () => {
-    it('renders saved profile, persists valid updates into AuthProvider, and signs out locally', async () => {
+    it('renders saved profile, ObservatoryCard sections, persists valid updates into AuthProvider, and signs out locally', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -329,15 +341,28 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
           'Ada Lovelace',
         );
       });
-      expect(screen.getByTestId('profile-locale-input').props.value).toBe('en-US');
-      expect(screen.getByTestId('profile-timezone-input').props.value).toBe('UTC');
+
+      expect(screen.getByTestId('profile-logo')).toBeTruthy();
+      expect(screen.getByTestId('profile-avatar-card-code').props.children).toBe(
+        'SEC.01 // AVATAR STUDIO',
+      );
+      expect(screen.getByTestId('profile-theme-card-code').props.children).toBe(
+        'SEC.02 // SPACE THEME',
+      );
+      expect(screen.getByTestId('profile-preferences-card-code').props.children).toBe(
+        'SEC.03 // PREFERENCES',
+      );
+      expect(screen.getByTestId('profile-locale-input-code').props.children).toBe('en-US');
+      expect(screen.getByTestId('profile-timezone-input-code').props.children).toBe('UTC');
 
       await fireEvent.changeText(
         screen.getByTestId('profile-display-name-input'),
         'Grace Hopper',
       );
-      await fireEvent.changeText(screen.getByTestId('profile-locale-input'), 'en-GB');
-      await fireEvent.changeText(screen.getByTestId('profile-timezone-input'), 'Europe/London');
+      await fireEvent.press(screen.getByTestId('profile-locale-input'));
+      await fireEvent.press(screen.getByTestId('profile-locale-input-option-en-GB'));
+      await fireEvent.press(screen.getByTestId('profile-timezone-input'));
+      await fireEvent.press(screen.getByTestId('profile-timezone-input-option-Europe/London'));
       await fireEvent.press(screen.getByTestId('profile-unit-imperial'));
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
@@ -385,10 +410,8 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      await fireEvent.changeText(
-        screen.getByTestId('profile-timezone-input'),
-        'Mars/Olympus_Mons',
-      );
+      await fireEvent.press(screen.getByTestId('profile-timezone-input'));
+      await fireEvent.press(screen.getByTestId('profile-timezone-input-option-Europe/Rome'));
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
       await waitFor(() => {
@@ -399,8 +422,8 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
         'Validation failed',
       );
-      expect(screen.getByTestId('profile-timezone-input').props.value).toBe(
-        'Mars/Olympus_Mons',
+      expect(screen.getByTestId('profile-timezone-input-code').props.children).toBe(
+        'Europe/Rome',
       );
     });
 
@@ -425,22 +448,29 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      expect(screen.getByTestId('profile-avatar-style-bottts-neutral').props.accessibilityState).toMatchObject({
+      expect(
+        screen.getByTestId('profile-avatar-style-bottts-neutral').props.accessibilityState,
+      ).toMatchObject({
         selected: true,
       });
+      expect(screen.getByTestId('profile-avatar-style-shapes')).toBeTruthy();
+      expect(screen.getByTestId('profile-avatar-style-identicon')).toBeTruthy();
+      expect(screen.queryByTestId('profile-avatar-style-lorelei')).toBeNull();
+      expect(screen.queryByTestId('profile-avatar-style-pixel-art')).toBeNull();
+      expect(screen.queryByTestId('profile-avatar-style-thumbs')).toBeNull();
       expect(screen.getByTestId('profile-avatar-preview-image').props.source).toEqual({
         uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
       });
 
-      await fireEvent.press(screen.getByTestId('profile-avatar-style-lorelei'));
+      await fireEvent.press(screen.getByTestId('profile-avatar-style-shapes'));
 
-      expect(screen.getByTestId('profile-avatar-style-lorelei').props.accessibilityState).toMatchObject({
+      expect(screen.getByTestId('profile-avatar-style-shapes').props.accessibilityState).toMatchObject({
         selected: true,
       });
-      const loreleiBeforeRegen =
-        'https://api.dicebear.com/9.x/lorelei/png?seed=ada1234567890abc&size=128';
+      const shapesBeforeRegen =
+        'https://api.dicebear.com/9.x/shapes/png?seed=ada1234567890abc&size=128';
       expect(screen.getByTestId('profile-avatar-preview-image').props.source).toEqual({
-        uri: loreleiBeforeRegen,
+        uri: shapesBeforeRegen,
       });
 
       await fireEvent.press(screen.getByTestId('profile-avatar-regenerate'));
@@ -449,9 +479,9 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         screen.getByTestId('profile-avatar-preview-image').props.source as { uri: string }
       ).uri;
       expect(regeneratedUri).toMatch(
-        /^https:\/\/api\.dicebear\.com\/9\.x\/lorelei\/png\?seed=[0-9a-f]{16}&size=128$/,
+        /^https:\/\/api\.dicebear\.com\/9\.x\/shapes\/png\?seed=[0-9a-f]{16}&size=128$/,
       );
-      expect(regeneratedUri).not.toBe(loreleiBeforeRegen);
+      expect(regeneratedUri).not.toBe(shapesBeforeRegen);
 
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
@@ -467,7 +497,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       });
     });
 
-    it('updates active theme_mode and accent_color UI live on selection and persists via PUT /v1/me/profile', async () => {
+    it('renders all 5 Dark + 5 Light space themes, updates UI live on selection, and persists theme_mode/dark_theme/light_theme via PUT /v1/me/profile', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -488,25 +518,49 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      expect(screen.getByTestId('profile-save-button').props.style).toEqual(
-        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#4338CA' })]),
-      );
+      // In default "system" mode with OS color scheme = "light", ONLY Daylight ephemeris is visible.
+      expect(screen.queryByTestId('profile-dark-theme-group')).toBeNull();
+      expect(screen.getByTestId('profile-light-theme-group')).toBeTruthy();
+      for (const lightTheme of LIGHT_THEMES) {
+        expect(screen.getByTestId(`profile-light-theme-${lightTheme.id}`)).toBeTruthy();
+      }
 
+      // Switching to "light" mode keeps only Daylight ephemeris themes visible.
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-light'));
+      expect(screen.queryByTestId('profile-dark-theme-group')).toBeNull();
+      expect(screen.getByTestId('profile-light-theme-group')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('profile-light-theme-aurora'));
+      expect(screen.getByTestId('profile-light-theme-aurora').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+
+      // Switching to "dark" mode shows only Dark observatory themes (all 5).
       await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
-      await fireEvent.press(screen.getByTestId('profile-accent-emerald'));
+      expect(screen.getByTestId('profile-dark-theme-group')).toBeTruthy();
+      expect(screen.queryByTestId('profile-light-theme-group')).toBeNull();
+      for (const darkTheme of DARK_THEMES) {
+        expect(screen.getByTestId(`profile-dark-theme-${darkTheme.id}`)).toBeTruthy();
+      }
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-kepler'));
 
       expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
         selected: true,
       });
-      expect(screen.getByTestId('profile-accent-emerald').props.accessibilityState).toMatchObject({
+      expect(screen.getByTestId('profile-dark-theme-kepler').props.accessibilityState).toMatchObject({
         selected: true,
       });
-      expect(screen.getByTestId('profile-screen').props.style).toEqual(
-        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#0B1120' })]),
-      );
-      expect(screen.getByTestId('profile-save-button').props.style).toEqual(
-        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#34D399' })]),
-      );
+
+      const kepler = DARK_THEME_PALETTES.kepler;
+      expect(StyleSheet.flatten(screen.getByTestId('profile-screen').props.style)).toMatchObject({
+        backgroundColor: kepler.void,
+      });
+      expect(
+        StyleSheet.flatten(screen.getByTestId('profile-save-button').props.style),
+      ).toMatchObject({
+        borderColor: kepler.brandAmber,
+        backgroundColor: kepler.brandAmberTint,
+      });
+      expect(screen.getByTestId('observed-active-theme').props.children).toBe('kepler');
 
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
@@ -519,7 +573,122 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       expect(sentBody).toEqual({
         display_name: 'Ada Lovelace',
         theme_mode: 'dark',
-        accent_color: 'emerald',
+        dark_theme: 'kepler',
+        light_theme: 'aurora',
+      });
+      expect('accent_color' in sentBody).toBe(false);
+    });
+
+    it('reverts unsaved live space theme preview when unmounting without saving', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch.mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME));
+
+      function UnmountHarness() {
+        const [showProfile, setShowProfile] = [true, jest.fn()];
+        void setShowProfile;
+        return showProfile ? <ProfileScreen /> : null;
+      }
+
+      function ToggleableProfileHarness() {
+        return <UnmountHarness />;
+      }
+
+      const view = await render(
+        <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <AuthProvider>
+              <AuthStatusObserver>
+                <ToggleableProfileHarness />
+              </AuthStatusObserver>
+            </AuthProvider>
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-betelgeuse'));
+      expect(screen.getByTestId('observed-theme-state').props.children).toBe(
+        'dark|betelgeuse|aphelion',
+      );
+
+      // Re-render without ProfileScreen while keeping ThemeProvider mounted.
+      await view.rerender(
+        <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <AuthProvider>
+              <AuthStatusObserver>
+                <Text testID="other-tab">Home</Text>
+              </AuthStatusObserver>
+            </AuthProvider>
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByTestId('observed-theme-state').props.children).toBe(
+        'system|umbra|aphelion',
+      );
+      expect(readCachedAppearance()).toEqual({
+        themeMode: 'system',
+        darkTheme: 'umbra',
+        lightTheme: 'aphelion',
+      });
+    });
+
+    it('reverts unsaved live space theme preview when switching away from Profile tab without saving', async () => {
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'profile']);
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch.mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME));
+
+      const view = await render(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-light'));
+      await fireEvent.press(screen.getByTestId('profile-light-theme-ares'));
+      expect(screen.getByTestId('observed-theme-state').props.children).toBe(
+        'light|umbra|ares',
+      );
+
+      // Simulate Expo Router switching active tab to Home (blurring Profile without unmounting).
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'home']);
+      await view.rerender(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('observed-theme-state').props.children).toBe(
+          'system|umbra|aphelion',
+        );
+      });
+      expect(
+        screen.getByTestId('profile-light-theme-aphelion').props.accessibilityState,
+      ).toMatchObject({ selected: true });
+      expect(readCachedAppearance()).toEqual({
+        themeMode: 'system',
+        darkTheme: 'umbra',
+        lightTheme: 'aphelion',
       });
     });
 
@@ -562,8 +731,9 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      await fireEvent.press(screen.getByTestId('profile-avatar-style-pixel-art'));
+      await fireEvent.press(screen.getByTestId('profile-avatar-style-identicon'));
       await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-europa'));
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
       await waitFor(() => {
@@ -571,10 +741,17 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
           'Auth service temporarily unavailable',
         );
       });
-      expect(screen.getByTestId('profile-avatar-style-pixel-art').props.accessibilityState).toMatchObject({
+      expect(
+        screen.getByTestId('profile-avatar-style-identicon').props.accessibilityState,
+      ).toMatchObject({
         selected: true,
       });
       expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(
+        screen.getByTestId('profile-dark-theme-europa').props.accessibilityState,
+      ).toMatchObject({
         selected: true,
       });
 

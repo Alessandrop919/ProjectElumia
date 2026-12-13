@@ -120,7 +120,9 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                     created_profile["avatar_url"]
                 )
                 assert created_profile["theme_mode"] == "system"
-                assert created_profile["accent_color"] == "indigo"
+                assert created_profile["dark_theme"] == "umbra"
+                assert created_profile["light_theme"] == "aphelion"
+                assert "accent_color" not in created_profile
 
                 # 2. User B cannot see User A's profile.
                 me_b = await client.get("/v1/me", headers=headers_b)
@@ -140,7 +142,7 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                     )
                     await conn.execute("SET LOCAL ROLE authenticated")
                     cur_select = await conn.execute(
-                        "SELECT id, avatar_url, theme_mode, accent_color FROM app.profiles WHERE id = %s",
+                        "SELECT id, avatar_url, theme_mode, dark_theme, light_theme FROM app.profiles WHERE id = %s",
                         (user_a,),
                     )
                     assert await cur_select.fetchall() == []
@@ -150,7 +152,8 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                         "SET display_name = 'Tampered', "
                         "avatar_url = 'https://api.dicebear.com/9.x/shapes/png?seed=tamper&size=128', "
                         "theme_mode = 'dark', "
-                        "accent_color = 'rose' "
+                        "dark_theme = 'kepler', "
+                        "light_theme = 'ares' "
                         "WHERE id = %s",
                         (user_a,),
                     )
@@ -160,14 +163,14 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                         async with conn.transaction():
                             await conn.execute(
                                 "INSERT INTO app.profiles "
-                                "(id, display_name, avatar_url, theme_mode, accent_color) "
+                                "(id, display_name, avatar_url, theme_mode, dark_theme, light_theme) "
                                 "VALUES (%s, 'Intruder', "
                                 "'https://api.dicebear.com/9.x/shapes/png?seed=intruder&size=128', "
-                                "'dark', 'rose')",
+                                "'dark', 'kepler', 'ares')",
                                 (user_a,),
                             )
 
-                # 4. Updating User A persists canonical avatar_url, theme_mode, and accent_color,
+                # 4. Updating User A persists canonical avatar_url, theme_mode, dark_theme, and light_theme,
                 #    and a subsequent partial update preserves omitted fields while advancing updated_at.
                 await asyncio.sleep(0.05)
                 put_a_appearance = await client.put(
@@ -177,7 +180,8 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                         "display_name": "Alice",
                         "avatar_url": "https://api.dicebear.com/9.x/lorelei/png?seed=AliceSeed_1",
                         "theme_mode": "dark",
-                        "accent_color": "emerald",
+                        "dark_theme": "betelgeuse",
+                        "light_theme": "solstice",
                     },
                 )
                 assert put_a_appearance.status_code == 200
@@ -187,8 +191,18 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                     == "https://api.dicebear.com/9.x/lorelei/png?seed=AliceSeed_1&size=128"
                 )
                 assert appearance_profile["theme_mode"] == "dark"
-                assert appearance_profile["accent_color"] == "emerald"
+                assert appearance_profile["dark_theme"] == "betelgeuse"
+                assert appearance_profile["light_theme"] == "solstice"
                 assert appearance_profile["updated_at"] > updated_at_first
+
+                # Legacy accent_color / invalid space theme payloads fail closed with 422 without altering persisted row.
+                legacy_reject = await client.put(
+                    "/v1/me/profile",
+                    headers=headers_a,
+                    json={"display_name": "Alice", "accent_color": "indigo"},
+                )
+                assert legacy_reject.status_code == 422
+                assert legacy_reject.json()["error"]["code"] == "validation_error"
 
                 await asyncio.sleep(0.05)
                 put_a_update = await client.put(
@@ -207,7 +221,8 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                     == "https://api.dicebear.com/9.x/lorelei/png?seed=AliceSeed_1&size=128"
                 )
                 assert updated_profile["theme_mode"] == "dark"
-                assert updated_profile["accent_color"] == "emerald"
+                assert updated_profile["dark_theme"] == "betelgeuse"
+                assert updated_profile["light_theme"] == "solstice"
                 assert updated_profile["updated_at"] > appearance_profile["updated_at"]
 
             # 5. Deleting User A in auth.users cascades to app.profiles.
@@ -285,7 +300,8 @@ async def test_single_connection_pool_resets_rls_context_between_users(
                         "display_name": "Pool User A",
                         "avatar_url": "https://api.dicebear.com/9.x/thumbs/png?seed=PoolSeedA&size=128",
                         "theme_mode": "dark",
-                        "accent_color": "rose",
+                        "dark_theme": "cassiopeia",
+                        "light_theme": "lyra",
                     },
                 )
                 assert resp_a1.status_code == 200
@@ -297,7 +313,8 @@ async def test_single_connection_pool_resets_rls_context_between_users(
                         "display_name": "Pool User B",
                         "avatar_url": "https://api.dicebear.com/9.x/identicon/png?seed=PoolSeedB&size=128",
                         "theme_mode": "light",
-                        "accent_color": "ocean",
+                        "dark_theme": "europa",
+                        "light_theme": "aurora",
                     },
                 )
                 assert resp_b1.status_code == 200
@@ -314,7 +331,8 @@ async def test_single_connection_pool_resets_rls_context_between_users(
                     == "https://api.dicebear.com/9.x/thumbs/png?seed=PoolSeedA&size=128"
                 )
                 assert me_a.json()["profile"]["theme_mode"] == "dark"
-                assert me_a.json()["profile"]["accent_color"] == "rose"
+                assert me_a.json()["profile"]["dark_theme"] == "cassiopeia"
+                assert me_a.json()["profile"]["light_theme"] == "lyra"
 
                 assert me_b.status_code == 200
                 assert me_b.json()["profile"]["display_name"] == "Pool User B"
@@ -323,12 +341,14 @@ async def test_single_connection_pool_resets_rls_context_between_users(
                     == "https://api.dicebear.com/9.x/identicon/png?seed=PoolSeedB&size=128"
                 )
                 assert me_b.json()["profile"]["theme_mode"] == "light"
-                assert me_b.json()["profile"]["accent_color"] == "ocean"
+                assert me_b.json()["profile"]["dark_theme"] == "europa"
+                assert me_b.json()["profile"]["light_theme"] == "aurora"
 
                 assert me_a_again.status_code == 200
                 assert me_a_again.json()["profile"]["display_name"] == "Pool User A"
                 assert me_a_again.json()["profile"]["theme_mode"] == "dark"
-                assert me_a_again.json()["profile"]["accent_color"] == "rose"
+                assert me_a_again.json()["profile"]["dark_theme"] == "cassiopeia"
+                assert me_a_again.json()["profile"]["light_theme"] == "lyra"
         finally:
             await delete_auth_user(admin_conn, user_a)
             await delete_auth_user(admin_conn, user_b)
@@ -336,7 +356,7 @@ async def test_single_connection_pool_resets_rls_context_between_users(
             await jwks_client.aclose()
 
 
-async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent() -> (
+async def test_postgres_check_constraints_reject_invalid_avatar_and_space_themes() -> (
     None
 ):
     pool = AsyncConnectionPool(
@@ -356,6 +376,25 @@ async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent
     async with await psycopg.AsyncConnection.connect(
         get_local_admin_database_url(), autocommit=True
     ) as admin_conn:
+        col_cur = await admin_conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'app' AND table_name = 'profiles' "
+            "AND column_name IN ('accent_color', 'dark_theme', 'light_theme')"
+        )
+        columns = {row[0] for row in await col_cur.fetchall()}
+        assert columns == {"dark_theme", "light_theme"}
+
+        constraint_cur = await admin_conn.execute(
+            "SELECT conname FROM pg_catalog.pg_constraint "
+            "WHERE conrelid = 'app.profiles'::regclass "
+            "AND conname IN ('profiles_accent_color_check', 'profiles_dark_theme_check', 'profiles_light_theme_check')"
+        )
+        constraints = {row[0] for row in await constraint_cur.fetchall()}
+        assert constraints == {
+            "profiles_dark_theme_check",
+            "profiles_light_theme_check",
+        }
+
         await seed_auth_user(admin_conn, user_id=user_id)
         try:
             async with pool.connection() as conn, conn.transaction():
@@ -378,8 +417,13 @@ async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent
                     "VALUES (%s, 'Check Test', "
                     "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128', %s)"
                 )
-                insert_accent_sql = (
-                    "INSERT INTO app.profiles (id, display_name, avatar_url, accent_color) "
+                insert_dark_theme_sql = (
+                    "INSERT INTO app.profiles (id, display_name, avatar_url, dark_theme) "
+                    "VALUES (%s, 'Check Test', "
+                    "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128', %s)"
+                )
+                insert_light_theme_sql = (
+                    "INSERT INTO app.profiles (id, display_name, avatar_url, light_theme) "
                     "VALUES (%s, 'Check Test', "
                     "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128', %s)"
                 )
@@ -431,9 +475,24 @@ async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent
                         "profiles_theme_mode_check",
                     ),
                     (
-                        insert_accent_sql,
-                        (user_id, "crimson"),
-                        "profiles_accent_color_check",
+                        insert_dark_theme_sql,
+                        (user_id, "indigo"),
+                        "profiles_dark_theme_check",
+                    ),
+                    (
+                        insert_dark_theme_sql,
+                        (user_id, "aphelion"),
+                        "profiles_dark_theme_check",
+                    ),
+                    (
+                        insert_light_theme_sql,
+                        (user_id, "indigo"),
+                        "profiles_light_theme_check",
+                    ),
+                    (
+                        insert_light_theme_sql,
+                        (user_id, "umbra"),
+                        "profiles_light_theme_check",
                     ),
                 )
                 for sql, params, expected_constraint in invalid_inserts:
@@ -442,13 +501,17 @@ async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent
                             await conn.execute(sql, params)
                     assert exc_info.value.diag.constraint_name == expected_constraint
 
-                # Valid INSERT succeeds and subsequent invalid UPDATEs are also blocked by CHECK constraints.
-                await conn.execute(
+                # Valid INSERT succeeds with DB defaults ('system', 'umbra', 'aphelion') and
+                # subsequent invalid UPDATEs are also blocked by CHECK constraints.
+                default_cur = await conn.execute(
                     "INSERT INTO app.profiles (id, display_name, avatar_url) "
                     "VALUES (%s, 'Check Test', "
-                    "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128')",
+                    "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128') "
+                    "RETURNING theme_mode, dark_theme, light_theme",
                     (user_id,),
                 )
+                assert await default_cur.fetchone() == ("system", "umbra", "aphelion")
+
                 invalid_updates = (
                     (
                         "UPDATE app.profiles SET avatar_url = %s WHERE id = %s",
@@ -461,9 +524,24 @@ async def test_postgres_check_constraints_reject_invalid_avatar_theme_and_accent
                         "profiles_theme_mode_check",
                     ),
                     (
-                        "UPDATE app.profiles SET accent_color = %s WHERE id = %s",
+                        "UPDATE app.profiles SET dark_theme = %s WHERE id = %s",
                         ("neon", user_id),
-                        "profiles_accent_color_check",
+                        "profiles_dark_theme_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET dark_theme = %s WHERE id = %s",
+                        ("solstice", user_id),
+                        "profiles_dark_theme_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET light_theme = %s WHERE id = %s",
+                        ("neon", user_id),
+                        "profiles_light_theme_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET light_theme = %s WHERE id = %s",
+                        ("kepler", user_id),
+                        "profiles_light_theme_check",
                     ),
                 )
                 for sql, params, expected_constraint in invalid_updates:

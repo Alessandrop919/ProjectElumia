@@ -2,6 +2,7 @@ import type { ErrorResponse } from '@elumia/api-client';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 
 export interface ErrorBannerProps {
   message: string | null | undefined;
@@ -80,34 +81,52 @@ export function ErrorBanner({
       style={[
         styles.container,
         {
-          backgroundColor: colors.dangerBg,
+          backgroundColor: colors.dangerTint,
           borderColor: colors.dangerBorder,
+          borderLeftColor: colors.danger,
         },
       ]}
     >
-      <Text testID={`${testID}-message`} style={[styles.message, { color: colors.dangerText }]}>
-        {message}
-      </Text>
+      <View style={styles.headerRow}>
+        <Text style={[styles.codePrefix, { color: colors.danger }]}>[ERR]</Text>
+        <Text
+          testID={`${testID}-message`}
+          style={[styles.message, { color: colors.dangerText }]}
+        >
+          {message}
+        </Text>
+      </View>
+
       {onRetry || onDismiss ? (
         <View style={styles.actions}>
           {onRetry ? (
             <Pressable
               accessibilityRole="button"
               testID={`${testID}-retry`}
-              style={[styles.retryButton, { backgroundColor: colors.danger }]}
+              style={[
+                styles.retryButton,
+                {
+                  backgroundColor: colors.danger,
+                  borderColor: colors.danger,
+                },
+              ]}
               onPress={onRetry}
             >
-              <Text style={[styles.retryText, { color: colors.onDanger }]}>{retryLabel}</Text>
+              <Text style={[styles.retryText, { color: colors.onDanger }]}>
+                {retryLabel}
+              </Text>
             </Pressable>
           ) : null}
           {onDismiss ? (
             <Pressable
               accessibilityRole="button"
               testID={`${testID}-dismiss`}
-              style={styles.dismissButton}
+              style={[styles.dismissButton, { borderColor: colors.dangerBorder }]}
               onPress={onDismiss}
             >
-              <Text style={[styles.dismissText, { color: colors.dangerText }]}>Dismiss</Text>
+              <Text style={[styles.dismissText, { color: colors.dangerText }]}>
+                Dismiss
+              </Text>
             </Pressable>
           ) : null}
         </View>
@@ -119,11 +138,25 @@ export function ErrorBanner({
 const styles = StyleSheet.create({
   container: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderRadius: 2,
     padding: 12,
     gap: 10,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  codePrefix: {
+    fontFamily: FONT_FAMILIES.monoSemiBold,
+    fontSize: 12,
+    lineHeight: 20,
+    ...TABULAR_NUMS,
+  },
   message: {
+    flex: 1,
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -132,21 +165,26 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   retryButton: {
-    borderRadius: 6,
+    borderWidth: 1,
+    borderRadius: 2,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 7,
   },
   retryText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: FONT_FAMILIES.monoSemiBold,
+    fontSize: 12,
+    ...TABULAR_NUMS,
   },
   dismissButton: {
-    borderRadius: 6,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: 2,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
   },
   dismissText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontFamily: FONT_FAMILIES.monoMedium,
+    fontSize: 12,
+    ...TABULAR_NUMS,
   },
 });

@@ -11,7 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 OnboardingState = Literal["needs_profile", "completed"]
 UnitSystem = Literal["metric", "imperial"]
 ThemeMode = Literal["system", "light", "dark"]
-AccentColor = Literal["indigo", "emerald", "ocean", "amber", "rose", "violet"]
+DarkTheme = Literal["umbra", "betelgeuse", "cassiopeia", "europa", "kepler"]
+LightTheme = Literal["aphelion", "solstice", "lyra", "aurora", "ares"]
 DiceBearStyle = Literal[
     "bottts-neutral",
     "lorelei",
@@ -34,7 +35,8 @@ _OPTIONAL_NON_NULL_FIELDS = (
     "unit_system",
     "avatar_url",
     "theme_mode",
-    "accent_color",
+    "dark_theme",
+    "light_theme",
 )
 
 
@@ -120,7 +122,8 @@ class ProfileResponse(BaseModel):
     unit_system: UnitSystem
     avatar_url: str
     theme_mode: ThemeMode
-    accent_color: AccentColor
+    dark_theme: DarkTheme
+    light_theme: LightTheme
     created_at: datetime
     updated_at: datetime
 
@@ -144,7 +147,8 @@ class ProfileUpsertRequest(BaseModel):
     unit_system: UnitSystem | None = None
     avatar_url: str | None = Field(default=None, min_length=1, max_length=200)
     theme_mode: ThemeMode | None = None
-    accent_color: AccentColor | None = None
+    dark_theme: DarkTheme | None = None
+    light_theme: LightTheme | None = None
 
     @model_validator(mode="before")
     @classmethod

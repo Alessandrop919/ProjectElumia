@@ -1,12 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { ElumiaLogo } from '@/components/ElumiaLogo';
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
+import { TelemetryTag } from '@/components/TelemetryTag';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 type CallbackPhase = 'processing' | 'success' | 'cross_device_fallback' | 'error';
@@ -178,13 +183,16 @@ export default function AuthCallbackScreen() {
   if (effectivePhase === 'processing') {
     return (
       <ScreenContainer
+        header={<ElumiaLogo size={32} testID="callback-logo" />}
         title="Verifying your email"
         subtitle="Completing sign-in and loading your account..."
         testID="callback-processing"
       >
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="EXCHANGING">
+          <View style={styles.centered}>
+            <ActivityIndicator size="large" color={colors.brandAmber} />
+          </View>
+        </ObservatoryCard>
       </ScreenContainer>
     );
   }
@@ -192,24 +200,29 @@ export default function AuthCallbackScreen() {
   if (effectivePhase === 'success') {
     return (
       <ScreenContainer
+        header={<ElumiaLogo size={32} testID="callback-logo" />}
         title="Email verified"
         subtitle="Your email address has been verified. Taking you to your account..."
         testID="callback-success-screen"
       >
-        <View
-          style={[
-            styles.infoBox,
-            {
-              backgroundColor: colors.successBg,
-              borderColor: colors.successBorder,
-            },
-          ]}
-          testID="callback-success-banner"
-        >
-          <Text style={[styles.infoText, { color: colors.successText }]}>
-            Verification complete. Loading your account now.
-          </Text>
-        </View>
+        <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="VERIFIED">
+          <View
+            style={[
+              styles.infoBox,
+              {
+                backgroundColor: colors.brandAmberTint,
+                borderColor: colors.hairline,
+                borderLeftColor: colors.brandAmber,
+              },
+            ]}
+            testID="callback-success-banner"
+          >
+            <TelemetryTag label="status" value="verified" tone="amber" />
+            <Text style={[styles.infoText, { color: colors.inkPrimary }]}>
+              Verification complete. Loading your account now.
+            </Text>
+          </View>
+        </ObservatoryCard>
       </ScreenContainer>
     );
   }
@@ -217,54 +230,56 @@ export default function AuthCallbackScreen() {
   if (effectivePhase === 'cross_device_fallback') {
     return (
       <ScreenContainer
+        header={<ElumiaLogo size={32} testID="callback-logo" />}
         title="Email confirmed"
         subtitle="Your email address has been verified. Because this link was opened on a different device or browser, please sign in manually."
         testID="callback-cross-device-fallback"
       >
-        <View
-          style={[
-            styles.infoBox,
-            {
-              backgroundColor: colors.successBg,
-              borderColor: colors.successBorder,
-            },
-          ]}
-        >
-          <Text style={[styles.infoText, { color: colors.successText }]}>
-            Continue to sign in with your email address and password.
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          testID="callback-continue-signin-button"
-          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-          onPress={handleContinueToSignIn}
-        >
-          <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
-            Continue to Sign in
-          </Text>
-        </Pressable>
+        <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="CROSS-DEVICE">
+          <View
+            style={[
+              styles.infoBox,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.hairline,
+                borderLeftColor: colors.accentSecondary,
+              },
+            ]}
+          >
+            <TelemetryTag label="status" value="confirmed" tone="secondary" />
+            <Text style={[styles.infoText, { color: colors.inkPrimary }]}>
+              Continue to sign in with your email address and password.
+            </Text>
+          </View>
+          <Button
+            label="Continue to Sign in"
+            variant="primary"
+            family="wireframe"
+            testID="callback-continue-signin-button"
+            onPress={handleContinueToSignIn}
+          />
+        </ObservatoryCard>
       </ScreenContainer>
     );
   }
 
   return (
     <ScreenContainer
+      header={<ElumiaLogo size={32} testID="callback-logo" />}
       title="Verification failed"
       subtitle="We could not complete your email verification link."
       testID="callback-error-screen"
     >
-      <ErrorBanner message={effectiveErrorMessage} testID="callback-error-banner" />
-      <Pressable
-        accessibilityRole="button"
-        testID="callback-continue-signin-button"
-        style={[styles.primaryButton, { backgroundColor: colors.primary }]}
-        onPress={handleContinueToSignIn}
-      >
-        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
-          Continue to Sign in
-        </Text>
-      </Pressable>
+      <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="ERROR">
+        <ErrorBanner message={effectiveErrorMessage} testID="callback-error-banner" />
+        <Button
+          label="Continue to Sign in"
+          variant="primary"
+          family="wireframe"
+          testID="callback-continue-signin-button"
+          onPress={handleContinueToSignIn}
+        />
+      </ObservatoryCard>
     </ScreenContainer>
   );
 }
@@ -276,20 +291,14 @@ const styles = StyleSheet.create({
   },
   infoBox: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderRadius: 2,
     padding: 12,
+    gap: 8,
   },
   infoText: {
+    fontFamily: FONT_FAMILIES.sansRegular,
     fontSize: 14,
     lineHeight: 20,
-  },
-  primaryButton: {
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
 });
