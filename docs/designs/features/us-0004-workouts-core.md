@@ -289,10 +289,10 @@ All endpoints require `get_current_user` (valid `ES256` JWT) before `get_authent
 | :--- | :--- | :--- | :--- |
 | `GET /v1/exercises` | `listExercises` | `200` | List catalog + caller's custom exercises (`?modality=&muscle_group=&scope=all\|catalog\|custom&search=`) |
 | `POST /v1/exercises` | `createExercise` | `201` | Create custom exercise (`409` on duplicate custom name) |
-| `PUT /v1/exercises/{exercise_id}` | `updateExercise` | `200` | Update custom exercise (`403` on global catalog, `404` if missing/other user, `409` on duplicate name) |
+| `PUT /v1/exercises/{exercise_id}` | `updateExercise` | `200` | Update custom exercise (`403` on global catalog, `404` if missing/other user, `409` on duplicate name or changing `modality` while referenced by sets) |
 | `DELETE /v1/exercises/{exercise_id}` | `deleteExercise` | `204` | Delete custom exercise (`403` on global catalog, `404` if missing/other user, `409` if referenced by sets) |
-| `GET /v1/workouts/summary` | `getWorkoutSummary` | `200` | Weekly workout telemetry for `Home` (user's `profiles.timezone` ISO week) |
-| `GET /v1/workouts` | `listWorkouts` | `200` | Paginated workout history (`?limit=20&offset=0`, newest first) with computed aggregates & `pr_count` |
+| `GET /v1/workouts/summary` | `getWorkoutSummary` | `200` | Weekly workout telemetry for `Home` (user's validated `profiles.timezone` ISO week) |
+| `GET /v1/workouts` | `listWorkouts` | `200` | Server-filtered paginated workout history (`?session_type=all\|strength\|cardio\|hybrid&limit=20&offset=0`, newest first) returning `{ items, total, limit, offset, has_more }` with computed aggregates & `pr_count` |
 | `POST /v1/workouts` | `createWorkout` | `201` | Atomically create hybrid workout session + ordered sets (`1..200` sets); returns detail with `is_pr` |
 | `GET /v1/workouts/{session_id}` | `getWorkout` | `200` | Fetch full session detail with ordered sets, exercise metadata, and derived `is_pr` flags (`404` if missing) |
 | `PUT /v1/workouts/{session_id}` | `updateWorkout` | `200` | Atomically update session header and replace ordered sets inside one transaction (`404` if missing) |
@@ -301,60 +301,61 @@ All endpoints require `get_current_user` (valid `ES256` JWT) before `get_authent
 
 ### 2.3 Key Request & Response Schemas
 
-- **`ExerciseResponse`:** `{ id, name, modality, muscle_group, equipment, is_custom: bool, created_at, updated_at }` (`is_custom` derived from `user_id IS NOT NULL`).
-- **`ExerciseWriteRequest` (`extra="forbid"`):** `{ name (trimmed 1..80), modality, muscle_group, equipment }`.
+- **`ExerciseResponse`:** `{ id, name, modality, muscle_group, equipment, is_custom: bool, is_in_use: bool, created_at, updated_at }` (`is_custom` derived from `user_id IS NOT NULL`; `is_in_use` derived via `EXISTS (SELECT 1 FROM app.workout_sets WHERE exercise_id = e.id)` under RLS).
+- **`ExerciseWriteRequest` (`extra="forbid"`):** `{ name (trimmed 1..80), modality, muscle_group, equipment }`. On `PUT /v1/exercises/{exercise_id}`, `name`, `muscle_group`, and `equipment` are always editable on user-owned exercises, while changing `modality` when the exercise is already referenced in `app.workout_sets` returns `409 conflict` (`"Cannot change modality of an exercise that is already used in workout sessions."`).
 - **`WorkoutSetInput` (`extra="forbid"`):**
   - `exercise_id: UUID`
   - `entry_order: int` (`0..200`)
   - `set_number: int` (`1..100`)
   - `reps: int | None` (`1..1000`)
-  - `weight_kg: float | None` (`0..2000`, rounded/validated to max 2 decimals)
+  - `weight_kg: float | None` (`0..2000`, rounded/validated to max 2 decimals; `0` normalized to `None` as the canonical bodyweight representation)
   - `duration_seconds: int | None` (`1..86400`)
-  - `distance_km: float | None` (`0..1000`, rounded/validated to max 3 decimals)
+  - `distance_km: float | None` (`0..1000`, rounded/validated to max 3 decimals; `0` normalized to `None` as the canonical duration-only cardio representation)
   - `rpe: float | None` (`1.0..10.0` in `0.5` steps)
   - *Cross-field validation:* FastAPI resolves each `exercise_id` against `app.exercises` (under RLS), verifies all IDs exist, and validates that every set's populated fields match the exercise's canonical `modality` (rejecting mismatched strength/cardio payloads with `422 validation_error`).
 - **`WorkoutSessionWriteRequest` (`extra="forbid"`):**
   - `title: str` (trimmed `1..120`)
-  - `performed_at: datetime | None` (defaults to server UTC `now()` on create; preserved if omitted on update? Better: required or optional non-null ISO-8601 UTC timestamp on create/update)
+  - `performed_at: datetime | None` (optional ISO-8601 UTC timestamp; defaults to server UTC `now()` on `POST`, preserves the existing timestamp on `PUT` when omitted; future timestamps beyond `now() + 5 minutes` clock-skew tolerance are rejected with `422 validation_error`)
   - `duration_seconds: int | None` (`0..86400`)
   - `notes: str | None` (`<= 2000` chars)
   - `sets: list[WorkoutSetInput]` (`1..200` items)
 - **`WorkoutDuplicateRequest` (`extra="forbid"`, optional body):**
   - `title: str | None` (defaults to source session's `title`)
-  - `performed_at: datetime | None` (defaults to server UTC `now()`)
+  - `performed_at: datetime | None` (defaults to server UTC `now()`; same `+5 minutes` future bound)
 - **`WorkoutSetResponse`:**
   - `{ id, exercise_id, exercise_name, muscle_group, equipment, modality, entry_order, set_number, reps, weight_kg, duration_seconds, distance_km, rpe, is_pr: bool }`
 - **`WorkoutSessionDetailResponse`:**
   - `{ id, title, performed_at, duration_seconds, notes, total_volume_kg, total_distance_km, pr_count, sets: list[WorkoutSetResponse], created_at, updated_at }`
 - **`WorkoutSessionSummaryResponse`:**
   - `{ id, title, performed_at, duration_seconds, set_count, exercise_count, modalities: list[Modality], total_volume_kg, total_distance_km, pr_count, created_at, updated_at }`
+- **`WorkoutSessionListResponse` (`GET /v1/workouts`):**
+  - `{ items: list[WorkoutSessionSummaryResponse], total: int, limit: int, offset: int, has_more: bool }`
 - **`WorkoutSummaryResponse` (`GET /v1/workouts/summary`):**
   - `{ timezone, week_start_date, week_end_date, sessions_count, total_volume_kg, total_distance_km, weekly_streak_weeks, pr_count_this_week, last_session: LastSessionSummary | None }`
 
 ### 2.4 Backend-Computed `[pr: ★]` Algorithm
 
-Derived dynamically on read inside the same RLS-scoped transaction using `workout_sets_user_exercise_idx` (`(user_id, exercise_id)`), restricted to `exercise_id = ANY(%s)` for the exercises present in the response:
+Derived dynamically on read inside the same RLS-scoped transaction using `workout_sets_user_exercise_idx` (`(user_id, exercise_id)`), restricted to `exercise_id = ANY(%s)` for the exercises present in the response. Every exercise yields **at most one winning set** (`DISTINCT ON (exercise_id)` / deterministic ranking) using a strict chronological tie-breaker (`s.performed_at ASC, ws.entry_order ASC, ws.set_number ASC, ws.id ASC`) so matching an existing record later in the same session or in a subsequent session does not create duplicate `[pr: ★]` badges or inflate `pr_count_this_week`:
 
 1. **Weighted Strength (`modality = 'strength'` and `MAX(weight_kg) > 0` for that `exercise_id`):**
-   - `best_weight = MAX(weight_kg)`
-   - `best_reps_at_weight = MAX(reps) FILTER (WHERE weight_kg = best_weight)`
-   - A set has `is_pr = true` iff `weight_kg == best_weight AND reps == best_reps_at_weight`.
-2. **Bodyweight Strength (`modality = 'strength'` and all sets have `weight_kg IS NULL OR weight_kg = 0`):**
-   - `best_reps = MAX(reps)`
-   - A set has `is_pr = true` iff `reps == best_reps`.
+   - Rank by `weight_kg DESC NULLS LAST, reps DESC, performed_at ASC, entry_order ASC, set_number ASC, id ASC`.
+   - Only the rank-1 set receives `is_pr = true`.
+2. **Bodyweight Strength (`modality = 'strength'` and all sets have `weight_kg IS NULL`):**
+   - Rank by `reps DESC, performed_at ASC, entry_order ASC, set_number ASC, id ASC`.
+   - Only the rank-1 set receives `is_pr = true`.
 3. **Distance Cardio (`modality = 'cardio'` and `MAX(distance_km) > 0` for that `exercise_id`):**
-   - `best_distance = MAX(distance_km)`
-   - An entry has `is_pr = true` iff `distance_km == best_distance`.
-4. **Duration-Only Cardio (`modality = 'cardio'` and all entries have `distance_km IS NULL OR distance_km = 0`):**
-   - `best_duration = MAX(duration_seconds)`
-   - An entry has `is_pr = true` iff `duration_seconds == best_duration`.
+   - Rank by `distance_km DESC NULLS LAST, duration_seconds ASC, performed_at ASC, entry_order ASC, set_number ASC, id ASC` (faster duration wins at equal distance).
+   - Only the rank-1 entry receives `is_pr = true`.
+4. **Duration-Only Cardio (`modality = 'cardio'` and all entries have `distance_km IS NULL`):**
+   - Rank by `duration_seconds DESC, performed_at ASC, entry_order ASC, set_number ASC, id ASC`.
+   - Only the rank-1 entry receives `is_pr = true`.
 
-`pr_count` on a session equals the count of **distinct `exercise_id`s** in that session that have at least one `is_pr = true` set. Because PRs are derived on read, editing or deleting any session immediately recalculates `[pr: ★]` accurately with zero stale flags.
+`pr_count` on a session equals the count of **distinct `exercise_id`s** in that session that have an `is_pr = true` set (equivalently, the count of winning `is_pr = true` sets in that session). Because PRs are derived on read, editing or deleting any session immediately recalculates `[pr: ★]` accurately with zero stale flags.
 
 ### 2.5 Timezone-Aware Weekly Summary & Streak Algorithm
 
 Inside `GET /v1/workouts/summary`:
-1. Query `SELECT timezone FROM app.profiles WHERE id = %s` (fallback `'UTC'` if no row).
+1. Query `SELECT timezone FROM app.profiles WHERE id = %s`, then validate the value in Python via `zoneinfo.ZoneInfo` (falling back safely to `"UTC"` if missing, empty, or unrecognized so PostgreSQL `AT TIME ZONE` never fails). Dynamic ISO-week recalculation when a user changes `profiles.timezone` is by-design because `performed_at` is stored canonically in UTC.
 2. Compute `current_week_start = date_trunc('week', now() AT TIME ZONE tz)::date` (PostgreSQL `date_trunc('week', ...)` uses ISO Monday start) and `current_week_end = current_week_start + 6`.
 3. Aggregate current-week sessions where `(performed_at AT TIME ZONE tz)::date BETWEEN current_week_start AND current_week_end`:
    - `sessions_count = COUNT(DISTINCT session_id)`
@@ -383,14 +384,18 @@ Inside `GET /v1/workouts/summary`:
 All API calls strictly send and receive canonical `kg` and `km`. `units.ts` provides pure, unit-tested converters consuming `UnitSystem = ProfileResponse['unit_system']`:
 
 - `KG_TO_LB = 2.2046226218`, `KM_TO_MI = 0.6213711922`.
+- `parseDecimalInput(raw: string)` -> trims and normalizes localized decimal commas (`,` -> `.`) before numeric parsing (critical for European/Italian iOS & Android `decimal-pad` keyboards).
+- `parseDurationInput(raw: string)` -> parses `MM:SS` (including `MM > 59`, e.g. `"65:30"`) and `H:MM:SS` (e.g. `"1:05:30"`), validating `SS` in `00..59` and total seconds in `1..86400`; returns `null` when invalid.
+- `minutesInputToSeconds(raw: string)` / `secondsToMinutesInput(seconds: number | null)` -> converts optional session-level duration in integer minutes (`0..1440`) <-> `duration_seconds`.
 - `formatWeight(weightKg: number | null, unitSystem: UnitSystem)` -> e.g. `"80 kg"` / `"176.4 lb"` (or `"BW"` when `weightKg == null || weightKg === 0`).
 - `formatVolume(volumeKg: number, unitSystem: UnitSystem)` -> e.g. `"12,450 kg"` / `"27,448 lb"`.
 - `formatDistance(distanceKm: number, unitSystem: UnitSystem)` -> e.g. `"5.00 km"` / `"3.11 mi"`.
 - `formatDuration(seconds: number)` -> tabular `"45:00"` or `"1:05:30"`.
-- `weightInputToKg(value: number, unitSystem: UnitSystem)` -> rounds to `2` decimals (`kg`).
-- `kgToWeightInput(weightKg: number, unitSystem: UnitSystem)` -> string for numeric input field in user's active unit.
-- `distanceInputToKm(value: number, unitSystem: UnitSystem)` -> rounds to `3` decimals (`km`).
-- `kmToDistanceInput(distanceKm: number, unitSystem: UnitSystem)` -> string for numeric input field in user's active unit.
+- `weightInputToKg(value: number | null, unitSystem: UnitSystem)` -> normalizes empty/`0` to `null`; otherwise converts and rounds to `2` decimals (`kg`).
+- `kgToWeightInput(weightKg: number | null, unitSystem: UnitSystem)` -> string for numeric input field in user's active unit (`""` when `null`).
+- `distanceInputToKm(value: number | null, unitSystem: UnitSystem)` -> normalizes empty/`0` to `null`; otherwise converts and rounds to `3` decimals (`km`).
+- `kmToDistanceInput(distanceKm: number | null, unitSystem: UnitSystem)` -> string for numeric input field in user's active unit (`""` when `null`).
+- **Zero round-trip drift in Edit mode:** Each editable set row retains its original canonical `originalWeightKg` / `originalDistanceKm` alongside its initial formatted input text. On `PUT /v1/workouts/{id}`, a cell is reconverted to `kg`/`km` **only** if the user actually modified its input string; untouched cells submit their exact original canonical value.
 
 ### 4.2 Precision Dock & Expo Router Layout (`src/app/(app)/`)
 
@@ -402,10 +407,10 @@ All API calls strictly send and receive canonical `kg` and `km`. `units.ts` prov
   - `Habits` remains unrendered until `US-0006`.
 - **Nested Workouts Stack (`src/app/(app)/workouts/`):**
   - `_layout.tsx`: `<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.void } }} />`
-  - `index.tsx` (`/(app)/workouts`): Workout History screen (**Precision Log Feed**) — compact header with primary Group A `+ Log Workout` CTA and secondary `Catalog` button (no top `Duplicate Last` banner), followed by a single `SegmentedControl` filter (`All | Strength | Cardio | Hybrid`, newest first `performed_at DESC`). Each session renders as a medium-density `ObservatoryCard` showing local date/duration in the header, title + `brandAmber` `[pr: ★ N]` `TelemetryTag` (when `pr_count > 0`), modality tags, tabular volume/distance in user's `unit_system`, and a compact inline `Duplicate` action directly on the card (`POST /v1/workouts/{id}/duplicate` -> navigates to `/(app)/workouts/[new_id]?mode=edit`).
-  - `new.tsx` (`/(app)/workouts/new`): Hybrid Workout Logger (**Grouped Exercise Blocks**) — Style B terminal underline title input (`> ...`), compact date/time + optional duration row, collapsible `Notes` toggle, and ordered exercise blocks rendered as `ObservatoryCard`s (`BLK.01 // <Exercise>`) with `↑`/`↓` block reorder and remove controls. Inside each block, compact tabular set rows use Style A boxed numeric inputs with right-aligned unit cells (`KG`/`LB`, `REPS`, `MIN:SEC`, `KM`/`MI`, optional `RPE`), and `+ Add Set` auto-prefills the previous set's values for fast multi-set entry. `[ + Add Exercise ]` opens a searchable Exercise Picker (`All | Strength | Cardio | Custom` filter + inline custom exercise creation), mapping grouped blocks (`entry_order`) cleanly to the flat `sets[]` array saved via `POST /v1/workouts` (navigating to `/[id]` on success).
-  - `[id].tsx` (`/(app)/workouts/[id]`): Session Detail & Edit screen — displays session telemetry and grouped exercise blocks with per-set `brandAmber` `[pr: ★]` `TelemetryTag` badges (`[pr: ★ 100kg]` / `[pr: ★ 5.00km]`), plus a top `brandAmber` `[pr: ★ N]` summary banner after saving when personal records are achieved. Supports opening directly in edit mode via `?mode=edit` (used immediately after `POST /v1/workouts/{id}/duplicate`), showing a subtle cloned-session banner with a `Discard` action (`DELETE /v1/workouts/{new_id}`) alongside `Save` (`PUT /v1/workouts/{new_id}`). Also exposes `Duplicate Session` (`POST /v1/workouts/{id}/duplicate` -> `/[new_id]?mode=edit`) and `Delete Session` with explicit confirmation (`DELETE /v1/workouts/{id}`).
-  - `exercises.tsx` (`/(app)/workouts/exercises`): Exercise Catalog & Custom Exercises manager — filterable list of all ~45 standard exercises (marked read-only) + user's custom exercises with inline create, edit, and delete (`409` in-use error surfaced via `ErrorBanner`).
+  - `index.tsx` (`/(app)/workouts`): Workout History screen (**Precision Log Feed**) — compact header with primary Group A `+ Log Workout` CTA and secondary `Catalog` button (no top `Duplicate Last` banner), followed by a single `SegmentedControl` filter (`All | Strength | Cardio | Hybrid`, wired server-side to `GET /v1/workouts?session_type=...&limit=20&offset=0`, newest first `performed_at DESC`) with `has_more`-driven pagination (`Load more`). Each session renders as a medium-density `ObservatoryCard` showing local date/duration in the header, title + `brandAmber` `[pr: ★ N]` `TelemetryTag` (when `pr_count > 0`), modality tags, tabular volume/distance in user's `unit_system`, and a compact inline `Duplicate` action directly on the card (`POST /v1/workouts/{id}/duplicate` with in-flight lock -> navigates to `/(app)/workouts/[new_id]?mode=edit`). Includes loading state, retryable `ErrorBanner`, and distinct empty states for *no workouts yet* (`+ Log Workout`) vs. *no matches for active filter* (`Reset filter`).
+  - `new.tsx` (`/(app)/workouts/new`): Hybrid Workout Logger (**Grouped Exercise Blocks**) — Style B terminal underline title input (`> ...`), compact date/time + optional session duration input in integer minutes (`MIN`, `0..1440`), collapsible `Notes` toggle, and ordered exercise blocks rendered as `ObservatoryCard`s (`BLK.01 // <Exercise>`) with `↑`/`↓` block reorder (`entry_order` renumbered `0..N-1` on save) and `Remove Exercise` controls. Inside each block, compact tabular set rows use Style A boxed numeric inputs with right-aligned unit cells (`KG`/`LB`, `REPS`, `MIN:SEC` accepting `MM:SS` including `MM > 59` or `H:MM:SS`, `KM`/`MI`, optional `RPE` `1.0..10.0` step `0.5`), `+ Add Set` auto-prefills the previous set's values, and removing a set (`set_number` renumbered `1..M` on save) is disabled when only 1 set remains in the block so empty 0-set blocks cannot occur. Uses 2-level validation (inline per-field/per-cell validation before submit + top `ErrorBanner` for server `422`/`409`/network errors while preserving all unsaved form state) and disables mutating CTAs while in-flight. `[ + Add Exercise ]` opens a searchable Exercise Picker (`All | Strength | Cardio | Custom` filter + inline custom exercise creation), mapping grouped blocks cleanly to the flat `sets[]` array saved via `POST /v1/workouts` (navigating to `/[id]` on success).
+  - `[id].tsx` (`/(app)/workouts/[id]`): Session Detail & Edit screen — displays session telemetry and grouped exercise blocks with per-set `brandAmber` `[pr: ★]` `TelemetryTag` badges (`[pr: ★ 100kg]` / `[pr: ★ 5.00km]`), plus a top `brandAmber` `[pr: ★ N]` summary banner after saving when personal records are achieved. Supports opening directly in edit mode via `?mode=edit` (used immediately after `POST /v1/workouts/{id}/duplicate`), showing an explicit cloned-session banner (`"Session duplicated · Edit below or Discard"`) with a `Discard` action (`DELETE /v1/workouts/{new_id}`) alongside `Save` (`PUT /v1/workouts/{new_id}` with per-cell dirty tracking to avoid unit round-trip drift) and a Back-navigation guard offering *Keep as-is / Discard clone / Continue editing*. Also exposes `Duplicate Session` (`POST /v1/workouts/{id}/duplicate` -> `/[new_id]?mode=edit`), `Delete Session` with explicit confirmation (`DELETE /v1/workouts/{id}`), in-flight locks on all mutating CTAs, loading state, and retryable `ErrorBanner`.
+  - `exercises.tsx` (`/(app)/workouts/exercises`): Exercise Catalog & Custom Exercises manager — filterable list of all ~45 standard exercises (marked read-only) + user's custom exercises with inline create, edit, and delete. Uses `ExerciseResponse.is_in_use` to disable `modality` changes and `Delete` on in-use custom exercises with a clear inline explanation, while still surfacing authoritative backend `409` errors via `ErrorBanner` (and providing loading + retryable error states).
 
 ### 4.3 `Home` Weekly Summary Replacement (`src/app/(app)/home.tsx`)
 
@@ -432,7 +437,7 @@ Every change must satisfy [DEFINITION_OF_DONE.md](../../delivery/DEFINITION_OF_D
    - `uv run ruff check`
    - `uv run pytest -rs` covering:
      - **RLS integration (`tests/test_rls_integration.py`):** global catalog readable by authenticated users and strictly immutable (`INSERT`/`UPDATE`/`DELETE` denied); custom exercises, sessions, and sets isolated between User A and User B; `elumia_api` fail-closed without `SET LOCAL ROLE authenticated`; `CHECK` constraints for strength/cardio modality integrity; `ON DELETE RESTRICT` on referenced custom exercise; `ON DELETE CASCADE` on session and `auth.users` deletion.
-     - **API unit/router tests (`tests/test_exercises.py`, `tests/test_workouts.py`):** CRUD, validation (`422`, `extra="forbid"`, mismatched modality), `403`/`404`/`409` error envelopes, atomic duplication without mutating source, derived `[pr: ★]` across weighted strength, bodyweight strength, distance cardio, and duration-only cardio (including recalculation after edit/delete), and timezone-aware weekly summary + Monday-morning streak preservation.
+     - **API unit/router tests (`tests/test_exercises.py`, `tests/test_workouts.py`):** CRUD, validation (`422`, `extra="forbid"`, mismatched modality, future `performed_at > +5 min`, `0 -> null` normalization, `PUT` preserving omitted `performed_at`), `403`/`404`/`409` error envelopes (including `409` on changing `modality` of an in-use custom exercise and `is_in_use` flag), server-side `session_type` filtering + paginated envelope (`total`, `has_more`), atomic duplication without mutating source, derived `[pr: ★]` across weighted strength, bodyweight strength, distance cardio (with `MIN(duration_seconds)` tie-breaker), and duration-only cardio (strict single chronological winner on ties + recalculation after edit/delete), and timezone-aware weekly summary (including invalid timezone fallback to `"UTC"` and Monday-morning streak preservation).
    - `uv run python scripts/export_openapi.py --check`
 3. **Shared API Client (`packages/api-client/`):**
    - `pnpm --filter @elumia/api-client run generate`
@@ -441,7 +446,7 @@ Every change must satisfy [DEFINITION_OF_DONE.md](../../delivery/DEFINITION_OF_D
    - `pnpm run typecheck:mobile`
    - `pnpm run lint:mobile`
    - `pnpm --filter mobile run test` covering:
-     - `units.test.ts` (`kg↔lb`, `km↔mi`, duration formatting, rounding edge cases);
+     - `units.test.ts` (`kg↔lb`, `km↔mi`, localized `,` -> `.` decimal parsing, `MM:SS` / `H:MM:SS` duration parsing & formatting, session minutes conversion, `0 -> null` normalization, rounding edge cases);
      - `home-shell.test.tsx` (Weekly Summary rendering in metric & imperial, empty/error/retry states, `+ Log Workout` navigation, 3-tab Precision Dock);
-     - `workouts-flow.test.tsx` (history list, hybrid workout creation, session detail with `[pr: ★]` badges, edit/delete, "Duplicate previous session", and custom exercise CRUD).
+     - `workouts-flow.test.tsx` (server-filtered history list + empty filter vs. empty history states, hybrid workout creation with inline validation & disabled last-set removal, session detail with `[pr: ★]` badges, zero-drift imperial edit round-trip, delete, "Duplicate previous session" with Back guard & `Discard`, and custom exercise CRUD with `is_in_use` protections).
 5. **Independent Review:** Mandatory Deep review on PostgreSQL schema/RLS migrations (`supabase/`) and substantive backend/mobile code per [AGENTS.md](../../../AGENTS.md) and [MODEL_ROUTING.md](../../operations/MODEL_ROUTING.md).
