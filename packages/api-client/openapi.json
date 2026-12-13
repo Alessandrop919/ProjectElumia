@@ -85,6 +85,22 @@
       "ProfileResponse": {
         "description": "Account profile fields persisted in app.profiles.",
         "properties": {
+          "accent_color": {
+            "enum": [
+              "indigo",
+              "emerald",
+              "ocean",
+              "amber",
+              "rose",
+              "violet"
+            ],
+            "title": "Accent Color",
+            "type": "string"
+          },
+          "avatar_url": {
+            "title": "Avatar Url",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -96,6 +112,15 @@
           },
           "locale": {
             "title": "Locale",
+            "type": "string"
+          },
+          "theme_mode": {
+            "enum": [
+              "system",
+              "light",
+              "dark"
+            ],
+            "title": "Theme Mode",
             "type": "string"
           },
           "timezone": {
@@ -121,6 +146,9 @@
           "locale",
           "timezone",
           "unit_system",
+          "avatar_url",
+          "theme_mode",
+          "accent_color",
           "created_at",
           "updated_at"
         ],
@@ -131,6 +159,38 @@
         "additionalProperties": false,
         "description": "Payload for atomic onboarding creation and profile updates via PUT /v1/me/profile.",
         "properties": {
+          "accent_color": {
+            "anyOf": [
+              {
+                "enum": [
+                  "indigo",
+                  "emerald",
+                  "ocean",
+                  "amber",
+                  "rose",
+                  "violet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent Color"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
           "display_name": {
             "maxLength": 80,
             "minLength": 1,
@@ -149,6 +209,22 @@
               }
             ],
             "title": "Locale"
+          },
+          "theme_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "system",
+                  "light",
+                  "dark"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Mode"
           },
           "timezone": {
             "anyOf": [

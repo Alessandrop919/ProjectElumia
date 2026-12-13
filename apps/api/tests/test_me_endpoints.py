@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 import subprocess
 import sys
 from collections.abc import AsyncIterator, Callable
@@ -7,7 +8,7 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Self, get_args
 from uuid import UUID, uuid4
 
 import httpx
@@ -25,6 +26,16 @@ from fastapi.testclient import TestClient
 
 from api.auth.jwks import JWKSClient
 from api.main import app, create_app
+from api.schemas.profile import (
+    APPROVED_DICEBEAR_STYLES,
+    AccentColor,
+    ThemeMode,
+    validate_and_normalize_dicebear_url,
+)
+
+_DEFAULT_AVATAR_URL_PATTERN = re.compile(
+    r"^https://api\.dicebear\.com/9\.x/bottts-neutral/png\?seed=[0-9a-f]{16}&size=128$"
+)
 
 
 @dataclass
@@ -33,6 +44,9 @@ class _StoredProfile:
     locale: str
     timezone: str
     unit_system: str
+    avatar_url: str
+    theme_mode: str
+    accent_color: str
     created_at: datetime
     updated_at: datetime
 
@@ -64,6 +78,9 @@ class _FakeCursor:
                     profile.locale,
                     profile.timezone,
                     profile.unit_system,
+                    profile.avatar_url,
+                    profile.theme_mode,
+                    profile.accent_color,
                     profile.created_at,
                     profile.updated_at,
                 )
@@ -74,10 +91,17 @@ class _FakeCursor:
                 insert_locale,
                 insert_timezone,
                 insert_unit_system,
+                insert_avatar_url,
+                insert_theme_mode,
+                insert_accent_color,
                 update_locale,
                 update_timezone,
                 update_unit_system,
+                update_avatar_url,
+                update_theme_mode,
+                update_accent_color,
             ) = params
+            assert insert_avatar_url is not None
             existing = self._conn.store.get(user_id)
             if existing is None:
                 now = self._conn.next_timestamp()
@@ -89,6 +113,15 @@ class _FakeCursor:
                         insert_unit_system
                         if insert_unit_system is not None
                         else "metric"
+                    ),
+                    avatar_url=insert_avatar_url,
+                    theme_mode=(
+                        insert_theme_mode if insert_theme_mode is not None else "system"
+                    ),
+                    accent_color=(
+                        insert_accent_color
+                        if insert_accent_color is not None
+                        else "indigo"
                     ),
                     created_at=now,
                     updated_at=now,
@@ -111,6 +144,21 @@ class _FakeCursor:
                         if update_unit_system is not None
                         else existing.unit_system
                     ),
+                    avatar_url=(
+                        update_avatar_url
+                        if update_avatar_url is not None
+                        else existing.avatar_url
+                    ),
+                    theme_mode=(
+                        update_theme_mode
+                        if update_theme_mode is not None
+                        else existing.theme_mode
+                    ),
+                    accent_color=(
+                        update_accent_color
+                        if update_accent_color is not None
+                        else existing.accent_color
+                    ),
                     created_at=existing.created_at,
                     updated_at=now,
                 )
@@ -121,6 +169,9 @@ class _FakeCursor:
                 profile.locale,
                 profile.timezone,
                 profile.unit_system,
+                profile.avatar_url,
+                profile.theme_mode,
+                profile.accent_color,
                 profile.created_at,
                 profile.updated_at,
             )
@@ -259,7 +310,7 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
     headers = {"Authorization": f"Bearer {token}"}
 
     with TestClient(test_app) as client:
-        # 1. Create with only display_name -> applies DB defaults and trims whitespace.
+        # 1. Create with only display_name -> applies DB/onboarding defaults and trims whitespace.
         create_resp = client.put(
             "/v1/me/profile",
             headers=headers,
@@ -273,14 +324,21 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
         assert created["profile"]["locale"] == "en"
         assert created["profile"]["timezone"] == "UTC"
         assert created["profile"]["unit_system"] == "metric"
+        initial_avatar_url = created["profile"]["avatar_url"]
+        assert _DEFAULT_AVATAR_URL_PATTERN.fullmatch(initial_avatar_url)
+        assert created["profile"]["theme_mode"] == "system"
+        assert created["profile"]["accent_color"] == "indigo"
 
         # 2. GET /v1/me now reports completed with persisted profile.
         me_resp = client.get("/v1/me", headers=headers)
         assert me_resp.status_code == 200
         assert me_resp.json()["onboarding_state"] == "completed"
         assert me_resp.json()["profile"]["display_name"] == "Ada Lovelace"
+        assert me_resp.json()["profile"]["avatar_url"] == initial_avatar_url
+        assert me_resp.json()["profile"]["theme_mode"] == "system"
+        assert me_resp.json()["profile"]["accent_color"] == "indigo"
 
-        # 3. Update optional preferences explicitly.
+        # 3. Update optional preferences explicitly (canonicalizing avatar_url without &size=128).
         full_update = client.put(
             "/v1/me/profile",
             headers=headers,
@@ -289,12 +347,22 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
                 "locale": "it-IT",
                 "timezone": "Europe/Rome",
                 "unit_system": "imperial",
+                "avatar_url": "  https://api.dicebear.com/9.x/lorelei/png?seed=Ada_Seed-42  ",
+                "theme_mode": "dark",
+                "accent_color": "emerald",
             },
         )
         assert full_update.status_code == 200
-        assert full_update.json()["profile"]["locale"] == "it-IT"
-        assert full_update.json()["profile"]["timezone"] == "Europe/Rome"
-        assert full_update.json()["profile"]["unit_system"] == "imperial"
+        full_profile = full_update.json()["profile"]
+        assert full_profile["locale"] == "it-IT"
+        assert full_profile["timezone"] == "Europe/Rome"
+        assert full_profile["unit_system"] == "imperial"
+        assert (
+            full_profile["avatar_url"]
+            == "https://api.dicebear.com/9.x/lorelei/png?seed=Ada_Seed-42&size=128"
+        )
+        assert full_profile["theme_mode"] == "dark"
+        assert full_profile["accent_color"] == "emerald"
 
         # 4. Partial update omitting optional fields preserves existing values.
         partial_update = client.put(
@@ -308,6 +376,109 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
         assert profile["locale"] == "it-IT"
         assert profile["timezone"] == "Europe/Rome"
         assert profile["unit_system"] == "imperial"
+        assert (
+            profile["avatar_url"]
+            == "https://api.dicebear.com/9.x/lorelei/png?seed=Ada_Seed-42&size=128"
+        )
+        assert profile["theme_mode"] == "dark"
+        assert profile["accent_color"] == "emerald"
+
+
+def test_put_profile_accepts_all_approved_dicebear_styles_and_appearance_presets(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    pool = _FakePool()
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    user_a_headers = {
+        "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(uuid4()))}"
+    }
+    user_b_headers = {
+        "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(uuid4()))}"
+    }
+
+    with TestClient(test_app) as client:
+        # Onboarding two users generates distinct opaque default avatar seeds.
+        resp_a = client.put(
+            "/v1/me/profile",
+            headers=user_a_headers,
+            json={"display_name": "User A"},
+        )
+        resp_b = client.put(
+            "/v1/me/profile",
+            headers=user_b_headers,
+            json={"display_name": "User B"},
+        )
+        assert resp_a.status_code == 200
+        assert resp_b.status_code == 200
+        assert _DEFAULT_AVATAR_URL_PATTERN.fullmatch(
+            resp_a.json()["profile"]["avatar_url"]
+        )
+        assert _DEFAULT_AVATAR_URL_PATTERN.fullmatch(
+            resp_b.json()["profile"]["avatar_url"]
+        )
+        assert (
+            resp_a.json()["profile"]["avatar_url"]
+            != resp_b.json()["profile"]["avatar_url"]
+        )
+
+        # Every approved style canonicalizes to ?seed=<seed>&size=128 regardless of query order or omitted size.
+        for idx, style in enumerate(sorted(APPROVED_DICEBEAR_STYLES)):
+            seed = f"Seed_{idx}-{'x' * 10}"
+            raw_url = (
+                f"https://api.dicebear.com/9.x/{style}/png?size=128&seed={seed}"
+                if idx % 2 == 0
+                else f"https://api.dicebear.com/9.x/{style}/png?seed={seed}"
+            )
+            resp = client.put(
+                "/v1/me/profile",
+                headers=user_a_headers,
+                json={"display_name": "User A", "avatar_url": raw_url},
+            )
+            assert resp.status_code == 200
+            assert (
+                resp.json()["profile"]["avatar_url"]
+                == f"https://api.dicebear.com/9.x/{style}/png?seed={seed}&size=128"
+            )
+
+        # Every theme_mode and accent_color literal value is accepted and persisted.
+        for theme_mode in get_args(ThemeMode):
+            for accent_color in get_args(AccentColor):
+                resp = client.put(
+                    "/v1/me/profile",
+                    headers=user_a_headers,
+                    json={
+                        "display_name": "User A",
+                        "theme_mode": theme_mode,
+                        "accent_color": accent_color,
+                    },
+                )
+                assert resp.status_code == 200
+                assert resp.json()["profile"]["theme_mode"] == theme_mode
+                assert resp.json()["profile"]["accent_color"] == accent_color
+
+
+def test_validate_and_normalize_dicebear_url_canonicalization() -> None:
+    max_seed = "A" * 64
+    assert (
+        validate_and_normalize_dicebear_url(
+            f"  https://api.dicebear.com/9.x/shapes/png?seed={max_seed}  "
+        )
+        == f"https://api.dicebear.com/9.x/shapes/png?seed={max_seed}&size=128"
+    )
+    assert (
+        validate_and_normalize_dicebear_url(
+            "https://api.dicebear.com/9.x/pixel-art/png?size=128&seed=retro_01-a"
+        )
+        == "https://api.dicebear.com/9.x/pixel-art/png?seed=retro_01-a&size=128"
+    )
 
 
 @pytest.mark.parametrize(
@@ -326,6 +497,149 @@ def test_put_profile_creates_with_defaults_and_partial_update_preserves_omitted_
         {"display_name": "Ada", "locale": None},
         {"display_name": "Ada", "timezone": None},
         {"display_name": "Ada", "unit_system": None},
+        {"display_name": "Ada", "avatar_url": None},
+        {"display_name": "Ada", "theme_mode": None},
+        {"display_name": "Ada", "accent_color": None},
+        {"display_name": "Ada", "theme_mode": "midnight"},
+        {"display_name": "Ada", "accent_color": "crimson"},
+        {"display_name": "Ada", "avatar_url": ""},
+        {"display_name": "Ada", "avatar_url": "   "},
+        {
+            "display_name": "Ada",
+            "avatar_url": "http://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {"display_name": "Ada", "avatar_url": "javascript:alert(1)"},
+        {"display_name": "Ada", "avatar_url": "data:image/png;base64,AAAA"},
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://evil.example/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com.evil.example/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://sub.api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://user@api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://user:pass@api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com:443/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com:8443/9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/svg?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png/?seed=abc",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/8.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/../9.x/bottts-neutral/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/adventurer/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/fun-emoji/png?seed=abc&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=256",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&backgroundColor=ffffff",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&seed=def",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&foo",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed="
+            + "a" * 65,
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada@example.com",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada%20lovelace",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc#",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc&size=128#frag",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc\n&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc\t&size=128",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed=abc\x00",
+        },
+        {
+            "display_name": "Ada",
+            "avatar_url": "https://api.dicebear.com/9.x/bottts-neutral/png?seed="
+            + "a" * 160,
+        },
         {"display_name": "Ada", "unexpected_field": "nope"},
     ],
 )
@@ -499,6 +813,9 @@ def test_openapi_schema_uses_error_response_for_422_and_exports_deterministicall
 
     assert "ErrorResponse" in schema["components"]["schemas"]
     assert "HTTPValidationError" not in schema["components"]["schemas"]
+    for schema_name in ("ProfileResponse", "ProfileUpsertRequest"):
+        props = schema["components"]["schemas"][schema_name]["properties"]
+        assert {"avatar_url", "theme_mode", "accent_color"}.issubset(props)
 
     # Verify scripts/export_openapi.py works in a subprocess with zero API env vars.
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "export_openapi.py"

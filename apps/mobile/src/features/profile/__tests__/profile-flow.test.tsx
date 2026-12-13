@@ -3,7 +3,7 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Appearance, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ProfileScreen from '@/app/(app)/profile';
@@ -11,6 +11,8 @@ import AuthCallbackScreen from '@/app/(auth)/callback';
 import ResetPasswordScreen from '@/app/(auth)/reset-password';
 import ProfileSetupScreen from '@/app/(onboarding)/profile-setup';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { clearCachedAppearance } from '@/features/theme/appearance-storage';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
@@ -45,6 +47,9 @@ const COMPLETED_ME: MeResponse = {
     locale: 'en-US',
     timezone: 'UTC',
     unit_system: 'metric',
+    avatar_url: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
+    theme_mode: 'system',
+    accent_color: 'indigo',
     created_at: '2026-12-12T00:00:00Z',
     updated_at: '2026-12-12T00:00:00Z',
   },
@@ -58,6 +63,9 @@ const UPDATED_ME: MeResponse = {
     locale: 'en-GB',
     timezone: 'Europe/London',
     unit_system: 'imperial',
+    avatar_url: 'https://api.dicebear.com/9.x/lorelei/png?seed=grace1234567890a&size=128',
+    theme_mode: 'dark',
+    accent_color: 'emerald',
     created_at: '2026-12-12T00:00:00Z',
     updated_at: '2026-12-12T01:00:00Z',
   },
@@ -91,9 +99,11 @@ function AuthStatusObserver({ children }: { children: ReactNode }) {
 function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <AuthProvider>
-        <AuthStatusObserver>{children}</AuthStatusObserver>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AuthStatusObserver>{children}</AuthStatusObserver>
+        </AuthProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
@@ -105,8 +115,10 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
   let authCallback: AuthStateCallback | null = null;
   const originalFetch = globalThis.fetch;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await clearCachedAppearance();
     jest.clearAllMocks();
+    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
     authCallback = null;
 
     mockFetch = jest.fn();
@@ -390,6 +402,196 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       expect(screen.getByTestId('profile-timezone-input').props.value).toBe(
         'Mars/Olympus_Mons',
       );
+    });
+
+    it('switches DiceBear avatar style, regenerates seed, and persists avatar_url via PUT /v1/me/profile', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch
+        .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME))
+        .mockResolvedValueOnce(makeJsonResponse(200, UPDATED_ME));
+
+      await render(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      expect(screen.getByTestId('profile-avatar-style-bottts-neutral').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(screen.getByTestId('profile-avatar-preview-image').props.source).toEqual({
+        uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-avatar-style-lorelei'));
+
+      expect(screen.getByTestId('profile-avatar-style-lorelei').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      const loreleiBeforeRegen =
+        'https://api.dicebear.com/9.x/lorelei/png?seed=ada1234567890abc&size=128';
+      expect(screen.getByTestId('profile-avatar-preview-image').props.source).toEqual({
+        uri: loreleiBeforeRegen,
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-avatar-regenerate'));
+
+      const regeneratedUri = (
+        screen.getByTestId('profile-avatar-preview-image').props.source as { uri: string }
+      ).uri;
+      expect(regeneratedUri).toMatch(
+        /^https:\/\/api\.dicebear\.com\/9\.x\/lorelei\/png\?seed=[0-9a-f]{16}&size=128$/,
+      );
+      expect(regeneratedUri).not.toBe(loreleiBeforeRegen);
+
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
+
+      const putRequest = mockFetch.mock.calls[1][0] as Request;
+      const sentBody = JSON.parse(await putRequest.text()) as Record<string, unknown>;
+      expect(sentBody).toEqual({
+        display_name: 'Ada Lovelace',
+        avatar_url: regeneratedUri,
+      });
+    });
+
+    it('updates active theme_mode and accent_color UI live on selection and persists via PUT /v1/me/profile', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch
+        .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME))
+        .mockResolvedValueOnce(makeJsonResponse(200, UPDATED_ME));
+
+      await render(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      expect(screen.getByTestId('profile-save-button').props.style).toEqual(
+        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#4338CA' })]),
+      );
+
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
+      await fireEvent.press(screen.getByTestId('profile-accent-emerald'));
+
+      expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(screen.getByTestId('profile-accent-emerald').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(screen.getByTestId('profile-screen').props.style).toEqual(
+        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#0B1120' })]),
+      );
+      expect(screen.getByTestId('profile-save-button').props.style).toEqual(
+        expect.arrayContaining([expect.objectContaining({ backgroundColor: '#34D399' })]),
+      );
+
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
+
+      const putRequest = mockFetch.mock.calls[1][0] as Request;
+      const sentBody = JSON.parse(await putRequest.text()) as Record<string, unknown>;
+      expect(sentBody).toEqual({
+        display_name: 'Ada Lovelace',
+        theme_mode: 'dark',
+        accent_color: 'emerald',
+      });
+    });
+
+    it('preserves avatar and theme selections on 503 failure, retries, and surfaces 422 avatar/theme errors', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch
+        .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME))
+        .mockResolvedValueOnce(
+          makeJsonResponse(503, {
+            error: {
+              code: 'auth_service_unavailable',
+              message: 'Auth service temporarily unavailable',
+              details: null,
+            },
+          }),
+        )
+        .mockResolvedValueOnce(
+          makeJsonResponse(422, {
+            error: {
+              code: 'validation_error',
+              message: 'Validation failed',
+              details: [{ loc: ['body', 'avatar_url'], msg: 'Disallowed avatar URL' }],
+            },
+          }),
+        )
+        .mockResolvedValueOnce(makeJsonResponse(200, UPDATED_ME));
+
+      await render(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-avatar-style-pixel-art'));
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
+          'Auth service temporarily unavailable',
+        );
+      });
+      expect(screen.getByTestId('profile-avatar-style-pixel-art').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-error-banner-retry'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
+          'Validation failed',
+        );
+      });
+      expect(screen.getByText('Disallowed avatar URL')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId('profile-error-banner-retry'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
     });
   });
 

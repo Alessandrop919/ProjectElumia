@@ -6,9 +6,11 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 export default function ForgotPasswordScreen() {
+  const { colors } = useTheme();
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
@@ -57,8 +59,17 @@ export default function ForgotPasswordScreen() {
       <ErrorBanner message={bannerError} testID="forgot-password-error-banner" />
 
       {submittedEmail ? (
-        <View style={styles.successBox} testID="forgot-password-success">
-          <Text style={styles.successText}>
+        <View
+          style={[
+            styles.successBox,
+            {
+              backgroundColor: colors.successBg,
+              borderColor: colors.successBorder,
+            },
+          ]}
+          testID="forgot-password-success"
+        >
+          <Text style={[styles.successText, { color: colors.successText }]}>
             If an account exists for {submittedEmail}, a password reset link has been sent. Open
             the link on this same device or browser to set a new password.
           </Text>
@@ -83,11 +94,15 @@ export default function ForgotPasswordScreen() {
       <Pressable
         accessibilityRole="button"
         testID="forgot-password-submit-button"
-        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        style={[
+          styles.primaryButton,
+          { backgroundColor: colors.primary },
+          submitting && styles.buttonDisabled,
+        ]}
         disabled={submitting}
         onPress={() => void handleSubmit()}
       >
-        <Text style={styles.primaryButtonText}>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
           {submitting ? 'Sending link...' : 'Send reset link'}
         </Text>
       </Pressable>
@@ -95,7 +110,7 @@ export default function ForgotPasswordScreen() {
       <View style={styles.footer}>
         <Link href="/(auth)/login" asChild>
           <Pressable accessibilityRole="link" testID="forgot-password-back-link">
-            <Text style={styles.linkText}>Back to Sign in</Text>
+            <Text style={[styles.linkText, { color: colors.accentText }]}>Back to Sign in</Text>
           </Pressable>
         </Link>
       </View>
@@ -105,25 +120,20 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   successBox: {
-    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
     borderRadius: 8,
     padding: 12,
   },
   successText: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#166534',
   },
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
@@ -137,6 +147,5 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2563EB',
   },
 });

@@ -6,6 +6,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 function readParam(value: string | string[] | undefined): string {
@@ -17,6 +18,7 @@ function readParam(value: string | string[] | undefined): string {
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ email?: string | string[] }>();
   const initialEmail = readParam(params.email).trim();
 
@@ -72,9 +74,22 @@ export default function VerifyEmailScreen() {
       <ErrorBanner message={bannerError} testID="verify-email-error-banner" />
 
       {initialEmail ? (
-        <View style={styles.emailBox}>
-          <Text style={styles.emailLabel}>Verification sent to</Text>
-          <Text testID="verify-email-address" style={styles.emailValue}>
+        <View
+          style={[
+            styles.emailBox,
+            {
+              backgroundColor: colors.surfaceMuted,
+              borderColor: colors.borderSubtle,
+            },
+          ]}
+        >
+          <Text style={[styles.emailLabel, { color: colors.textSecondary }]}>
+            Verification sent to
+          </Text>
+          <Text
+            testID="verify-email-address"
+            style={[styles.emailValue, { color: colors.textPrimary }]}
+          >
             {initialEmail}
           </Text>
         </View>
@@ -93,19 +108,35 @@ export default function VerifyEmailScreen() {
       )}
 
       {resendSuccess ? (
-        <View style={styles.successBox} testID="verify-email-resend-success">
-          <Text style={styles.successText}>{resendSuccess}</Text>
+        <View
+          style={[
+            styles.successBox,
+            {
+              backgroundColor: colors.successBg,
+              borderColor: colors.successBorder,
+            },
+          ]}
+          testID="verify-email-resend-success"
+        >
+          <Text style={[styles.successText, { color: colors.successText }]}>{resendSuccess}</Text>
         </View>
       ) : null}
 
       <Pressable
         accessibilityRole="button"
         testID="verify-email-resend-button"
-        style={[styles.secondaryButton, resending && styles.buttonDisabled]}
+        style={[
+          styles.secondaryButton,
+          {
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          },
+          resending && styles.buttonDisabled,
+        ]}
         disabled={resending}
         onPress={() => void handleResend()}
       >
-        <Text style={styles.secondaryButtonText}>
+        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>
           {resending ? 'Sending...' : 'Resend verification email'}
         </Text>
       </Pressable>
@@ -113,10 +144,12 @@ export default function VerifyEmailScreen() {
       <Pressable
         accessibilityRole="button"
         testID="verify-email-signin-button"
-        style={styles.primaryButton}
+        style={[styles.primaryButton, { backgroundColor: colors.primary }]}
         onPress={() => router.replace('/(auth)/login')}
       >
-        <Text style={styles.primaryButtonText}>{"I've verified my email — Sign in"}</Text>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+          {"I've verified my email — Sign in"}
+        </Text>
       </Pressable>
     </ScreenContainer>
   );
@@ -124,54 +157,42 @@ export default function VerifyEmailScreen() {
 
 const styles = StyleSheet.create({
   emailBox: {
-    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     borderRadius: 8,
     padding: 12,
     gap: 4,
   },
   emailLabel: {
     fontSize: 12,
-    color: '#64748B',
   },
   emailValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#0F172A',
   },
   successBox: {
-    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
     borderRadius: 8,
     padding: 12,
   },
   successText: {
     fontSize: 14,
-    color: '#166534',
   },
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
   },
   secondaryButtonText: {
-    color: '#1E293B',
     fontSize: 15,
     fontWeight: '600',
   },

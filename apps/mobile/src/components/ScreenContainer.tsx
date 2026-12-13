@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTheme } from '@/features/theme/ThemeProvider';
+
 export interface ScreenContainerProps {
   title?: string;
   subtitle?: string;
@@ -22,8 +24,13 @@ export function ScreenContainer({
   children,
   testID,
 }: ScreenContainerProps) {
+  const { colors } = useTheme();
+
   return (
-    <SafeAreaView style={styles.safeArea} testID={testID}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      testID={testID}
+    >
       <KeyboardAvoidingView
         style={styles.keyboardView}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -32,13 +39,28 @@ export function ScreenContainer({
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+          >
             {title ? (
               <View style={styles.header}>
-                <Text accessibilityRole="header" style={styles.title}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.title, { color: colors.textPrimary }]}
+                >
                   {title}
                 </Text>
-                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+                {subtitle ? (
+                  <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                    {subtitle}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
             {children}
@@ -52,7 +74,6 @@ export function ScreenContainer({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   keyboardView: {
     flex: 1,
@@ -67,10 +88,8 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 460,
     alignSelf: 'center',
-    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
     padding: 24,
     gap: 16,
   },
@@ -80,11 +99,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#0F172A',
   },
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#475569',
   },
 });

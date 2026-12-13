@@ -7,12 +7,14 @@ import { FormField } from '@/components/FormField';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getDeviceDefaults, type UnitSystem } from '@/features/auth/device-defaults';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient, upsertMyProfile } from '@/lib/api';
 
 const MAX_DISPLAY_NAME_LENGTH = 80;
 
 export default function ProfileSetupScreen() {
   const { setMeProfile, signOutLocal } = useAuth();
+  const { colors } = useTheme();
   const [initialDefaults] = useState(() => getDeviceDefaults());
 
   const [displayName, setDisplayName] = useState('');
@@ -138,7 +140,7 @@ export default function ProfileSetupScreen() {
       />
 
       <View style={styles.unitGroup}>
-        <Text style={styles.unitLabel}>Unit system</Text>
+        <Text style={[styles.unitLabel, { color: colors.textPrimary }]}>Unit system</Text>
         <View style={styles.unitOptions}>
           {(['metric', 'imperial'] as const).map((option) => {
             const selected = unitSystem === option;
@@ -148,11 +150,27 @@ export default function ProfileSetupScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}
                 testID={`profile-setup-unit-${option}`}
-                style={[styles.unitOption, selected && styles.unitOptionSelected]}
+                style={[
+                  styles.unitOption,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface,
+                  },
+                  selected && {
+                    borderColor: colors.primary,
+                    backgroundColor: colors.primary,
+                  },
+                ]}
                 disabled={submitting}
                 onPress={() => setUnitSystem(option)}
               >
-                <Text style={[styles.unitOptionText, selected && styles.unitOptionTextSelected]}>
+                <Text
+                  style={[
+                    styles.unitOptionText,
+                    { color: colors.textPrimary },
+                    selected && { color: colors.onPrimary },
+                  ]}
+                >
                   {option === 'metric' ? 'Metric' : 'Imperial'}
                 </Text>
               </Pressable>
@@ -160,7 +178,7 @@ export default function ProfileSetupScreen() {
           })}
         </View>
         {fieldErrors.unit_system ? (
-          <Text accessibilityRole="alert" style={styles.errorText}>
+          <Text accessibilityRole="alert" style={[styles.errorText, { color: colors.danger }]}>
             {fieldErrors.unit_system}
           </Text>
         ) : null}
@@ -169,11 +187,15 @@ export default function ProfileSetupScreen() {
       <Pressable
         accessibilityRole="button"
         testID="profile-setup-submit-button"
-        style={[styles.primaryButton, submitting && styles.buttonDisabled]}
+        style={[
+          styles.primaryButton,
+          { backgroundColor: colors.primary },
+          submitting && styles.buttonDisabled,
+        ]}
         disabled={submitting}
         onPress={() => void handleSubmit()}
       >
-        <Text style={styles.primaryButtonText}>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
           {submitting ? 'Saving profile...' : 'Complete setup'}
         </Text>
       </Pressable>
@@ -181,11 +203,17 @@ export default function ProfileSetupScreen() {
       <Pressable
         accessibilityRole="button"
         testID="profile-setup-signout-button"
-        style={styles.secondaryButton}
+        style={[
+          styles.secondaryButton,
+          {
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          },
+        ]}
         disabled={submitting}
         onPress={() => void signOutLocal()}
       >
-        <Text style={styles.secondaryButtonText}>Sign out</Text>
+        <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>Sign out</Text>
       </Pressable>
     </ScreenContainer>
   );
@@ -198,7 +226,6 @@ const styles = StyleSheet.create({
   unitLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1E293B',
   },
   unitOptions: {
     flexDirection: 'row',
@@ -207,49 +234,33 @@ const styles = StyleSheet.create({
   unitOption: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingVertical: 10,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  unitOptionSelected: {
-    borderColor: '#0F172A',
-    backgroundColor: '#0F172A',
   },
   unitOptionText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1E293B',
-  },
-  unitOptionTextSelected: {
-    color: '#FFFFFF',
   },
   errorText: {
     fontSize: 13,
-    color: '#DC2626',
   },
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
   secondaryButton: {
     borderWidth: 1,
-    borderColor: '#CBD5E1',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
   },
   secondaryButtonText: {
-    color: '#1E293B',
     fontSize: 16,
     fontWeight: '600',
   },

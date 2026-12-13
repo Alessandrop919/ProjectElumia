@@ -6,6 +6,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
+import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 type CallbackPhase = 'processing' | 'success' | 'cross_device_fallback' | 'error';
@@ -29,6 +30,7 @@ function isMissingVerifierError(code: string | undefined, message: string): bool
 export default function AuthCallbackScreen() {
   const router = useRouter();
   const { status, authError, clearAuthError, refreshMe } = useAuth();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     code?: string | string[];
     error?: string | string[];
@@ -181,7 +183,7 @@ export default function AuthCallbackScreen() {
         testID="callback-processing"
       >
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#0F172A" />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       </ScreenContainer>
     );
@@ -194,8 +196,17 @@ export default function AuthCallbackScreen() {
         subtitle="Your email address has been verified. Taking you to your account..."
         testID="callback-success-screen"
       >
-        <View style={styles.infoBox} testID="callback-success-banner">
-          <Text style={styles.infoText}>
+        <View
+          style={[
+            styles.infoBox,
+            {
+              backgroundColor: colors.successBg,
+              borderColor: colors.successBorder,
+            },
+          ]}
+          testID="callback-success-banner"
+        >
+          <Text style={[styles.infoText, { color: colors.successText }]}>
             Verification complete. Loading your account now.
           </Text>
         </View>
@@ -210,18 +221,28 @@ export default function AuthCallbackScreen() {
         subtitle="Your email address has been verified. Because this link was opened on a different device or browser, please sign in manually."
         testID="callback-cross-device-fallback"
       >
-        <View style={styles.infoBox}>
-          <Text style={styles.infoText}>
+        <View
+          style={[
+            styles.infoBox,
+            {
+              backgroundColor: colors.successBg,
+              borderColor: colors.successBorder,
+            },
+          ]}
+        >
+          <Text style={[styles.infoText, { color: colors.successText }]}>
             Continue to sign in with your email address and password.
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
           testID="callback-continue-signin-button"
-          style={styles.primaryButton}
+          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
           onPress={handleContinueToSignIn}
         >
-          <Text style={styles.primaryButtonText}>Continue to Sign in</Text>
+          <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+            Continue to Sign in
+          </Text>
         </Pressable>
       </ScreenContainer>
     );
@@ -237,10 +258,12 @@ export default function AuthCallbackScreen() {
       <Pressable
         accessibilityRole="button"
         testID="callback-continue-signin-button"
-        style={styles.primaryButton}
+        style={[styles.primaryButton, { backgroundColor: colors.primary }]}
         onPress={handleContinueToSignIn}
       >
-        <Text style={styles.primaryButtonText}>Continue to Sign in</Text>
+        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+          Continue to Sign in
+        </Text>
       </Pressable>
     </ScreenContainer>
   );
@@ -252,25 +275,20 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   infoBox: {
-    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
     borderRadius: 8,
     padding: 12,
   },
   infoText: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#166534',
   },
   primaryButton: {
-    backgroundColor: '#0F172A',
     borderRadius: 8,
     paddingVertical: 12,
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

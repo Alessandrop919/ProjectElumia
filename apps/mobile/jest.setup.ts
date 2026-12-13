@@ -25,6 +25,10 @@ jest.mock('expo-constants', () => {
 jest.mock('expo-secure-store', () => {
   const store = new Map<string, string>();
   return {
+    getItem: jest.fn((key: string) => store.get(key) ?? null),
+    setItem: jest.fn((key: string, value: string) => {
+      store.set(key, value);
+    }),
     getItemAsync: jest.fn(async (key: string) => store.get(key) ?? null),
     setItemAsync: jest.fn(async (key: string, value: string) => {
       store.set(key, value);
@@ -39,11 +43,13 @@ jest.mock('expo-router', () => ({
   router: {
     push: jest.fn(),
     replace: jest.fn(),
+    navigate: jest.fn(),
     back: jest.fn(),
   },
   useRouter: jest.fn(() => ({
     push: jest.fn(),
     replace: jest.fn(),
+    navigate: jest.fn(),
     back: jest.fn(),
   })),
   useSegments: jest.fn(() => []),
@@ -52,7 +58,40 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: { children?: unknown }) => children ?? null,
   Slot: () => null,
   Stack: Object.assign(() => null, { Screen: () => null }),
+  Tabs: Object.assign(({ children }: { children?: unknown }) => children ?? null, {
+    Screen: () => null,
+  }),
 }));
+
+jest.mock('expo-router/js-tabs', () => ({
+  Tabs: Object.assign(({ children }: { children?: unknown }) => children ?? null, {
+    Screen: () => null,
+  }),
+}));
+
+jest.mock('expo-image', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    Image: (props: Record<string, unknown>) => React.createElement(View, props),
+  };
+});
+
+jest.mock('expo-symbols', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    SymbolView: (props: Record<string, unknown>) => React.createElement(View, props),
+  };
+});
+
+jest.mock('expo-status-bar', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    StatusBar: (props: Record<string, unknown>) => React.createElement(View, props),
+  };
+});
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
