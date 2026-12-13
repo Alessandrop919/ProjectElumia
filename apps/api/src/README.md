@@ -2,7 +2,7 @@
 
 ## Overview
 
-Source layout container (`src/`) packaged by `uv_build` for the `ProjectElumia` backend workspace (`apps/api/`). Houses the installable `api` Python package exposing the V1 FastAPI ASGI service.
+Source layout container (`src/`) packaged by `uv_build` for the `ProjectElumia` backend workspace (`apps/api/`). Houses the installable `api` Python package exposing the ProjectElumia FastAPI ASGI service.
 
 ## Subdirectories & Boundaries
 

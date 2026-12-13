@@ -2,59 +2,65 @@
 
 ## System Overview
 
-Monorepo for **ProjectElumia**. The repository implements the **V1 Foundation**, **V1.1 Post-Login Shell & Avatar Personalization**, and **US-0003 Observatory Design System & Space Theme Alignment** vertical slices anchored to [docs/product/PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md) (`Approved`), [US-0001](./docs/requirements/user-stories/US-0001-auth-onboarding-profile.md), [US-0002](./docs/requirements/user-stories/US-0002-app-shell-avatar-theme.md), [US-0003](./docs/requirements/user-stories/US-0003-design-system-alignment-space-themes.md), [DESIGN_SYSTEM.md](./docs/designs/DESIGN_SYSTEM.md), [v1-auth-onboarding-profile.md](./docs/designs/features/v1-auth-onboarding-profile.md), [v1-1-app-shell-avatar-theme.md](./docs/designs/features/v1-1-app-shell-avatar-theme.md), [ADR-0001](./docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), and [ADR-0002](./docs/architecture/adr/ADR-0002-session-persistence-web-client-contract.md) — covering email/password authentication (mandatory email confirmation, PKCE callbacks, password recovery, local sign-out), atomic onboarding, unified `(app)` Precision Dock `Tabs` navigation (`Home` + `Profile`), automatic DiceBear `9.x` PNG avatar generation/restyling with offline initials fallback, local `IBM Plex Sans` + `JetBrains Mono` typography, `ElumiaLogo` (`react-native-svg`), Core UI primitives, and 10 synced Space Themes (5 Dark Observatory + 5 Light Ephemeris) with `elumia.appearance.v2` zero-flash local caching — alongside the Elephant-Goldfish Model (EGM) governance and multi-agent delivery architecture.
+Monorepo for **ProjectElumia**, implementing the **V1 Foundation** ([US-0001](./docs/requirements/user-stories/US-0001-auth-onboarding-profile.md)), **V1.1 Post-Login Shell & Avatar Personalization** ([US-0002](./docs/requirements/user-stories/US-0002-app-shell-avatar-theme.md)), and **US-0003 Observatory Design System & Space Themes** ([US-0003](./docs/requirements/user-stories/US-0003-design-system-alignment-space-themes.md)) vertical slices anchored to [PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md), [DESIGN_SYSTEM.md](./docs/designs/DESIGN_SYSTEM.md), [ADR-0001](./docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), and [ADR-0002](./docs/architecture/adr/ADR-0002-session-persistence-web-client-contract.md).
 
-The approved baseline stack comprises:
-- **Mobile / web client (`apps/mobile/`):** React Native `0.88.1`, Expo SDK `~58.1.0`, TypeScript `~6.0.3`, Expo Router `~58.0.33` (web `output: "single"` SPA, custom scheme `elumia`, `(app)` `expo-router/js-tabs` `Tabs` with Precision Dock), `@supabase/supabase-js`, `expo-font` (local `IBM Plex Sans` + `JetBrains Mono` `.ttf` fonts), `expo-secure-store`, `expo-image`, `expo-symbols`, `expo-status-bar`, `react-native-svg`, `@elumia/api-client`, ESLint `^9.39.5` (`eslint-config-expo` `~58.0.4`), and Jest (`jest-expo` + `@testing-library/react-native`).
-- **Backend API (`apps/api/`):** Python `>=3.13` (`uv`, `uv_build`), FastAPI, Pydantic Settings, `pyjwt[crypto]` (`ES256` JWKS verification), `httpx`, `psycopg[binary]` + `psycopg-pool` (transaction-scoped RLS), `tzdata`, Ruff, and Pytest.
-- **Shared API client (`packages/api-client/`):** `@elumia/api-client`, generated from FastAPI's OpenAPI 3.1 schema via `@hey-api/openapi-ts` (`@hey-api/client-fetch`).
-- **Data, authentication, and storage (`supabase/`):** Local/cloud Supabase — PostgreSQL `17` (`app.profiles` including `avatar_url`, `theme_mode`, `dark_theme`, `light_theme` + `CHECK` constraints + `FORCE ROW LEVEL SECURITY` + `elumia_api` `NOINHERIT NOBYPASSRLS` role), Supabase Auth (`ES256` JWKS + PKCE), and Supabase Storage (unused; manual binary avatar uploads remain deferred).
-
-**Explicit initial-phase exclusions:** Redis, dedicated asynchronous workers, and microservices are excluded from the initial architecture unless explicitly approved through an `Accepted` ADR. Deferred items (manual binary avatar uploads and Supabase Storage buckets/policies, OAuth/MFA, `pgTAP` SQL tests, Playwright E2E, and domain product modules) are not implemented.
+Approved baseline stack (see workspace manifests for exact versions):
+- **Mobile / Web SPA (`apps/mobile/`):** Expo, React Native, TypeScript, Expo Router (`web.output: "single"`, scheme `elumia`), `@supabase/supabase-js`, `@elumia/api-client`, `expo-font` (local `.ttf` fonts), `react-native-svg`, ESLint, and Jest (`jest-expo` + RNTL).
+- **Backend API (`apps/api/`):** Python `>=3.13` (`uv`), FastAPI, `pyjwt[crypto]` (`ES256` JWKS), `psycopg_pool` (transaction-scoped RLS), Ruff, and Pytest.
+- **Shared API Client (`packages/api-client/`):** `@elumia/api-client` generated from FastAPI's OpenAPI 3.1 schema via `@hey-api/openapi-ts`.
+- **Data & Auth (`supabase/`):** PostgreSQL 17 (`app.profiles` + `FORCE ROW LEVEL SECURITY` + `elumia_api`), Supabase Auth (`ES256` JWKS + PKCE), and Supabase Storage (unused; manual binary uploads deferred).
 
 ## Local Interface & Invariants
 
-- `[package.json:name="ProjectElumia"]` — Private root monorepo manifest (`private = true`, `type = "module"`, `devDependencies.supabase = "^3.4.0"`).
-- `[package.json:packageManager="pnpm@12.23.0"]` / `[package.json:devEngines.packageManager]` — Enforces `pnpm` `12.23.0` with `onFail = "error"` (no automatic silent package manager downloads).
-- `[package.json:scripts]` — Root convenience scripts targeting the mobile workspace: `lint:mobile` (`pnpm --filter mobile run lint`) and `typecheck:mobile` (`pnpm --filter mobile exec tsc --noEmit`).
-- `[pnpm-workspace.yaml:packages]` — Monorepo workspace globs: `"apps/*"` and `"packages/*"`.
-- [AGENTS.md](./AGENTS.md) — Permanent repository rules for AI agents and collaborators (English-only repository standard, source-of-truth hierarchy, implementation boundaries, security, dependency governance, and human approval gates).
+- `[package.json]` — Private root monorepo (`name = "ProjectElumia"`, `type = "module"`, `packageManager = "pnpm@12.23.0"` with `devEngines` `onFail = "error"`, root dev dependency `supabase`).
+- `[package.json:scripts]` — `lint:mobile` (`pnpm --filter mobile run lint`) and `typecheck:mobile` (`pnpm --filter mobile exec tsc --noEmit`).
+- `[pnpm-workspace.yaml]` — Workspace globs `"apps/*"` and `"packages/*"`.
+- [AGENTS.md](./AGENTS.md) — Permanent repository governance (human gates, security/Git rules, English-only standard, stack boundaries, and package manager rules).
 
 ## Subdirectories & System Boundaries
 
-- `apps`: [./apps/README.md](./apps/README.md) — Container for executable monorepo applications:
-  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — Python 3.13 / FastAPI backend managed with `uv` (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile` with DiceBear `9.x` PNG allowlist validation/reconstruction & Space Theme appearance preferences `theme_mode`, `dark_theme`, `light_theme`, async `ES256` JWKS verifier, `psycopg_pool` transaction-scoped RLS, OpenAPI export script, unit and RLS integration tests).
-  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo / React Native / TypeScript client governed locally by [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md) (Auth, Onboarding, unified `(app)` Precision Dock `Tabs` shell with `Home` + `Profile`, `ElumiaLogo` via `react-native-svg`, local `IBM Plex Sans` + `JetBrains Mono` fonts via `expo-font`, Core UI primitives, `UserAvatar` offline fallback, `ThemeProvider` 10-theme `elumia.appearance.v2` zero-flash cache, `AuthProvider` state machine, `@elumia/api-client` integration, and `jest-expo` + RNTL test suite).
-- `packages/api-client`: [./packages/api-client/README.md](./packages/api-client/README.md) — Generated `@elumia/api-client` TypeScript SDK (`@hey-api/openapi-ts` + `tsc` `dist/` build) consumed by `apps/mobile/`.
-- `supabase`: [./supabase/README.md](./supabase/README.md) — Local/cloud Supabase configuration ([./supabase/config.jsonc](./supabase/config.jsonc)), `app.profiles` + RLS + `elumia_api` SQL migrations (including `avatar_url`, `theme_mode`, `dark_theme`, `light_theme` columns, deterministic SHA-256 backfill, and `CHECK` constraints), and local `seed.sql`.
-- `docs`: governance, product, requirements, design, architecture, delivery, and tooling documentation indexed in [./docs/INDEX.md](./docs/INDEX.md) (including [PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md), [AGENT_WORKFLOW.md](./docs/delivery/AGENT_WORKFLOW.md), [DEFINITION_OF_READY.md](./docs/delivery/DEFINITION_OF_READY.md), [DEFINITION_OF_DONE.md](./docs/delivery/DEFINITION_OF_DONE.md), and [AGENT_TOOLING.md](./docs/operations/AGENT_TOOLING.md)).
-- `.agents/skills`: workspace agent skills (`github-task-planner`, `github-task-runner`) synchronizing `docs/delivery/tasks/` with GitHub Issues and the **ProjectElumia Delivery** GitHub Project v2 Kanban board.
-- `.github`: Pull Request template ([pull_request_template.md](./.github/pull_request_template.md)) and Issue form templates (`ISSUE_TEMPLATE/user_story.yml`, `ISSUE_TEMPLATE/task.yml`).
+- `apps`: [./apps/README.md](./apps/README.md) — Executable monorepo applications:
+  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — FastAPI backend (`/health`, `/v1/me`, `/v1/me/profile`, DiceBear `9.x` allowlist, Space Themes, `ES256` JWKS, `psycopg_pool` RLS, OpenAPI export, Pytest suite); local rules in [./apps/api/AGENTS.md](./apps/api/AGENTS.md).
+  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo/RN/Web client (Auth, Onboarding, `(app)` Precision Dock `Home` + `Profile`, 10 Space Themes, `UserAvatar`, `ElumiaLogo`, Core UI primitives, Jest/RNTL tests); local rules in [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md).
+- `packages/api-client`: [./packages/api-client/README.md](./packages/api-client/README.md) — Generated `@elumia/api-client` TypeScript SDK (`@hey-api/openapi-ts` + `tsc` `dist/` build).
+- `supabase`: [./supabase/README.md](./supabase/README.md) — Local/cloud Supabase config, `app.profiles` + RLS migrations, and local `seed.sql`; local rules in [./supabase/AGENTS.md](./supabase/AGENTS.md).
+- `docs`: Governance, product, requirements, designs, ADRs, delivery, and tooling docs indexed in [./docs/INDEX.md](./docs/INDEX.md).
+- `.agents/skills`: Workspace task skills (`github-task-planner`, `github-task-runner`) mirroring `docs/delivery/tasks/` to GitHub Issues and Project v2 (`#1`).
+- `.github`: Pull Request ([pull_request_template.md](./.github/pull_request_template.md)) and Issue form templates.
 
 ## Global Invariants
 
-- `[AGENTS.md]` — All repository files, documentation, `AGENTS.md` files, `README.md` contracts, templates, and code comments must be written in **English**.
-- `[AGENTS.md]` / `[.gitignore]` — Introducing `package-lock.json` or `yarn.lock` is prohibited; use `pnpm` at the root, `npx expo install <package>` in `apps/mobile/`, and `uv` in `apps/api/`, always after explicit human approval for new or upgraded dependencies.
-- `[AGENTS.md]` — Implementation agents must not autonomously modify approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`, nor invent unapproved requirements, endpoints, or domain entities; all user stories (`US-NNNN`) trace back to the canonical [docs/product/PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md).
-- `[AGENTS.md]` / `[.gitignore]` / `[supabase/.gitignore]` — Creating, reading to expose, logging, or committing `.env` or `.env.*` files (except `.env.example`), secrets, Supabase service-role keys, `supabase/signing_keys.json`, or contents of `supabase/.temp/` is prohibited.
-- `[AGENTS.md]` / `[ADR-0001]` — Dual-plane auth boundary: clients authenticate directly against Supabase Auth (PKCE + publishable key only) and send Bearer JWTs to `apps/api/`; `apps/api/` verifies `ES256` tokens via JWKS and enforces PostgreSQL `FORCE ROW LEVEL SECURITY` on PostgREST-isolated `app.profiles` through the `elumia_api` (`NOINHERIT NOBYPASSRLS`) role.
-- `[AGENTS.md]` — No `git commit`, `git push`, or destructive Git command may be executed without explicit user instruction.
+- **Dual-plane auth & RLS (`ADR-0001`):** Clients authenticate with Supabase Auth (PKCE + publishable key only) and call `apps/api/` with Bearer JWTs; FastAPI verifies `ES256` JWKS before DB checkout and queries PostgREST-isolated `app.profiles` via `elumia_api` (`NOINHERIT NOBYPASSRLS`) + `SET LOCAL ROLE authenticated`.
+- **Single API contract (`ADR-0002`):** `apps/api/` OpenAPI 3.1 generates `@elumia/api-client`; `apps/mobile/` consumes generated types with zero manual DTO duplication.
+- **Governance & security:** All workspace rules (English-only files, package managers, no secrets/env commits, human gates, excluded infra) are enforced by [AGENTS.md](./AGENTS.md).
 
 ## Global Side Effects
 
-- **Local Supabase (`supabase/`):** `pnpm exec supabase start` and `pnpm exec supabase db reset` run local Docker services (`127.0.0.1:54321–54324`), apply `migrations/*.sql`, and execute `seed.sql`.
-- **Backend API (`apps/api/`):** fetches JWKS from `SUPABASE_URL/auth/v1/.well-known/jwks.json` and opens a `psycopg_pool.AsyncConnectionPool` to `DATABASE_URL` during ASGI lifespan.
-- **API Client (`packages/api-client/`):** `generate` overwrites `src/generated/` and `build` writes gitignored `dist/` (required before mobile checks on a fresh clone).
-- **Mobile/Web Client (`apps/mobile/`):** communicates with Supabase Auth and `apps/api/`, loads static DiceBear `9.x` PNG avatars from `https://api.dicebear.com` via `expo-image` (`memory-disk` cache with local initials fallback), persists sessions and `elumia.appearance.v2` appearance preferences in `expo-secure-store` (native) or `window.localStorage` (web SPA), and handles auth deep links (`elumia://` / web origin).
+- **Supabase (`supabase/`):** `supabase start` / `db reset` runs local Docker services (`127.0.0.1:54321–54324`), applies `migrations/*.sql`, and runs `seed.sql`.
+- **API (`apps/api/`):** Fetches JWKS from `SUPABASE_URL/auth/v1/.well-known/jwks.json` and opens a `psycopg_pool` to `DATABASE_URL` during ASGI lifespan.
+- **API Client (`packages/api-client/`):** `generate` overwrites `src/generated/`; `build` writes gitignored `dist/`.
+- **Mobile/Web (`apps/mobile/`):** Calls Supabase Auth, `apps/api/`, and `https://api.dicebear.com` (`expo-image` cached); persists sessions and `elumia.appearance.v2` in `expo-secure-store` (native) or `window.localStorage` (web).
 
-## System Verification
+## Fresh-Clone Setup & System Verification
 
-- **Supabase (`supabase/`, from repo root):** generate `supabase/signing_keys.json` (fresh clone), then run `pnpm exec supabase start` and `pnpm exec supabase db reset`.
-- **Backend (`apps/api/`, from `apps/api/`):** `uv run ruff check` and `uv run pytest -rs` (runs unit tests plus RLS integration tests when local Supabase PostgreSQL is reachable; reports any skipped integration tests truthfully).
-- **Shared API Client (`packages/api-client/`, from repo root — build `dist/` before mobile checks on a fresh clone):** `uv run --directory apps/api python scripts/export_openapi.py --check`, `pnpm --filter @elumia/api-client run build`, and `pnpm --filter @elumia/api-client run typecheck`.
-- **Mobile (`apps/mobile/`, from repo root or `apps/mobile/`):** `pnpm run typecheck:mobile` (`npx tsc --noEmit`), `pnpm run lint:mobile` (`npx expo lint`), and `pnpm --filter mobile run test` (`npx jest`).
+### Fresh-Clone Prerequisites (from repo root)
+
+1. Install JS/TS dependencies: `pnpm install`
+2. Generate local ES256 signing key (UTF-8 without BOM):
+   - PowerShell: `pnpm exec supabase gen signing-key --algorithm ES256 | Out-File -FilePath supabase/signing_keys.json -Encoding utf8NoBOM`
+   - POSIX: `pnpm exec supabase gen signing-key --algorithm ES256 > supabase/signing_keys.json`
+3. Copy `apps/api/.env.example` -> `apps/api/.env` and `apps/mobile/.env.example` -> `apps/mobile/.env` (populate the local publishable key from `pnpm exec supabase status`).
+4. Build `@elumia/api-client` `dist/` before mobile checks: `pnpm --filter @elumia/api-client run build`
+5. Generate gitignored `apps/mobile/expo-env.d.ts` once if missing: `pnpm --filter mobile exec npx expo customize tsconfig.json`
+
+### Verification Commands
+
+- **Supabase (repo root):** `pnpm exec supabase start` && `pnpm exec supabase db reset`
+- **Backend (`apps/api/`):** `uv run ruff check` && `uv run pytest -rs`
+- **API Client (repo root):** `uv run --directory apps/api python scripts/export_openapi.py --check`, `pnpm --filter @elumia/api-client run build`, `pnpm --filter @elumia/api-client run typecheck`
+- **Mobile (repo root):** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 
 ### Deferred Test Tooling
 
-1. **Database SQL tests (`supabase/tests/`):** currently empty; `pgTAP` SQL tests remain deferred (`CHECK` constraint, backfill, RLS, trigger, fail-closed role, and cascade-delete invariants are verified via `apps/api/tests/test_rls_integration.py`).
-2. **Browser E2E automation (Playwright):** deferred pre-CI; `US-0001`, `US-0002`, and `US-0003` CUJs are covered by `jest-expo`/RNTL tests and targeted manual checks against local Supabase + Mailpit.
+1. **Database SQL tests (`supabase/tests/`):** `pgTAP` is not yet configured; DB invariants are verified via `apps/api/tests/test_rls_integration.py`.
+2. **Browser E2E automation (Playwright):** deferred pre-CI; CUJs are covered by `jest-expo`/RNTL tests and targeted manual checks against local Supabase + Mailpit.
