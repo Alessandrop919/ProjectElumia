@@ -3,7 +3,7 @@
 - **ID:** `TASK-0005`
 - **Tracking Issue:** `#8`
 - **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0004](TASK-0004-api-client-openapi-codegen-build.md) (`#7`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)

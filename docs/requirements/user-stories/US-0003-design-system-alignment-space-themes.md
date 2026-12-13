@@ -2,7 +2,7 @@
 
 - **ID:** `US-0003`
 - **Tracking Issue:** `#24`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.4 (*Post-Login Application Shell, Generated Avatar, and Theme Personalization*, evolved per approved [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md))

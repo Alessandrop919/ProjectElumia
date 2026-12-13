@@ -3,7 +3,7 @@
 - **ID:** `TASK-0011`
 - **Tracking Issue:** `#17`
 - **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0010](TASK-0010-supabase-profiles-avatar-theme-migration.md) (`#16`)

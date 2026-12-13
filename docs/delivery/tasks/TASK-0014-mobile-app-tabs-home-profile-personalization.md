@@ -3,7 +3,7 @@
 - **ID:** `TASK-0014`
 - **Tracking Issue:** `#20`
 - **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** [TASK-0013](TASK-0013-mobile-theme-provider-avatar-global-theming.md) (`#19`)
