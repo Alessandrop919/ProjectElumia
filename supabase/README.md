@@ -2,7 +2,7 @@
 
 ## Overview
 
-Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud PostgreSQL 17, Supabase Auth (email/password with PKCE and asymmetric `ES256` JWKS), and Supabase Storage (unused in V1). Governs the V1 identity and `app.profiles` persistence boundary defined in [../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) and root [../AGENTS.md](../AGENTS.md).
+Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud PostgreSQL 17, Supabase Auth (email/password with PKCE and asymmetric `ES256` JWKS), and Supabase Storage (unused; manual binary avatar uploads remain deferred). Governs the V1 identity and `app.profiles` persistence boundary (extended in V1.1 with `avatar_url`, `theme_mode`, and `accent_color`) defined in [../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), [../docs/designs/features/v1-1-app-shell-avatar-theme.md](../docs/designs/features/v1-1-app-shell-avatar-theme.md), and root [../AGENTS.md](../AGENTS.md).
 
 ## Interface
 
@@ -16,6 +16,11 @@ Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud P
   - Trigger function `app.set_updated_at()` (`SET search_path = ''`) and `BEFORE UPDATE` trigger `set_app_profiles_updated_at` on `app.profiles`.
   - Least-privilege login role `elumia_api` (`LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`) with `GRANT authenticated TO elumia_api`, `USAGE` on `app`, and `SELECT, INSERT, UPDATE` on `app.profiles` granted only to `authenticated` (all privileges revoked from `PUBLIC`, `anon`, and `elumia_api`).
   - `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` on `app.profiles` with policies `profiles_select_own`, `profiles_insert_own`, and `profiles_update_own` scoped to `authenticated` via `id = (SELECT auth.uid())`.
+- `[migrations/20261213000001_add_profile_avatar_and_theme.sql]` — Passwordless additive V1.1 SQL migration extending `app.profiles` with:
+  - `avatar_url TEXT NOT NULL` (added nullable, populated for pre-existing rows via deterministic salted SHA-256 backfill `'https://api.dicebear.com/9.x/bottts-neutral/png?seed=' || substr(encode(sha256(convert_to('elumia-avatar-v1:' || id::text, 'UTF8')), 'hex'), 1, 16) || '&size=128'` using PostgreSQL 17 core `pg_catalog` functions, then altered to `SET NOT NULL` with **no static table `DEFAULT`** so every `INSERT` must supply a per-user seeded URL).
+  - `theme_mode TEXT NOT NULL DEFAULT 'system'` and `accent_color TEXT NOT NULL DEFAULT 'indigo'`.
+  - Temporary `DISABLE TRIGGER set_app_profiles_updated_at` / `ENABLE TRIGGER set_app_profiles_updated_at` around the backfill `UPDATE` inside the same transaction so historical `updated_at` timestamps are preserved.
+  - Named `CHECK` constraints: `profiles_avatar_url_dicebear_check` (`char_length(avatar_url) <= 200` and regex `^https://api\.dicebear\.com/9\.x/(bottts-neutral|lorelei|pixel-art|thumbs|shapes|identicon)/png\?seed=[A-Za-z0-9_-]{1,64}&size=128$`), `profiles_theme_mode_check` (`theme_mode IN ('system', 'light', 'dark')`), and `profiles_accent_color_check` (`accent_color IN ('indigo', 'emerald', 'ocean', 'amber', 'rose', 'violet')`), while keeping existing `authenticated` grants, `elumia_api`, RLS policies, and `FORCE ROW LEVEL SECURITY` intact.
 - `[seed.sql]` — Local development seed only; sets the local password for `elumia_api`. Staging and production do not execute `seed.sql` and provision the role password via managed secrets.
 - `[.gitignore]` — Excludes `.branches`, `.temp`, `signing_keys.json`, and local `.env.*` files from version control.
 
@@ -25,7 +30,7 @@ Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud P
 - **Fail-closed RLS & least privilege:** `elumia_api` has `NOINHERIT NOBYPASSRLS` and zero direct grants on `app.profiles`; queries fail with `InsufficientPrivilege` unless executed inside a transaction that sets `request.jwt.claims` / `request.jwt.claim.sub` and runs `SET LOCAL ROLE authenticated`.
 - **No secrets in Git or migrations:** `migrations/*.sql` remain strictly passwordless; `signing_keys.json` and `.temp/` are gitignored and must never be committed, printed, or exposed (`[../AGENTS.md]`).
 - **Human approval gate:** modifying PostgreSQL schemas, RLS policies, or Supabase Auth/Storage settings requires explicit human approval (`[../AGENTS.md]`).
-- **V1 scope boundary:** `avatar_url` and Supabase Storage buckets/policies are deferred and not present in V1.
+- **V1.1 scope boundary:** `app.profiles.avatar_url` stores validated DiceBear `9.x` PNG URLs (`profiles_avatar_url_dicebear_check`) alongside `theme_mode` and `accent_color`; manual binary avatar uploads and Supabase Storage buckets/policies remain deferred.
 
 ## Side Effects
 
@@ -39,5 +44,5 @@ Supabase workspace for the `ProjectElumia` monorepo, providing local and cloud P
 - **Local stack & migration verification** (from repo root):
   - `pnpm exec supabase start`
   - `pnpm exec supabase db reset`
-- **RLS, trigger, fail-closed role, and cascade-delete integration tests:** executed via `uv run pytest -rs` in `apps/api/` (`apps/api/tests/test_rls_integration.py`) when local Supabase PostgreSQL (`127.0.0.1:54322`) is reachable.
-- **Deferred SQL tests:** `supabase/tests/` (`pgTAP`) is not configured yet in V1; state this truthfully in verification reports.
+- **RLS, `CHECK` constraints, backfill, trigger, fail-closed role, and cascade-delete integration tests:** executed via `uv run pytest -rs` in `apps/api/` (`apps/api/tests/test_rls_integration.py`) when local Supabase PostgreSQL (`127.0.0.1:54322`) is reachable.
+- **Deferred SQL tests:** `supabase/tests/` (`pgTAP`) is not configured yet; state this truthfully in verification reports.

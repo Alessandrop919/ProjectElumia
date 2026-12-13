@@ -2,7 +2,7 @@
 
 ## Overview
 
-Python/FastAPI backend workspace for the `ProjectElumia` monorepo, configured in `[pyproject.toml:project]` and managed with `uv` on Python 3.13 (`[.python-version:3.13]`). Implements the V1 ASGI service (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile`) with async `ES256` JWKS verification, bounded `psycopg_pool` connections executing under transaction-scoped PostgreSQL RLS, canonical `ErrorResponse` envelopes, and deterministic OpenAPI 3.1 export per [../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md). Repository-wide operational rules are defined in [../../AGENTS.md](../../AGENTS.md).
+Python/FastAPI backend workspace for the `ProjectElumia` monorepo, configured in `[pyproject.toml:project]` and managed with `uv` on Python 3.13 (`[.python-version:3.13]`). Implements the V1/V1.1 ASGI service (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile` including DiceBear `9.x` PNG avatar allowlist validation and appearance preferences) with async `ES256` JWKS verification, bounded `psycopg_pool` connections executing under transaction-scoped PostgreSQL RLS, canonical `ErrorResponse` envelopes, and deterministic OpenAPI 3.1 export per [../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md). Repository-wide operational rules are defined in [../../AGENTS.md](../../AGENTS.md).
 
 ## Interface
 
@@ -24,6 +24,7 @@ Python/FastAPI backend workspace for the `ProjectElumia` monorepo, configured in
 - `[../../AGENTS.md]` — Redis, dedicated asynchronous workers, and microservices are excluded from initial scope without an `Accepted` ADR; inventing unapproved endpoints or domain entities is prohibited.
 - `[../../AGENTS.md]` / `[ADR-0001]` — Mandatory Pydantic validation at API boundaries, `ES256`-only JWKS token verification prior to any DB checkout, fail-closed transaction-scoped RLS (`elumia_api` -> `SET LOCAL ROLE authenticated`), redacted credential headers in unhandled-exception logs, and strict prohibition against committing or exposing `.env` files or secrets.
 - **Zero-env OpenAPI export:** importing `api.main:app` reads only `CorsSettings` (`cors_origins = []` default); full runtime `Settings`, `JWKSClient`, and `AsyncConnectionPool` initialize lazily inside ASGI `lifespan`.
+- **No backend avatar proxying:** FastAPI validates and canonically reconstructs DiceBear `9.x` PNG URLs locally without making outbound HTTP requests to `api.dicebear.com`.
 
 ## Side Effects
 
