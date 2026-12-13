@@ -19,9 +19,10 @@
 ## Verification
 
 <!-- List only checks actually executed after the final edit and their observed results. -->
-- [ ] `apps/mobile/`: `npx tsc --noEmit` and `npx expo lint` (or N/A)
-- [ ] `apps/api/`: `uv run pytest` and `uv run ruff check` (or N/A)
-- [ ] `supabase/`: local SQL/migration checks (or N/A)
+- [ ] `apps/mobile/`: `npx tsc --noEmit`, `npx expo lint`, and `npx jest` per `apps/mobile/AGENTS.md` (or N/A)
+- [ ] `apps/api/`: `uv run ruff check`, `uv run pytest -rs`, and OpenAPI `--check` per `apps/api/AGENTS.md` (or N/A)
+- [ ] `packages/api-client/`: `pnpm --filter @elumia/api-client run build` and `typecheck` per `packages/api-client/README.md` (or N/A)
+- [ ] `supabase/`: local `supabase db reset` + RLS integration checks per `supabase/AGENTS.md` (or N/A)
 
 ## Checklist
 
