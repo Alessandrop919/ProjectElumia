@@ -13,3 +13,4 @@ __pycache__/
 package-lock.json
 yarn.lock
 .dev/docs/
+.dev/logs/

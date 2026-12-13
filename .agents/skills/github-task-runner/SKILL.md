@@ -18,7 +18,7 @@ This skill executes Phases 4–7 of [AGENT_WORKFLOW.md](../../../docs/delivery/A
 3. **Definition of Ready Enforcement:** Never start a task whose status is `Draft` or `Blocked`, whose prerequisite `Dependencies` are not yet `In Review`/`Done`, or that requires unapproved dependencies, DB migrations/RLS changes, or ADRs without prior human approval.
 4. **Strict Context Isolation for Review:** Every completed implementation must be audited by a fresh isolated reviewer subagent with zero author conversation history ([AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md)).
 5. **No Repository Scratch Files:** Never create temporary Markdown/JSON comment files inside the repository working tree; write temporary files for `gh issue comment --body-file` only in the harness scratch/artifact directory outside the repository.
-6. **Subagent Model Selection:** Before spawning any implementer or reviewer subagent, select its capability tier and resolve the concrete model per the "Subagent Model Selection" section of [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md) (tier criteria, Mandatory Deep scopes, reviewer floor, escalation). Declare the selected tier and model in each subagent handoff, in the task's Issue progress comment, and in the final execution report.
+6. **Subagent Model Selection & Traceability:** Before spawning any implementer or reviewer subagent, select its capability tier and resolve the concrete model per the "Subagent Model Selection" section of [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md) (tier criteria, Mandatory Deep scopes, reviewer floor, escalation, and Rules 7–8). After every Area Implementer and Independent Reviewer delegation, read the observed model from the subagent transcript, append a row to `.dev/logs/delegations.md` (see [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md), rules 7–8), and include the footer `[agent=... | model=... | source=VERIFIED | task=TASK-NNNN]` in the handoff comment and in the final report.
 
 ## Orchestration Procedure
 
@@ -45,7 +45,7 @@ Before spawning implementer subagents for a wave, update all three mirrors for e
 
 ### 3. Delegate Scoped Implementation & Verification (`Area Implementer`)
 
-Spawn an isolated implementation subagent per task in the wave (`self` subagent in Antigravity, or equivalent isolated worker in other harnesses) with a self-contained prompt containing:
+Spawn an isolated implementation subagent per task in the wave (`self` subagent in Antigravity, or equivalent isolated worker in other harnesses), explicitly passing the `Model` resolved from the task's capability tier (including `Mandatory Deep` scopes) per [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md) — never omit `Model` to fall back silently to `inherit` — with a self-contained prompt containing:
 - Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)), and relevant EGM `README.md` contracts.
 - Strict instruction to:
   1. Edit **only** the files authorized in `File Scope` (and update impacted EGM `README.md` contracts if public interfaces/invariants changed within scope).
@@ -62,7 +62,7 @@ Spawn an isolated implementation subagent per task in the wave (`self` subagent 
 ### 4. Run Isolated Independent Review (`Independent Reviewer`)
 
 Once the implementer subagent reports passing checks:
-1. Spawn a **fresh** isolated reviewer subagent (e.g., `egm-codebase-details` / read-only `research` / fresh `self` reviewer with zero author history) providing **only**:
+1. Spawn a **fresh** isolated reviewer subagent (e.g., `egm-codebase-details` / read-only `research` / fresh `self` reviewer with zero author history), explicitly passing the `Model` resolved from [AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md) at a tier **at least equal to the implementer's tier** (Reviewer floor, and `Deep` for `Mandatory Deep` scopes), providing **only**:
    - Path to `docs/delivery/tasks/TASK-NNNN-<slug>.md` and parent `US-NNNN` file (if any)
    - Root and area `AGENTS.md` + [DEFINITION_OF_DONE.md](../../../docs/delivery/DEFINITION_OF_DONE.md)
    - The list of modified files / `git diff` output and observed verification results
