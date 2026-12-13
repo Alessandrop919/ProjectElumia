@@ -2,23 +2,23 @@
 
 - **ID:** `TASK-0002`
 - **Tracking Issue:** `#5`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** [TASK-0001](TASK-0001-supabase-auth-profiles-rls.md) (`#4`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`)
+- **Dependencies:** [TASK-0001](TASK-0001-supabase-auth-profiles-rls.md) (`#4`), [ADR-0001](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`)
 
 ## Technical Objective
 
-Implement the core backend security and database infrastructure of Wave 2 ([v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md)): add the approved Python runtime dependencies via `uv`, define `CorsSettings` and `Settings` (`pydantic-settings`), define canonical `ErrorResponse` schemas/exceptions, implement bounded async `ES256` JWKS verification (`httpx` + `PyJWKSet` with singleflight lock, 10-minute TTL, and 60-second unknown-`kid` cooldown), implement the async `psycopg_pool` + transaction-scoped RLS dependency (`SET LOCAL ROLE authenticated`), and cover all JWT/JWKS failure modes with unit tests.
+Implement the core backend security and database infrastructure of Wave 2 ([v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md)): add the approved Python runtime dependencies via `uv`, define `CorsSettings` and `Settings` (`pydantic-settings`), define canonical `ErrorResponse` schemas/exceptions, implement bounded async `ES256` JWKS verification (`httpx` + `PyJWKSet` with singleflight lock, 10-minute TTL, and 60-second unknown-`kid` cooldown), implement the async `psycopg_pool` + transaction-scoped RLS dependency (`SET LOCAL ROLE authenticated`), and cover all JWT/JWKS failure modes with unit tests.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
-  - [apps/api/README.md](../../../apps/api/README.md), [apps/api/src/api/README.md](../../../apps/api/src/api/README.md), [apps/api/tests/README.md](../../../apps/api/tests/README.md)
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (Backend API Layer + Wave 2 items 5–10 & 14)
-  - [ADR-0001-auth-jwks-psycopg-rls.md](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
+  - [apps/api/README.md](../../../../../apps/api/README.md), [apps/api/src/api/README.md](../../../../../apps/api/src/api/README.md), [apps/api/tests/README.md](../../../../../apps/api/tests/README.md)
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (Backend API Layer + Wave 2 items 5–10 & 14)
+  - [ADR-0001-auth-jwks-psycopg-rls.md](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
   - `apps/api/pyproject.toml`, `apps/api/src/api/main.py`, `apps/api/tests/test_health.py`
   - `supabase/seed.sql` (to align the local development `elumia_api` password in `apps/api/.env.example`)
 - **Files to create / modify:**
@@ -85,7 +85,7 @@ Implement the core backend security and database infrastructure of Wave 2 ([v1-a
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated reviewer verified ES256 JWKS singleflight/cooldown, RLS transaction dependency, scope, and 29 passing tests).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

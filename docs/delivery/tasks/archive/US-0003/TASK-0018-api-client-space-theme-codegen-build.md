@@ -44,7 +44,7 @@ Re-export FastAPI's OpenAPI 3.1 contract reflecting `dark_theme` and `light_them
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated Standard/`flash` review; zero blocking findings).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

@@ -1,112 +1,58 @@
 # ProjectElumia — Permanent Agent Instructions
 
-This document defines the permanent operational rules for the `ProjectElumia` repository. It is neutral with respect to AI providers, models, and execution harnesses. Environment-specific agent tooling details are isolated in [docs/operations/AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md).
+Permanent repository-wide operational rules for `ProjectElumia`. Provider- and harness-neutral; environment-specific tooling lives in [docs/operations/AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md).
 
-## Scope, Hierarchy, and Language Standard
+## Human Approvals (Stop Before Acting)
 
-- These rules apply across the entire monorepo.
-- Area-specific `AGENTS.md` files (currently [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md), and any future `apps/api/AGENTS.md` or `supabase/AGENTS.md`) specialize these instructions for their directory without overriding repository-wide rules.
-- **Repository language standard:** all files in the repository — including all `AGENTS.md` files, EGM `README.md` contracts, governance and delivery documents, product/requirements/design/architecture documents, templates, and code comments — must be written in **English**.
-- If you detect any conflict between instructions or documents, **stop**, do not improvise, and ask the user for resolution before editing files.
+Stop and wait for explicit user confirmation before:
 
-## Sources of Truth
-
-When discrepancies arise, follow this strict order of precedence:
-
-1. **Verified source code, manifests, configurations, and migrations** in the repository.
-2. **Approved documentation** indexed in [docs/INDEX.md](docs/INDEX.md) (specifications in `docs/product/PRODUCT_BRIEF.md`, `docs/requirements/`, `docs/designs/`, `docs/architecture/`, and ADRs in `Accepted` status).
-3. **Operational instructions** in this file and area-specific `AGENTS.md` files.
-4. **Unapproved drafts, temporary notes, or conversation history**.
-
-## Target Stack and Initial Boundaries
-
-- **Mobile/web client:** React Native, Expo, TypeScript (`apps/mobile/`).
-- **Backend API:** Python, FastAPI (`apps/api/`).
-- **Data, authentication, and storage:** Supabase — PostgreSQL, Supabase Auth, Supabase Storage (`supabase/`).
-- **Shared packages:** `packages/api-client/` (pre-configured workspace directory, currently empty).
-- **Excluded from initial scope:** Redis, dedicated asynchronous workers, and microservices. Do not introduce or design for them unless explicitly approved through an `Accepted` ADR.
-- **Current product status:** the product has not been defined yet. Inventing unapproved features, domain entities, API endpoints, user stories, or architectural decisions is strictly prohibited.
-
-## Agent Roles
-
-Multi-agent collaboration is organized around logical roles independent of the underlying AI infrastructure (defined in [docs/delivery/AGENT_WORKFLOW.md](docs/delivery/AGENT_WORKFLOW.md)):
-
-- **Product / Requirements Analysis:** structures user-approved requirements (anchored to `docs/product/PRODUCT_BRIEF.md`) into user stories without inventing scope.
-- **Architecture & Design:** authors technical designs and ADRs in `Proposed` status prior to implementation.
-- **Area Implementation:** applies targeted changes within `apps/mobile`, `apps/api`, `supabase`, or `packages/api-client`.
-- **Independent Review:** audits documents, plans, and diffs in an isolated context before closure.
-- **Verification & QA:** executes and truthfully reports tests, linters, typechecks, and security checks.
-- **Coordination:** decomposes work and manages handoffs across agents.
-
-## Implementation Rules
-
-- Read all affected files, local manifests, and any area-specific `AGENTS.md` before proposing or applying changes.
-- Satisfy [docs/delivery/DEFINITION_OF_READY.md](docs/delivery/DEFINITION_OF_READY.md) before starting any implementation work.
-- Keep every change strictly within the assigned task scope; avoid unrequested opportunistic refactoring.
-- Implementation agents must not autonomously modify approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`: flag any required change and wait for human approval.
-- Do not duplicate configuration or application logic that already exists in the repository.
-- Inside `apps/mobile/`, follow [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md) in full:
-  - use Expo Router in `src/app/` while keeping components, hooks, and utilities outside `src/app/`;
-  - never manually create or edit `ios/` or `android/` (Continuous Native Generation via `app.json` and config plugins);
-  - always check the Expo SDK major version in [apps/mobile/package.json](apps/mobile/package.json) and consult the matching versioned Expo documentation before using Expo or React Native APIs.
-
-## Documentation Rules
-
-- Do not duplicate architectural details, setup guides, or domain specifications in this file: link to dedicated documents through [docs/INDEX.md](docs/INDEX.md).
-- Treat `docs/product/PRODUCT_BRIEF.md` as the single canonical root document for product vision and approved product scope, referenced by all user stories (`US-NNNN`).
-- Use exclusively the templates in `docs/templates/` for new ADRs ([ADR_TEMPLATE.md](docs/templates/ADR_TEMPLATE.md)), user stories ([USER_STORY_TEMPLATE.md](docs/templates/USER_STORY_TEMPLATE.md)), and tasks ([TASK_TEMPLATE.md](docs/templates/TASK_TEMPLATE.md)); for documents in `docs/designs/`, follow the workflow and standards documented in [docs/operations/AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md).
-- Update [docs/INDEX.md](docs/INDEX.md) whenever you create, move, or deprecate a permanent document.
-- Treat root, area, and package `README.md` files as verified contracts reflecting actual existing code (`Interface`, `Invariants`, `Side Effects`, `Verification`): never describe future components or temporary starter demo code as permanently implemented, and update them whenever you change public interfaces, invariants, or module boundaries without overwriting valid human notes unnecessarily.
-
-## Task Management
-
-- Every feature unit of work must derive from an approved requirement anchored in `docs/product/PRODUCT_BRIEF.md` and be tracked through User Stories and Tasks conforming to their templates.
-- Follow the phases, handoffs, and blocking criteria defined in [docs/delivery/AGENT_WORKFLOW.md](docs/delivery/AGENT_WORKFLOW.md).
-- Before declaring work complete, verify every item in [docs/delivery/DEFINITION_OF_DONE.md](docs/delivery/DEFINITION_OF_DONE.md).
-
-## Dependency Management
-
-- **Root JS/TS monorepo:** use `pnpm` (enforced in [package.json](package.json) and [pnpm-workspace.yaml](pnpm-workspace.yaml)); never introduce `package-lock.json` or `yarn.lock`.
-- **Mandatory exception for `apps/mobile/` (consistent with [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md)):** install Expo SDK-compatible packages via `npx expo install <package>` instead of bare `pnpm add`, `npm install`, or `yarn add`.
-- **Backend `apps/api/`:** manage Python dependencies exclusively with `uv` via [apps/api/pyproject.toml](apps/api/pyproject.toml) and `apps/api/uv.lock`.
-- Never add or upgrade libraries, plugins, or external services without documented technical justification and explicit human approval.
-
-## Security Rules
-
-- **Secrets and environment variables:** creating, reading to expose, printing in logs, or committing `.env` or `.env.*` files (except `.env.example`), API keys, tokens, passwords, or contents of `supabase/.temp/` is strictly prohibited.
-- **Trust boundaries:** always validate inputs and payloads at API boundaries (FastAPI / Pydantic) and database boundaries; never expose Supabase service-role keys in client applications.
-- **Authorization and data:** every table, storage bucket, or API endpoint accessing user data must enforce least privilege (Supabase Auth + PostgreSQL Row Level Security + Supabase Storage policies).
-- Never bypass security controls, access policies, or `.gitignore` rules.
-
-## Git Rules
-
-- Before editing any files, check `git status` and verify that [`.gitignore`](.gitignore) (and area `.gitignore` files) cover any generated or sensitive artifacts.
-- **Protected `main` branch:** `main` is a protected integration branch. Direct commits and direct pushes to `main` (or `master`) are prohibited and blocked locally by [`.githooks/pre-commit`](.githooks/pre-commit) and [`.githooks/pre-push`](.githooks/pre-push) (`git config core.hooksPath .githooks`). Never bypass Git hooks with `--no-verify`.
-- **Branch and Pull Request workflow:** all changes must be developed on a dedicated working branch (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`, or `chore/<slug>`) branched from `main` and integrated into `main` via Pull Request using [`.github/pull_request_template.md`](.github/pull_request_template.md) after verification and independent review.
-- **Absolute prohibitions without explicit user instruction:** never run `git commit`, `git push`, `git rebase`, `git reset --hard`, destructive `git checkout`/`switch`, branch creation, PR creation/merge, or any other Git history mutation.
-- Never leave temporary or scratch files in the repository working tree.
-
-## Testing
-
-- Always execute the checks relevant to the modified area before closing a task:
-  - `apps/mobile/`: `npx tsc --noEmit` and `npx expo lint` (as required by [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md)).
-  - `apps/api/`: `uv run pytest` and `uv run ruff check` inside `apps/api/`.
-  - `supabase/`: verify local SQL linting/migrations whenever SQL schemas or migrations are present.
-- **Ban on automatic installations during checks:** never run or accept interactive or automatic dependency downloads/installations during lint, test, or diagnostic commands (e.g., `npx expo-doctor`, `npx eas-cli`, or an unconfigured test runner); abort the command and request human approval.
-- **Absolute truthfulness:** if a test suite or linter is not yet configured for an area (e.g., unit tests in `apps/mobile/` or `supabase/tests/`) or executes zero cases, state that explicitly in your report; never report a skipped, unexecuted, or failed check as passed.
-
-## Code Review
-
-- Every substantive change to code, data schemas, or design documents requires an independent review before being considered done.
-- The review must verify: requirement adherence, absence of out-of-scope code or dependencies, security compliance, test coverage, and documentation consistency.
-- Operational procedures for running isolated-context reviews are documented in [docs/operations/AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md).
-
-## Human Approvals
-
-You must stop and wait for explicit user confirmation before:
-
-1. Defining or modifying product goals (`docs/product/PRODUCT_BRIEF.md`), requirements, user stories, or scope.
-2. Marking an ADR as `Accepted` or introducing components outside the initial stack (e.g., Redis, dedicated workers, microservices).
-3. Adding or upgrading production dependencies, dev dependencies, or infrastructure tooling.
+1. Defining or modifying product goals ([docs/product/PRODUCT_BRIEF.md](docs/product/PRODUCT_BRIEF.md)), requirements, user stories, or scope.
+2. Marking an ADR as `Accepted` or introducing components outside the initial stack (Redis, dedicated asynchronous workers, microservices).
+3. Adding or upgrading production/dev dependencies or infrastructure tooling.
 4. Modifying PostgreSQL schemas, RLS policies, Supabase Auth/Storage configurations, or security rules.
-5. Running `git commit`, `git push`, branching operations, or destructive repository commands.
+5. Running `git commit`, `git push`, branching operations, PR creation/merge, or any destructive Git command (`rebase`, `reset --hard`, destructive `checkout`/`switch`).
+
+## Hard Prohibitions (Security & Git)
+
+- **Secrets:** never create, read to expose, print in logs, or commit `.env` / `.env.*` (except `.env.example`), API keys, tokens, passwords, or `supabase/.temp/` contents; never expose Supabase `service_role` keys in client apps; never bypass security controls or `.gitignore`.
+- **Trust boundaries & least privilege:** validate all inputs/payloads at API (FastAPI/Pydantic) and DB boundaries; enforce Supabase Auth, PostgreSQL RLS, and Supabase Storage policies on all user data.
+- **Protected `main` branch:** never commit or push directly to `main`/`master` (blocked locally by [`.githooks/pre-commit`](.githooks/pre-commit) and [`.githooks/pre-push`](.githooks/pre-push)); never use `--no-verify`.
+- **Branch/PR workflow & clean tree:** before editing, check `git status` and `.gitignore`; develop on `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, or `chore/<slug>` and integrate via PR ([`.github/pull_request_template.md`](.github/pull_request_template.md)); never leave temporary or scratch files in the working tree.
+
+## Scope, Hierarchy, Language & Sources of Truth
+
+- Applies across the entire monorepo. Area `AGENTS.md` files specialize these rules without overriding them.
+- **English-only standard:** all repository files (docs, `AGENTS.md`, `README.md` contracts, templates, code comments) must be in **English**.
+- **Conflict rule:** if instructions or documents conflict, **stop**, do not improvise, and ask the user.
+- **Precedence:** (1) Verified source code, manifests, configs, migrations -> (2) Approved docs indexed in [docs/INDEX.md](docs/INDEX.md) (`PRODUCT_BRIEF.md`, `requirements/`, `designs/`, `architecture/`, `Accepted` ADRs) -> (3) Root and area `AGENTS.md` -> (4) Unapproved drafts, temporary notes, or conversation history.
+
+## Target Stack & Routing
+
+- **Approved stack:** React Native / Expo / TypeScript (`apps/mobile/`), Python / FastAPI (`apps/api/`), Supabase PostgreSQL / Auth / Storage (`supabase/`), shared OpenAPI client `@elumia/api-client` (`packages/api-client/`).
+- **Exclusions & scope:** no Redis, dedicated asynchronous workers, or microservices without an `Accepted` ADR. Canonical product scope lives in [docs/product/PRODUCT_BRIEF.md](docs/product/PRODUCT_BRIEF.md); inventing unapproved features, entities, endpoints, user stories, or architectural decisions is prohibited.
+
+| Scope | Authoritative Reference |
+| :--- | :--- |
+| Mobile / Web client (`apps/mobile/`) | [apps/mobile/AGENTS.md](apps/mobile/AGENTS.md) |
+| Backend API (`apps/api/`) | [apps/api/AGENTS.md](apps/api/AGENTS.md) |
+| Supabase & PostgreSQL (`supabase/`) | [supabase/AGENTS.md](supabase/AGENTS.md) |
+| Shared OpenAPI client (`packages/api-client/`) | [packages/api-client/README.md](packages/api-client/README.md) |
+| Roles, lifecycle & handoffs | [docs/delivery/AGENT_WORKFLOW.md](docs/delivery/AGENT_WORKFLOW.md) |
+| Readiness & completion gates | [docs/delivery/DEFINITION_OF_READY.md](docs/delivery/DEFINITION_OF_READY.md), [docs/delivery/DEFINITION_OF_DONE.md](docs/delivery/DEFINITION_OF_DONE.md) |
+| Documentation map | [docs/INDEX.md](docs/INDEX.md) |
+
+## Implementation, Dependencies & Testing
+
+- **Before editing:** read affected files, local manifests, and the target area's `AGENTS.md`; satisfy [DEFINITION_OF_READY.md](docs/delivery/DEFINITION_OF_READY.md). Keep changes strictly within task scope; never autonomously edit approved docs in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`.
+- **Minimal complete diff:** reuse existing repo helpers, components, patterns, stdlib/platform APIs, and installed deps before writing custom code; avoid single-implementation abstractions, pass-through wrappers, or unrequested config. Never cut trust-boundary validation, RLS/security, anti-data-loss error handling, accessibility, or approved requirements.
+- **Systematic debugging:** reproduce and confirm root cause before patching; add a failing regression test first when a test suite exists; grep all callers and fix once in shared code. After 2 failed fix attempts, stop and report the blocker.
+- **Deliberate shortcuts:** mark any intentional simplification with a known ceiling as `shortcut: <known limit>, <upgrade trigger>`.
+- **Package managers (after human approval):** root JS/TS uses `pnpm` (no `package-lock.json` / `yarn.lock`); `apps/mobile/` uses `npx expo install <package>`; `apps/api/` uses `uv` (`pyproject.toml` / `uv.lock`).
+- **Verification & truthfulness:** after the final edit, run every check mandated by the modified area's `AGENTS.md` (and `packages/api-client/README.md` if OpenAPI changed). Never trigger or accept automatic/interactive package downloads during checks (`npx expo-doctor`, `npx eas-cli`, unconfigured runners) — abort and ask. If a suite is unconfigured (e.g., `supabase/tests/` `pgTAP`) or runs zero cases, state so explicitly; never report skipped or failed checks as passed.
+
+## Documentation & Independent Review
+
+- Do not duplicate specs, setup guides, or area rules here: link via [docs/INDEX.md](docs/INDEX.md) and update it whenever creating, moving, or deprecating permanent docs.
+- Use `docs/templates/` ([ADR](docs/templates/ADR_TEMPLATE.md), [User Story](docs/templates/USER_STORY_TEMPLATE.md), [Task](docs/templates/TASK_TEMPLATE.md)) for new artifacts and [AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md) for `docs/designs/`. Keep impacted `README.md` contracts (`Interface`, `Invariants`, `Side Effects`, `Verification`) truthful to existing code without overwriting valid human notes.
+- Substantive code, schema, or design changes require an independent isolated-context review ([AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md)) verifying requirement adherence, scope, security, tests, and docs. Every finding must cite a concrete failure/risk (`file:line` + minimal fix); valid `shortcut:` comments within their stated limit are not defects.
+- Verify [DEFINITION_OF_DONE.md](docs/delivery/DEFINITION_OF_DONE.md) before closing any task.

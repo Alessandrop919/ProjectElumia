@@ -2,7 +2,7 @@
 
 - **ID:** `TASK-0012`
 - **Tracking Issue:** `#18`
-- **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
+- **Parent User Story:** [US-0002](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
@@ -10,16 +10,16 @@
 
 ## Technical Objective
 
-Implement Wave 3 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md): deterministically export FastAPI's updated OpenAPI 3.1 specification (`avatar_url`, `theme_mode`, `accent_color` on `ProfileResponse` and `ProfileUpsertRequest`) to `packages/api-client/openapi.json`, regenerate TypeScript client types and operations via `@hey-api/openapi-ts` into `packages/api-client/src/generated/`, and compile `packages/api-client/dist/` so `apps/mobile/` consumes the single-source-of-truth contract with zero manual DTOs.
+Implement Wave 3 of [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md): deterministically export FastAPI's updated OpenAPI 3.1 specification (`avatar_url`, `theme_mode`, `accent_color` on `ProfileResponse` and `ProfileUpsertRequest`) to `packages/api-client/openapi.json`, regenerate TypeScript client types and operations via `@hey-api/openapi-ts` into `packages/api-client/src/generated/`, and compile `packages/api-client/dist/` so `apps/mobile/` consumes the single-source-of-truth contract with zero manual DTOs.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
   - `packages/api-client/README.md`
-  - [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) (Shared API Contract + Wave 3)
-  - [ADR-0002-session-persistence-web-client-contract.md](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
-  - [US-0002-app-shell-avatar-theme.md](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-6`)
+  - [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) (Shared API Contract + Wave 3)
+  - [ADR-0002-session-persistence-web-client-contract.md](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
+  - [US-0002-app-shell-avatar-theme.md](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-6`)
   - `packages/api-client/package.json`
   - `packages/api-client/openapi-ts.config.ts`
   - `packages/api-client/src/index.ts`
@@ -64,7 +64,7 @@ Implement Wave 3 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
 - `[x]` Independent review completed: `APPROVED` (2026-12-13, isolated Economy-tier `flash` reviewer; 0 blocking findings; zero OpenAPI drift, zero manual DTOs, `dist/` built and `typecheck` passing).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md) (`2026-12-13`).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md) (`2026-12-13`).

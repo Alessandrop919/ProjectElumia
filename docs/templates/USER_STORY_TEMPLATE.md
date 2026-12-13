@@ -1,10 +1,12 @@
 # US-NNNN: [Short User Story Title]
 
+<!-- Relative links in this template are authored for its destination folder: docs/requirements/user-stories/ -->
+
 - **ID:** `US-NNNN`
 - **Tracking Issue:** `[#N | pending]`
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `[High | Medium | Low]`
-- **Impacted Areas:** `[mobile | api | supabase | api-client]`
+- **Impacted Areas:** `[mobile | api | supabase | api-client | docs]`
 - **Origin / Product Vision:** `[docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section / Requirement reference`
 - **Related Designs / ADRs:** `[Links to docs/designs/..., docs/designs/features/..., and docs/architecture/adr/...]`
 
@@ -27,8 +29,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Out of Scope
 
-- [What is explicitly NOT included in this user story.]
-- [Components excluded from initial scope if relevant (e.g., Redis, dedicated workers, microservices).]
+- [What is explicitly NOT included in this user story (permanent stack exclusions live in `AGENTS.md`).]
 
 ## Dependencies and Constraints
 
@@ -37,13 +38,8 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Derived Tasks
 
-- `[ ]` `[TASK-NNNN]` — `[Title]` (see [TASK_TEMPLATE.md](TASK_TEMPLATE.md))
+- [ ] `#N` — [`TASK-NNNN`: `[Title]`](../../delivery/tasks/TASK-NNNN-slug.md)
 
 ## Definition of Ready Checklist
 
-<!-- Note: adjust relative paths below (e.g., ../../delivery/...) when instantiating under docs/requirements/user-stories/ -->
-Before transitioning to `Ready`, verify every item in [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md):
-
-- `[ ]` Requirement approved by the user in `docs/product/PRODUCT_BRIEF.md` with no blocking ambiguities.
-- `[ ]` Testable acceptance criteria and explicit *Out of Scope* defined.
-- `[ ]` Dependencies, API/data contracts, and security controls clarified.
+- [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.

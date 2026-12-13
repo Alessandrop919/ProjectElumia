@@ -2,7 +2,7 @@
 
 - **ID:** `TASK-0011`
 - **Tracking Issue:** `#17`
-- **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
+- **Parent User Story:** [US-0002](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
@@ -10,15 +10,15 @@
 
 ## Technical Objective
 
-Implement Wave 2 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md): extend FastAPI's `/v1/me` and `PUT /v1/me/profile` Pydantic schemas and `psycopg` SQL queries with `avatar_url`, `theme_mode`, and `accent_color`, enforce strict server-side DiceBear `9.x` PNG URL validation and canonical reconstruction against the 6-style whitelist (with automatic onboarding assignment on `INSERT` and `COALESCE` preservation on partial `UPDATE`), and verify full unit + live PostgreSQL RLS / `CHECK` / backfill behavior via `pytest`.
+Implement Wave 2 of [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md): extend FastAPI's `/v1/me` and `PUT /v1/me/profile` Pydantic schemas and `psycopg` SQL queries with `avatar_url`, `theme_mode`, and `accent_color`, enforce strict server-side DiceBear `9.x` PNG URL validation and canonical reconstruction against the 6-style whitelist (with automatic onboarding assignment on `INSERT` and `COALESCE` preservation on partial `UPDATE`), and verify full unit + live PostgreSQL RLS / `CHECK` / backfill behavior via `pytest`.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
   - `apps/api/README.md`, `apps/api/src/api/README.md`, `apps/api/tests/README.md`
-  - [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) (Backend API Layer + Wave 2)
-  - [US-0002-app-shell-avatar-theme.md](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
+  - [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) (Backend API Layer + Wave 2)
+  - [US-0002-app-shell-avatar-theme.md](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
   - `supabase/migrations/20261213000001_add_profile_avatar_and_theme.sql`
   - `apps/api/src/api/schemas/profile.py`
   - `apps/api/src/api/routers/me.py`
@@ -61,7 +61,7 @@ Implement Wave 2 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1
   - `uv run pytest -rs`
 - **Expected verification outcomes:**
   - `ruff check` and `ruff format --check` pass with zero warnings/errors.
-  - All unit and PostgreSQL RLS integration tests in `pytest` pass (if local Supabase is stopped, report skipped RLS tests truthfully per [AGENTS.md](../../../AGENTS.md)), and deterministic `export_openapi.py` subprocess test continues to pass with zero env vars.
+  - All unit and PostgreSQL RLS integration tests in `pytest` pass (if local Supabase is stopped, report skipped RLS tests truthfully per [AGENTS.md](../../../../../AGENTS.md)), and deterministic `export_openapi.py` subprocess test continues to pass with zero env vars.
   - Covers `US-0002` `AC-3`, `AC-4`, `AC-5`, and `AC-6` backend contracts and RLS isolation.
 
 ## Security and Data Impact
@@ -76,7 +76,7 @@ Implement Wave 2 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
 - `[x]` Independent review completed: `APPROVED` (2026-12-13, isolated Deep-tier `pro` reviewer; 0 blocking findings; non-blocking notes: `_UPSERT_PROFILE_SQL` uses 14 positional `%s` placeholders matching the design doc because `display_name = EXCLUDED.display_name`; pre-existing blank-line formatting drift in `apps/api/tests/conftest.py` left untouched outside task scope).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md) (`2026-12-13`).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md) (`2026-12-13`).

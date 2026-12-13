@@ -2,24 +2,24 @@
 
 - **ID:** `TASK-0010`
 - **Tracking Issue:** `#16`
-- **Parent User Story:** [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
+- **Parent User Story:** [US-0002](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** `none` ([ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`, [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) `Approved`)
+- **Dependencies:** `none` ([ADR-0001](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) `Accepted`, [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) `Approved`)
 
 ## Technical Objective
 
-Implement Wave 1 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md): create the additive, passwordless PostgreSQL 17 SQL migration extending `app.profiles` with `avatar_url`, `theme_mode`, and `accent_color`, performing a deterministic PII-free SHA-256 backfill for any pre-existing rows (without mutating historical `updated_at` timestamps), enforcing strict named `CHECK` constraints, and preserving `elumia_api` (`NOINHERIT NOBYPASSRLS`) and `FORCE ROW LEVEL SECURITY`.
+Implement Wave 1 of [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md): create the additive, passwordless PostgreSQL 17 SQL migration extending `app.profiles` with `avatar_url`, `theme_mode`, and `accent_color`, performing a deterministic PII-free SHA-256 backfill for any pre-existing rows (without mutating historical `updated_at` timestamps), enforcing strict named `CHECK` constraints, and preserving `elumia_api` (`NOINHERIT NOBYPASSRLS`) and `FORCE ROW LEVEL SECURITY`.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md)
+  - [AGENTS.md](../../../../../AGENTS.md)
   - `supabase/README.md`
-  - [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1-app-shell-avatar-theme.md) (Database & Migration Layer + Wave 1)
-  - [ADR-0001-auth-jwks-psycopg-rls.md](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
-  - [US-0002-app-shell-avatar-theme.md](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
+  - [v1-1-app-shell-avatar-theme.md](../../../../designs/features/v1-1-app-shell-avatar-theme.md) (Database & Migration Layer + Wave 1)
+  - [ADR-0001-auth-jwks-psycopg-rls.md](../../../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
+  - [US-0002-app-shell-avatar-theme.md](../../../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`AC-3`, `AC-4`, `AC-5`, `AC-6`)
   - `supabase/migrations/20261202000001_create_app_profiles_and_rls.sql`
   - `supabase/config.jsonc`
 - **Files to create / modify:**
@@ -46,7 +46,7 @@ Implement Wave 1 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1
   - `pnpm exec supabase start`
   - `pnpm exec supabase db reset`
 - **Expected verification outcomes:**
-  - Both `20261202000001_create_app_profiles_and_rls.sql` and `20261213000001_add_profile_avatar_and_theme.sql` plus `seed.sql` apply cleanly on PostgreSQL 17 with zero SQL errors (if local Docker Desktop is unavailable, report that truthfully per [AGENTS.md](../../../AGENTS.md)).
+  - Both `20261202000001_create_app_profiles_and_rls.sql` and `20261213000001_add_profile_avatar_and_theme.sql` plus `seed.sql` apply cleanly on PostgreSQL 17 with zero SQL errors (if local Docker Desktop is unavailable, report that truthfully per [AGENTS.md](../../../../../AGENTS.md)).
   - Covers `US-0002` `AC-3`, `AC-4`, `AC-5`, and `AC-6` database schema, deterministic backfill, defense-in-depth `CHECK` constraints, and `FORCE ROW LEVEL SECURITY` foundations.
 
 ## Security and Data Impact
@@ -61,7 +61,7 @@ Implement Wave 1 of [v1-1-app-shell-avatar-theme.md](../../designs/features/v1-1
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion (pending final Human Gate: commit / push / PR).
 - `[x]` Independent review completed: `APPROVED` (2026-12-13, isolated Deep-tier reviewer; 0 blocking findings; non-blocking notes: mixed `ADD COLUMN IF NOT EXISTS` vs plain `ADD CONSTRAINT` is harmless under the migration ledger; migration must not ship ahead of `TASK-0011` because the V1 upsert omits `avatar_url`; `supabase/README.md` contract update tracked in `TASK-0015`).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md) (`2026-12-13`).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md) (`2026-12-13`).

@@ -47,7 +47,7 @@ Synchronize all affected EGM `README.md` contracts (`supabase`, `apps/api`, `app
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated Standard/`flash` review; zero blocking findings).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).

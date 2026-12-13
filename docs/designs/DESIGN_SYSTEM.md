@@ -9,8 +9,8 @@
 ## 1. Aesthetic Direction & Core Principles
 
 - **Engineering & Observatory Precision:** Clean, linear, high-precision modular grid layout, ultra-thin `1px` hairline borders, subtle dot-matrix canvas (`20px × 20px`), tabular monospace telemetry, and technical section metadata (`SEC.02 // LOAD`, `DEC +42° // CYCLE 04`, `SYS.01 // ...`) used deliberately across panels and headers.
-- **Cosmic & Celestial Motifs:** Subtle astronomical vocabulary—constellation workout maps on astrometric grids, concentric orbital goal rings, luminous star nodes, and astronomical telemetry charts.
-- **Signature Brand Accent (`brandAmber`):** Stellar yellow/amber is the cross-theme signature color of Elumia. It powers the **Elumia 4-point diffraction star logo**, **primary CTAs**, **active navigation dock indicator**, **personal records (`PR★`)**, and **telemetry peaks**.
+- **Cosmic & Celestial Motifs:** Subtle astronomical vocabulary—luminous star nodes, technical observatory telemetry, and *(Future / Deferred — not in current approved scope)* constellation workout maps on astrometric grids, concentric orbital goal rings, and astronomical telemetry charts.
+- **Signature Brand Accent (`brandAmber`):** Stellar yellow/amber is the cross-theme signature color of Elumia. It powers the **Elumia 4-point diffraction star logo**, **primary CTAs**, **active navigation dock indicator**, and *(Future / Deferred — not in current approved scope)* **personal records (`PR★`)** and **telemetry peaks**.
 
 ---
 
@@ -64,15 +64,17 @@ All theme names must be strictly astronomical (never named after colors) and chr
 
 ### 4.3 Derived Opacity & Semantic Tokens
 
-- **Amber Tint:** `brandAmber` at `11%` opacity (dark) / `10–11%` opacity (light).
-- **Amber Glow:** `brandAmber` at `28%` opacity (dark) / `22%` opacity (light).
-- **Accent Tints:** `accentPrimary` / `accentSecondary` at `8–10%` opacity.
-- **Dot-Matrix Grid:** `inkSecondary` at `13–14%` opacity (dark) / `inkPrimary` at `9%` opacity (light), `1px` dot on `20px × 20px` pitch.
-- **Semantic Status:** `warn` (`#F59E0B` / `#FBBF24` dark, `#B45309` light), `danger` (`#F87171` / `#FB7185` dark, `#DC2626` / `#B91C1C` light).
+- **Amber Tint (`brandAmberTint`):** `brandAmber` at `11%` opacity (dark) / `10%` opacity (light).
+- **Amber Glow (`brandAmberGlow`):** `brandAmber` at `28%` opacity (dark) / `22%` opacity (light).
+- **Accent Tints:** `accentPrimary` / `accentSecondary` at `8–10%` opacity (`9%` in `tokens.ts`).
+- **Dot-Matrix Grid (`dotMatrix`):** `inkSecondary` at `13.5%` opacity (dark) / `inkPrimary` at `9%` opacity (light), `1px` dot on `20px × 20px` pitch.
+- **Semantic Status:** `warn` (`#F59E0B` dark / `#B45309` light), `danger` (`#F87171` dark / `#DC2626` light), `dangerText` (`#FCA5A5` dark / `#B91C1C` light), `onDanger` (`#0C0C0E` dark / `#FFFFFF` light).
 
 ---
 
 ## 5. Approved Component Specifications
+
+*(Note: `Group A/C`, `Style A/B`, and `Hybrid B + A` labels below are Elumia design-catalog variant identifiers.)*
 
 | Component Family | Approved Style | Rules & Usage |
 | :--- | :--- | :--- |
@@ -80,7 +82,7 @@ All theme names must be strictly astronomical (never named after colors) and chr
 | **2. Status Tags & Telemetry Badges** | **Style A (Bracketed Syntax)** | Literal monospace key-value tags (`[status: active]`, `[streak: 14d]`, `[pr: ★ 102.5kg]`) inside `1px` bordered boxes (`surface` fill) with a `6px` luminous star-dot (`brandAmber` for priority/live states, `accentPrimary` for active metrics). |
 | **3. Modular Cards & Containers** | **Hybrid B + A** | Structure from **B**: top technical header bar (`surface` background, `1px` bottom hairline) carrying section code (`SEC.02 // LOAD`) and technical telemetry/coordinates (`RA 14:22 · ORB 04`). Colors & accents from **A**: recessed card body (`recessed` background), `1px` `hairline` border, and `brandAmber` `+` ASCII corner registration marks (`top-left` and `bottom-right`). |
 | **4. Inputs & Controls** | **Style B (Terminal Underline) + Style A (Engineering Grid)** | **Style B:** bottom `1px` `borderStrong` rule with `brandAmber` `>` prompt prefix for quick text/title inputs. **Style A:** `1px` bordered numeric input box with right-aligned unit cell (`kg`, `km`, `min`) in `brandAmber`, paired with a `1px` gridded segmented control (`brandAmber` active cell). |
-| **5. Mobile Navigation** | **Style A (Precision Dock)** | 4-column `1px` segmented bottom tab bar (`56px` height, `surface` background) with a `2px` luminous `brandAmber` top-edge active indicator and amber-tinted active cell. |
-| **6. Constellation Workout Map** | **Hybrid B + A** | Astrometric coordinate grid (`0.75px` `hairline`) and top technical caption (`DEC +42° 18' // CYCLE 04`) from **B**, combined with clean vector trajectory lines (`accentPrimary`), filled/hollow circular star nodes, and monospace node labels (`D01`, `D04`, `NEXT`) from **A**. Highlight personal records (`PR★`) with a dashed `brandAmber` target ring and amber star fill. |
-| **7. Orbital Goal Rings** | **Style A (Hairline Concentric)** | Concentric `1px` `hairline` tracks with `2px` progress arcs, luminous satellite dots at arc heads, outermost priority ring in `brandAmber`, inner rings in `accentPrimary` and `accentSecondary`, paired with a right-aligned tabular monospace legend. |
-| **8. Astronomical Telemetry Charts** | **Full Suite (A + B + C by purpose)** | **A (Signal Waveform):** continuous progression trends (weekly volume, distance, estimated 1RM), translucent fill, peak node in `brandAmber`. **B (Dot-Matrix Spectrogram):** daily streaks, consistency, and session RPE with `brandAmber` peak caps. **C (Step Telemetry Trace):** discrete intervals, heart-rate zones, and vertical dashed `brandAmber` peak cursor. |
+| **5. Mobile Navigation** | **Style A (Precision Dock)** | Target: 4-column `1px` segmented bottom tab bar (`56px` height, `surface` background) with a `2px` luminous `brandAmber` top-edge active indicator and amber-tinted active cell. **Current implemented scope (`(app)`):** 2 approved tabs (`Home`, `Profile`); additional columns remain reserved until domain modules are approved in [PRODUCT_BRIEF.md](../product/PRODUCT_BRIEF.md). |
+| **6. Constellation Workout Map** *(Future / Deferred — not in current approved scope)* | **Hybrid B + A** | Astrometric coordinate grid (`0.75px` `hairline`) and top technical caption (`DEC +42° 18' // CYCLE 04`) from **B**, combined with clean vector trajectory lines (`accentPrimary`), filled/hollow circular star nodes, and monospace node labels (`D01`, `D04`, `NEXT`) from **A**. Highlight personal records (`PR★`) with a dashed `brandAmber` target ring and amber star fill. |
+| **7. Orbital Goal Rings** *(Future / Deferred — not in current approved scope)* | **Style A (Hairline Concentric)** | Concentric `1px` `hairline` tracks with `2px` progress arcs, luminous satellite dots at arc heads, outermost priority ring in `brandAmber`, inner rings in `accentPrimary` and `accentSecondary`, paired with a right-aligned tabular monospace legend. |
+| **8. Astronomical Telemetry Charts** *(Future / Deferred — not in current approved scope)* | **Full Suite (A + B + C by purpose)** | **A (Signal Waveform):** continuous progression trends (e.g., weekly volume, distance, estimated `1RM`), translucent fill, peak node in `brandAmber`. **B (Dot-Matrix Spectrogram):** daily streaks, consistency, and session `RPE` with `brandAmber` peak caps. **C (Step Telemetry Trace):** discrete intervals, `heart-rate zones`, and vertical dashed `brandAmber` peak cursor. |

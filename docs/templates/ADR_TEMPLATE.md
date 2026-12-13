@@ -1,5 +1,7 @@
 # ADR-NNNN: [Short Decision Title]
 
+<!-- Relative links in this template are authored for its destination folder: docs/architecture/adr/ -->
+
 - **ID:** `ADR-NNNN`
 - **Status:** `Proposed` <!-- Proposed | Accepted | Deprecated | Superseded by ADR-XXXX -->
 - **Date:** `YYYY-MM-DD`
@@ -13,8 +15,7 @@
 
 ## Constraints and Decision Drivers
 
-- **Alignment with initial stack:** compatibility with React Native/Expo/TypeScript (`apps/mobile/`), Python/FastAPI (`apps/api/`), and Supabase PostgreSQL/Auth/Storage (`supabase/`).
-- **Initial scope exclusions:** confirm that the proposal does not introduce Redis, dedicated asynchronous workers, or microservices — or explicitly justify why deviating from initial boundaries is necessary.
+- **Stack & boundary alignment:** confirm alignment with the approved stack and exclusions in [AGENTS.md](../../../AGENTS.md), or explicitly justify any proposed deviation.
 - **Additional drivers:** [performance, security, cost, portability, maintainability, mobile/web platform constraints].
 
 ## Considered Options

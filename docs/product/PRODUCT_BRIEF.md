@@ -14,19 +14,20 @@
 To prevent security debt, broken trust boundaries, and schema coupling before domain features are introduced, ProjectElumia follows a phased platform-first strategy:
 
 1. **V1 Foundation Slice (Delivered — `US-0001`):** Deliver a complete, production-structured vertical slice covering user authentication, mandatory email verification, cross-platform session persistence, password recovery, atomic first-time onboarding, and account profile preferences, backed by defense-in-depth JWT verification and PostgreSQL Row Level Security (RLS).
-2. **V1.1 Post-Login Shell, Generated Avatar & Theme Personalization (Current Approved Scope — `US-0002`):** Establish the authenticated cross-platform navigation shell (`Home` and `Profile` tabs), a personalized authenticated `Home` screen, automatic illustrated avatar generation via DiceBear (with strict backend whitelist validation and local initials fallback), and synced app appearance personalization (`theme_mode` and curated WCAG AA `accent_color` presets).
-3. **Future Domain Slices (Pending Explicit Human Definition):** Introduce domain-specific product modules in dedicated database tables linked to `auth.users(id)` without overloading the core account identity and preferences model (`app.profiles`). No domain module, entity, or workflow may be implemented until explicitly defined and approved in a revision of this brief.
+2. **V1.1 Post-Login Shell & Generated Avatar (Delivered — `US-0002`):** Establish the authenticated cross-platform navigation shell (`Home` and `Profile` tabs), a personalized authenticated `Home` screen, automatic illustrated avatar generation via DiceBear (with strict backend whitelist validation and local initials fallback), and synced app appearance persistence.
+3. **Design System & Space Theme Alignment (Delivered — `US-0003`):** Align `apps/mobile/` to the canonical Observatory visual identity in [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) (10 Space Themes — 5 Dark Observatory with `umbra` default and 5 Daylight Ephemeris with `aphelion` default — signature `brandAmber`, 4-point SVG logo, local `IBM Plex Sans` & `JetBrains Mono` fonts, Core UI primitives, and Style A Precision Dock for `Home` + `Profile`) and evolve the profile appearance contract from `accent_color` to `{ theme_mode, dark_theme, light_theme }`.
+4. **Future Domain Slices (Pending Explicit Human Definition):** Introduce domain-specific product modules in dedicated database tables linked to `auth.users(id)` without overloading the core account identity and preferences model (`app.profiles`). No domain module, entity, or workflow may be implemented until explicitly defined and approved in a revision of this brief.
 
 ## 2. Target Users
 
-- **Authenticated Individual End Users (V1):** People accessing ProjectElumia on native mobile devices (iOS and Android) or desktop/mobile Web browsers who need:
+- **Authenticated Individual End Users (Current Approved Scope):** People accessing ProjectElumia on native mobile devices (iOS and Android) or desktop/mobile Web browsers who need:
   - straightforward email-and-password registration with verified email ownership;
   - resilient sign-in sessions that survive app restarts and temporary network interruptions without unexpected logouts;
   - self-service password recovery when credentials are forgotten;
   - an unambiguous first-time account setup step and editable personal preferences (`display_name`, `locale`, `timezone`, and `unit_system`);
   - strict isolation of their personal account record from all other users and safe single-device sign-out.
 
-## 3. Approved V1 Product Scope
+## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003`)
 
 ### 3.1 Authentication and Session Lifecycle
 
@@ -54,14 +55,14 @@ To prevent security debt, broken trust boundaries, and schema coupling before do
 - **Single API contract source of truth:** FastAPI's OpenAPI 3.1 schema generates the shared TypeScript client and types in `packages/api-client/` (`@elumia/api-client`).
 - **Schema deletion readiness:** `app.profiles.id` references `auth.users(id) ON DELETE CASCADE` and stores no duplicate email column.
 
-### 3.4 Post-Login Application Shell, Generated Avatar, and Theme Personalization (`V1.1` / `US-0002`)
+### 3.4 Post-Login Application Shell, Generated Avatar, and Space Theme Personalization (`V1.1` / `US-0002` & `US-0003`)
 
-- **Unified cross-platform tab shell:** Authenticated, onboarded users on iOS, Android, and Web navigate through a unified bottom tab bar (`Home` and `Profile` tabs, cleanly centered/contained on desktop Web). `Home` is the default post-login and post-onboarding landing screen.
-- **Authenticated `Home` screen:** Displays a personalized welcome header (generated avatar and `display_name`), an account and preferences summary card (`locale`, `timezone`, `unit_system`, active theme mode, and accent color) with a shortcut to `Profile`, and a clean "Workspace ready" status card reserving space for future approved domain modules without introducing unapproved domain entities.
+- **Unified cross-platform Precision Dock shell:** Authenticated, onboarded users on iOS, Android, and Web navigate through a unified bottom tab bar (`Home` and `Profile` tabs, styled as the Precision Dock in [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) and cleanly centered/contained on desktop Web). `Home` is the default post-login and post-onboarding landing screen.
+- **Authenticated `Home` screen:** Displays the `ElumiaLogo`, a personalized welcome header (generated avatar and `display_name`), an `ObservatoryCard` account and preferences summary (`locale`, `timezone`, `unit_system`, active `theme_mode`, `dark_theme`, and `light_theme`) with a shortcut to `Profile`, and a clean "Workspace ready" status card reserving space for future approved domain modules without introducing unapproved domain entities.
 - **Automatic illustrated avatar generation (DiceBear):** First-time onboarding remains fast and unchanged; upon profile creation (`PUT /v1/me/profile`), the backend automatically assigns a DiceBear `9.x` PNG avatar URL stored in `app.profiles.avatar_url` (with deterministic backfill for existing profiles). From `Profile`, users can switch among a curated whitelist of approved DiceBear styles and trigger "Regenerate" (new seed). FastAPI strictly validates/constructs `avatar_url` against the approved DiceBear whitelist (rejecting arbitrary external URLs), and the client renders a deterministic local initials fallback if offline or if image loading fails.
-- **Synced app theme and accent color personalization:** Users can configure `theme_mode` (`"system"`, `"light"`, or `"dark"`, defaulting to `"system"`) and `accent_color` from a curated palette of 5–6 WCAG AA accessible presets (`"indigo"` default, `"emerald"`, `"ocean"`, `"amber"`, `"rose"`, `"violet"`). Preferences persist in `app.profiles` (synced across devices via `GET /v1/me` and `PUT /v1/me/profile`) and are cached locally on the device using existing platform storage to avoid visual theme flashes on cold startup.
+- **Synced Space Theme personalization ([DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md)):** Users configure `theme_mode` (`"system"`, `"light"`, or `"dark"`, defaulting to `"system"`), `dark_theme` from 5 Dark Observatory themes (`"umbra"` default, `"betelgeuse"`, `"cassiopeia"`, `"europa"`, `"kepler"`), and `light_theme` from 5 Daylight Ephemeris themes (`"aphelion"` default, `"solstice"`, `"lyra"`, `"aurora"`, `"ares"`), paired with the cross-theme signature `brandAmber` accent. Preferences persist in `app.profiles` (synced across devices via `GET /v1/me` and `PUT /v1/me/profile`) and are cached locally on the device (`elumia.appearance.v2`) using existing platform storage to avoid visual theme flashes on cold startup.
 
-## 4. Explicit V1 Exclusions (Out of Scope)
+## 4. Explicit Exclusions (Out of Scope)
 
 - **Future product domain modules:** Any domain-specific entities, screens, or endpoints beyond account authentication, onboarding, and profile preferences.
 - **Manual avatar uploads and file storage:** User-uploaded image files, image pickers, MIME/size validation, and Supabase Storage buckets/policies (deferred; `V1.1` provides automatic DiceBear avatar URLs only).
@@ -73,25 +74,28 @@ To prevent security debt, broken trust boundaries, and schema coupling before do
 ## 5. Planned Future Roadmap (Subject to Human Approval)
 
 1. **Product Domain Modules:** Define and approve core domain capabilities and data models in a future update to this brief.
-2. **Avatar Upload & Supabase Storage:** Add `avatar_url` and an `avatars` Storage bucket enforced by Storage RLS policies.
+2. **Custom Avatar Upload & Supabase Storage:** Introduce an `avatars` Supabase Storage bucket enforced by Storage RLS policies for user-uploaded images alongside the existing DiceBear `avatar_url` presets.
 3. **Pre-Release In-App Account Deletion:** Introduce an isolated server-side deletion endpoint revoking active sessions and deleting `auth.users` with cascading cleanup.
 4. **OAuth, MFA, Cross-Device Recovery & Session Controls:** Expand identity options and global session revocation.
 5. **CI Verification & E2E Automation:** Add Playwright + Mailpit Web E2E, `pgTAP`, and automated OpenAPI client drift gates in CI.
 
-## 6. Success Criteria (V1)
+## 6. Success Criteria (Current Approved Scope)
 
 - All six Critical User Journeys (CUJs 1–6) defined in [v1-auth-onboarding-profile.md](../designs/features/v1-auth-onboarding-profile.md) pass verification across `pytest` (unit and PostgreSQL RLS integration suites), `jest-expo` + React Native Testing Library, and targeted manual checks on Web (with Mailpit) and an Android Development Build.
+- The post-login `(app)` Precision Dock shell (`Home` + `Profile`), DiceBear `9.x` allowlist/fallback pipeline ([v1-1-app-shell-avatar-theme.md](../designs/features/v1-1-app-shell-avatar-theme.md)), and 10 Space Themes (`dark_theme`, `light_theme`, `elumia.appearance.v2`, [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md), [US-0003](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md)) pass backend, OpenAPI client, and mobile test suites.
 - Zero cross-user profile read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
 - Zero manual DTO duplication between FastAPI Pydantic schemas and `apps/mobile/`.
 
 ## 7. Governance Traceability
 
 - **User Stories:**
-  - [US-0001: User Authentication, First-Time Onboarding, and Account Profile](../requirements/user-stories/US-0001-auth-onboarding-profile.md)
-  - [US-0002: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../requirements/user-stories/US-0002-app-shell-avatar-theme.md)
-- **Feature Technical Designs:**
-  - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Approved`)
-  - [ProjectElumia V1.1 Vertical Slice: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../designs/features/v1-1-app-shell-avatar-theme.md) (`Approved`)
+  - [US-0001: User Authentication, First-Time Onboarding, and Account Profile](../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`Done`)
+  - [US-0002: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`Done`, appearance partially superseded by `US-0003`)
+  - [US-0003: Elumia Design System Alignment & Space Theme Contract Evolution](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`Done`)
+- **Design Documents:**
+  - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
+  - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)
+  - [ProjectElumia V1.1 Vertical Slice: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../designs/features/v1-1-app-shell-avatar-theme.md) (`Implemented`, partially superseded by `US-0003`)
 - **Architectural Decision Records:**
   - [ADR-0001: Dual-Plane Auth Boundary, Async ES256 JWKS Verification, and Transaction-Scoped PostgreSQL RLS via psycopg](../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
   - [ADR-0002: Cross-Platform Session Persistence, Expo Web SPA Mode, PKCE Auth Flows, and Generated OpenAPI Client Contract](../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)

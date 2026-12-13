@@ -33,12 +33,12 @@ This document defines how multiple AI agents collaborate with the human user on 
 3. **Dual-mirror tracking:** canonical Markdown files in `docs/requirements/user-stories/` and `docs/delivery/tasks/` remain the versioned source of truth in Git and are mirrored 1:1 to repository GitHub Issues (using [`.github/ISSUE_TEMPLATE/`](../../.github/ISSUE_TEMPLATE/)) and the repository Kanban board (`Draft`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Done`), recording the Issue number back in each Markdown file.
 
 ### Phase 4 — Scoped Area Implementation
-1. The assigned agent checks `git status` and the active branch (confirming with the user before creating a working branch `feat/*`, `fix/*`, `docs/*`, or `chore/*` if currently on `main`), and reads [AGENTS.md](../../AGENTS.md), any area `AGENTS.md` (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)), and the `README.md` contracts of the target area.
+1. The assigned agent checks `git status` and the active branch (confirming with the user before creating a working branch `feat/*`, `fix/*`, `docs/*`, or `chore/*` if currently on `main`), and reads [AGENTS.md](../../AGENTS.md), the target area `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../apps/api/AGENTS.md), or [supabase/AGENTS.md](../../supabase/AGENTS.md)), and the `README.md` contracts of the target area.
 2. Applies strictly the changes required by the task, using the mandated package managers (`pnpm` at root, `npx expo install` in `apps/mobile/`, `uv` in `apps/api/`).
 3. An *Area Implementer* **must not autonomously modify** approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`: if an instruction conflict, missing requirement, or need to update approved docs arises, it stops, reports the issue, and awaits human approval.
 
 ### Phase 5 — Technical Verification
-1. The *Area Implementer* or *Verification / QA Agent* runs the checks for every touched area (`npx tsc --noEmit` and `npx expo lint` in `apps/mobile/`, `uv run pytest` and `uv run ruff check` in `apps/api/`, SQL/migration checks in `supabase/`) after the final edit, without triggering or accepting unapproved automatic package downloads.
+1. The *Area Implementer* or *Verification / QA Agent* runs every verification check mandated by the touched area's `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md) including `npx jest`, [apps/api/AGENTS.md](../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md)) and [packages/api-client/README.md](../../packages/api-client/README.md) (`@elumia/api-client` build/typecheck when OpenAPI changes) after the final edit, without triggering or accepting unapproved automatic package downloads.
 2. Reports exclusively commands actually executed and their observed outcomes; if a test suite is not yet configured for an area, states that explicitly.
 
 ### Phase 6 — Independent Review
@@ -59,6 +59,7 @@ Every handoff between agents must be self-contained and grounded in repository f
 - **File state:** exact list of files read, created, modified, or deleted.
 - **Verified decisions & assumptions:** what was confirmed from code or approved docs.
 - **Executed verifications:** exact commands run and observed outcomes (or declared absence of a test suite).
+- **Not checked / Skipped:** 1–2 concise lines noting any relevant flow, device, edge case, or load condition not verified (or `none`).
 - **Open risks or blockers:** any discrepancies, config conflicts, or decisions requiring human input.
 
 ## Handling Conflicts and Drift

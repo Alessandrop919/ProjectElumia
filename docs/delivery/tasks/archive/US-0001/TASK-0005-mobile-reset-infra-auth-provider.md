@@ -2,23 +2,23 @@
 
 - **ID:** `TASK-0005`
 - **Tracking Issue:** `#8`
-- **Parent User Story:** [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
+- **Parent User Story:** [US-0001](../../../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`)
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
-- **Dependencies:** [TASK-0004](TASK-0004-api-client-openapi-codegen-build.md) (`#7`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Dependencies:** [TASK-0004](TASK-0004-api-client-openapi-codegen-build.md) (`#7`), [ADR-0002](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Technical Objective
 
-Implement the client foundation of Wave 4 ([v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md)): remove the temporary `create-expo-app` demo starter files and unused demo assets, configure `apps/mobile/app.json` (`web.output: "single"`, `scheme: "elumia"`), install approved Expo SDK 58 and Jest testing packages via `npx expo install` plus workspace dependency `@elumia/api-client`, configure `jest-expo` and ESLint v9 flat-config test overrides, implement platform session storage (`expo-secure-store` / `window.localStorage`), Supabase PKCE client + `AppState` auto-refresh, `@elumia/api-client` Bearer/`401` interceptors, deep-link code extraction, device locale/timezone defaults, and the React Compiler-compliant 6-state `AuthProvider`, verified by unit tests.
+Implement the client foundation of Wave 4 ([v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md)): remove the temporary `create-expo-app` demo starter files and unused demo assets, configure `apps/mobile/app.json` (`web.output: "single"`, `scheme: "elumia"`), install approved Expo SDK 58 and Jest testing packages via `npx expo install` plus workspace dependency `@elumia/api-client`, configure `jest-expo` and ESLint v9 flat-config test overrides, implement platform session storage (`expo-secure-store` / `window.localStorage`), Supabase PKCE client + `AppState` auto-refresh, `@elumia/api-client` Bearer/`401` interceptors, deep-link code extraction, device locale/timezone defaults, and the React Compiler-compliant 6-state `AuthProvider`, verified by unit tests.
 
 ## File Scope
 
 - **Files to read before starting:**
-  - [AGENTS.md](../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md) *(mandatory: check Expo SDK 58 version in `apps/mobile/package.json` and consult matching Expo v58 docs before touching Expo APIs)*
-  - [apps/mobile/README.md](../../../apps/mobile/README.md)
-  - [v1-auth-onboarding-profile.md](../../designs/features/v1-auth-onboarding-profile.md) (Cross-Platform Client + Wave 4 items 17–21 & 24)
-  - [ADR-0002-session-persistence-web-client-contract.md](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
+  - [AGENTS.md](../../../../../AGENTS.md) and [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md) *(mandatory: check Expo SDK 58 version in `apps/mobile/package.json` and consult matching Expo v58 docs before touching Expo APIs)*
+  - [apps/mobile/README.md](../../../../../apps/mobile/README.md)
+  - [v1-auth-onboarding-profile.md](../../../../designs/features/v1-auth-onboarding-profile.md) (Cross-Platform Client + Wave 4 items 17–21 & 24)
+  - [ADR-0002-session-persistence-web-client-contract.md](../../../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
   - `apps/mobile/package.json`, `apps/mobile/app.json`, `apps/mobile/tsconfig.json`, `apps/mobile/eslint.config.js`
   - `packages/api-client/package.json`, `packages/api-client/src/index.ts`
 - **Files to create / modify / delete:**
@@ -92,12 +92,12 @@ Implement the client foundation of Wave 4 ([v1-auth-onboarding-profile.md](../..
 
 ## Risks and Rollback
 
-- **Known risks:** Running `npx expo install` inside a `pnpm` monorepo can occasionally write a stray `package-lock.json` if npm is invoked instead of pnpm; verify `git status` and ensure `pnpm-lock.yaml` is the sole lockfile per [AGENTS.md](../../../AGENTS.md). Also verify React Compiler ESLint rules (`eslint-plugin-react-compiler` via `eslint-config-expo`) pass on `AuthProvider.tsx`.
+- **Known risks:** Running `npx expo install` inside a `pnpm` monorepo can occasionally write a stray `package-lock.json` if npm is invoked instead of pnpm; verify `git status` and ensure `pnpm-lock.yaml` is the sole lockfile per [AGENTS.md](../../../../../AGENTS.md). Also verify React Compiler ESLint rules (`eslint-plugin-react-compiler` via `eslint-config-expo`) pass on `AuthProvider.tsx`.
 - **Rollback strategy:** `git checkout -- apps/mobile pnpm-lock.yaml && pnpm install` and delete untracked files created under `apps/mobile/`.
 
 ## Operational Checklist (DoR / DoD)
 
-- `[x]` Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- `[x]` Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- `[x]` Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- `[x]` Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - `[x]` Independent review completed: `PASS` (isolated reviewer verified starter reset, Expo/Jest/ESLint config, security compliance, React Compiler compliance, 6-state `AuthProvider`, and 17 passing tests).
-- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../AGENTS.md).
+- `[x]` Explicit human approval obtained where required by [AGENTS.md](../../../../../AGENTS.md).
