@@ -1,7 +1,7 @@
 # ProjectElumia US-0004 Technical Design: Workouts Core
 
 - **Author:** Alessandro Petrini
-- **Status:** Draft
+- **Status:** Approved
 - **Date:** 2026-12-13
 - **Related Story:** [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../../requirements/user-stories/US-0004-workouts-core.md)
 - **Related Specs & ADRs:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.5), [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
@@ -402,21 +402,22 @@ All API calls strictly send and receive canonical `kg` and `km`. `units.ts` prov
   - `Habits` remains unrendered until `US-0006`.
 - **Nested Workouts Stack (`src/app/(app)/workouts/`):**
   - `_layout.tsx`: `<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.void } }} />`
-  - `index.tsx` (`/(app)/workouts`): Workout History screen — header with primary Group A `+ Log Workout` button, secondary `Exercise Catalog` link, quick `Duplicate Last` action (when at least 1 session exists), paginated list of `ObservatoryCard` session entries showing title, local date/time, modality tags, volume/distance in user's `unit_system`, and `[pr: ★ N]` `TelemetryTag` in `brandAmber` when `pr_count > 0`.
-  - `new.tsx` (`/(app)/workouts/new`): Hybrid Workout Logger — Style B terminal underline title input, performed date/time selector, optional notes, searchable Exercise Picker (grouped/filterable by `strength`/`cardio` and `All`/`Custom`), dynamic ordered set rows using Style A boxed numeric inputs with right-aligned unit cells (`KG`/`LB`, `KM`/`MI`, `MIN`/`SEC`, `RPE`), add/remove set and exercise block controls, and save via `POST /v1/workouts`.
-  - `[id].tsx` (`/(app)/workouts/[id]`): Session Detail & Edit screen — displays session telemetry, per-set `brandAmber` `[pr: ★]` `TelemetryTag` badges (`[pr: ★ 100kg]` / `[pr: ★ 5.00km]`), edit mode saving via `PUT /v1/workouts/{id}`, `Duplicate Session` button (`POST /v1/workouts/{id}/duplicate` -> navigates to the newly cloned session), and `Delete Session` with explicit confirmation (`DELETE /v1/workouts/{id}`).
+  - `index.tsx` (`/(app)/workouts`): Workout History screen (**Precision Log Feed**) — compact header with primary Group A `+ Log Workout` CTA and secondary `Catalog` button (no top `Duplicate Last` banner), followed by a single `SegmentedControl` filter (`All | Strength | Cardio | Hybrid`, newest first `performed_at DESC`). Each session renders as a medium-density `ObservatoryCard` showing local date/duration in the header, title + `brandAmber` `[pr: ★ N]` `TelemetryTag` (when `pr_count > 0`), modality tags, tabular volume/distance in user's `unit_system`, and a compact inline `Duplicate` action directly on the card (`POST /v1/workouts/{id}/duplicate` -> navigates to `/(app)/workouts/[new_id]?mode=edit`).
+  - `new.tsx` (`/(app)/workouts/new`): Hybrid Workout Logger (**Grouped Exercise Blocks**) — Style B terminal underline title input (`> ...`), compact date/time + optional duration row, collapsible `Notes` toggle, and ordered exercise blocks rendered as `ObservatoryCard`s (`BLK.01 // <Exercise>`) with `↑`/`↓` block reorder and remove controls. Inside each block, compact tabular set rows use Style A boxed numeric inputs with right-aligned unit cells (`KG`/`LB`, `REPS`, `MIN:SEC`, `KM`/`MI`, optional `RPE`), and `+ Add Set` auto-prefills the previous set's values for fast multi-set entry. `[ + Add Exercise ]` opens a searchable Exercise Picker (`All | Strength | Cardio | Custom` filter + inline custom exercise creation), mapping grouped blocks (`entry_order`) cleanly to the flat `sets[]` array saved via `POST /v1/workouts` (navigating to `/[id]` on success).
+  - `[id].tsx` (`/(app)/workouts/[id]`): Session Detail & Edit screen — displays session telemetry and grouped exercise blocks with per-set `brandAmber` `[pr: ★]` `TelemetryTag` badges (`[pr: ★ 100kg]` / `[pr: ★ 5.00km]`), plus a top `brandAmber` `[pr: ★ N]` summary banner after saving when personal records are achieved. Supports opening directly in edit mode via `?mode=edit` (used immediately after `POST /v1/workouts/{id}/duplicate`), showing a subtle cloned-session banner with a `Discard` action (`DELETE /v1/workouts/{new_id}`) alongside `Save` (`PUT /v1/workouts/{new_id}`). Also exposes `Duplicate Session` (`POST /v1/workouts/{id}/duplicate` -> `/[new_id]?mode=edit`) and `Delete Session` with explicit confirmation (`DELETE /v1/workouts/{id}`).
   - `exercises.tsx` (`/(app)/workouts/exercises`): Exercise Catalog & Custom Exercises manager — filterable list of all ~45 standard exercises (marked read-only) + user's custom exercises with inline create, edit, and delete (`409` in-use error surfaced via `ErrorBanner`).
 
 ### 4.3 `Home` Weekly Summary Replacement (`src/app/(app)/home.tsx`)
 
 - Removes `home-workspace-ready-card` (`SEC.02 // WORKSPACE`) and the temporary `US-0003` UI Specimen cards (`SEC.03`–`SEC.05`).
-- Retains the personalized Welcome Header (`ElumiaLogo`, `UserAvatar`, `display_name`) and `home-preferences-card` (`SEC.02 // ACCOUNT & THEME`).
-- Introduces **`home-weekly-summary-card` (`SEC.01 // WEEKLY TELEMETRY`)** powered by `GET /v1/workouts/summary` (re-fetched on screen focus via `useFocusEffect` so returning from logging a workout updates immediately):
+- Retains the personalized Welcome Header (`ElumiaLogo`, `UserAvatar`, `display_name`) and moves `home-preferences-card` (`SEC.02 // ACCOUNT & THEME`) below the Weekly Summary, demoting its `Customize profile & appearance` button from `primary` to `secondary` wireframe so `+ Log Workout` is the sole `brandAmber` primary CTA on `Home`.
+- Introduces **`home-weekly-summary-card` (`SEC.01 // WEEKLY TELEMETRY`)** above Account & Theme, powered by `GET /v1/workouts/summary` (re-fetched on screen focus via `useFocusEffect` so returning from logging a workout updates immediately):
   - Header telemetry shows ISO week range (`YYYY-MM-DD .. YYYY-MM-DD`).
-  - `TelemetryTag` row: `[streak: Nw]` (`tone="accent"` or `"amber"` when `> 0`) and `[pr: ★ N]` (`tone="amber"`, rendered when `pr_count_this_week > 0`).
-  - 3 tabular monospace (`JetBrains Mono`) metric cells: **Sessions** (`sessions_count`), **Volume** (`formatVolume(total_volume_kg, unitSystem)`), and **Distance** (`formatDistance(total_distance_km, unitSystem)`).
-  - Primary Group A CTA: `+ Log Workout` (`testID="home-log-workout-button"`, navigating to `/(app)/workouts/new`), plus secondary shortcut `View History` (`/(app)/workouts`).
-  - Clean loading skeleton/indicator, zero-session empty state, and retryable `ErrorBanner` on transient API errors.
+  - `TelemetryTag` row: `[streak: Nw]` (`tone="accent"` when `> 0`) and `[pr: ★ N]` (`tone="amber"`, rendered when `pr_count_this_week > 0`).
+  - 3-column `1px` gridded tabular monospace (`JetBrains Mono`) metric cells: **Sessions** (`sessions_count`), **Volume** (`formatVolume(total_volume_kg, unitSystem)`), and **Distance** (`formatDistance(total_distance_km, unitSystem)`).
+  - Compact `LAST · <title>` one-liner when `last_session` is non-null.
+  - Primary Group A CTA: `+ Log Workout` (`testID="home-log-workout-button"`, navigating to `/(app)/workouts/new`), paired with secondary `History` shortcut (`/(app)/workouts`).
+  - Zero-shift empty state (0 sessions): preserves the 3-column KPI grid with `0` / `0 kg` (or `0 lb`) / `0.00 km` (or `0.00 mi`) in `inkMuted`, renders `[status: awaiting log]` (`tone="muted"`) + concise Observatory prompt, alongside loading indicator and retryable `ErrorBanner` on transient API errors.
 
 ---
 
