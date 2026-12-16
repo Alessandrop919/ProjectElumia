@@ -3,7 +3,7 @@
 - **ID:** `TASK-0025`
 - **Tracking Issue:** `#38`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0024`
@@ -49,5 +49,5 @@ Export the updated FastAPI OpenAPI 3.1 contract containing all `/v1/exercises` a
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `pending` (Standard review).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` (`Standard` isolated review; zero blocking findings, all 11 SDK operations & 13 DTOs verified with zero drift).

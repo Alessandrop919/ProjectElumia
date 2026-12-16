@@ -3,7 +3,7 @@
 - **ID:** `TASK-0022`
 - **Tracking Issue:** `#35`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -47,5 +47,5 @@ Introduce two additive, passwordless PostgreSQL 17 migrations implementing Secti
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (PostgreSQL schema and `FORCE RLS` policies approved in `us-0004-workouts-core.md` Section 1).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `pending` (`Mandatory Deep` review required per `supabase/AGENTS.md`).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` (Round 2 `Mandatory Deep` isolated review; Round 1 `Must fix` on `auth.users` cascade + `ON DELETE RESTRICT` resolved and live-verified).

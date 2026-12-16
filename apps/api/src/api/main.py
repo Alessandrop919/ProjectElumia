@@ -12,7 +12,9 @@ from psycopg_pool import AsyncConnectionPool
 from api.auth.jwks import JWKSClient
 from api.config import CorsSettings, Settings
 from api.db.session import create_db_pool
+from api.routers.exercises import router as exercises_router
 from api.routers.me import router as me_router
+from api.routers.workouts import router as workouts_router
 from api.schemas.errors import ApiError, ErrorDetail, ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -75,7 +77,7 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=origins,
         allow_credentials=False,
-        allow_methods=["GET", "PUT", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -130,6 +132,8 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
         return {"status": "ok"}
 
     application.include_router(me_router)
+    application.include_router(exercises_router)
+    application.include_router(workouts_router)
     return application
 
 

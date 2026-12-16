@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetMeData, GetMeErrors, GetMeResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
+import type { CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetMeData, GetMeErrors, GetMeResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -24,6 +24,40 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 export const healthCheckHealthGet = <ThrowOnError extends boolean = false>(options?: Options<HealthCheckHealthGetData, ThrowOnError>): RequestResult<HealthCheckHealthGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthCheckHealthGetResponses, unknown, ThrowOnError>({ url: '/health', ...options });
 
 /**
+ * List Exercises
+ */
+export const listExercises = <ThrowOnError extends boolean = false>(options?: Options<ListExercisesData, ThrowOnError>): RequestResult<ListExercisesResponses, ListExercisesErrors, ThrowOnError> => (options?.client ?? client).get<ListExercisesResponses, ListExercisesErrors, ThrowOnError>({ url: '/v1/exercises', ...options });
+
+/**
+ * Create Exercise
+ */
+export const createExercise = <ThrowOnError extends boolean = false>(options: Options<CreateExerciseData, ThrowOnError>): RequestResult<CreateExerciseResponses, CreateExerciseErrors, ThrowOnError> => (options.client ?? client).post<CreateExerciseResponses, CreateExerciseErrors, ThrowOnError>({
+    url: '/v1/exercises',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Exercise
+ */
+export const deleteExercise = <ThrowOnError extends boolean = false>(options: Options<DeleteExerciseData, ThrowOnError>): RequestResult<DeleteExerciseResponses, DeleteExerciseErrors, ThrowOnError> => (options.client ?? client).delete<DeleteExerciseResponses, DeleteExerciseErrors, ThrowOnError>({ url: '/v1/exercises/{exercise_id}', ...options });
+
+/**
+ * Update Exercise
+ */
+export const updateExercise = <ThrowOnError extends boolean = false>(options: Options<UpdateExerciseData, ThrowOnError>): RequestResult<UpdateExerciseResponses, UpdateExerciseErrors, ThrowOnError> => (options.client ?? client).put<UpdateExerciseResponses, UpdateExerciseErrors, ThrowOnError>({
+    url: '/v1/exercises/{exercise_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Get Me
  */
 export const getMe = <ThrowOnError extends boolean = false>(options?: Options<GetMeData, ThrowOnError>): RequestResult<GetMeResponses, GetMeErrors, ThrowOnError> => (options?.client ?? client).get<GetMeResponses, GetMeErrors, ThrowOnError>({ url: '/v1/me', ...options });
@@ -33,6 +67,62 @@ export const getMe = <ThrowOnError extends boolean = false>(options?: Options<Ge
  */
 export const upsertMyProfile = <ThrowOnError extends boolean = false>(options: Options<UpsertMyProfileData, ThrowOnError>): RequestResult<UpsertMyProfileResponses, UpsertMyProfileErrors, ThrowOnError> => (options.client ?? client).put<UpsertMyProfileResponses, UpsertMyProfileErrors, ThrowOnError>({
     url: '/v1/me/profile',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Workouts
+ */
+export const listWorkouts = <ThrowOnError extends boolean = false>(options?: Options<ListWorkoutsData, ThrowOnError>): RequestResult<ListWorkoutsResponses, ListWorkoutsErrors, ThrowOnError> => (options?.client ?? client).get<ListWorkoutsResponses, ListWorkoutsErrors, ThrowOnError>({ url: '/v1/workouts', ...options });
+
+/**
+ * Create Workout
+ */
+export const createWorkout = <ThrowOnError extends boolean = false>(options: Options<CreateWorkoutData, ThrowOnError>): RequestResult<CreateWorkoutResponses, CreateWorkoutErrors, ThrowOnError> => (options.client ?? client).post<CreateWorkoutResponses, CreateWorkoutErrors, ThrowOnError>({
+    url: '/v1/workouts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Workout Summary
+ */
+export const getWorkoutSummary = <ThrowOnError extends boolean = false>(options?: Options<GetWorkoutSummaryData, ThrowOnError>): RequestResult<GetWorkoutSummaryResponses, GetWorkoutSummaryErrors, ThrowOnError> => (options?.client ?? client).get<GetWorkoutSummaryResponses, GetWorkoutSummaryErrors, ThrowOnError>({ url: '/v1/workouts/summary', ...options });
+
+/**
+ * Delete Workout
+ */
+export const deleteWorkout = <ThrowOnError extends boolean = false>(options: Options<DeleteWorkoutData, ThrowOnError>): RequestResult<DeleteWorkoutResponses, DeleteWorkoutErrors, ThrowOnError> => (options.client ?? client).delete<DeleteWorkoutResponses, DeleteWorkoutErrors, ThrowOnError>({ url: '/v1/workouts/{session_id}', ...options });
+
+/**
+ * Get Workout
+ */
+export const getWorkout = <ThrowOnError extends boolean = false>(options: Options<GetWorkoutData, ThrowOnError>): RequestResult<GetWorkoutResponses, GetWorkoutErrors, ThrowOnError> => (options.client ?? client).get<GetWorkoutResponses, GetWorkoutErrors, ThrowOnError>({ url: '/v1/workouts/{session_id}', ...options });
+
+/**
+ * Update Workout
+ */
+export const updateWorkout = <ThrowOnError extends boolean = false>(options: Options<UpdateWorkoutData, ThrowOnError>): RequestResult<UpdateWorkoutResponses, UpdateWorkoutErrors, ThrowOnError> => (options.client ?? client).put<UpdateWorkoutResponses, UpdateWorkoutErrors, ThrowOnError>({
+    url: '/v1/workouts/{session_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Duplicate Workout
+ */
+export const duplicateWorkout = <ThrowOnError extends boolean = false>(options: Options<DuplicateWorkoutData, ThrowOnError>): RequestResult<DuplicateWorkoutResponses, DuplicateWorkoutErrors, ThrowOnError> => (options.client ?? client).post<DuplicateWorkoutResponses, DuplicateWorkoutErrors, ThrowOnError>({
+    url: '/v1/workouts/{session_id}/duplicate',
     ...options,
     headers: {
         'Content-Type': 'application/json',

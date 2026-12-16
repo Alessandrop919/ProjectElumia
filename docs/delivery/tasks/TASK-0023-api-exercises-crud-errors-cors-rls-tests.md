@@ -3,7 +3,7 @@
 - **ID:** `TASK-0023`
 - **Tracking Issue:** `#36`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0022`
@@ -27,7 +27,7 @@ Add canonical `403`/`404`/`409` exception types, enable `POST` and `DELETE` in `
 ## Execution Plan
 
 1. Add `ForbiddenError` (`403`, `code="forbidden"`), `NotFoundError` (`404`, `code="not_found"`), and `ConflictError` (`409`, `code="conflict"`) in `apps/api/src/api/schemas/errors.py` matching the canonical `ErrorResponse` envelope.
-2. Create `apps/api/src/api/schemas/exercises.py` with `extra="forbid"` request schemas (`ExerciseWriteRequest`) and `ExerciseResponse` (including `is_custom: bool` and `is_in_use: bool`) matching Section 2.3 of [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md).
+2. Create `apps/api/src/api/schemas/exercises.py` with `extra="forbid"` request schemas (`ExerciseWriteRequest`) and `ExerciseResponse` (including `slug: str | None`, `is_custom: bool`, and `is_in_use: bool`) matching Section 2.3 of [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md).
 3. Create `apps/api/src/api/routers/exercises.py` implementing `GET /v1/exercises` (with `modality`, `muscle_group`, `scope=all|catalog|custom`, case-insensitive `search` filters, and `is_in_use` derived via `EXISTS (SELECT 1 FROM app.workout_sets WHERE exercise_id = e.id)` under RLS), `POST /v1/exercises`, `PUT /v1/exercises/{exercise_id}`, and `DELETE /v1/exercises/{exercise_id}` with deterministic `403` (mutating/deleting global catalog), `404` (missing/other user), and `409` (duplicate custom name `23505`, changing `modality` on a custom exercise referenced by existing sets while still allowing `name`/`muscle_group`/`equipment` edits, or deleting an exercise referenced by sets `23503`) handling.
 4. Update `apps/api/src/api/main.py` (`CORSMiddleware` methods + `exercises.router`) while keeping `api.main:app` import lazy for zero-env OpenAPI export.
 5. Add targeted tests in `apps/api/tests/test_exercises.py` (filters, `is_in_use` true/false flag, `extra="forbid"` `422`, boundary name lengths, `403`/`404`/`409` envelopes including `409` on changing `modality` of an in-use custom exercise while allowing metadata edits) and extend `apps/api/tests/test_rls_integration.py` to assert `app.exercises` global read-only immutability, User A/B custom isolation, and `elumia_api` fail-closed behavior.
@@ -50,5 +50,5 @@ Add canonical `403`/`404`/`409` exception types, enable `POST` and `DELETE` in `
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `pending` (`Mandatory Deep` / substantive backend review).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` (`Mandatory Deep` isolated review; zero blocking findings, 1 non-blocking `Nice to have` on `%00` search test case).
