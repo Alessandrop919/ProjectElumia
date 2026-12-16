@@ -14,3 +14,5 @@ package-lock.json
 yarn.lock
 .dev/docs/
 .dev/logs/
+.claude/worktrees/
+.claude/settings.local.json
