@@ -232,7 +232,8 @@ function WorkoutDetailContent({
   }, [fetchSessionRequest, sessionId]);
 
   const navigateToHistory = useCallback(() => {
-    router.replace('/(app)/workouts' as Href);
+    // dismissTo reuses the History below this screen; replace would stack a second one.
+    router.dismissTo('/(app)/workouts' as Href);
   }, [router]);
 
   const handleBackAction = useCallback(() => {

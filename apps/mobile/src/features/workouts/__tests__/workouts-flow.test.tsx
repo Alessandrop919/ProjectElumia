@@ -232,6 +232,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
   let mockReplace: jest.Mock;
   let mockPush: jest.Mock;
   let mockBack: jest.Mock;
+  let mockDismissTo: jest.Mock;
   let mockCanGoBack: jest.Mock;
   let mockSetParams: jest.Mock;
   let hardwareBackListener: (() => boolean) | null = null;
@@ -262,6 +263,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     mockReplace = jest.fn();
     mockPush = jest.fn();
     mockBack = jest.fn();
+    mockDismissTo = jest.fn();
     mockCanGoBack = jest.fn(() => true);
     mockSetParams = jest.fn();
     (useRouter as jest.Mock).mockReturnValue({
@@ -269,6 +271,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       replace: mockReplace,
       navigate: jest.fn(),
       back: mockBack,
+      dismissTo: mockDismissTo,
       canGoBack: mockCanGoBack,
       setParams: mockSetParams,
     });
@@ -640,12 +643,13 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-delete-confirm-button'));
     await waitFor(() => {
       expect(deleteCount).toBe(1);
-      expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts');
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
     });
     await deleteRender.unmount();
 
     // Render 2: test Duplicate navigation (navigatingRef locks after success)
     mockReplace.mockClear();
+    mockDismissTo.mockClear();
     const dupRender = await render(
       <TestProviders>
         <WorkoutDetailScreen />
@@ -662,6 +666,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
 
     // Render 3: render cloned session in ?mode=edit and test Back guard Keep + Discard clone
     mockReplace.mockClear();
+    mockDismissTo.mockClear();
     (useLocalSearchParams as jest.Mock).mockReturnValue({
       id: 'sess-clone-202',
       mode: 'edit',
@@ -700,22 +705,24 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(screen.getByTestId('workout-clone-back-guard-modal')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('clone-guard-keep'));
-    expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts');
+    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
     expect(deleteCount).toBe(1);
 
     // Top-bar Back -> "Discard clone" inside Back guard deletes clone and navigates away
     mockReplace.mockClear();
+    mockDismissTo.mockClear();
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(screen.getByTestId('workout-clone-back-guard-modal')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('clone-guard-discard'));
     await waitFor(() => {
       expect(deleteCount).toBe(2);
-      expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts');
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
     });
     await cloneRender.unmount();
 
     // Render 4: explicit banner Discard button deletes clone and returns to History
     mockReplace.mockClear();
+    mockDismissTo.mockClear();
     await render(
       <TestProviders>
         <WorkoutDetailScreen />
@@ -727,7 +734,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-cloned-discard-button'));
     await waitFor(() => {
       expect(deleteCount).toBe(3);
-      expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts');
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
     });
   });
 
@@ -1011,7 +1018,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(screen.queryByTestId('workout-clone-back-guard-modal')).toBeNull();
-    expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts');
+    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
 
     // Retrying recovers cleanly into cloned edit view
     await fireEvent.press(screen.getByTestId('workout-detail-load-error-retry'));
