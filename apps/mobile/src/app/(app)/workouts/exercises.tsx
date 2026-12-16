@@ -423,7 +423,7 @@ export default function ExerciseCatalogScreen() {
                   slug={item.slug}
                   muscleGroup={item.muscle_group}
                   equipment={item.equipment}
-                  accentColor={getMuscleGroupColor(colors, item.muscle_group)}
+                  accentColor={getMuscleGroupColor(item.muscle_group)}
                   size={38}
                   testID={`catalog-thumb-${item.slug ?? item.id}`}
                 />

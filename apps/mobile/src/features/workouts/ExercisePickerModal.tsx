@@ -22,7 +22,7 @@ import { SelectField } from '@/components/SelectField';
 import { TelemetryTag } from '@/components/TelemetryTag';
 import type { SelectOption } from '@/features/profile/preferences';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS, type ThemeColors } from '@/features/theme/tokens';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
 
 import { ExerciseArtworkThumbnail } from './exercise-artwork';
@@ -87,20 +87,21 @@ export function formatMuscleGroupLabel(group: MuscleGroup): string {
   return MUSCLE_GROUP_OPTIONS.find((item) => item.value === group)?.code ?? group;
 }
 
-// Not the chart series palette: its brandAmber equals accentPrimary in Umbra and Solstice.
-// shortcut: 6 colors for 8 groups (Full Body repeats Chest, Cardio repeats Back), add tokens to the Design System if two same-colored groups need telling apart
-export function getMuscleGroupColor(colors: ThemeColors, group: MuscleGroup): string {
-  const palette = [
-    colors.accentPrimary,
-    colors.accentSecondary,
-    colors.warn,
-    colors.inkPrimary,
-    colors.inkMuted,
-    colors.inkSecondary,
-  ];
-  return palette[
-    MUSCLE_GROUP_SECTIONS.findIndex((section) => section.key === group) % palette.length
-  ];
+// Fixed across themes, not theme tokens: theme colors are too close to tell 8 groups apart.
+// Mid-lightness hues so the 3px bar stays visible on dark and light surfaces.
+const MUSCLE_GROUP_COLORS: Record<MuscleGroup, string> = {
+  chest: '#E5484D',
+  back: '#3B7CF0',
+  legs: '#2E9E4F',
+  shoulders: '#8B5CF6',
+  arms: '#E8710A',
+  core: '#64748B',
+  full_body: '#D6409F',
+  cardio: '#0E9AA7',
+};
+
+export function getMuscleGroupColor(group: MuscleGroup): string {
+  return MUSCLE_GROUP_COLORS[group];
 }
 
 export function ExercisePickerModal({
@@ -484,7 +485,7 @@ function ExercisePickerModalContent({
                     </View>
                   )}
                   renderItem={({ item }) => {
-                    const accentColor = getMuscleGroupColor(colors, item.muscle_group);
+                    const accentColor = getMuscleGroupColor(item.muscle_group);
                     return (
                       <Pressable
                         accessibilityRole="button"

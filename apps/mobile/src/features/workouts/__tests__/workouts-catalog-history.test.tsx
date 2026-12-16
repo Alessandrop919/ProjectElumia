@@ -15,7 +15,6 @@ import ExerciseCatalogScreen from '@/app/(app)/workouts/exercises';
 import WorkoutHistoryScreen from '@/app/(app)/workouts/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import {
   ExercisePickerModal,
   getMuscleGroupColor,
@@ -609,16 +608,10 @@ describe('Workout history and exercise catalog', () => {
     });
   });
 
-  it('gives the first six muscle groups different bar colors in every theme', () => {
-    for (const theme of [...DARK_THEMES, ...LIGHT_THEMES]) {
-      const bars = MUSCLE_GROUP_SECTIONS.slice(0, 6).map(({ key }) =>
-        getMuscleGroupColor(theme.colors, key),
-      );
-      expect({ theme: theme.id, distinct: new Set(bars).size }).toEqual({
-        theme: theme.id,
-        distinct: 6,
-      });
-    }
+  it('gives every muscle group a different bar color', () => {
+    const bars = MUSCLE_GROUP_SECTIONS.map(({ key }) => getMuscleGroupColor(key));
+
+    expect(new Set(bars).size).toBe(MUSCLE_GROUP_SECTIONS.length);
   });
 
   it('keeps edits when the selected modality is tapped again', async () => {
