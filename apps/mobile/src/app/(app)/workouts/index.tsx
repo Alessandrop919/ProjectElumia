@@ -105,6 +105,7 @@ export default function WorkoutHistoryScreen() {
   const [sessions, setSessions] = useState<WorkoutSessionSummaryResponse[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<{ message: string; offset: number } | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [duplicateError, setDuplicateError] = useState<{ id: string; message: string } | null>(
@@ -114,35 +115,53 @@ export default function WorkoutHistoryScreen() {
   // Only the newest list request may write state (filter switches, refocus, paging).
   const requestRef = useRef(0);
   const loadingMoreRef = useRef(false);
+  // An offset-0 request is in flight: paging now would drop it and use a stale offset.
+  const refreshPendingRef = useRef(false);
+  const focusedRef = useRef(false);
   // 'pending': request in flight. 'navigated': clone opened, released on the next focus.
   const duplicateLockRef = useRef<'idle' | 'pending' | 'navigated'>('idle');
   const loadedCountRef = useRef(0);
 
   const fetchPage = useCallback(
-    async (offset: number, limit: number = PAGE_SIZE) => {
+    async (offset: number, count: number = PAGE_SIZE) => {
       const request = ++requestRef.current;
+      refreshPendingRef.current = offset === 0;
+      setRefreshing(offset === 0);
       try {
-        const result = await listWorkouts({
-          client: apiClient,
-          query: { session_type: filter, limit, offset },
-        });
-        if (request !== requestRef.current) {
-          return;
-        }
-        if (result.data) {
-          const page = result.data;
-          setSessions((previous) => {
-            if (offset === 0 || !previous) {
-              return page.items;
-            }
-            const known = new Set(previous.map((item) => item.id));
-            return [...previous, ...page.items.filter((item) => !known.has(item.id))];
+        const items: WorkoutSessionSummaryResponse[] = [];
+        let more = false;
+        let fullPage = true;
+        // A refresh can cover more sessions than the server returns in one request.
+        do {
+          const limit = Math.min(count - items.length, MAX_PAGE_SIZE);
+          const result = await listWorkouts({
+            client: apiClient,
+            query: {
+              session_type: filter,
+              limit,
+              offset: offset + items.length,
+            },
           });
-          setHasMore(page.has_more);
-          setLoadError(null);
-        } else if (result.response?.status !== 401) {
-          setLoadError({ message: parseApiError(result.error, LOAD_ERROR).message, offset });
-        }
+          if (request !== requestRef.current) {
+            return;
+          }
+          if (!result.data) {
+            if (result.response?.status !== 401) {
+              setLoadError({ message: parseApiError(result.error, LOAD_ERROR).message, offset });
+            }
+            return;
+          }
+          items.push(...result.data.items);
+          more = result.data.has_more;
+          fullPage = result.data.items.length === limit;
+        } while (more && fullPage && items.length < count);
+        // Sessions created between two requests shift the pages, so one can arrive twice.
+        setSessions((previous) => {
+          const kept = offset === 0 || !previous ? [] : previous;
+          return [...new Map([...kept, ...items].map((item) => [item.id, item])).values()];
+        });
+        setHasMore(more);
+        setLoadError(null);
       } catch (err) {
         if (request === requestRef.current) {
           setLoadError({ message: parseApiError(err, LOAD_ERROR).message, offset });
@@ -151,6 +170,8 @@ export default function WorkoutHistoryScreen() {
         if (request === requestRef.current) {
           loadingMoreRef.current = false;
           setLoadingMore(false);
+          refreshPendingRef.current = false;
+          setRefreshing(false);
         }
       }
     },
@@ -161,22 +182,30 @@ export default function WorkoutHistoryScreen() {
     loadedCountRef.current = sessions?.length ?? 0;
   }, [sessions]);
 
+  // Coming back or retrying keeps the pages already loaded instead of cutting back to the first.
+  const refresh = useCallback(
+    () => fetchPage(0, Math.max(PAGE_SIZE, loadedCountRef.current)),
+    [fetchPage],
+  );
+
   useFocusEffect(
     useCallback(() => {
+      focusedRef.current = true;
       // This also re-runs on a filter change, which must not free an in-flight duplicate.
       const released = duplicateLockRef.current !== 'pending';
       if (released) {
         duplicateLockRef.current = 'idle';
       }
-      // Coming back keeps the pages already loaded instead of cutting back to the first.
-      const limit = Math.min(Math.max(PAGE_SIZE, loadedCountRef.current), MAX_PAGE_SIZE);
       void Promise.resolve().then(() => {
         if (released) {
           setDuplicatingId(null);
         }
-        return fetchPage(0, limit);
+        return refresh();
       });
-    }, [fetchPage]),
+      return () => {
+        focusedRef.current = false;
+      };
+    }, [refresh]),
   );
 
   const changeFilter = (next: SessionFilter) => {
@@ -191,7 +220,7 @@ export default function WorkoutHistoryScreen() {
   };
 
   const loadMore = () => {
-    if (loadingMoreRef.current || !sessions) {
+    if (loadingMoreRef.current || refreshPendingRef.current || !sessions) {
       return;
     }
     loadingMoreRef.current = true;
@@ -202,8 +231,11 @@ export default function WorkoutHistoryScreen() {
 
   const retry = () => {
     const offset = loadError?.offset ?? 0;
+    if (offset > 0 && refreshPendingRef.current) {
+      return;
+    }
     setLoadError(null);
-    void fetchPage(offset);
+    void (offset === 0 ? refresh() : fetchPage(offset));
   };
 
   const handleDuplicate = async (sessionId: string) => {
@@ -226,6 +258,11 @@ export default function WorkoutHistoryScreen() {
         body: {},
       });
       if (result.data) {
+        // Answered after the user left: do not cover their screen. The refocus lists the clone.
+        if (!focusedRef.current) {
+          release();
+          return;
+        }
         // The lock stays until this screen regains focus, so a second tap cannot clone twice.
         duplicateLockRef.current = 'navigated';
         router.push(`/(app)/workouts/${result.data.id}?mode=edit` as Href);
@@ -427,6 +464,7 @@ export default function WorkoutHistoryScreen() {
           label="Load more"
           variant="secondary"
           loading={loadingMore}
+          disabled={refreshing}
           testID="history-load-more"
           onPress={loadMore}
         />

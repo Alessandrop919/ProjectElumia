@@ -42,9 +42,11 @@ interface ExerciseFormProps {
   exercise: ExerciseResponse | null;
   onClose: () => void;
   onSaved: () => void;
+  /** Reloads the catalog after a 409 and returns it. */
+  onConflict: () => Promise<ExerciseResponse[] | undefined>;
 }
 
-function ExerciseForm({ exercise, onClose, onSaved }: ExerciseFormProps) {
+function ExerciseForm({ exercise, onClose, onSaved, onConflict }: ExerciseFormProps) {
   const { colors } = useTheme();
   const [name, setName] = useState(exercise?.name ?? '');
   const [modality, setModality] = useState<Modality>(exercise?.modality ?? 'strength');
@@ -58,6 +60,9 @@ function ExerciseForm({ exercise, onClose, onSaved }: ExerciseFormProps) {
   const modalityLocked = Boolean(exercise?.is_in_use);
 
   const selectModality = (next: Modality) => {
+    if (next === modality) {
+      return;
+    }
     setModality(next);
     // Switching back to the saved modality restores its saved group and equipment.
     if (exercise && next === exercise.modality) {
@@ -111,6 +116,15 @@ function ExerciseForm({ exercise, onClose, onSaved }: ExerciseFormProps) {
         const parsed = parseApiError(result.error, SAVE_ERROR);
         setNameError(parsed.fieldErrors.name ?? null);
         setBannerError(parsed.message);
+      }
+      // `is_in_use` may be out of date: a newly locked modality goes back to the saved one.
+      if (result.response?.status === 409) {
+        const latest = (await onConflict())?.find((item) => item.id === exercise?.id);
+        if (latest?.is_in_use && latest.modality !== modality) {
+          setModality(latest.modality);
+          setMuscleGroup(latest.muscle_group);
+          setEquipment(latest.equipment);
+        }
       }
     } catch (err) {
       setBannerError(parseApiError(err, SAVE_ERROR).message);
@@ -247,6 +261,7 @@ export default function ExerciseCatalogScreen() {
       if (result.data) {
         setExercises(result.data);
         setLoadError(null);
+        return result.data;
       } else if (result.response?.status !== 401) {
         setLoadError(parseApiError(result.error, LOAD_ERROR).message);
       }
@@ -457,7 +472,11 @@ export default function ExerciseCatalogScreen() {
 
       {form ? (
         <ExerciseForm
-          exercise={form.exercise}
+          exercise={
+            form.exercise &&
+            (exercises?.find((item) => item.id === form.exercise?.id) ?? form.exercise)
+          }
+          onConflict={loadExercises}
           onClose={() => setForm(null)}
           onSaved={() => {
             setForm(null);
