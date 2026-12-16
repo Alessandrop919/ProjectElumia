@@ -89,10 +89,11 @@ flowchart LR
 
 ## 1. Database & Migration Layer (`supabase/`)
 
-Two additive, passwordless SQL migrations are introduced:
+Three passwordless SQL migrations are introduced:
 
 1. `supabase/migrations/20261214000001_create_workouts_schema_and_rls.sql` — creates `app.exercises`, `app.workout_sessions`, `app.workout_sets`, indexes, triggers, grants, and `FORCE RLS` policies.
 2. `supabase/migrations/20261214000002_seed_standard_exercises.sql` — idempotently inserts the 45 curated standard catalog exercises (`ON CONFLICT (slug) DO NOTHING`).
+3. `supabase/migrations/20261216000001_restrict_workout_sets_exercise_ownership.sql` — recreates the `app.workout_sets` `INSERT`/`UPDATE` policies with the exercise ownership check (Section 1.2).
 
 *(Exact timestamp prefixes may adjust to the implementation date while preserving strict ordering.)*
 
@@ -246,11 +247,12 @@ Every new table revokes all privileges from `PUBLIC`, `anon`, and `elumia_api`, 
 | :--- | :--- | :--- | :--- | :--- |
 | **`app.exercises`** | `user_id IS NULL OR user_id = (SELECT auth.uid())` | `user_id = (SELECT auth.uid()) AND slug IS NULL` | `USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()) AND slug IS NULL)` | `USING (user_id = (SELECT auth.uid()))` |
 | **`app.workout_sessions`** | `user_id = (SELECT auth.uid())` | `user_id = (SELECT auth.uid())` | `USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()))` | `USING (user_id = (SELECT auth.uid()))` |
-| **`app.workout_sets`** | `user_id = (SELECT auth.uid())` | `user_id = (SELECT auth.uid())` | `USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()))` | `USING (user_id = (SELECT auth.uid()))` |
+| **`app.workout_sets`** | `user_id = (SELECT auth.uid())` | `user_id = (SELECT auth.uid())` AND referenced exercise is global or owned | `USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid())` AND referenced exercise is global or owned`)` | `USING (user_id = (SELECT auth.uid()))` |
 
 - **Zero `USING (true)` policies:** Global exercises are explicitly matched via `user_id IS NULL` on `SELECT` only, and writes strictly require `user_id = (SELECT auth.uid())`.
 - **InitPlan optimization:** Every policy wraps `auth.uid()` in `(SELECT auth.uid())` per [supabase/AGENTS.md](../../../supabase/AGENTS.md).
 - **Cross-user custom exercise reference protection:** Because `app.exercises` hides other users' custom exercises under `SELECT` RLS, FastAPI's pre-write lookup (`SELECT id, modality FROM app.exercises WHERE id = ANY(%s)`) cannot see another user's custom exercise and rejects the request with `422 validation_error` without leaking existence.
+- **Exercise ownership on `app.workout_sets` writes:** Foreign key checks bypass RLS, so the `INSERT` and `UPDATE` `WITH CHECK` clauses also require `EXISTS` a row in `app.exercises` matching `exercise_id` with `user_id IS NULL OR user_id = (SELECT auth.uid())`. This stops a set from pinning another user's custom exercise and blocking its deletion (`ON DELETE RESTRICT`).
 
 ### 1.3 Standard Exercise Catalog (45 Pre-Populated Exercises)
 
