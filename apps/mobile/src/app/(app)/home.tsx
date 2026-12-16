@@ -1,6 +1,6 @@
 import type { WorkoutSummaryResponse } from '@elumia/api-client';
 import { getWorkoutSummary } from '@elumia/api-client';
-import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -19,6 +19,7 @@ import {
   TABULAR_NUMS,
   THEME_MODES,
 } from '@/features/theme/tokens';
+import { openHistory } from '@/features/workouts/open-history';
 import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
 import { apiClient } from '@/lib/api';
 
@@ -26,6 +27,7 @@ const SUMMARY_ERROR = 'Unable to load your weekly summary. Check your connection
 
 function WeeklySummaryCard({ unitSystem }: { unitSystem: UnitSystem }) {
   const router = useRouter();
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const [summary, setSummary] = useState<WorkoutSummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -188,7 +190,7 @@ function WeeklySummaryCard({ unitSystem }: { unitSystem: UnitSystem }) {
           label="History"
           variant="secondary"
           testID="home-history-button"
-          onPress={() => router.navigate('/(app)/workouts' as Href)}
+          onPress={() => openHistory(router, navigation.getState())}
         />
       </View>
     </ObservatoryCard>

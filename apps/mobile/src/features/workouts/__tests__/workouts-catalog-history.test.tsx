@@ -5,9 +5,9 @@ import type {
   WorkoutSessionSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { type ReactNode, useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ExerciseCatalogScreen from '@/app/(app)/workouts/exercises';
@@ -345,6 +345,246 @@ describe('Workout history and exercise catalog', () => {
 
     await waitFor(() =>
       expect(body).toMatchObject({ muscle_group: 'legs', equipment: 'barbell' }),
+    );
+  });
+
+  describe('returning to History', () => {
+    let focus: { run: () => void; blur: () => void };
+    let mountOnlyFocus: ((effect: () => void) => void) | undefined;
+
+    afterEach(() => {
+      (useFocusEffect as jest.Mock).mockImplementation(mountOnlyFocus!);
+    });
+
+    beforeEach(() => {
+      mountOnlyFocus = (useFocusEffect as jest.Mock).getMockImplementation();
+      (useFocusEffect as jest.Mock).mockImplementation(
+        (effect: () => void | (() => void)) =>
+          useEffect(() => {
+            let cleanup = effect();
+            focus = {
+              run: () => {
+                cleanup = effect();
+              },
+              blur: () => cleanup?.(),
+            };
+            return () => cleanup?.();
+          }, [effect]),
+      );
+    });
+
+    async function refocus() {
+      await act(async () => {
+        focus.blur();
+        focus.run();
+      });
+    }
+
+    const listCalls = () => calls.filter((call) => call.method === 'GET');
+    const sessionsFrom = (offset: number, count: number) =>
+      Array.from({ length: count }, (_, i) => makeSession(`s${offset + i}`, `Day ${offset + i}`));
+
+    /** Serves `total` sessions; `gate` holds back or fails chosen requests. */
+    function serve(total: number, gate?: (call: ApiCall) => Promise<Response> | undefined) {
+      mockApi((call) => {
+        const held = gate?.(call);
+        if (held) return held;
+        const offset = Number(call.query.get('offset'));
+        const limit = Number(call.query.get('limit'));
+        const count = Math.max(0, Math.min(limit, total - offset));
+        return json(200, makeList(sessionsFrom(offset, count), offset + count < total));
+      });
+    }
+
+    async function renderHistory() {
+      await renderScreen(<WorkoutHistoryScreen />);
+      await waitFor(() => expect(screen.getByTestId('history-session-s0')).toBeTruthy());
+    }
+
+    async function loadMore() {
+      const before = screen.queryAllByTestId(/^history-open-/).length;
+      await fireEvent.press(screen.getByTestId('history-load-more'));
+      await waitFor(() =>
+        expect(screen.queryAllByTestId(/^history-open-/).length).toBeGreaterThan(before),
+      );
+    }
+
+    it('blocks Load more while the refresh is pending', async () => {
+      let hold = false;
+      let release!: () => void;
+      serve(30, () => {
+        if (!hold) return undefined;
+        hold = false;
+        return new Promise<Response>((resolve) => {
+          release = () => resolve(json(200, makeList(sessionsFrom(100, 20), true)));
+        });
+      });
+      await renderHistory();
+
+      hold = true;
+      await refocus();
+      await fireEvent.press(screen.getByTestId('history-load-more'));
+      expect(listCalls()).toHaveLength(2);
+
+      await act(async () => release());
+      await waitFor(() => expect(screen.getByTestId('history-session-s100')).toBeTruthy());
+      expect(screen.queryByTestId('history-session-s0')).toBeNull();
+    });
+
+    it('retries a failed Load more at its offset, but not while a refresh is pending', async () => {
+      let failMore = true;
+      let hold = false;
+      serve(30, ({ query }) => {
+        if (query.get('offset') !== '0' && failMore) {
+          failMore = false;
+          return Promise.resolve(apiError(503, 'Log offline.'));
+        }
+        return hold ? new Promise<Response>(() => {}) : undefined;
+      });
+      await renderHistory();
+
+      await fireEvent.press(screen.getByTestId('history-load-more'));
+      await waitFor(() => expect(screen.getByTestId('history-more-error')).toBeTruthy());
+
+      hold = true;
+      await refocus();
+      const pending = listCalls().length;
+      await fireEvent.press(screen.getByTestId('history-more-error-retry'));
+      expect(listCalls()).toHaveLength(pending);
+      expect(screen.getByTestId('history-more-error')).toBeTruthy();
+
+      hold = false;
+      await refocus();
+      await waitFor(() => expect(screen.queryByTestId('history-more-error')).toBeNull());
+      await loadMore();
+      expect(listCalls().at(-1)?.query.get('offset')).toBe('20');
+    });
+
+    it('keeps the loaded pages on refocus', async () => {
+      serve(30);
+      await renderHistory();
+      await loadMore();
+
+      await refocus();
+      await waitFor(() => expect(listCalls().at(-1)?.query.get('limit')).toBe('30'));
+      expect(screen.getByTestId('history-session-s29')).toBeTruthy();
+    });
+
+    it('keeps more than one server page of loaded sessions on refocus', async () => {
+      serve(130);
+      await renderHistory();
+      for (let page = 0; page < 5; page += 1) {
+        await loadMore();
+      }
+
+      const before = listCalls().length;
+      await refocus();
+      await waitFor(() => expect(listCalls()).toHaveLength(before + 2));
+      expect(
+        listCalls()
+          .slice(before)
+          .map((call) => [call.query.get('offset'), call.query.get('limit')]),
+      ).toEqual([
+        ['0', '100'],
+        ['100', '20'],
+      ]);
+      await waitFor(() => expect(screen.getByTestId('history-session-s119')).toBeTruthy());
+    }, 20000);
+
+    it('keeps the loaded pages when a failed refresh is retried', async () => {
+      let fail = false;
+      serve(30, () => {
+        if (!fail) return undefined;
+        fail = false;
+        return Promise.resolve(apiError(503, 'Log offline.'));
+      });
+      await renderHistory();
+      await loadMore();
+
+      fail = true;
+      await refocus();
+      await waitFor(() => expect(screen.getByTestId('history-load-error')).toBeTruthy());
+      await fireEvent.press(screen.getByTestId('history-load-error-retry'));
+      await waitFor(() => expect(screen.queryByTestId('history-load-error')).toBeNull());
+      expect(listCalls().at(-1)?.query.get('limit')).toBe('30');
+      expect(screen.getByTestId('history-session-s29')).toBeTruthy();
+    });
+
+    it('releases the duplicate lock on refocus and after a failure', async () => {
+      let posts = 0;
+      mockApi(({ method }) => {
+        if (method !== 'POST') return json(200, makeList([makeSession('s0', 'Day 0')]));
+        posts += 1;
+        return posts === 1 ? apiError(503, 'Log offline.') : json(201, { id: `clone-${posts}` });
+      });
+      await renderHistory();
+
+      await fireEvent.press(screen.getByTestId('history-duplicate-s0'));
+      await waitFor(() => expect(screen.getByTestId('history-duplicate-error-s0')).toBeTruthy());
+      await fireEvent.press(screen.getByTestId('history-duplicate-s0'));
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
+      await fireEvent.press(screen.getByTestId('history-duplicate-s0'));
+      expect(posts).toBe(2);
+
+      await refocus();
+      await fireEvent.press(screen.getByTestId('history-duplicate-s0'));
+      await waitFor(() => expect(push).toHaveBeenCalledTimes(2));
+    });
+
+    it('does not open a late duplicate over another screen', async () => {
+      let resolveClone!: (response: Response) => void;
+      mockApi(({ method }) =>
+        method === 'POST'
+          ? new Promise<Response>((resolve) => {
+              resolveClone = resolve;
+            })
+          : json(200, makeList([makeSession('s0', 'Day 0')])),
+      );
+      await renderHistory();
+
+      await fireEvent.press(screen.getByTestId('history-duplicate-s0'));
+      await act(async () => focus.blur());
+      await act(async () => resolveClone(json(201, { id: 'clone-1' })));
+      expect(push).not.toHaveBeenCalled();
+      await waitFor(() => expect(screen.getByTestId('history-duplicate-s0')).toBeEnabled());
+    });
+  });
+
+  it('keeps edits when the selected modality is tapped again', async () => {
+    mockApi(() => json(200, [makeExercise({})]));
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-edit-ex-custom')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('catalog-edit-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-form-muscle-group'));
+    await fireEvent.press(screen.getByTestId('exercise-form-muscle-group-option-back'));
+    await fireEvent.press(screen.getByTestId('exercise-form-modality-strength'));
+
+    expect(screen.getByTestId('exercise-form-muscle-group-label').props.children).toBe('Back');
+  });
+
+  it('reloads the catalog on a save conflict and picks up a new modality lock', async () => {
+    let conflicted = false;
+    mockApi(({ method }) => {
+      if (method === 'PUT') {
+        conflicted = true;
+        return apiError(409, 'Modality is locked.');
+      }
+      return json(200, [makeExercise({ is_in_use: conflicted })]);
+    });
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-edit-ex-custom')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('catalog-edit-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-form-modality-cardio'));
+    await fireEvent.press(screen.getByTestId('exercise-form-submit'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('exercise-form-modality-cardio')).toBeDisabled(),
+    );
+    expect(screen.getByTestId('exercise-form-muscle-group-label').props.children).toBe('Legs');
+    expect(screen.getByTestId('exercise-form-error-message').props.children).toBe(
+      'Modality is locked.',
     );
   });
 

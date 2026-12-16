@@ -801,7 +801,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
     await fireEvent.press(screen.getByTestId('workout-save-button'));
     await waitFor(() => {
-      expect(mockSetParams).toHaveBeenCalledWith({ mode: undefined });
+      expect(mockSetParams).toHaveBeenCalledWith({ editing: undefined, mode: undefined });
     });
 
     // The router then re-renders the same screen without the param
@@ -879,7 +879,10 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
 
     await fireEvent.press(screen.getByTestId('workout-detail-edit-button'));
+    // Not `mode: 'edit'`: a reload would treat the saved session as a discardable clone.
+    expect(mockSetParams).toHaveBeenLastCalledWith({ editing: '1' });
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
+    expect(mockSetParams).toHaveBeenLastCalledWith({ editing: undefined, mode: undefined });
     expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
     expect(screen.queryByTestId('workout-editor')).toBeNull();
 

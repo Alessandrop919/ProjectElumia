@@ -164,6 +164,16 @@ function WorkoutDetailContent({
 
   const isMutating = saving || duplicating || deleting;
 
+  // `editing` tells Home's History shortcut that an open edit must not be discarded. It is not
+  // `mode=edit`, which marks a fresh clone and offers to delete it.
+  const changeEditing = useCallback(
+    (next: boolean) => {
+      setIsEditing(next);
+      router.setParams(next ? { editing: '1' } : { editing: undefined, mode: undefined });
+    },
+    [router],
+  );
+
   const fetchSessionRequest = useCallback(
     async (isCancelled: () => boolean = () => false) => {
       if (!sessionId) {
@@ -250,11 +260,11 @@ function WorkoutDetailContent({
         return;
       }
       setMutationError(null);
-      setIsEditing(false);
+      changeEditing(false);
       return;
     }
     navigateToHistory();
-  }, [dirty, isClonedDraft, isEditing, isMutating, navigateToHistory, session]);
+  }, [changeEditing, dirty, isClonedDraft, isEditing, isMutating, navigateToHistory, session]);
 
   useEffect(() => {
     // react-native-web has no BackHandler and logs an error when it is used.
@@ -299,12 +309,9 @@ function WorkoutDetailContent({
 
       if (result.data) {
         setSession(result.data);
-        setIsEditing(false);
+        changeEditing(false);
         setIsClonedDraft(false);
         setJustSaved(true);
-        if (initialEditMode) {
-          router.setParams({ mode: undefined });
-        }
         return;
       }
 
@@ -771,7 +778,7 @@ function WorkoutDetailContent({
                 testID="workout-detail-edit-button"
                 onPress={() => {
                   setMutationError(null);
-                  setIsEditing(true);
+                  changeEditing(true);
                 }}
                 style={styles.footerBtn}
               />
@@ -801,7 +808,7 @@ function WorkoutDetailContent({
         onConfirm={() => {
           setDiscardVisible(false);
           setMutationError(null);
-          setIsEditing(false);
+          changeEditing(false);
         }}
       />
 

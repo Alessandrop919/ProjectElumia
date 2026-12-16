@@ -1,7 +1,13 @@
 import type { MeResponse, WorkoutSummaryResponse } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import {
+  useFocusEffect,
+  useLocalSearchParams,
+  usePathname,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import type { ReactNode } from 'react';
 import { Appearance, Dimensions, Platform, Pressable, StyleSheet, Text } from 'react-native';
@@ -651,6 +657,25 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       );
       expect(screen.queryByTestId('home-weekly-pr-tag')).toBeNull();
       expect(screen.queryByTestId('home-weekly-last-button')).toBeNull();
+    });
+
+    it('refetches the summary when Home regains focus', async () => {
+      let sessions = 1;
+      await renderHome(COMPLETED_ME, () =>
+        makeJsonResponse(200, makeSummary({ sessions_count: sessions })),
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
+      });
+
+      sessions = 2;
+      const effect = jest.mocked(useFocusEffect).mock.calls.at(-1)![0];
+      await act(async () => {
+        effect();
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('2');
+      });
     });
 
     it('shows a retryable banner when the summary fails and recovers on retry', async () => {
