@@ -15,13 +15,8 @@ All human approval gates in `AGENTS.md` still apply.
 
 | In the canonical skill | In Claude Code |
 | :--- | :--- |
-| `self` implementer subagent | a fresh `general-purpose` agent (never a fork) |
-| `egm-codebase-details` / `research` / `self` reviewer | `egm:egm-codebase-details`, or a fresh `general-purpose` agent told to stay read-only |
+| `self` implementer subagent | the `area-implementer` agent (never a fork) |
+| `egm-codebase-details` / `research` / `self` reviewer | the `independent-reviewer` agent; include the diff and check output in its prompt, since it has no terminal |
 | `workspace="inherit"` | the current working directory, without worktree isolation |
-| `Model` parameter | the `model` parameter of the `Agent` tool, always set explicitly |
+| `Model` parameter | the `model` and `effort` parameters of the `Agent` tool, always set explicitly per `docs/operations/harness/claude-code.md` |
 | `transcript.jsonl`, `delegation-report.mjs` | the script does not read Claude transcripts: report `model=unknown \| source=UNAVAILABLE` unless you actually read the observed model in the subagent transcript |
-
-`docs/operations/MODEL_ROUTING.md` has no Claude Code model mapping yet. Apply its tier
-criteria, then state the proposed model per tier and wait for the user's confirmation
-before the first delegation. This confirms the models only; the standing review request
-in `AGENTS.md` is unchanged.

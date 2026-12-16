@@ -1,6 +1,6 @@
 # Agent Tooling and Portability (`AGENT_TOOLING.md`)
 
-This document describes the tools specific to the current agentic environment and their mapping to other harnesses. Model tiering, Antigravity model mappings, and delegation traceability rules live in [MODEL_ROUTING.md](MODEL_ROUTING.md). All remaining governance ([AGENTS.md](../../AGENTS.md), [AGENT_WORKFLOW.md](../delivery/AGENT_WORKFLOW.md), templates, and checklists) stays neutral with respect to providers, models, and proprietary tools.
+This document describes the tools specific to the current agentic environment and their mapping to other harnesses. Model tiering and delegation traceability rules live in [MODEL_ROUTING.md](MODEL_ROUTING.md); concrete model mappings live in [harness/antigravity.md](harness/antigravity.md) and [harness/claude-code.md](harness/claude-code.md). All remaining governance ([AGENTS.md](../../AGENTS.md), [AGENT_WORKFLOW.md](../delivery/AGENT_WORKFLOW.md), templates, and checklists) stays neutral with respect to providers, models, and proprietary tools.
 
 ## Current Context and Portability Goal
 
@@ -95,7 +95,7 @@ Not verified: `/egm:*` slash invocation, the `egm-bootstrap-orchestrator`, multi
 3. **Parallelism Caps and Broad-Scope Gates:** before launching wide fan-outs (e.g., `egm-bootstrap` exceeding 15 subdirectories or more than 5 parallel workers/scouts), obtain explicit user confirmation.
 4. **Nesting Support:** in Antigravity, the Elephant launches reviewers and scouts directly (see verified limitations above). In harnesses where nested subagents are supported (e.g., Claude Code via the Agent tool within runtime limits), coordination workers may spawn children directly.
 5. **Host Instruction File Exposure:** Antigravity and Codex automatically inject `AGENTS.md` into isolated subagent contexts. Therefore, [AGENTS.md](../../AGENTS.md) must hold only stable workspace governance rules — never product assumptions or architectural proposals that Goldfish reviewers must remain free to challenge.
-6. **Model Tiering & Traceability:** select capability tiers, pass explicit `Model` parameters, and emit the verification footer per [MODEL_ROUTING.md](MODEL_ROUTING.md).
+6. **Model Tiering & Traceability:** select capability tiers, pass an explicit model, and emit the verification footer per [MODEL_ROUTING.md](MODEL_ROUTING.md) and the active `harness/` file.
 
 ## GitHub Delivery Mirror & Workspace Task Skills
 
@@ -111,4 +111,4 @@ Workspace skills in `.agents/skills/` omit `disable-model-invocation` for progre
 2. **No Proprietary Tool Names in Governance Docs:** never mention `invoke_subagent`, `Agent`, `spawn_agent`, concrete model IDs, or IDE-specific commands inside `AGENTS.md`, `docs/delivery/*`, or `docs/templates/*`.
 3. **Separation Between Drafts and Approved Docs:** keep working drafts in `.dev/docs/` or the harness artifact directory, and local delegation logs in `.dev/logs/` (both Git-ignored via [`.gitignore`](../../.gitignore)); place only user-approved documents under `docs/`.
 4. **Standard Shell-Verifiable Commands:** use reproducible CLI commands (`pnpm`, `npx`, `uv`, `git`, `gh`) rather than single-editor UI actions.
-5. **Customization and Automation Directories:** `.agents/skills/` hosts the canonical workspace skills (`github-task-planner`, `github-task-runner`); `.claude/skills/` (wrappers pointing to those skills) and `.claude/rules/` (per-area pointers to `AGENTS.md`) are the Claude Code adapter layer and must not duplicate procedures or rules. A wrapper's `description` must match the canonical one. A wrapper may add a harness term mapping and interim harness-only rules, to be removed once [MODEL_ROUTING.md](MODEL_ROUTING.md) covers them. `.github/` hosts PR/Issue templates, while `.agents/agents/`, `.agents/rules/`, and `.github/workflows/` remain reserved for future human-approved extensions.
+5. **Customization and Automation Directories:** `.agents/skills/` hosts the canonical workspace skills (`github-task-planner`, `github-task-runner`); `.claude/skills/` (wrappers pointing to those skills), `.claude/rules/` (per-area pointers to `AGENTS.md`), and `.claude/agents/` (`area-implementer`, `independent-reviewer`) are the Claude Code adapter layer and must not duplicate procedures or rules. A wrapper's `description` must match the canonical one. A wrapper may add a harness term mapping. `.github/` hosts PR/Issue templates, while `.agents/agents/`, `.agents/rules/`, and `.github/workflows/` remain reserved for future human-approved extensions.
