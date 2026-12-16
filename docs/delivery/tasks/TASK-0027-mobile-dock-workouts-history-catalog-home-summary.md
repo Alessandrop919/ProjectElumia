@@ -3,7 +3,7 @@
 - **ID:** `TASK-0027`
 - **Tracking Issue:** `#40`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0026`
@@ -54,4 +54,4 @@ Complete the `US-0004` mobile experience per Sections 4.2–4.3 of [us-0004-work
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
 - [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `pending` (substantive mobile/UI review).
+- [x] Independent review verdict: `APPROVED` (2026-12-16) after fixing the single Must fix (returning to History from a session stacked a second History screen; `[id].tsx` now uses `router.dismissTo`, an approved exception to this File Scope). Should fix and Nit findings remain open and are listed in PR #43.
