@@ -15,7 +15,12 @@ import ExerciseCatalogScreen from '@/app/(app)/workouts/exercises';
 import WorkoutHistoryScreen from '@/app/(app)/workouts/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { ExercisePickerModal } from '@/features/workouts/ExercisePickerModal';
+import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import {
+  ExercisePickerModal,
+  getMuscleGroupColor,
+  MUSCLE_GROUP_SECTIONS,
+} from '@/features/workouts/ExercisePickerModal';
 import { supabase } from '@/lib/supabase';
 
 const METRICS = {
@@ -602,6 +607,18 @@ describe('Workout history and exercise catalog', () => {
       expect(screen.queryByText('Bench Press')).toBeNull();
       expect(barColor('row')).toBe(back);
     });
+  });
+
+  it('gives the first six muscle groups different bar colors in every theme', () => {
+    for (const theme of [...DARK_THEMES, ...LIGHT_THEMES]) {
+      const bars = MUSCLE_GROUP_SECTIONS.slice(0, 6).map(({ key }) =>
+        getMuscleGroupColor(theme.colors, key),
+      );
+      expect({ theme: theme.id, distinct: new Set(bars).size }).toEqual({
+        theme: theme.id,
+        distinct: 6,
+      });
+    }
   });
 
   it('keeps edits when the selected modality is tapped again', async () => {

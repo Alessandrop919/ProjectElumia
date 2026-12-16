@@ -25,7 +25,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS, type ThemeColors } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
 
-import { ExerciseArtworkThumbnail, getSeriesColor } from './exercise-artwork';
+import { ExerciseArtworkThumbnail } from './exercise-artwork';
 
 export interface ExercisePickerModalProps {
   visible: boolean;
@@ -87,12 +87,20 @@ export function formatMuscleGroupLabel(group: MuscleGroup): string {
   return MUSCLE_GROUP_OPTIONS.find((item) => item.value === group)?.code ?? group;
 }
 
-// shortcut: 6 palette colors for 8 groups (Full Body repeats Chest, Cardio repeats Back), add tokens to the Design System if two same-colored groups need telling apart
+// Not the chart series palette: its brandAmber equals accentPrimary in Umbra and Solstice.
+// shortcut: 6 colors for 8 groups (Full Body repeats Chest, Cardio repeats Back), add tokens to the Design System if two same-colored groups need telling apart
 export function getMuscleGroupColor(colors: ThemeColors, group: MuscleGroup): string {
-  return getSeriesColor(
-    colors,
-    MUSCLE_GROUP_SECTIONS.findIndex((section) => section.key === group),
-  );
+  const palette = [
+    colors.accentPrimary,
+    colors.accentSecondary,
+    colors.warn,
+    colors.inkPrimary,
+    colors.inkMuted,
+    colors.inkSecondary,
+  ];
+  return palette[
+    MUSCLE_GROUP_SECTIONS.findIndex((section) => section.key === group) % palette.length
+  ];
 }
 
 export function ExercisePickerModal({

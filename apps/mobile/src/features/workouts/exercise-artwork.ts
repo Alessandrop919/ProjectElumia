@@ -259,10 +259,12 @@ export interface ExerciseArtworkThumbnailProps {
 }
 
 /**
- * Framed Observatory movement thumbnail with a left color bar matching the
- * exercise's chart series color. Standard catalog exercises render their
- * local movement asset; custom exercises (`slug == null`) render a vector
- * Observatory SVG fallback keyed by muscle group and equipment.
+ * Framed Observatory movement thumbnail with a left color bar in the
+ * caller-provided `accentColor` (chart series color in the logger, detail and
+ * history; muscle group color in the catalog and picker). Standard catalog
+ * exercises render their local movement asset; custom exercises
+ * (`slug == null`) render a vector Observatory SVG fallback keyed by muscle
+ * group and equipment.
  */
 export function ExerciseArtworkThumbnail({
   slug,
