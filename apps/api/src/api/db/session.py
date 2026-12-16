@@ -48,3 +48,10 @@ async def get_authenticated_db(
         )
         await conn.execute("SET LOCAL ROLE authenticated")
         yield conn
+
+
+# Function scope commits before the response is sent, so a failed commit reaches the
+# client as an error instead of a success. Routes must use this alias.
+AuthenticatedDb = Annotated[
+    AsyncConnection[Any], Depends(get_authenticated_db, scope="function")
+]

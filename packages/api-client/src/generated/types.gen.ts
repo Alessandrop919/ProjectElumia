@@ -32,6 +32,126 @@ export type ErrorResponse = {
 };
 
 /**
+ * ExerciseResponse
+ *
+ * Standard catalog or user-owned custom exercise returned by /v1/exercises.
+ */
+export type ExerciseResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Custom
+     */
+    is_custom: boolean;
+    /**
+     * Is In Use
+     */
+    is_in_use: boolean;
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * ExerciseWriteRequest
+ *
+ * Validated payload for creating or updating a user-owned custom exercise.
+ */
+export type ExerciseWriteRequest = {
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * LastSessionSummary
+ *
+ * Concise summary of the caller's most recent workout session.
+ */
+export type LastSessionSummary = {
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Exercise Count
+     */
+    exercise_count: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Modalities
+     */
+    modalities: Array<'strength' | 'cardio'>;
+    /**
+     * Performed At
+     */
+    performed_at: string;
+    /**
+     * Pr Count
+     */
+    pr_count: number;
+    /**
+     * Set Count
+     */
+    set_count: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Total Distance Km
+     */
+    total_distance_km: number;
+    /**
+     * Total Volume Kg
+     */
+    total_volume_kg: number;
+};
+
+/**
  * MeResponse
  *
  * Authenticated user identity and onboarding projection returned by /v1/me.
@@ -136,6 +256,439 @@ export type ProfileUpsertRequest = {
     unit_system?: 'metric' | 'imperial' | null;
 };
 
+/**
+ * WorkoutDuplicateRequest
+ *
+ * Optional overrides when cloning an existing workout session.
+ */
+export type WorkoutDuplicateRequest = {
+    /**
+     * Performed At
+     */
+    performed_at?: string | null;
+    /**
+     * Title
+     */
+    title?: string | null;
+};
+
+/**
+ * WorkoutSessionDetailResponse
+ *
+ * Full workout session detail including ordered sets and derived PR counts.
+ */
+export type WorkoutSessionDetailResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Performed At
+     */
+    performed_at: string;
+    /**
+     * Pr Count
+     */
+    pr_count: number;
+    /**
+     * Sets
+     */
+    sets: Array<WorkoutSetResponse>;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Total Distance Km
+     */
+    total_distance_km: number;
+    /**
+     * Total Volume Kg
+     */
+    total_volume_kg: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * WorkoutSessionExerciseSetPoint
+ *
+ * Compact per-set telemetry point used for intra-session ConstellationChart.
+ */
+export type WorkoutSessionExerciseSetPoint = {
+    /**
+     * Distance Km
+     */
+    distance_km: number | null;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Is Pr
+     */
+    is_pr: boolean;
+    /**
+     * Reps
+     */
+    reps: number | null;
+    /**
+     * Set Number
+     */
+    set_number: number;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number | null;
+};
+
+/**
+ * WorkoutSessionExerciseSummary
+ *
+ * Ordered per-exercise rollup inside a WorkoutSessionSummaryResponse.
+ */
+export type WorkoutSessionExerciseSummary = {
+    /**
+     * Entry Order
+     */
+    entry_order: number;
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Exercise Name
+     */
+    exercise_name: string;
+    /**
+     * Exercise Slug
+     */
+    exercise_slug: string | null;
+    /**
+     * Has Pr
+     */
+    has_pr: boolean;
+    /**
+     * Max Reps
+     */
+    max_reps: number | null;
+    /**
+     * Min Reps
+     */
+    min_reps: number | null;
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Set Count
+     */
+    set_count: number;
+    /**
+     * Sets
+     */
+    sets: Array<WorkoutSessionExerciseSetPoint>;
+    /**
+     * Top Distance Km
+     */
+    top_distance_km: number | null;
+    /**
+     * Top Duration Seconds
+     */
+    top_duration_seconds: number | null;
+    /**
+     * Top Weight Kg
+     */
+    top_weight_kg: number | null;
+};
+
+/**
+ * WorkoutSessionListResponse
+ *
+ * Paginated workout history envelope.
+ */
+export type WorkoutSessionListResponse = {
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Items
+     */
+    items: Array<WorkoutSessionSummaryResponse>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * WorkoutSessionSummaryResponse
+ *
+ * Workout history card projection with aggregates and per-exercise summaries.
+ */
+export type WorkoutSessionSummaryResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Exercise Count
+     */
+    exercise_count: number;
+    /**
+     * Exercises
+     */
+    exercises: Array<WorkoutSessionExerciseSummary>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Modalities
+     */
+    modalities: Array<'strength' | 'cardio'>;
+    /**
+     * Performed At
+     */
+    performed_at: string;
+    /**
+     * Pr Count
+     */
+    pr_count: number;
+    /**
+     * Set Count
+     */
+    set_count: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Total Distance Km
+     */
+    total_distance_km: number;
+    /**
+     * Total Volume Kg
+     */
+    total_volume_kg: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * WorkoutSessionWriteRequest
+ *
+ * Validated payload for creating or updating a hybrid workout session.
+ */
+export type WorkoutSessionWriteRequest = {
+    /**
+     * Duration Seconds
+     */
+    duration_seconds?: number | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Performed At
+     */
+    performed_at?: string | null;
+    /**
+     * Sets
+     */
+    sets: Array<WorkoutSetInput>;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * WorkoutSetInput
+ *
+ * Validated strength or cardio set row submitted inside a workout session.
+ */
+export type WorkoutSetInput = {
+    /**
+     * Distance Km
+     */
+    distance_km?: number | null;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds?: number | null;
+    /**
+     * Entry Order
+     */
+    entry_order: number;
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Reps
+     */
+    reps?: number | null;
+    /**
+     * Rpe
+     */
+    rpe?: number | null;
+    /**
+     * Set Number
+     */
+    set_number: number;
+    /**
+     * Weight Kg
+     */
+    weight_kg?: number | null;
+};
+
+/**
+ * WorkoutSetResponse
+ *
+ * Hydrated workout set with exercise metadata and derived all-time PR flag.
+ */
+export type WorkoutSetResponse = {
+    /**
+     * Distance Km
+     */
+    distance_km: number | null;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Entry Order
+     */
+    entry_order: number;
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Exercise Name
+     */
+    exercise_name: string;
+    /**
+     * Exercise Slug
+     */
+    exercise_slug: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Pr
+     */
+    is_pr: boolean;
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Reps
+     */
+    reps: number | null;
+    /**
+     * Rpe
+     */
+    rpe: number | null;
+    /**
+     * Set Number
+     */
+    set_number: number;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number | null;
+};
+
+/**
+ * WorkoutSummaryResponse
+ *
+ * Timezone-aware ISO weekly workout telemetry and streak for Home.
+ */
+export type WorkoutSummaryResponse = {
+    last_session: LastSessionSummary | null;
+    /**
+     * Pr Count This Week
+     */
+    pr_count_this_week: number;
+    /**
+     * Sessions Count
+     */
+    sessions_count: number;
+    /**
+     * Timezone
+     */
+    timezone: string;
+    /**
+     * Total Distance Km
+     */
+    total_distance_km: number;
+    /**
+     * Total Volume Kg
+     */
+    total_volume_kg: number;
+    /**
+     * Week End Date
+     */
+    week_end_date: string;
+    /**
+     * Week Start Date
+     */
+    week_start_date: string;
+    /**
+     * Weekly Streak Weeks
+     */
+    weekly_streak_weeks: number;
+};
+
 export type HealthCheckHealthGetData = {
     body?: never;
     path?: never;
@@ -155,6 +708,211 @@ export type HealthCheckHealthGetResponses = {
 };
 
 export type HealthCheckHealthGetResponse = HealthCheckHealthGetResponses[keyof HealthCheckHealthGetResponses];
+
+export type ListExercisesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Modality
+         */
+        modality?: 'strength' | 'cardio' | null;
+        /**
+         * Muscle Group
+         */
+        muscle_group?: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio' | null;
+        /**
+         * Scope
+         */
+        scope?: 'all' | 'catalog' | 'custom';
+        /**
+         * Search
+         */
+        search?: string | null;
+    };
+    url: '/v1/exercises';
+};
+
+export type ListExercisesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListExercisesError = ListExercisesErrors[keyof ListExercisesErrors];
+
+export type ListExercisesResponses = {
+    /**
+     * Response Listexercises
+     *
+     * Successful Response
+     */
+    200: Array<ExerciseResponse>;
+};
+
+export type ListExercisesResponse = ListExercisesResponses[keyof ListExercisesResponses];
+
+export type CreateExerciseData = {
+    body: ExerciseWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/exercises';
+};
+
+export type CreateExerciseErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateExerciseError = CreateExerciseErrors[keyof CreateExerciseErrors];
+
+export type CreateExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    201: ExerciseResponse;
+};
+
+export type CreateExerciseResponse = CreateExerciseResponses[keyof CreateExerciseResponses];
+
+export type DeleteExerciseData = {
+    body?: never;
+    path: {
+        /**
+         * Exercise Id
+         */
+        exercise_id: string;
+    };
+    query?: never;
+    url: '/v1/exercises/{exercise_id}';
+};
+
+export type DeleteExerciseErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteExerciseError = DeleteExerciseErrors[keyof DeleteExerciseErrors];
+
+export type DeleteExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteExerciseResponse = DeleteExerciseResponses[keyof DeleteExerciseResponses];
+
+export type UpdateExerciseData = {
+    body: ExerciseWriteRequest;
+    path: {
+        /**
+         * Exercise Id
+         */
+        exercise_id: string;
+    };
+    query?: never;
+    url: '/v1/exercises/{exercise_id}';
+};
+
+export type UpdateExerciseErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdateExerciseError = UpdateExerciseErrors[keyof UpdateExerciseErrors];
+
+export type UpdateExerciseResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseResponse;
+};
+
+export type UpdateExerciseResponse = UpdateExerciseResponses[keyof UpdateExerciseResponses];
 
 export type GetMeData = {
     body?: never;
@@ -229,3 +987,314 @@ export type UpsertMyProfileResponses = {
 };
 
 export type UpsertMyProfileResponse = UpsertMyProfileResponses[keyof UpsertMyProfileResponses];
+
+export type ListWorkoutsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Session Type
+         */
+        session_type?: 'all' | 'strength' | 'cardio' | 'hybrid';
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/workouts';
+};
+
+export type ListWorkoutsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListWorkoutsError = ListWorkoutsErrors[keyof ListWorkoutsErrors];
+
+export type ListWorkoutsResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkoutSessionListResponse;
+};
+
+export type ListWorkoutsResponse = ListWorkoutsResponses[keyof ListWorkoutsResponses];
+
+export type CreateWorkoutData = {
+    body: WorkoutSessionWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/workouts';
+};
+
+export type CreateWorkoutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateWorkoutError = CreateWorkoutErrors[keyof CreateWorkoutErrors];
+
+export type CreateWorkoutResponses = {
+    /**
+     * Successful Response
+     */
+    201: WorkoutSessionDetailResponse;
+};
+
+export type CreateWorkoutResponse = CreateWorkoutResponses[keyof CreateWorkoutResponses];
+
+export type GetWorkoutSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/workouts/summary';
+};
+
+export type GetWorkoutSummaryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetWorkoutSummaryError = GetWorkoutSummaryErrors[keyof GetWorkoutSummaryErrors];
+
+export type GetWorkoutSummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkoutSummaryResponse;
+};
+
+export type GetWorkoutSummaryResponse = GetWorkoutSummaryResponses[keyof GetWorkoutSummaryResponses];
+
+export type DeleteWorkoutData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/v1/workouts/{session_id}';
+};
+
+export type DeleteWorkoutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteWorkoutError = DeleteWorkoutErrors[keyof DeleteWorkoutErrors];
+
+export type DeleteWorkoutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteWorkoutResponse = DeleteWorkoutResponses[keyof DeleteWorkoutResponses];
+
+export type GetWorkoutData = {
+    body?: never;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/v1/workouts/{session_id}';
+};
+
+export type GetWorkoutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetWorkoutError = GetWorkoutErrors[keyof GetWorkoutErrors];
+
+export type GetWorkoutResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkoutSessionDetailResponse;
+};
+
+export type GetWorkoutResponse = GetWorkoutResponses[keyof GetWorkoutResponses];
+
+export type UpdateWorkoutData = {
+    body: WorkoutSessionWriteRequest;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/v1/workouts/{session_id}';
+};
+
+export type UpdateWorkoutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdateWorkoutError = UpdateWorkoutErrors[keyof UpdateWorkoutErrors];
+
+export type UpdateWorkoutResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkoutSessionDetailResponse;
+};
+
+export type UpdateWorkoutResponse = UpdateWorkoutResponses[keyof UpdateWorkoutResponses];
+
+export type DuplicateWorkoutData = {
+    /**
+     * Payload
+     */
+    body?: WorkoutDuplicateRequest | null;
+    path: {
+        /**
+         * Session Id
+         */
+        session_id: string;
+    };
+    query?: never;
+    url: '/v1/workouts/{session_id}/duplicate';
+};
+
+export type DuplicateWorkoutErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DuplicateWorkoutError = DuplicateWorkoutErrors[keyof DuplicateWorkoutErrors];
+
+export type DuplicateWorkoutResponses = {
+    /**
+     * Successful Response
+     */
+    201: WorkoutSessionDetailResponse;
+};
+
+export type DuplicateWorkoutResponse = DuplicateWorkoutResponses[keyof DuplicateWorkoutResponses];

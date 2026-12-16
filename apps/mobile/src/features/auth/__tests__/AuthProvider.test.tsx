@@ -196,6 +196,95 @@ describe('AuthProvider', () => {
     expect(screen.getByTestId('display-name').props.children).toBe('Ada Lovelace');
   });
 
+  it('stays Completed, without reloading the profile, on a repeated SIGNED_IN for the same user', async () => {
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: { session: MOCK_SESSION },
+      error: null,
+    });
+    mockFetch.mockImplementation(async () => makeJsonResponse(200, COMPLETED_ME));
+
+    await render(
+      <AuthProvider>
+        <AuthTestHarness />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    });
+    // A profile save must not re-enable the reload
+    await fireEvent.press(screen.getByTestId('btn-complete-profile'));
+
+    await act(async () => {
+      authCallback?.('SIGNED_IN', { ...MOCK_SESSION, access_token: 'refocus-token' });
+    });
+
+    expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    // A different account still goes through the full bootstrap
+    await act(async () => {
+      authCallback?.('SIGNED_IN', {
+        ...MOCK_SESSION,
+        user: { ...MOCK_SESSION.user, id: '22222222-2222-2222-2222-222222222222' },
+      });
+    });
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    });
+  });
+
+  it('keeps the onboarding screen on a repeated SIGNED_IN for the same user', async () => {
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: { session: MOCK_SESSION },
+      error: null,
+    });
+    mockFetch.mockImplementation(async () => makeJsonResponse(200, NEEDS_PROFILE_ME));
+
+    await render(
+      <AuthProvider>
+        <AuthTestHarness />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('NeedsProfile');
+    });
+
+    await act(async () => {
+      authCallback?.('SIGNED_IN', MOCK_SESSION);
+    });
+
+    expect(screen.getByTestId('auth-status').props.children).toBe('NeedsProfile');
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('bootstraps again when sign-out and same-user SIGNED_IN arrive before a re-render', async () => {
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: { session: MOCK_SESSION },
+      error: null,
+    });
+    mockFetch.mockImplementation(async () => makeJsonResponse(200, COMPLETED_ME));
+
+    await render(
+      <AuthProvider>
+        <AuthTestHarness />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    });
+
+    await act(async () => {
+      authCallback?.('SIGNED_OUT', null);
+      authCallback?.('SIGNED_IN', MOCK_SESSION);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
   it('preserves session on bootstrap 503 failure and recovers on retryBootstrap', async () => {
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
       data: { session: MOCK_SESSION },

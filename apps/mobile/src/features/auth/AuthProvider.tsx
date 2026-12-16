@@ -69,6 +69,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const isMountedRef = useRef(true);
   const requestSeqRef = useRef(0);
   const passwordRecoveryRef = useRef(false);
+  const settledUserIdRef = useRef<string | null>(null);
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
@@ -106,6 +107,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
         const httpStatus = result.response?.status;
         if (httpStatus === 401) {
+          settledUserIdRef.current = null;
           passwordRecoveryRef.current = false;
           try {
             await supabase.auth.signOut({ scope: 'local' });
@@ -186,6 +188,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const enterPasswordRecovery = useCallback(() => {
     requestSeqRef.current += 1;
+    settledUserIdRef.current = null;
     passwordRecoveryRef.current = true;
     setBootstrapError(null);
     setAuthError(null);
@@ -209,6 +212,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
 
     if (error || !data.session) {
+      settledUserIdRef.current = null;
       passwordRecoveryRef.current = false;
       setSession(null);
       setMe(null);
@@ -230,6 +234,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const signOutLocal = useCallback(async () => {
     requestSeqRef.current += 1;
+    settledUserIdRef.current = null;
     passwordRecoveryRef.current = false;
     try {
       await supabase.auth.signOut({ scope: 'local' });
@@ -245,10 +250,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
+    // Screens worth keeping mounted: the app and the onboarding form.
+    const isSettled = status === 'Completed' || status === 'NeedsProfile';
+    settledUserIdRef.current = isSettled ? (session?.user.id ?? null) : null;
+  }, [status, session]);
+
+  useEffect(() => {
     isMountedRef.current = true;
 
     const unsubscribeUnauthorized = onApiUnauthorized(() => {
       requestSeqRef.current += 1;
+      settledUserIdRef.current = null;
       passwordRecoveryRef.current = false;
       if (isMountedRef.current) {
         setSession(null);
@@ -268,6 +280,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       if (event === 'PASSWORD_RECOVERY') {
         requestSeqRef.current += 1;
+        settledUserIdRef.current = null;
         passwordRecoveryRef.current = true;
         scrubWebAuthUrlParams();
         setSession(nextSession);
@@ -280,6 +293,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       if (event === 'SIGNED_OUT') {
         requestSeqRef.current += 1;
+        settledUserIdRef.current = null;
         passwordRecoveryRef.current = false;
         setSession(null);
         setMe(null);
@@ -294,6 +308,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (passwordRecoveryRef.current) {
           setSession(nextSession);
           setStatus('PasswordRecovery');
+          return;
+        }
+        // Supabase repeats SIGNED_IN when a web tab regains focus. Bootstrapping again
+        // would unmount the current screen and drop unsaved input.
+        if (nextSession && nextSession.user.id === settledUserIdRef.current) {
+          setSession(nextSession);
           return;
         }
         if (nextSession) {
