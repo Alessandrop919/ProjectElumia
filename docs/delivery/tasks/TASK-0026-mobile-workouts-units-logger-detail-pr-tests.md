@@ -3,7 +3,7 @@
 - **ID:** `TASK-0026`
 - **Tracking Issue:** `#39`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Progress` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0025`
@@ -17,7 +17,7 @@ Implement the Workouts client core in `apps/mobile/` per Sections 4.1–4.2 of [
 - **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/README.md`, `apps/mobile/src/lib/api.ts`, `apps/mobile/src/features/theme/ThemeProvider.tsx`, `apps/mobile/src/components/ObservatoryCard.tsx`, `apps/mobile/src/components/TelemetryTag.tsx`, `apps/mobile/src/components/FormField.tsx`, `apps/mobile/src/components/SegmentedControl.tsx`, `docs/designs/features/us-0004-workouts-core.md` (Sections 4.1–4.2), `docs/designs/DESIGN_SYSTEM.md`
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/workouts/units.ts`
-  - Create `apps/mobile/src/features/workouts/exercise-artwork.ts` and single-frame movement artwork assets in `apps/mobile/assets/exercises/` (45 standard `slug` assets + Observatory SVG fallback for custom exercises)
+  - Create `apps/mobile/src/features/workouts/exercise-artwork.ts` and single-frame movement artwork in `apps/mobile/assets/exercises/` (one shared placeholder for the 45 standard slugs, per-exercise assets in `TASK-0029`, + Observatory SVG fallback for custom exercises)
   - Create `apps/mobile/src/features/workouts/ConstellationChart.tsx`
   - Create `apps/mobile/src/features/workouts/WorkoutEditor.tsx`
   - Create `apps/mobile/src/features/workouts/ExercisePickerModal.tsx`
@@ -31,7 +31,7 @@ Implement the Workouts client core in `apps/mobile/` per Sections 4.1–4.2 of [
 ## Execution Plan
 
 1. Create `apps/mobile/src/features/workouts/units.ts` implementing `parseDecimalInput` (normalizing `,` -> `.`), `parseDurationInput` (`MM:SS` including `MM > 59` and `H:MM:SS`, `SS` in `00..59`, total `1..86400`), `minutesInputToSeconds` / `secondsToMinutesInput` (integer session minutes `0..1440`), `formatWeight`, `formatVolume`, `formatDistance`, `formatDuration`, `weightInputToKg` (`0 -> null`), `kgToWeightInput`, `distanceInputToKm` (`0 -> null`), and `kmToDistanceInput` using `ProfileResponse['unit_system']` from `@elumia/api-client` (zero manual DTOs).
-2. Create `apps/mobile/src/features/workouts/exercise-artwork.ts` (mapping all 45 standard `slug`s to single-frame movement artwork in `apps/mobile/assets/exercises/` + Observatory SVG fallback for custom exercises) and `apps/mobile/src/features/workouts/ConstellationChart.tsx` (`react-native-svg` intra-session `Set 1 → Set N` normalized `0..100%` chart with color-coded exercise trajectories and dashed `brandAmber` `PR★` nodes).
+2. Create `apps/mobile/src/features/workouts/exercise-artwork.ts` (mapping all 45 standard `slug`s to the shared placeholder in `apps/mobile/assets/exercises/` + Observatory SVG fallback for custom exercises) and `apps/mobile/src/features/workouts/ConstellationChart.tsx` (`react-native-svg` intra-session `Set 1 → Set N` normalized `0..100%` chart with color-coded exercise trajectories and dashed `brandAmber` `PR★` nodes).
 3. Create `apps/mobile/src/features/workouts/ExercisePickerModal.tsx` (grouped by muscle-group sections `CHEST`, `BACK`, `LEGS`, ..., `CARDIO`, `CUSTOM` with no extra horizontal chips, text search, movement thumbnails, and inline custom exercise creation via `createExercise`) and `apps/mobile/src/features/workouts/WorkoutEditor.tsx` (minimal header with Style B terminal underline title + single collapsible metadata accordion for date/time, integer `MIN` `0..1440`, and Notes; grouped `ObservatoryCard` exercise blocks `BLK.01 // <Exercise>` with movement thumbnail, `↑`/`↓` reorder, `Remove Exercise`, and per-block `[+RPE]` toggle default off / auto-enabled when editing sessions with RPE; Style A boxed numeric inputs with unit cells; `+ Add Set` prefilling previous set values; disabled last-set removal; 2-level validation preserving unsaved form state on `422`/`409`/network errors; sticky bottom footer `[ + Exercise ]` + `[ Save ]`; in-flight mutation locks; and per-cell dirty tracking via `originalWeightKg`/`originalDistanceKm` for zero round-trip drift in Edit mode).
 4. Create `apps/mobile/src/app/(app)/workouts/_layout.tsx`, `new.tsx` (`POST /v1/workouts` -> navigate to `/[id]`), and `[id].tsx` (top bar with `← History` and `Delete` with confirmation; extended intra-session `ConstellationChart`; grouped exercise blocks with movement thumbnails and per-set `brandAmber` `[pr: ★]` `TelemetryTag` badges; post-save `[pr: ★ N]` summary banner; sticky bottom action bar `[ Edit ]` + `[ Duplicate ]` in read mode; `?mode=edit` explicit cloned-session banner with `Discard` -> `DELETE /v1/workouts/{id}`, sticky footer `[ + Exercise ]` + `[ Save ]` -> `PUT` with zero-drift dirty tracking, and Back-navigation guard offering *Keep as-is / Discard clone / Continue editing*; in-flight locks on all mutating CTAs, loading state, and retryable `ErrorBanner`).
 5. Add unit tests in `units.test.ts` (`,` -> `.` decimal parsing, `MM:SS`/`H:MM:SS` duration parsing & formatting, session minutes conversion, `0 -> null` normalization, rounding precision, metric/imperial round-trips) and RNTL flow tests in `workouts-flow.test.tsx` (hybrid creation with accordion metadata, per-block `[+RPE]` toggle, inline validation & preserved form state on errors, disabled last-set removal, previous-set prefill, anti-double-submit lock, muscle-sectioned picker, detail `ConstellationChart` + `[pr: ★]` badges, sticky Edit/Duplicate bar, zero-drift imperial edit round-trip, `?mode=edit` Back-navigation guard & `Discard`, duplicate & delete flows).
@@ -57,5 +57,5 @@ Implement the Workouts client core in `apps/mobile/` per Sections 4.1–4.2 of [
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [x] Independent review verdict: `PASS` (Round 2 `Standard` isolated review; all Round 1 findings resolved and verified; 90 mobile tests passed, 0 errors/warnings).
+- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [ ] Independent review verdict: `BLOCKED` (re-review of `23d458c`). Must fix: (M1) `+ Add Set` in imperial edit mode drops the canonical `originalWeightKg`/`originalDistanceKm`, causing unit drift and a false PR; (M2) `?mode=edit` survives a successful save of a duplicate, so a reload offers `Discard` on the saved session; (M3) on web, a repeated `SIGNED_IN` event in `AuthProvider` can unmount the editor and lose unsaved input (traced statically, not reproduced).

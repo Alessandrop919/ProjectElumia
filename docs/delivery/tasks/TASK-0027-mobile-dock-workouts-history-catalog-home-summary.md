@@ -3,7 +3,7 @@
 - **ID:** `TASK-0027`
 - **Tracking Issue:** `#40`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `In Progress` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0026`
