@@ -84,7 +84,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setAuthError(null);
 
       try {
-        const result = await getMe({ client: apiClient });
+        // Send this session's own token: after a cross-tab SIGNED_IN, storage can still read
+        // empty, and the resulting 401 would sign out the valid session in every tab.
+        const result = await getMe({
+          client: apiClient,
+          headers: { Authorization: `Bearer ${activeSession.access_token}` },
+        });
 
         if (!isMountedRef.current || seq !== requestSeqRef.current) {
           return null;

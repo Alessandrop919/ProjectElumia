@@ -542,8 +542,9 @@ function ProfileForm({
           label="Locale"
           value={locale}
           options={localeOptions}
+          searchable
           onChange={setLocale}
-          helperText="Language and regional formatting preference."
+          helperText="Country and language preference."
           error={fieldErrors.locale}
           disabled={saving}
           testID="profile-locale-input"
@@ -553,8 +554,9 @@ function ProfileForm({
           label="Timezone"
           value={timezone}
           options={timezoneOptions}
+          searchable
           onChange={setTimezone}
-          helperText="IANA timezone used for timestamps and schedules."
+          helperText="Used for your weekly summary."
           error={fieldErrors.timezone}
           disabled={saving}
           testID="profile-timezone-input"

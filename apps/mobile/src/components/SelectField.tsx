@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FormField } from '@/components/FormField';
 import type { SelectOption } from '@/features/profile/preferences';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
@@ -13,7 +14,17 @@ export interface SelectFieldProps<T extends string = string> {
   helperText?: string;
   error?: string | null;
   disabled?: boolean;
+  /** Adds a text filter to the open menu, for long lists. */
+  searchable?: boolean;
   testID?: string;
+}
+
+function normalizeSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/_/g, ' ')
+    .toLowerCase();
 }
 
 export function SelectField<T extends string = string>({
@@ -24,14 +35,22 @@ export function SelectField<T extends string = string>({
   helperText,
   error,
   disabled = false,
+  searchable = false,
   testID,
 }: SelectFieldProps<T>) {
   const { colors, resolvedScheme } = useTheme();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const isDark = resolvedScheme === 'dark';
   const hasError = Boolean(error && error.trim().length > 0);
 
   const selectedOption = options.find((option) => option.value === value);
+  const normalizedQuery = normalizeSearch(query.trim());
+  const visibleOptions = normalizedQuery
+    ? options.filter((option) =>
+        normalizeSearch(`${option.label} ${option.code ?? ''}`).includes(normalizedQuery),
+      )
+    : options;
   const borderColor = hasError
     ? colors.danger
     : open
@@ -42,6 +61,7 @@ export function SelectField<T extends string = string>({
     if (disabled) {
       return;
     }
+    setQuery('');
     setOpen((prev) => !prev);
   };
 
@@ -81,6 +101,12 @@ export function SelectField<T extends string = string>({
         >
           {'>'}
         </Text>
+
+        {selectedOption?.flag ? (
+          <Text aria-hidden importantForAccessibility="no" style={[styles.flag, { color: colors.inkPrimary }]}>
+            {selectedOption.flag}
+          </Text>
+        ) : null}
 
         <View style={styles.triggerTextGroup}>
           <Text
@@ -124,12 +150,34 @@ export function SelectField<T extends string = string>({
             },
           ]}
         >
+          {searchable ? (
+            <View style={styles.search}>
+              <FormField
+                label="Search"
+                accessibilityLabel={`Search ${label}`}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Type to filter..."
+                editable={!disabled}
+                testID={testID ? `${testID}-search` : undefined}
+              />
+            </View>
+          ) : null}
+          {/* shortcut: renders every row (about 420 timezones), virtualize if opening lags on device */}
           <ScrollView
             nestedScrollEnabled
             style={styles.menuScroll}
             keyboardShouldPersistTaps="handled"
           >
-            {options.map((option, index) => {
+            {visibleOptions.length === 0 ? (
+              <Text
+                testID={testID ? `${testID}-empty` : undefined}
+                style={[styles.emptyText, { color: colors.inkMuted }]}
+              >
+                No matches found.
+              </Text>
+            ) : null}
+            {visibleOptions.map((option, index) => {
               const selected = option.value === value;
               const selectedTextColor = isDark ? colors.brandAmber : colors.inkPrimary;
 
@@ -154,6 +202,11 @@ export function SelectField<T extends string = string>({
                     pressed && !selected && { backgroundColor: colors.elevated },
                   ]}
                 >
+                  {option.flag ? (
+                    <Text aria-hidden importantForAccessibility="no" style={[styles.flag, { color: colors.inkPrimary }]}>
+                      {option.flag}
+                    </Text>
+                  ) : null}
                   <View style={styles.optionTextGroup}>
                     <Text
                       style={[
@@ -227,6 +280,12 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     ...TABULAR_NUMS,
   },
+  // System font on purpose: the app fonts have no flag glyphs.
+  flag: {
+    minWidth: 26,
+    fontSize: 18,
+    lineHeight: 24,
+  },
   triggerTextGroup: {
     flex: 1,
     gap: 2,
@@ -252,6 +311,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 2,
     overflow: 'hidden',
+  },
+  search: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  emptyText: {
+    fontFamily: FONT_FAMILIES.sansRegular,
+    fontSize: 13,
+    lineHeight: 18,
+    padding: 12,
   },
   menuScroll: {
     maxHeight: 220,
