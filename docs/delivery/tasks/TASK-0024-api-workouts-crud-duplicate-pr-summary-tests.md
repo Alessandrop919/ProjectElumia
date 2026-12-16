@@ -3,7 +3,7 @@
 - **ID:** `TASK-0024`
 - **Tracking Issue:** `#37`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0023`
@@ -55,3 +55,4 @@ Implement the `/v1/workouts` FastAPI vertical slice per Sections 2.2–2.5 of [u
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
 - [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Round 2 `Mandatory Deep` isolated review; Round 1 findings on PR regression tests, `performed_at` UTC `OverflowError`, and `offset` int64 bound resolved and verified).
+- **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). `ruff check` clean, `pytest -rs` 158 passed, none skipped.

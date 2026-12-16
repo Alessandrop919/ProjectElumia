@@ -3,7 +3,7 @@
 - **ID:** `TASK-0026`
 - **Tracking Issue:** `#39`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0025`
@@ -57,5 +57,6 @@ Implement the Workouts client core in `apps/mobile/` per Sections 4.1–4.2 of [
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `APPROVED` (2026-12-16) for the fixes of the three Must fix findings from the re-review of `23d458c`: (M1) `+ Add Set` keeps the canonical weight/distance; (M2) `?mode=edit` is dropped after saving a duplicate; (M3) a repeated `SIGNED_IN` for the same user no longer unmounts the screen (reproduced on web, then verified fixed). Its stale-ref finding is also fixed. The approved Should fix items are also implemented and reviewed (`APPROVED`): `workout_sets` exercise ownership RLS, function-scoped DB dependency, weekly streak test, onboarding kept mounted, Back fallback, discard and remove confirmations. Deferred: RPE toggle (unchanged), browser Back on web, api-client README (`TASK-0028`). Migrations replayed with `supabase db reset` (158 API tests passed) and the US-0004 design RLS description amended with user approval.
+- **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). `tsc --noEmit` and `expo lint` clean, `jest` 128 passed. Not tried: native app and Android hardware Back (the handler is covered by a mocked test only). Known limit: browser Back on web is not guarded.

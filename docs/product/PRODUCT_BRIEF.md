@@ -115,7 +115,7 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - [US-0001: User Authentication, First-Time Onboarding, and Account Profile](../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`Done`)
   - [US-0002: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`Done`, appearance partially superseded by `US-0003`)
   - [US-0003: Elumia Design System Alignment & Space Theme Contract Evolution](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`Done`)
-  - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Ready`)
+  - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
 - **Design Documents:**
   - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

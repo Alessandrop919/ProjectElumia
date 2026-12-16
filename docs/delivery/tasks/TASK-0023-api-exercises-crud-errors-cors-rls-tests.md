@@ -3,7 +3,7 @@
 - **ID:** `TASK-0023`
 - **Tracking Issue:** `#36`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0022`
@@ -52,3 +52,4 @@ Add canonical `403`/`404`/`409` exception types, enable `POST` and `DELETE` in `
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
 - [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (`Mandatory Deep` isolated review; zero blocking findings, 1 non-blocking `Nice to have` on `%00` search test case).
+- **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). `ruff check` clean, `pytest -rs` 158 passed, none skipped.
