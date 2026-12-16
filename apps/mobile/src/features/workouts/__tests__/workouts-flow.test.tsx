@@ -860,6 +860,52 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  it('drops the editing marker left in the URL by a reload', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', editing: '1' });
+    mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      const { url } = await getRequestDetails([input, init]);
+      return url.endsWith('/v1/me')
+        ? makeJsonResponse(200, makeMe('metric'))
+        : makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+    });
+
+    await render(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('workout-detail-edit-button')).toBeTruthy();
+    });
+    expect(mockSetParams).toHaveBeenCalledWith({ editing: undefined });
+    expect(mockSetParams).toHaveBeenCalledTimes(1);
+
+    // The marker of an edit started afterwards stays.
+    await fireEvent.press(screen.getByTestId('workout-detail-edit-button'));
+    expect(mockSetParams).toHaveBeenLastCalledWith({ editing: '1' });
+  });
+
+  it('drops the editing marker when the reloaded session cannot be loaded', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', editing: '1' });
+    mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      const { url } = await getRequestDetails([input, init]);
+      return url.endsWith('/v1/me')
+        ? makeJsonResponse(200, makeMe('metric'))
+        : makeJsonResponse(404, {
+            error: { code: 'not_found', message: 'Workout not found.', details: null },
+          });
+    });
+
+    await render(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(mockSetParams).toHaveBeenCalledWith({ editing: undefined });
+    });
+  });
+
   it('asks before cancelling an edit only when something changed', async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
     mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {

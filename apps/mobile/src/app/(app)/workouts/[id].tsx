@@ -103,7 +103,12 @@ function formatSessionTimestamp(isoString: string): string {
 }
 
 export default function WorkoutDetailScreen() {
-  const params = useLocalSearchParams<{ id?: string; mode?: string; saved?: string }>();
+  const params = useLocalSearchParams<{
+    id?: string;
+    mode?: string;
+    saved?: string;
+    editing?: string;
+  }>();
   const sessionId =
     typeof params.id === 'string'
       ? params.id
@@ -119,6 +124,7 @@ export default function WorkoutDetailScreen() {
       sessionId={sessionId}
       initialEditMode={initialEditMode}
       initialJustSaved={initialJustSaved}
+      hasStaleEditingMarker={params.editing === '1' && !initialEditMode}
     />
   );
 }
@@ -127,12 +133,14 @@ interface WorkoutDetailContentProps {
   sessionId: string;
   initialEditMode: boolean;
   initialJustSaved: boolean;
+  hasStaleEditingMarker: boolean;
 }
 
 function WorkoutDetailContent({
   sessionId,
   initialEditMode,
   initialJustSaved,
+  hasStaleEditingMarker,
 }: WorkoutDetailContentProps) {
   const router = useRouter();
   const { me } = useAuth();
@@ -173,6 +181,16 @@ function WorkoutDetailContent({
     },
     [router],
   );
+
+  // A reload keeps `editing` in the URL but reopens read-only. Only the value at mount is stale.
+  // It is cleared once loading ends: at mount the navigator can ignore `setParams`.
+  const staleEditingRef = useRef(hasStaleEditingMarker);
+  useEffect(() => {
+    if (!loading && staleEditingRef.current) {
+      staleEditingRef.current = false;
+      router.setParams({ editing: undefined });
+    }
+  }, [loading, router]);
 
   const fetchSessionRequest = useCallback(
     async (isCancelled: () => boolean = () => false) => {
