@@ -2,7 +2,7 @@
 
 ## Overview
 
-Python 3.13 / FastAPI backend workspace managed with `uv` (`pyproject.toml`, `.python-version`), implementing the ASGI service (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile` with DiceBear `9.x` PNG avatar allowlist validation and Space Theme preferences) with async `ES256` JWKS verification, transaction-scoped PostgreSQL RLS via `psycopg_pool`, canonical `ErrorResponse` envelopes, and deterministic OpenAPI 3.1 export per [ADR-0001](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md). Area rules live in [AGENTS.md](./AGENTS.md) and root [../../AGENTS.md](../../AGENTS.md).
+Python 3.13 / FastAPI backend workspace managed with `uv` (`pyproject.toml`, `.python-version`), implementing the ASGI service (`GET /health`, `GET /v1/me`, `PUT /v1/me/profile` with DiceBear `9.x` PNG avatar allowlist validation and Space Theme preferences, `/v1/exercises` CRUD, and `/v1/workouts` CRUD, duplication, and weekly summary) with async `ES256` JWKS verification, transaction-scoped PostgreSQL RLS via `psycopg_pool`, canonical `ErrorResponse` envelopes, and deterministic OpenAPI 3.1 export per [ADR-0001](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md). Area rules live in [AGENTS.md](./AGENTS.md) and root [../../AGENTS.md](../../AGENTS.md).
 
 ## Interface
 
@@ -12,10 +12,12 @@ Python 3.13 / FastAPI backend workspace managed with `uv` (`pyproject.toml`, `.p
 - `[scripts/export_openapi.py]` — CLI (`--output`, `--check`) exporting `app.openapi()` deterministically to `packages/api-client/openapi.json` without `.env` variables.
 - `src`: [./src/README.md](./src/README.md) — Installable `api` package (`src/api/`).
 - `tests`: [./tests/README.md](./tests/README.md) — Pytest unit and local Supabase RLS integration suite.
+- Endpoint-level behavior is documented in the package contract: [./src/api/README.md](./src/api/README.md).
 
 ## Invariants
 
 - **Auth & RLS boundary (`ADR-0001`):** Strict Pydantic input validation (`extra="forbid"`), `ES256`-only JWKS verification prior to DB checkout, fail-closed transaction-scoped RLS (`elumia_api` -> `SET LOCAL ROLE authenticated`), and redacted `Authorization` headers in unhandled-exception logs.
+- **Ownership & derived data:** catalog exercises are read-only through the API; personal records (`is_pr`, `pr_count`) are derived at read time and never stored.
 - **Zero-env OpenAPI export:** Importing `api.main:app` reads only `CorsSettings` (`cors_origins = []` default); `Settings`, `JWKSClient`, and `AsyncConnectionPool` initialize lazily in ASGI `lifespan`.
 - **No backend avatar proxying:** DiceBear `9.x` PNG URLs are validated and canonically reconstructed locally without outbound HTTP calls to `api.dicebear.com`.
 - **Governance:** Managed exclusively via `uv` (`pyproject.toml` / `uv.lock`) per [AGENTS.md](./AGENTS.md) and [../../AGENTS.md](../../AGENTS.md).
