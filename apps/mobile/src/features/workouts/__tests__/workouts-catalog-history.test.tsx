@@ -8,12 +8,14 @@ import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ExerciseCatalogScreen from '@/app/(app)/workouts/exercises';
 import WorkoutHistoryScreen from '@/app/(app)/workouts/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ExercisePickerModal } from '@/features/workouts/ExercisePickerModal';
 import { supabase } from '@/lib/supabase';
 
 const METRICS = {
@@ -547,6 +549,58 @@ describe('Workout history and exercise catalog', () => {
       await act(async () => resolveClone(json(201, { id: 'clone-1' })));
       expect(push).not.toHaveBeenCalled();
       await waitFor(() => expect(screen.getByTestId('history-duplicate-s0')).toBeEnabled());
+    });
+  });
+
+  describe.each([
+    {
+      surface: 'Exercises page',
+      element: <ExerciseCatalogScreen />,
+      search: 'catalog-search',
+      thumb: 'catalog-thumb',
+    },
+    {
+      surface: 'exercise picker',
+      element: <ExercisePickerModal visible onClose={jest.fn()} onSelectExercise={jest.fn()} />,
+      search: 'exercise-picker-search',
+      thumb: 'exercise-picker-thumb',
+    },
+  ])('muscle group rows on the $surface', ({ element, search, thumb }) => {
+    const standard = (id: string, name: string, muscle_group: ExerciseResponse['muscle_group']) =>
+      makeExercise({ id, name, muscle_group, is_custom: false });
+
+    const barColor = (id: string) =>
+      StyleSheet.flatten(screen.getByTestId(`${thumb}-${id}-bar`).props.style).backgroundColor;
+
+    beforeEach(async () => {
+      mockApi(() =>
+        json(200, [
+          standard('bench', 'Bench Press', 'chest'),
+          standard('fly', 'Cable Fly', 'chest'),
+          standard('row', 'Barbell Row', 'back'),
+          makeExercise({ id: 'mine', name: 'My Press', muscle_group: 'chest' }),
+        ]),
+      );
+      await renderScreen(element);
+      await waitFor(() => expect(screen.getByText('Bench Press')).toBeTruthy());
+    });
+
+    it('names the muscle group instead of the modality', () => {
+      expect(screen.getAllByText('CHEST · Barbell')).toHaveLength(3);
+      expect(screen.getByText('BACK · Barbell')).toBeTruthy();
+      expect(screen.queryByText(/STRENGTH ·/)).toBeNull();
+    });
+
+    it('colors the left bar by muscle group, also while searching', async () => {
+      const chest = barColor('bench');
+      const back = barColor('row');
+      expect(barColor('fly')).toBe(chest);
+      expect(barColor('mine')).toBe(chest);
+      expect(back).not.toBe(chest);
+
+      await fireEvent.changeText(screen.getByTestId(search), 'row');
+      expect(screen.queryByText('Bench Press')).toBeNull();
+      expect(barColor('row')).toBe(back);
     });
   });
 
