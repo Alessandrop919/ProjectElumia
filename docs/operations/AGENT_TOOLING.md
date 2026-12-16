@@ -9,7 +9,14 @@ This document describes the tools specific to the current agentic environment an
 
 ## Installed EGM Plugin
 
-The local environment includes the **Elephant-Goldfish Model (`egm`)** plugin, version `0.1.1` (`Apache-2.0`, `https://github.com/google/elephant-goldfish-model`), located in Antigravity's global plugin directory (`~/.gemini/config/plugins/egm/`).
+The local environment includes the **Elephant-Goldfish Model (`egm`)** plugin (`Apache-2.0`, `https://github.com/google/elephant-goldfish-model`), installed separately in each harness:
+
+| Harness | Version | Location |
+| :--- | :--- | :--- |
+| Antigravity | `0.1.1` | global plugin directory `~/.gemini/config/plugins/egm/` |
+| Claude Code (user scope) | `0.2.0` (commit `9e9b717`) | `~/.claude/plugins/cache/egm/egm/<version>/` |
+
+Claude Code installation: `claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install egm@egm` (requires Claude Code `2.1.271` or later). The `~/.gemini/...` paths below refer to Antigravity; in Claude Code the same `skills/`, `agents/`, and `resources/` folders live under the Claude location.
 
 - **Elephant (full context):** primary agent retaining working memory, gathering requirements, drafting documents, and applying code changes.
 - **Goldfish (clean context):** independent subagents operating with zero parent conversation history to surface omissions, implicit assumptions, inconsistencies, and unmitigated risks.
@@ -28,6 +35,7 @@ Every EGM skill declares `disable-model-invocation: true` in its `SKILL.md`: **s
 | `egm-resolve` | Structured ingestion of Goldfish deficiency reports with interactive resolution of findings. | Resolving Goldfish findings traceably after a review. |
 | `egm-drift-report` | Compares design docs or `README.md` contracts against actual code to detect drift. | After refactors, architectural changes, or periodic consistency audits. |
 | `egm-lite` | Lightweight 5-step protocol for fast iterations, scoped spec updates, bug fixes, and refactors. | Small changes that do not warrant a full design document. |
+| `egm` (`0.2.0` only) | Entry point that starts or resumes EGM from the current task and routes to the skills above. | When unsure which EGM skill applies. |
 
 #### Explicit Invocation Modes
 
@@ -65,6 +73,20 @@ The 8 Goldfish review personas (`egm-zoom-out`, `egm-comprehension`, `egm-design
 - **Verified Antigravity limitations (`2026-12-13`):**
   - **`egm-synthesizer`** has no `invoke_subagent` tool in Antigravity and cannot spawn child reviewers; the Elephant launches individual reviewers directly with explicit `Model` parameters per [MODEL_ROUTING.md](MODEL_ROUTING.md).
   - **`egm-bootstrap-orchestrator`** lacks `invoke_subagent`, directory-listing, file-discovery, and shell tools in Antigravity (only `read_file`, `search_web`, `send_message`, `schedule`, `generate_image`, `manage_task`). Directory scouting must be performed by the Elephant or delegated to a subagent with discovery tools (e.g., built-in `research`) before passing file context to `egm-bootstrap-orchestrator`.
+
+## EGM in Claude Code: Verified Behaviour (`2026-12-16`)
+
+Observed in one smoke test (`egm-synthesizer` spawning one `egm-comprehension` reviewer, desktop app, automatic permission mode):
+
+- **Isolation:** the reviewer did not receive the parent conversation, the root `AGENTS.md`, or user-level instructions. It had only `Read`, `Grep`, `Glob`, and the hand-back tool.
+- **Isolation limits:** after reading a file under `supabase/`, the reviewer received that area's `AGENTS.md` and `.claude/rules/supabase.md`, despite `omitClaudeMd: true`; the session Git status (branch and recent commit subjects) was also present. Area instruction files must therefore stay as free of unapproved proposals as the root file.
+- **Coordinator context:** `egm-synthesizer` is not isolated: it receives the root and user-level instructions and the user's request. Do not treat its own judgement as a Goldfish review.
+- **Model:** a reviewer spawned without an explicit model ran on the synthesizer's model, not the main session's. Keep passing a model explicitly.
+- **Reports:** the `EGM artifact directory: .dev/docs` line in `AGENTS.md` was honoured by the synthesizer without repeating it in the task.
+- **Persona paths:** persona files drop the `egm-` prefix (`agents/comprehension.md`; `egm-design` -> `agents/design_critic.md`). Do not include a guessed path in a reviewer task.
+- **Plugin read access:** persona files were read without a prompt in this mode. In stricter modes, the user adds read-only rules for the plugin folders as described in the plugin's `docs/claude.md`.
+
+Not verified: `/egm:*` slash invocation, the `egm-bootstrap-orchestrator`, multi-reviewer runs, and other permission modes.
 
 ## Subagent Usage Rules
 
