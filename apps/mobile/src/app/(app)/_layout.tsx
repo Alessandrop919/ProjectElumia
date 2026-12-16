@@ -2,6 +2,7 @@ import {
   type BottomTabBarProps,
   Tabs,
 } from 'expo-router/js-tabs';
+import { useSegments } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import {
   type ColorValue,
@@ -30,6 +31,20 @@ function renderHomeTabIcon({ color }: { color: ColorValue }) {
   );
 }
 
+function renderWorkoutsTabIcon({ color }: { color: ColorValue }) {
+  return (
+    <SymbolView
+      name={{
+        ios: 'figure.strengthtraining.traditional',
+        android: 'fitness_center',
+        web: 'fitness_center',
+      }}
+      tintColor={color}
+      size={19}
+    />
+  );
+}
+
 function renderProfileTabIcon({ color }: { color: ColorValue }) {
   return (
     <SymbolView
@@ -51,6 +66,13 @@ export function PrecisionDock({
   const { width } = useWindowDimensions();
   const isWideWeb = Platform.OS === 'web' && width >= 640;
   const isDark = resolvedScheme === 'dark';
+  const segments: readonly string[] = useSegments();
+
+  // The logger and session detail own a sticky action footer: no dock under it.
+  const leaf = segments[segments.length - 1];
+  if (segments.includes('workouts') && (leaf === 'new' || leaf === '[id]')) {
+    return null;
+  }
 
   const activeTextColor = isDark ? colors.brandAmber : colors.inkPrimary;
   const inactiveTextColor = colors.inkSecondary;
@@ -194,6 +216,14 @@ export default function AppGroupLayout() {
             title: 'Home',
             tabBarButtonTestID: 'tab-home',
             tabBarIcon: renderHomeTabIcon,
+          }}
+        />
+        <Tabs.Screen
+          name="workouts"
+          options={{
+            title: 'Workouts',
+            tabBarButtonTestID: 'tab-workouts',
+            tabBarIcon: renderWorkoutsTabIcon,
           }}
         />
         <Tabs.Screen

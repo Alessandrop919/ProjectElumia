@@ -44,7 +44,7 @@ interface ExerciseSection {
   data: ExerciseResponse[];
 }
 
-const MUSCLE_GROUP_SECTIONS: readonly { key: MuscleGroup; label: string }[] = [
+export const MUSCLE_GROUP_SECTIONS: readonly { key: MuscleGroup; label: string }[] = [
   { key: 'chest', label: 'CHEST' },
   { key: 'back', label: 'BACK' },
   { key: 'legs', label: 'LEGS' },
@@ -55,7 +55,7 @@ const MUSCLE_GROUP_SECTIONS: readonly { key: MuscleGroup; label: string }[] = [
   { key: 'cardio', label: 'CARDIO' },
 ] as const;
 
-const MUSCLE_GROUP_OPTIONS: readonly SelectOption<MuscleGroup>[] = [
+export const MUSCLE_GROUP_OPTIONS: readonly SelectOption<MuscleGroup>[] = [
   { value: 'chest', label: 'Chest', code: 'CHEST' },
   { value: 'back', label: 'Back', code: 'BACK' },
   { value: 'legs', label: 'Legs', code: 'LEGS' },
@@ -66,7 +66,7 @@ const MUSCLE_GROUP_OPTIONS: readonly SelectOption<MuscleGroup>[] = [
   { value: 'cardio', label: 'Cardio', code: 'CARDIO' },
 ] as const;
 
-const EQUIPMENT_OPTIONS: readonly SelectOption<Equipment>[] = [
+export const EQUIPMENT_OPTIONS: readonly SelectOption<Equipment>[] = [
   { value: 'barbell', label: 'Barbell', code: 'BARBELL' },
   { value: 'dumbbell', label: 'Dumbbell', code: 'DUMBBELL' },
   { value: 'machine', label: 'Machine', code: 'MACHINE' },
@@ -79,7 +79,7 @@ const EQUIPMENT_OPTIONS: readonly SelectOption<Equipment>[] = [
   { value: 'other', label: 'Other', code: 'OTHER' },
 ] as const;
 
-function formatEquipmentLabel(equipment: Equipment): string {
+export function formatEquipmentLabel(equipment: Equipment): string {
   return EQUIPMENT_OPTIONS.find((item) => item.value === equipment)?.label ?? equipment;
 }
 

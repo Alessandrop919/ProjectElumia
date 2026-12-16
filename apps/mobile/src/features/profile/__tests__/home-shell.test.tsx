@@ -1,4 +1,4 @@
-import type { MeResponse } from '@elumia/api-client';
+import type { MeResponse, WorkoutSummaryResponse } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
@@ -78,6 +78,23 @@ function makeJsonResponse(status: number, body: unknown): Response {
   } as unknown as Response;
 }
 
+function makeSummary(
+  overrides: Partial<WorkoutSummaryResponse> = {},
+): WorkoutSummaryResponse {
+  return {
+    timezone: 'UTC',
+    week_start_date: '2026-12-14',
+    week_end_date: '2026-12-20',
+    sessions_count: 0,
+    total_volume_kg: 0,
+    total_distance_km: 0,
+    weekly_streak_weeks: 0,
+    pr_count_this_week: 0,
+    last_session: null,
+    ...overrides,
+  };
+}
+
 function ThemePreviewControls() {
   const { previewAppearance } = useTheme();
   return (
@@ -122,6 +139,7 @@ function buildMockTabBarProps(
     };
   },
   activeIndex = 0,
+  workoutsOptions: object = { title: 'Workouts', tabBarButtonTestID: 'tab-workouts' },
 ): {
   props: BottomTabBarProps;
   emitMock: jest.Mock;
@@ -135,11 +153,13 @@ function buildMockTabBarProps(
       index: activeIndex,
       routes: [
         { key: 'home-key', name: 'home' },
+        { key: 'workouts-key', name: 'workouts' },
         { key: 'profile-key', name: 'profile' },
       ],
     },
     descriptors: {
       'home-key': { options: homeProps.options },
+      'workouts-key': { options: workoutsOptions },
       'profile-key': { options: profileProps.options },
     },
     emitter: { emit: emitMock },
@@ -193,6 +213,13 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   afterAll(() => {
     globalThis.fetch = originalFetch;
   });
+
+  function mockHomeApi(me: MeResponse, summary: () => Response) {
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      return url.endsWith('/v1/workouts/summary') ? summary() : makeJsonResponse(200, me);
+    });
+  }
 
   describe('RootNavigationGuard routing', () => {
     it('routes Completed users to /(app)/home when outside (app)', async () => {
@@ -273,7 +300,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   });
 
   describe('(app)/_layout.tsx Style A Precision Dock configuration', () => {
-    it('exports unstable_settings with initialRouteName home, registers 2 approved tabs, and renders Precision Dock tokens', async () => {
+    it('exports unstable_settings with initialRouteName home, registers 3 approved tabs, and renders Precision Dock tokens', async () => {
       expect(unstable_settings).toEqual({ initialRouteName: 'home' });
       writeCachedAppearance({
         themeMode: 'dark',
@@ -314,7 +341,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       expect(tabsProps.screenOptions.tabBarInactiveTintColor).toBe(palette.inkSecondary);
       expect(typeof tabsProps.tabBar).toBe('function');
 
-      expect(screenMock).toHaveBeenCalledTimes(2);
+      expect(screenMock).toHaveBeenCalledTimes(3);
       const homeProps = screenMock.mock.calls[0][0] as {
         name: string;
         options: {
@@ -323,7 +350,14 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
           tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
         };
       };
-      const profileProps = screenMock.mock.calls[1][0] as {
+      const workoutsProps = screenMock.mock.calls[1][0] as {
+        name: string;
+        options: { title: string; tabBarButtonTestID: string };
+      };
+      expect(workoutsProps.name).toBe('workouts');
+      expect(workoutsProps.options.title).toBe('Workouts');
+      expect(workoutsProps.options.tabBarButtonTestID).toBe('tab-workouts');
+      const profileProps = screenMock.mock.calls[2][0] as {
         name: string;
         options: {
           title: string;
@@ -406,8 +440,8 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
 
         const screenMock = Tabs.Screen as unknown as jest.Mock;
         const homeProps = screenMock.mock.calls[0][0];
-        const profileProps = screenMock.mock.calls[1][0];
-        const { props: tabBarProps } = buildMockTabBarProps(homeProps, profileProps, 1);
+        const profileProps = screenMock.mock.calls[2][0];
+        const { props: tabBarProps } = buildMockTabBarProps(homeProps, profileProps, 2);
 
         const wideDockRender = await render(
           <ThemeProvider>
@@ -450,15 +484,40 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         Dimensions.set({ window: originalWindow });
       }
     });
+
+    it('hides the Precision Dock on the logger and session detail only', async () => {
+      const options = {
+        title: 'Home',
+        tabBarButtonTestID: 'tab-home',
+        tabBarIcon: () => null,
+      };
+      const { props } = buildMockTabBarProps({ options }, { options }, 1);
+
+      for (const [segments, visible] of [
+        [['(app)', 'workouts'], true],
+        [['(app)', 'workouts', 'exercises'], true],
+        [['(app)', 'workouts', 'new'], false],
+        [['(app)', 'workouts', '[id]'], false],
+      ] as const) {
+        (useSegments as jest.Mock).mockReturnValue(segments);
+        const view = await render(
+          <ThemeProvider>
+            <PrecisionDock {...props} />
+          </ThemeProvider>,
+        );
+        expect(Boolean(screen.queryByTestId('precision-dock'))).toBe(visible);
+        await view.unmount();
+      }
+    });
   });
 
   describe('HomeScreen', () => {
-    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live space theme updates, workspace TelemetryTag, and Profile CTA', async () => {
+    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live space theme updates, preferences card, and Profile CTA', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
       });
-      mockFetch.mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME));
+      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
 
       await render(
         <HomeTestProviders>
@@ -481,7 +540,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       });
 
       expect(screen.getByTestId('home-preferences-card-code').props.children).toBe(
-        'SEC.01 // TELEMETRY',
+        'SEC.02 // ACCOUNT & THEME',
       );
       expect(screen.getByTestId('home-pref-locale').props.children).toBe('en-US');
       expect(screen.getByTestId('home-pref-timezone').props.children).toBe('UTC');
@@ -495,21 +554,8 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         backgroundColor: LIGHT_THEME_PALETTES.aphelion.accentPrimary,
       });
 
-      expect(screen.getByTestId('home-workspace-ready-card-code').props.children).toBe(
-        'SEC.02 // WORKSPACE',
-      );
-      expect(screen.getByTestId('home-workspace-status-tag-text').props.children).toBe(
-        '[status: ready]',
-      );
-      expect(screen.getByTestId('home-specimen-controls-card-code').props.children).toBe(
-        'SEC.03 // UI SPECIMEN · CONTROLS',
-      );
-      expect(screen.getByTestId('home-specimen-inputs-card-code').props.children).toBe(
-        'SEC.04 // UI SPECIMEN · INPUTS & ALERTS',
-      );
-      expect(screen.getByTestId('home-specimen-brand-card-code').props.children).toBe(
-        'SEC.05 // UI SPECIMEN · BRAND & PALETTE',
-      );
+      expect(screen.queryByTestId('home-workspace-ready-card')).toBeNull();
+      expect(screen.queryByTestId('home-specimen-controls-card')).toBeNull();
 
       // Live ThemeProvider preview immediately updates HomeScreen theme summary and swatch dots.
       await fireEvent.press(screen.getByTestId('trigger-preview-dark-cassiopeia'));
@@ -524,6 +570,110 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
 
       await fireEvent.press(screen.getByTestId('home-open-profile-button'));
       expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile');
+    });
+
+    async function renderHome(me: MeResponse, summary: () => Response) {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockHomeApi(me, summary);
+      await render(
+        <HomeTestProviders>
+          <HomeScreen />
+        </HomeTestProviders>,
+      );
+    }
+
+    it('renders weekly telemetry in metric units and navigates to logger, history, and last session', async () => {
+      await renderHome(COMPLETED_ME, () =>
+        makeJsonResponse(
+          200,
+          makeSummary({
+            sessions_count: 3,
+            total_volume_kg: 12450,
+            total_distance_km: 5,
+            weekly_streak_weeks: 4,
+            pr_count_this_week: 2,
+            last_session: {
+              id: 'sess-9',
+              title: 'Push Day',
+              performed_at: '2026-12-15T10:00:00Z',
+              duration_seconds: 3600,
+              exercise_count: 2,
+              set_count: 6,
+              modalities: ['strength'],
+              total_volume_kg: 3000,
+              total_distance_km: 0,
+              pr_count: 0,
+            },
+          }),
+        ),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('3');
+      });
+      expect(screen.getByTestId('home-weekly-volume').props.children).toBe('12,450 kg');
+      expect(screen.getByTestId('home-weekly-distance').props.children).toBe('5.00 km');
+      expect(screen.getByTestId('home-weekly-summary-card-telemetry').props.children).toBe(
+        '2026-12-14 .. 2026-12-20',
+      );
+      expect(screen.getByTestId('home-weekly-streak-tag-text').props.children).toBe('[streak: 4w]');
+      expect(screen.getByTestId('home-weekly-pr-tag-text').props.children).toBe('[pr: ★ 2]');
+
+      await fireEvent.press(screen.getByTestId('home-log-workout-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/new', { withAnchor: true });
+      await fireEvent.press(screen.getByTestId('home-history-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts');
+      await fireEvent.press(screen.getByTestId('home-weekly-last-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/sess-9', {
+        withAnchor: true,
+      });
+    });
+
+    it('renders the empty week in imperial units without PR tag or last-session row', async () => {
+      await renderHome(
+        {
+          ...COMPLETED_ME,
+          profile: { ...COMPLETED_ME.profile!, unit_system: 'imperial' },
+        },
+        () => makeJsonResponse(200, makeSummary()),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-weekly-volume').props.children).toBe('0 lb');
+      });
+      expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('0');
+      expect(screen.getByTestId('home-weekly-distance').props.children).toBe('0.00 mi');
+      expect(screen.getByTestId('home-weekly-status-tag-text').props.children).toBe(
+        '[status: awaiting log]',
+      );
+      expect(screen.queryByTestId('home-weekly-pr-tag')).toBeNull();
+      expect(screen.queryByTestId('home-weekly-last-button')).toBeNull();
+    });
+
+    it('shows a retryable banner when the summary fails and recovers on retry', async () => {
+      let attempts = 0;
+      await renderHome(COMPLETED_ME, () => {
+        attempts += 1;
+        return attempts === 1
+          ? makeJsonResponse(503, {
+              error: { code: 'unavailable', message: 'Telemetry offline.', details: null },
+            })
+          : makeJsonResponse(200, makeSummary({ sessions_count: 1 }));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-weekly-error-message').props.children).toBe(
+          'Telemetry offline.',
+        );
+      });
+      await fireEvent.press(screen.getByTestId('home-weekly-error-retry'));
+      await waitFor(() => {
+        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
+      });
+      expect(screen.queryByTestId('home-weekly-error')).toBeNull();
     });
   });
 });

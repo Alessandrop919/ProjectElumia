@@ -1,0 +1,378 @@
+import type {
+  ExerciseResponse,
+  MeResponse,
+  WorkoutSessionListResponse,
+  WorkoutSessionSummaryResponse,
+} from '@elumia/api-client';
+import type { Session } from '@supabase/supabase-js';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useRouter } from 'expo-router';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import ExerciseCatalogScreen from '@/app/(app)/workouts/exercises';
+import WorkoutHistoryScreen from '@/app/(app)/workouts/index';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { supabase } from '@/lib/supabase';
+
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
+const ME: MeResponse = {
+  user_id: '11111111-1111-1111-1111-111111111111',
+  onboarding_state: 'completed',
+  profile: {
+    display_name: 'Ada Lovelace',
+    locale: 'en-US',
+    timezone: 'UTC',
+    unit_system: 'metric',
+    avatar_url: '',
+    theme_mode: 'system',
+    dark_theme: 'umbra',
+    light_theme: 'aphelion',
+    created_at: '2026-12-12T00:00:00Z',
+    updated_at: '2026-12-12T00:00:00Z',
+  },
+};
+
+function makeSession(id: string, title: string): WorkoutSessionSummaryResponse {
+  return {
+    id,
+    title,
+    performed_at: '2026-12-15T14:30:00Z',
+    duration_seconds: 2700,
+    set_count: 2,
+    exercise_count: 1,
+    modalities: ['strength'],
+    total_volume_kg: 1280,
+    total_distance_km: 0,
+    pr_count: 1,
+    created_at: '2026-12-15T14:30:00Z',
+    updated_at: '2026-12-15T14:30:00Z',
+    exercises: [
+      {
+        exercise_id: 'ex-bench',
+        exercise_slug: 'barbell-bench-press',
+        exercise_name: 'Barbell Bench Press',
+        modality: 'strength',
+        muscle_group: 'chest',
+        equipment: 'barbell',
+        entry_order: 0,
+        set_count: 2,
+        min_reps: 8,
+        max_reps: 10,
+        top_weight_kg: 80,
+        top_duration_seconds: null,
+        top_distance_km: null,
+        has_pr: true,
+        sets: [
+          {
+            set_number: 1,
+            reps: 8,
+            weight_kg: 80,
+            duration_seconds: null,
+            distance_km: null,
+            is_pr: true,
+          },
+          {
+            set_number: 2,
+            reps: 10,
+            weight_kg: 64,
+            duration_seconds: null,
+            distance_km: null,
+            is_pr: false,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function makeList(
+  items: WorkoutSessionSummaryResponse[],
+  hasMore = false,
+): WorkoutSessionListResponse {
+  return { items, total: items.length, limit: 20, offset: 0, has_more: hasMore };
+}
+
+function makeExercise(overrides: Partial<ExerciseResponse>): ExerciseResponse {
+  return {
+    id: 'ex-custom',
+    slug: null,
+    name: 'Zercher Squat',
+    modality: 'strength',
+    muscle_group: 'legs',
+    equipment: 'barbell',
+    is_custom: true,
+    is_in_use: false,
+    created_at: '2026-12-15T00:00:00Z',
+    updated_at: '2026-12-15T00:00:00Z',
+    ...overrides,
+  };
+}
+
+function json(status: number, body?: unknown): Response {
+  const payload = body === undefined ? '' : JSON.stringify(body);
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: {
+      get: (name: string) =>
+        name.toLowerCase() === 'content-type' ? 'application/json' : null,
+    },
+    text: async () => payload,
+    json: async () => body,
+  } as unknown as Response;
+}
+
+function apiError(status: number, message: string): Response {
+  return json(status, { error: { code: 'conflict', message, details: null } });
+}
+
+interface ApiCall {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+}
+
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <ThemeProvider>
+        <AuthProvider>{children}</AuthProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+describe('Workout history and exercise catalog', () => {
+  const originalFetch = globalThis.fetch;
+  let calls: ApiCall[];
+  let push: jest.Mock;
+
+  function mockApi(handler: (call: ApiCall) => Response | Promise<Response>) {
+    globalThis.fetch = jest.fn(async (input: string | Request, init?: RequestInit) => {
+      const request = typeof input === 'string' ? null : input;
+      const url = new URL(request ? request.url : (input as string));
+      const call = {
+        method: (request?.method ?? init?.method ?? 'GET').toUpperCase(),
+        path: url.pathname,
+        query: url.searchParams,
+      };
+      if (call.path === '/v1/me') {
+        return json(200, ME);
+      }
+      calls.push(call);
+      return handler(call);
+    }) as unknown as typeof fetch;
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    calls = [];
+    push = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({
+      push,
+      replace: jest.fn(),
+      back: jest.fn(),
+      canGoBack: () => true,
+    });
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: {
+        session: { access_token: 'token', user: { id: ME.user_id } } as unknown as Session,
+      },
+      error: null,
+    });
+  });
+
+  afterAll(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  async function renderScreen(element: ReactNode) {
+    await render(<Providers>{element}</Providers>);
+  }
+
+  it('filters server-side, paginates with Load more, and separates empty history from empty filter', async () => {
+    mockApi(({ query }) => {
+      if (query.get('session_type') === 'cardio') {
+        return json(200, makeList([]));
+      }
+      return query.get('offset') === '0'
+        ? json(200, makeList([makeSession('s1', 'Push Day')], true))
+        : json(200, makeList([makeSession('s2', 'Pull Day')]));
+    });
+    await renderScreen(<WorkoutHistoryScreen />);
+
+    await waitFor(() => expect(screen.getByTestId('history-session-s1')).toBeTruthy());
+    expect(calls[0].query.get('session_type')).toBe('all');
+    expect(calls[0].query.get('limit')).toBe('20');
+    expect(screen.getByTestId('history-pr-s1-text').props.children).toBe('[pr: ★ 1]');
+    expect(screen.getByText('2 sets · 8–10 reps')).toBeTruthy();
+    expect(screen.getByTestId('history-chart-s1')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('history-load-more'));
+    await waitFor(() => expect(screen.getByTestId('history-session-s2')).toBeTruthy());
+    expect(screen.getByTestId('history-session-s1')).toBeTruthy();
+    expect(calls[calls.length - 1].query.get('offset')).toBe('1');
+    expect(screen.queryByTestId('history-load-more')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('history-filter-cardio'));
+    await waitFor(() => expect(screen.getByTestId('history-empty-filter')).toBeTruthy());
+    expect(screen.queryByTestId('history-empty')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('history-reset-filter'));
+    await waitFor(() => expect(screen.getByTestId('history-session-s1')).toBeTruthy());
+  });
+
+  it('shows the no-workouts state and a retryable error', async () => {
+    let attempts = 0;
+    mockApi(() => {
+      attempts += 1;
+      return attempts === 1 ? apiError(503, 'Log offline.') : json(200, makeList([]));
+    });
+    await renderScreen(<WorkoutHistoryScreen />);
+
+    await waitFor(() => expect(screen.getByTestId('history-load-error')).toBeTruthy());
+    expect(screen.queryByTestId('history-empty')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('history-load-error-retry'));
+    await waitFor(() => expect(screen.getByTestId('history-empty')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('history-empty-log-button'));
+    expect(push).toHaveBeenCalledWith('/(app)/workouts/new');
+  });
+
+  it('duplicates once while in flight and opens the clone in edit mode', async () => {
+    let resolveClone!: (response: Response) => void;
+    mockApi(({ method }) =>
+      method === 'POST'
+        ? new Promise<Response>((resolve) => {
+            resolveClone = resolve;
+          })
+        : json(200, makeList([makeSession('s1', 'Push Day'), makeSession('s2', 'Pull Day')])),
+    );
+    await renderScreen(<WorkoutHistoryScreen />);
+    await waitFor(() => expect(screen.getByTestId('history-duplicate-s1')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('history-duplicate-s1'));
+    await fireEvent.press(screen.getByTestId('history-duplicate-s1'));
+    await fireEvent.press(screen.getByTestId('history-duplicate-s2'));
+    // A filter change while the request is pending must not free the lock.
+    await fireEvent.press(screen.getByTestId('history-filter-strength'));
+    await waitFor(() => expect(screen.getByTestId('history-duplicate-s2')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('history-duplicate-s2'));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1));
+    expect(calls.find((c) => c.method === 'POST')?.path).toBe('/v1/workouts/s1/duplicate');
+
+    resolveClone(json(201, { id: 'clone-1' }));
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith('/(app)/workouts/clone-1?mode=edit'),
+    );
+  });
+
+  it('pins custom exercises, locks in-use ones, and creates, edits, and deletes', async () => {
+    const free = makeExercise({});
+    const used = makeExercise({ id: 'ex-used', name: 'Used Press', is_in_use: true });
+    const standard = makeExercise({
+      id: 'ex-bench',
+      slug: 'barbell-bench-press',
+      name: 'Barbell Bench Press',
+      muscle_group: 'chest',
+      is_custom: false,
+    });
+    mockApi(({ method }) => {
+      if (method === 'POST') return json(201, free);
+      if (method === 'PUT') return json(200, used);
+      if (method === 'DELETE') return json(204);
+      return json(200, [standard, free, used]);
+    });
+    await renderScreen(<ExerciseCatalogScreen />);
+
+    await waitFor(() => expect(screen.getByTestId('catalog-section-custom')).toBeTruthy());
+    const sections = screen.getAllByTestId(/^catalog-section-/);
+    expect(sections.map((node) => node.props.testID)).toEqual([
+      'catalog-section-custom',
+      'catalog-section-chest',
+    ]);
+    expect(screen.queryByTestId('catalog-edit-ex-bench')).toBeNull();
+    expect(screen.getByTestId('catalog-in-use-ex-used')).toBeTruthy();
+    expect(screen.getByTestId('catalog-delete-ex-used')).toBeDisabled();
+
+    await fireEvent.press(screen.getByTestId('catalog-edit-ex-used'));
+    expect(screen.getByTestId('exercise-form-modality-cardio')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('exercise-form-submit'));
+    await waitFor(() => expect(screen.queryByTestId('exercise-form')).toBeNull());
+    expect(calls.some((c) => c.method === 'PUT' && c.path === '/v1/exercises/ex-used')).toBe(true);
+
+    await fireEvent.press(screen.getByTestId('catalog-add-button'));
+    await fireEvent.press(screen.getByTestId('exercise-form-submit'));
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    await fireEvent.changeText(screen.getByTestId('exercise-form-name'), 'Sled Push');
+    await fireEvent.press(screen.getByTestId('exercise-form-submit'));
+    await waitFor(() => expect(screen.queryByTestId('exercise-form')).toBeNull());
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1);
+
+    await fireEvent.press(screen.getByTestId('catalog-delete-ex-custom'));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.method === 'DELETE' && c.path === '/v1/exercises/ex-custom'),
+      ).toBe(true),
+    );
+  });
+
+  it('keeps the saved group and equipment when modality is toggled back', async () => {
+    let body: unknown;
+    mockApi(({ method }) => json(200, method === 'PUT' ? makeExercise({}) : [makeExercise({})]));
+    const respond = globalThis.fetch;
+    globalThis.fetch = jest.fn(async (input: string | Request, init?: RequestInit) => {
+      if (typeof input !== 'string' && input.method === 'PUT') {
+        body = JSON.parse(await input.clone().text());
+      }
+      return respond(input, init);
+    }) as unknown as typeof fetch;
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-edit-ex-custom')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('catalog-edit-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-form-modality-cardio'));
+    await fireEvent.press(screen.getByTestId('exercise-form-modality-strength'));
+    await fireEvent.press(screen.getByTestId('exercise-form-submit'));
+
+    await waitFor(() =>
+      expect(body).toMatchObject({ muscle_group: 'legs', equipment: 'barbell' }),
+    );
+  });
+
+  it('surfaces backend 409 conflicts for delete and save', async () => {
+    mockApi(({ method }) => {
+      if (method === 'DELETE') return apiError(409, 'Exercise is used in existing sessions.');
+      if (method === 'POST') return apiError(409, 'You already have an exercise with this name.');
+      return json(200, [makeExercise({})]);
+    });
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-delete-ex-custom')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('catalog-delete-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
+    await waitFor(() =>
+      expect(screen.getByTestId('catalog-delete-error-message').props.children).toBe(
+        'Exercise is used in existing sessions.',
+      ),
+    );
+
+    await fireEvent.press(screen.getByTestId('catalog-add-button'));
+    await fireEvent.changeText(screen.getByTestId('exercise-form-name'), 'Zercher Squat');
+    await fireEvent.press(screen.getByTestId('exercise-form-submit'));
+    await waitFor(() =>
+      expect(screen.getByTestId('exercise-form-error-message').props.children).toBe(
+        'You already have an exercise with this name.',
+      ),
+    );
+    expect(screen.getByTestId('exercise-form')).toBeTruthy();
+  });
+});

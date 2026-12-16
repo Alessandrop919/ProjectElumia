@@ -1,0 +1,511 @@
+import type {
+  WorkoutSessionExerciseSummary,
+  WorkoutSessionSummaryResponse,
+} from '@elumia/api-client';
+import { duplicateWorkout, listWorkouts } from '@elumia/api-client';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
+import { ObservatoryCard } from '@/components/ObservatoryCard';
+import { ScreenContainer } from '@/components/ScreenContainer';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { TelemetryTag } from '@/components/TelemetryTag';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { useTheme } from '@/features/theme/ThemeProvider';
+import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import {
+  buildConstellationSeriesFromSummaries,
+  ConstellationChart,
+} from '@/features/workouts/ConstellationChart';
+import { ExerciseArtworkThumbnail, getSeriesColor } from '@/features/workouts/exercise-artwork';
+import {
+  formatDistance,
+  formatDuration,
+  formatWeight,
+  type UnitSystem,
+} from '@/features/workouts/units';
+import { apiClient } from '@/lib/api';
+
+type SessionFilter = 'all' | 'strength' | 'cardio' | 'hybrid';
+
+const PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
+const LOAD_ERROR = 'Unable to load your workouts. Check your connection and try again.';
+const DUPLICATE_ERROR = 'Unable to duplicate workout. Check your connection and try again.';
+
+const FILTER_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'strength', label: 'Strength' },
+  { value: 'cardio', label: 'Cardio' },
+  { value: 'hybrid', label: 'Hybrid' },
+] as const;
+
+function formatSessionDate(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return isoString;
+  }
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} · ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
+
+function formatSessionMeta(session: WorkoutSessionSummaryResponse) {
+  const duration =
+    session.duration_seconds != null ? formatDuration(session.duration_seconds) : null;
+  return [formatSessionDate(session.performed_at), duration].filter(Boolean).join(' · ');
+}
+
+function summarizeExercise(exercise: WorkoutSessionExerciseSummary, unitSystem: UnitSystem) {
+  const count = `${exercise.set_count} ${exercise.set_count === 1 ? 'set' : 'sets'}`;
+
+  if (exercise.modality === 'strength') {
+    const { min_reps: min, max_reps: max } = exercise;
+    const reps = min == null || max == null ? '' : min === max ? `${min}` : `${min}–${max}`;
+    return {
+      detail: reps ? `${count} · ${reps} reps` : count,
+      top: formatWeight(exercise.top_weight_kg, unitSystem),
+    };
+  }
+
+  const distance = exercise.top_distance_km;
+  return {
+    detail:
+      distance != null && distance > 0
+        ? `${count} · ${formatDistance(distance, unitSystem)}`
+        : count,
+    top:
+      exercise.top_duration_seconds != null
+        ? formatDuration(exercise.top_duration_seconds)
+        : '—',
+  };
+}
+
+/** The card body is one pressable, so its label has to carry everything it shows. */
+function describeSession(session: WorkoutSessionSummaryResponse, unitSystem: UnitSystem) {
+  const rows = session.exercises.map((exercise) => {
+    const { detail, top } = summarizeExercise(exercise, unitSystem);
+    const record = exercise.has_pr ? ', personal record' : '';
+    return `${exercise.exercise_name}, ${detail}, top ${top}${record}`;
+  });
+  return [`Open ${session.title}`, formatSessionMeta(session), ...rows].join('. ');
+}
+
+export default function WorkoutHistoryScreen() {
+  const router = useRouter();
+  const { me } = useAuth();
+  const { colors } = useTheme();
+  const unitSystem = me?.profile?.unit_system ?? 'metric';
+
+  const [filter, setFilter] = useState<SessionFilter>('all');
+  const [sessions, setSessions] = useState<WorkoutSessionSummaryResponse[] | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<{ message: string; offset: number } | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [duplicateError, setDuplicateError] = useState<{ id: string; message: string } | null>(
+    null,
+  );
+
+  // Only the newest list request may write state (filter switches, refocus, paging).
+  const requestRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  // 'pending': request in flight. 'navigated': clone opened, released on the next focus.
+  const duplicateLockRef = useRef<'idle' | 'pending' | 'navigated'>('idle');
+  const loadedCountRef = useRef(0);
+
+  const fetchPage = useCallback(
+    async (offset: number, limit: number = PAGE_SIZE) => {
+      const request = ++requestRef.current;
+      try {
+        const result = await listWorkouts({
+          client: apiClient,
+          query: { session_type: filter, limit, offset },
+        });
+        if (request !== requestRef.current) {
+          return;
+        }
+        if (result.data) {
+          const page = result.data;
+          setSessions((previous) => {
+            if (offset === 0 || !previous) {
+              return page.items;
+            }
+            const known = new Set(previous.map((item) => item.id));
+            return [...previous, ...page.items.filter((item) => !known.has(item.id))];
+          });
+          setHasMore(page.has_more);
+          setLoadError(null);
+        } else if (result.response?.status !== 401) {
+          setLoadError({ message: parseApiError(result.error, LOAD_ERROR).message, offset });
+        }
+      } catch (err) {
+        if (request === requestRef.current) {
+          setLoadError({ message: parseApiError(err, LOAD_ERROR).message, offset });
+        }
+      } finally {
+        if (request === requestRef.current) {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        }
+      }
+    },
+    [filter],
+  );
+
+  useEffect(() => {
+    loadedCountRef.current = sessions?.length ?? 0;
+  }, [sessions]);
+
+  useFocusEffect(
+    useCallback(() => {
+      // This also re-runs on a filter change, which must not free an in-flight duplicate.
+      const released = duplicateLockRef.current !== 'pending';
+      if (released) {
+        duplicateLockRef.current = 'idle';
+      }
+      // Coming back keeps the pages already loaded instead of cutting back to the first.
+      const limit = Math.min(Math.max(PAGE_SIZE, loadedCountRef.current), MAX_PAGE_SIZE);
+      void Promise.resolve().then(() => {
+        if (released) {
+          setDuplicatingId(null);
+        }
+        return fetchPage(0, limit);
+      });
+    }, [fetchPage]),
+  );
+
+  const changeFilter = (next: SessionFilter) => {
+    if (next === filter) {
+      return;
+    }
+    setSessions(null);
+    setHasMore(false);
+    setLoadError(null);
+    setDuplicateError(null);
+    setFilter(next);
+  };
+
+  const loadMore = () => {
+    if (loadingMoreRef.current || !sessions) {
+      return;
+    }
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    setLoadError(null);
+    void fetchPage(sessions.length);
+  };
+
+  const retry = () => {
+    const offset = loadError?.offset ?? 0;
+    setLoadError(null);
+    void fetchPage(offset);
+  };
+
+  const handleDuplicate = async (sessionId: string) => {
+    if (duplicateLockRef.current !== 'idle') {
+      return;
+    }
+    duplicateLockRef.current = 'pending';
+    setDuplicatingId(sessionId);
+    setDuplicateError(null);
+
+    const release = () => {
+      duplicateLockRef.current = 'idle';
+      setDuplicatingId(null);
+    };
+
+    try {
+      const result = await duplicateWorkout({
+        client: apiClient,
+        path: { session_id: sessionId },
+        body: {},
+      });
+      if (result.data) {
+        // The lock stays until this screen regains focus, so a second tap cannot clone twice.
+        duplicateLockRef.current = 'navigated';
+        router.push(`/(app)/workouts/${result.data.id}?mode=edit` as Href);
+        return;
+      }
+      if (result.response?.status !== 401) {
+        setDuplicateError({
+          id: sessionId,
+          message: parseApiError(result.error, DUPLICATE_ERROR).message,
+        });
+      }
+      release();
+    } catch (err) {
+      setDuplicateError({
+        id: sessionId,
+        message: parseApiError(err, DUPLICATE_ERROR).message,
+      });
+      release();
+    }
+  };
+
+  const logWorkout = () => router.push('/(app)/workouts/new' as Href);
+
+  return (
+    <ScreenContainer centered={false} testID="workout-history-screen">
+      <View style={styles.header}>
+        <View style={styles.titleBlock}>
+          <Text style={[styles.kicker, { color: colors.inkMuted }]}>PRECISION LOG // HISTORY</Text>
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.inkPrimary }]}>
+            Workouts
+          </Text>
+        </View>
+        <Button
+          label="Catalog"
+          variant="secondary"
+          size="sm"
+          testID="history-catalog-button"
+          onPress={() => router.push('/(app)/workouts/exercises' as Href)}
+        />
+        <Button
+          label="+ Log Workout"
+          size="sm"
+          testID="history-log-workout-button"
+          onPress={logWorkout}
+        />
+      </View>
+
+      <SegmentedControl<SessionFilter>
+        accessibilityLabel="Session type filter"
+        value={filter}
+        onChange={changeFilter}
+        options={FILTER_OPTIONS}
+        testID="history-filter"
+      />
+
+      {loadError && loadError.offset === 0 ? (
+        <ErrorBanner message={loadError.message} onRetry={retry} testID="history-load-error" />
+      ) : null}
+
+      {sessions === null ? (
+        loadError ? null : (
+          <View style={styles.loadingState} testID="history-loading">
+            <ActivityIndicator size="small" color={colors.brandAmber} />
+            <Text style={[styles.meta, { color: colors.inkSecondary }]}>SYNCING LOG...</Text>
+          </View>
+        )
+      ) : sessions.length === 0 ? (
+        filter === 'all' ? (
+          <ObservatoryCard code="LOG // EMPTY" testID="history-empty">
+            <Text style={[styles.emptyTitle, { color: colors.inkPrimary }]}>No workouts yet</Text>
+            <Text style={[styles.emptyBody, { color: colors.inkSecondary }]}>
+              Your logged sessions will appear here.
+            </Text>
+            <Button
+              label="+ Log Workout"
+              variant="secondary"
+              testID="history-empty-log-button"
+              onPress={logWorkout}
+            />
+          </ObservatoryCard>
+        ) : (
+          <ObservatoryCard code="LOG // NO MATCHES" testID="history-empty-filter">
+            <Text style={[styles.emptyTitle, { color: colors.inkPrimary }]}>
+              No {filter} sessions
+            </Text>
+            <Text style={[styles.emptyBody, { color: colors.inkSecondary }]}>
+              Nothing matches the active filter.
+            </Text>
+            <Button
+              label="Reset filter"
+              variant="ghost"
+              testID="history-reset-filter"
+              onPress={() => changeFilter('all')}
+            />
+          </ObservatoryCard>
+        )
+      ) : (
+        sessions.map((session) => {
+          const exercises = [...session.exercises].sort((a, b) => a.entry_order - b.entry_order);
+          return (
+            <ObservatoryCard
+              key={session.id}
+              code={session.title}
+              testID={`history-session-${session.id}`}
+              headerRight={
+                session.pr_count > 0 ? (
+                  <TelemetryTag
+                    label="pr"
+                    value={`★ ${session.pr_count}`}
+                    tone="amber"
+                    testID={`history-pr-${session.id}`}
+                  />
+                ) : undefined
+              }
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={describeSession(session, unitSystem)}
+                testID={`history-open-${session.id}`}
+                onPress={() => router.push(`/(app)/workouts/${session.id}` as Href)}
+                style={styles.sessionBody}
+              >
+                <Text style={[styles.meta, { color: colors.inkMuted }]}>
+                  {formatSessionMeta(session)}
+                </Text>
+
+                <ConstellationChart
+                  series={buildConstellationSeriesFromSummaries(session.exercises)}
+                  variant="compact"
+                  testID={`history-chart-${session.id}`}
+                />
+
+                {exercises.map((exercise, index) => {
+                  const { detail, top } = summarizeExercise(exercise, unitSystem);
+                  return (
+                    <View
+                      key={`${exercise.entry_order}-${exercise.exercise_id}`}
+                      testID={`history-row-${session.id}-${index}`}
+                      style={styles.exerciseRow}
+                    >
+                      <ExerciseArtworkThumbnail
+                        slug={exercise.exercise_slug}
+                        muscleGroup={exercise.muscle_group}
+                        equipment={exercise.equipment}
+                        accentColor={getSeriesColor(colors, index)}
+                        size={32}
+                      />
+                      <View style={styles.exerciseText}>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.exerciseName, { color: colors.inkPrimary }]}
+                        >
+                          {exercise.exercise_name}
+                        </Text>
+                        <Text style={[styles.meta, { color: colors.inkMuted }]}>{detail}</Text>
+                      </View>
+                      <Text style={[styles.topValue, { color: colors.inkPrimary }]}>
+                        {top}
+                        {exercise.has_pr ? (
+                          <Text style={{ color: colors.brandAmber }}> ★</Text>
+                        ) : null}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </Pressable>
+
+              {duplicateError?.id === session.id ? (
+                <ErrorBanner
+                  message={duplicateError.message}
+                  onDismiss={() => setDuplicateError(null)}
+                  testID={`history-duplicate-error-${session.id}`}
+                />
+              ) : null}
+
+              <View style={[styles.cardFooter, { borderTopColor: colors.hairline }]}>
+                <Button
+                  label="Duplicate"
+                  variant="ghost"
+                  size="sm"
+                  loading={duplicatingId === session.id}
+                  disabled={duplicatingId !== null}
+                  accessibilityLabel={`Duplicate ${session.title}, ${formatSessionMeta(session)}`}
+                  testID={`history-duplicate-${session.id}`}
+                  onPress={() => void handleDuplicate(session.id)}
+                />
+              </View>
+            </ObservatoryCard>
+          );
+        })
+      )}
+
+      {loadError && loadError.offset > 0 ? (
+        <ErrorBanner message={loadError.message} onRetry={retry} testID="history-more-error" />
+      ) : null}
+
+      {sessions && sessions.length > 0 && hasMore ? (
+        <Button
+          label="Load more"
+          variant="secondary"
+          loading={loadingMore}
+          testID="history-load-more"
+          onPress={loadMore}
+        />
+      ) : null}
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  titleBlock: {
+    flexGrow: 1,
+    gap: 2,
+  },
+  kicker: {
+    fontFamily: FONT_FAMILIES.monoMedium,
+    fontSize: 10,
+    lineHeight: 14,
+    letterSpacing: 0.7,
+    ...TABULAR_NUMS,
+  },
+  title: {
+    fontFamily: FONT_FAMILIES.sansSemiBold,
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  loadingState: {
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 32,
+  },
+  meta: {
+    fontFamily: FONT_FAMILIES.monoRegular,
+    fontSize: 11,
+    lineHeight: 15,
+    ...TABULAR_NUMS,
+  },
+  emptyTitle: {
+    fontFamily: FONT_FAMILIES.sansSemiBold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  emptyBody: {
+    fontFamily: FONT_FAMILIES.sansRegular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  sessionBody: {
+    gap: 10,
+  },
+  exerciseRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  exerciseText: {
+    flex: 1,
+    gap: 1,
+  },
+  exerciseName: {
+    fontFamily: FONT_FAMILIES.sansMedium,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  topValue: {
+    fontFamily: FONT_FAMILIES.monoSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    ...TABULAR_NUMS,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    borderTopWidth: 1,
+    paddingTop: 10,
+  },
+});

@@ -40,6 +40,9 @@ jest.mock('expo-secure-store', () => {
 });
 
 jest.mock('expo-router', () => ({
+  // Screens under test are always focused: run the focus effect like a mount effect.
+  useFocusEffect: (effect: () => void | (() => void)) =>
+    require('react').useEffect(effect, [effect]),
   router: {
     push: jest.fn(),
     replace: jest.fn(),
