@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
   BackHandler,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -29,6 +30,7 @@ import { TelemetryTag } from '@/components/TelemetryTag';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { ConfirmModal } from '@/features/workouts/ConfirmModal';
 import {
   buildConstellationSeriesFromSets,
   ConstellationChart,
@@ -113,7 +115,7 @@ export default function WorkoutDetailScreen() {
 
   return (
     <WorkoutDetailContent
-      key={`${sessionId}:${params.mode ?? ''}:${params.saved ?? ''}`}
+      key={`${sessionId}:${params.saved ?? ''}`}
       sessionId={sessionId}
       initialEditMode={initialEditMode}
       initialJustSaved={initialJustSaved}
@@ -154,6 +156,8 @@ function WorkoutDetailContent({
 
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [cloneBackGuardVisible, setCloneBackGuardVisible] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [discardVisible, setDiscardVisible] = useState(false);
 
   const actionInFlightRef = useRef(false);
   const navigatingRef = useRef(false);
@@ -240,18 +244,32 @@ function WorkoutDetailContent({
       return;
     }
     if (session && isEditing) {
+      if (dirty) {
+        setDiscardVisible(true);
+        return;
+      }
       setMutationError(null);
       setIsEditing(false);
       return;
     }
     navigateToHistory();
-  }, [isClonedDraft, isEditing, isMutating, navigateToHistory, session]);
+  }, [dirty, isClonedDraft, isEditing, isMutating, navigateToHistory, session]);
 
   useEffect(() => {
+    // react-native-web has no BackHandler and logs an error when it is used.
+    if (Platform.OS === 'web') {
+      return;
+    }
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (session && isEditing && isClonedDraft) {
         if (!isMutating && !navigatingRef.current) {
           setCloneBackGuardVisible(true);
+        }
+        return true;
+      }
+      if (session && isEditing && dirty) {
+        if (!isMutating && !navigatingRef.current) {
+          setDiscardVisible(true);
         }
         return true;
       }
@@ -260,7 +278,7 @@ function WorkoutDetailContent({
     return () => {
       subscription.remove();
     };
-  }, [isClonedDraft, isEditing, isMutating, session]);
+  }, [dirty, isClonedDraft, isEditing, isMutating, session]);
 
   const handleUpdate = async (payload: WorkoutSessionWriteRequest) => {
     if (!session || actionInFlightRef.current) {
@@ -283,6 +301,9 @@ function WorkoutDetailContent({
         setIsEditing(false);
         setIsClonedDraft(false);
         setJustSaved(true);
+        if (initialEditMode) {
+          router.setParams({ mode: undefined });
+        }
         return;
       }
 
@@ -422,7 +443,7 @@ function WorkoutDetailContent({
     >
       <Stack.Screen
         options={{
-          gestureEnabled: !(Boolean(session) && isEditing && isClonedDraft),
+          gestureEnabled: !(Boolean(session) && isEditing && (isClonedDraft || dirty)),
         }}
       />
       <View style={[styles.topBar, { borderBottomColor: colors.hairline }]}>
@@ -475,6 +496,7 @@ function WorkoutDetailContent({
           bannerError={mutationError}
           onDismissBannerError={() => setMutationError(null)}
           onSubmit={handleUpdate}
+          onDirtyChange={setDirty}
           topSlot={
             isClonedDraft ? (
               <View
@@ -765,6 +787,22 @@ function WorkoutDetailContent({
           </View>
         </>
       )}
+
+      <ConfirmModal
+        visible={discardVisible}
+        code="GUARD // UNSAVED INPUT"
+        title="Discard your changes?"
+        body="The saved session stays as it was."
+        cancelLabel="Keep editing"
+        confirmLabel="Discard"
+        testIDPrefix="workout-discard-changes"
+        onCancel={() => setDiscardVisible(false)}
+        onConfirm={() => {
+          setDiscardVisible(false);
+          setMutationError(null);
+          setIsEditing(false);
+        }}
+      />
 
       <Modal
         visible={deleteConfirmVisible}

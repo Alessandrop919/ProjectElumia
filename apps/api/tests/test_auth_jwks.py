@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser, JWKSClient
 from api.config import CorsSettings, Settings
-from api.db.session import create_db_pool, get_authenticated_db
+from api.db.session import AuthenticatedDb, create_db_pool, get_authenticated_db
 from api.schemas.errors import (
     ApiError,
     AuthServiceUnavailableError,
@@ -517,3 +517,42 @@ async def test_jwks_client_from_settings(
         assert user.user_id == user_id
     finally:
         await client.aclose()
+
+
+def test_authenticated_db_commit_failure_is_not_reported_as_success(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    class CommitFailsConn:
+        @asynccontextmanager
+        async def transaction(self) -> AsyncIterator[None]:
+            yield
+            raise RuntimeError("commit failed")
+
+        async def execute(
+            self, query: str, params: tuple[Any, ...] | None = None
+        ) -> None:
+            return None
+
+    class FakePool:
+        @asynccontextmanager
+        async def connection(self) -> AsyncIterator[CommitFailsConn]:
+            yield CommitFailsConn()
+
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    test_app = FastAPI()
+    test_app.state.jwks_client = _build_client(transport, fake_clock)
+    test_app.state.db_pool = FakePool()
+
+    @test_app.post("/write", status_code=201)
+    async def _write(_db: AuthenticatedDb) -> dict[str, bool]:
+        return {"saved": True}
+
+    token = make_es256_token(es256_keypair, sub=str(uuid4()))
+    http = TestClient(test_app, raise_server_exceptions=False)
+    resp = http.post("/write", headers={"Authorization": f"Bearer {token}"})
+
+    assert resp.status_code == 500

@@ -1,11 +1,10 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
-from psycopg import AsyncConnection
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
-from api.db.session import get_authenticated_db
+from api.db.session import AuthenticatedDb
 from api.schemas.errors import ErrorResponse
 from api.schemas.profile import (
     DEFAULT_AVATAR_STYLE,
@@ -111,7 +110,7 @@ def _row_to_profile(row: tuple[Any, ...]) -> ProfileResponse:
 )
 async def get_me(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> MeResponse:
     async with db.cursor() as cur:
         await cur.execute(_SELECT_PROFILE_SQL, (user.user_id,))
@@ -139,7 +138,7 @@ async def get_me(
 async def upsert_my_profile(
     payload: ProfileUpsertRequest,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> MeResponse:
     # Always mint a per-user seeded avatar for INSERT so ON CONFLICT evaluates a valid candidate row,
     # while passing payload.avatar_url (possibly None) to DO UPDATE COALESCE to preserve existing avatars.

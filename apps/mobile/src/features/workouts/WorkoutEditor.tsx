@@ -4,7 +4,7 @@ import type {
   WorkoutSessionWriteRequest,
   WorkoutSetInput,
 } from '@elumia/api-client';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -24,6 +24,7 @@ import { TelemetryTag } from '@/components/TelemetryTag';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 
+import { ConfirmModal } from './ConfirmModal';
 import { ExerciseArtworkThumbnail, getSeriesColor } from './exercise-artwork';
 import { ExercisePickerModal } from './ExercisePickerModal';
 import {
@@ -49,6 +50,8 @@ export interface WorkoutEditorProps {
   bannerError?: string | null;
   onDismissBannerError?: () => void;
   onSubmit: (payload: WorkoutSessionWriteRequest) => Promise<void>;
+  /** Reports whether the form differs from what it was first rendered with. */
+  onDirtyChange?: (dirty: boolean) => void;
   topSlot?: React.ReactNode;
   testID?: string;
 }
@@ -208,6 +211,7 @@ export function WorkoutEditor({
   bannerError,
   onDismissBannerError,
   onSubmit,
+  onDirtyChange,
   topSlot,
   testID = 'workout-editor',
 }: WorkoutEditorProps) {
@@ -241,7 +245,36 @@ export function WorkoutEditor({
   const [setErrors, setSetErrors] = useState<Record<string, string>>({});
   const [localErrorBanner, setLocalErrorBanner] = useState<string | null>(null);
 
+  const [blockPendingRemoval, setBlockPendingRemoval] = useState<EditableExerciseBlock | null>(
+    null,
+  );
+
   const submitInFlightRef = useRef(false);
+
+  // Only what a save would send: a hidden RPE value does not count.
+  const formSnapshot = JSON.stringify([
+    title,
+    dateInput,
+    timeInput,
+    durationMinutesInput,
+    notes,
+    blocks.map((block) => [
+      block.exerciseId,
+      block.sets.map((row) => [
+        row.repsInput,
+        row.weightInput,
+        row.durationInput,
+        row.distanceInput,
+        block.showRpe ? row.rpeInput : '',
+      ]),
+    ]),
+  ]);
+  const [initialSnapshot] = useState(formSnapshot);
+  const isDirty = formSnapshot !== initialSnapshot;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const weightUnitLabel = getWeightUnitLabel(unitSystem).toUpperCase();
   const distanceUnitLabel = getDistanceUnitLabel(unitSystem).toUpperCase();
@@ -295,8 +328,21 @@ export function WorkoutEditor({
     });
   };
 
-  const handleRemoveBlock = (blockId: string) => {
+  const removeBlock = (blockId: string) => {
     setBlocks((prev) => prev.filter((block) => block.localId !== blockId));
+  };
+
+  const handleRemoveBlock = (block: EditableExerciseBlock) => {
+    const hasValues = block.sets.some((row) =>
+      [row.repsInput, row.weightInput, row.durationInput, row.distanceInput, row.rpeInput].some(
+        (value) => value.trim().length > 0,
+      ),
+    );
+    if (hasValues) {
+      setBlockPendingRemoval(block);
+      return;
+    }
+    removeBlock(block.localId);
   };
 
   const handleToggleBlockRpe = (blockId: string) => {
@@ -321,6 +367,10 @@ export function WorkoutEditor({
           durationInput: previous?.durationInput ?? '',
           distanceInput: previous?.distanceInput ?? '',
           rpeInput: previous?.rpeInput ?? '',
+          originalWeightKg: previous?.originalWeightKg,
+          initialWeightInput: previous?.initialWeightInput,
+          originalDistanceKm: previous?.originalDistanceKm,
+          initialDistanceInput: previous?.initialDistanceInput,
         };
         return {
           ...block,
@@ -910,7 +960,7 @@ export function WorkoutEditor({
                         accessibilityState={{ disabled: submitting }}
                         disabled={submitting}
                         testID={`block-${blockIndex}-remove`}
-                        onPress={() => handleRemoveBlock(block.localId)}
+                        onPress={() => handleRemoveBlock(block)}
                         style={[
                           styles.iconButton,
                           { borderColor: colors.dangerBorder, backgroundColor: colors.dangerTint },
@@ -1265,6 +1315,23 @@ export function WorkoutEditor({
         visible={pickerVisible}
         onClose={() => setPickerVisible(false)}
         onSelectExercise={handleSelectExercise}
+      />
+
+      <ConfirmModal
+        visible={blockPendingRemoval !== null}
+        code="CONFIRM // REMOVE"
+        title="Remove exercise?"
+        body={`${blockPendingRemoval?.exerciseName ?? 'This exercise'} and its sets will be removed from this workout.`}
+        cancelLabel="Keep"
+        confirmLabel="Remove"
+        testIDPrefix="workout-remove-exercise"
+        onCancel={() => setBlockPendingRemoval(null)}
+        onConfirm={() => {
+          if (blockPendingRemoval) {
+            removeBlock(blockPendingRemoval.localId);
+          }
+          setBlockPendingRemoval(null);
+        }}
       />
     </KeyboardAvoidingView>
   );

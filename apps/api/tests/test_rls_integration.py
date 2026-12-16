@@ -3,9 +3,10 @@ import hashlib
 import json
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from typing import Any
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import httpx
 import psycopg
@@ -1899,3 +1900,184 @@ async def test_exercises_for_key_share_rls_and_concurrent_workout_create(
             await jwks_client.aclose()
 
 
+
+
+async def test_workout_sets_reject_another_users_custom_exercise() -> None:
+    """A set may reference only a catalog exercise or one owned by the caller."""
+    owner = uuid4()
+    intruder = uuid4()
+    insert_set = (
+        "INSERT INTO app.workout_sets "
+        "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps) "
+        "VALUES (%s, %s, %s, 0, 1, 'strength', 5)"
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=owner)
+        await seed_auth_user(admin_conn, user_id=intruder)
+        try:
+            owner_exercise_id = uuid4()
+            await admin_conn.execute(
+                "INSERT INTO app.exercises "
+                "(id, user_id, name, modality, muscle_group, equipment) "
+                "VALUES (%s, %s, 'Owner Only Press', 'strength', 'chest', 'barbell')",
+                (owner_exercise_id, owner),
+            )
+            catalog_cur = await admin_conn.execute(
+                "SELECT id FROM app.exercises "
+                "WHERE user_id IS NULL AND modality = 'strength' LIMIT 1"
+            )
+            catalog_row = await catalog_cur.fetchone()
+            assert catalog_row is not None
+
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn, conn.transaction():
+                await _set_rls_context(conn, intruder)
+                session_id = uuid4()
+                await conn.execute(
+                    "INSERT INTO app.workout_sessions (id, user_id, title) "
+                    "VALUES (%s, %s, 'Intruder Session')",
+                    (session_id, intruder),
+                )
+
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with conn.transaction():
+                        await conn.execute(
+                            insert_set, (session_id, intruder, owner_exercise_id)
+                        )
+
+                await conn.execute(insert_set, (session_id, intruder, catalog_row[0]))
+
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with conn.transaction():
+                        await conn.execute(
+                            "UPDATE app.workout_sets SET exercise_id = %s "
+                            "WHERE session_id = %s",
+                            (owner_exercise_id, session_id),
+                        )
+        finally:
+            await delete_auth_user(admin_conn, intruder)
+            await delete_auth_user(admin_conn, owner)
+
+
+async def test_workout_summary_streak_follows_profile_timezone_weeks(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    """Weeks are ISO weeks in the profile timezone, and a gap ends the streak."""
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    jwks_client = JWKSClient(
+        jwks_url=TEST_JWKS_URL,
+        issuer=TEST_JWT_ISSUER,
+        audience=TEST_JWT_AUDIENCE,
+        transport=transport,
+        clock=fake_clock,
+    )
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=2,
+        timeout=5.0,
+        kwargs={"prepare_threshold": None, "options": "-c statement_timeout=5000"},
+    )
+    await pool.open()
+
+    test_app = create_app()
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = pool
+
+    # UTC+12/+13: Monday 00:00 local is still the previous week in UTC.
+    zone = ZoneInfo("Pacific/Auckland")
+    now_local = datetime.now(zone)
+    week_start = datetime.combine(
+        now_local.date() - timedelta(days=now_local.weekday()), time(), tzinfo=zone
+    )
+    performed_at = [
+        week_start,  # current week
+        week_start - timedelta(minutes=1),  # previous week, Sunday 23:59
+        week_start - timedelta(days=13),  # two weeks ago
+        week_start - timedelta(days=27),  # four weeks ago, after a gap
+    ]
+
+    user = uuid4()
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user)
+        try:
+            headers = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user))}"
+            }
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as client:
+                profile = await client.put(
+                    "/v1/me/profile",
+                    headers=headers,
+                    json={"display_name": "Streak", "timezone": "Pacific/Auckland"},
+                )
+                assert profile.status_code == 200
+
+                exercise = await client.post(
+                    "/v1/exercises",
+                    headers=headers,
+                    json={
+                        "name": "Streak Press",
+                        "modality": "strength",
+                        "muscle_group": "chest",
+                        "equipment": "barbell",
+                    },
+                )
+                assert exercise.status_code == 201
+
+                session_ids: list[str] = []
+                for moment in performed_at:
+                    created = await client.post(
+                        "/v1/workouts",
+                        headers=headers,
+                        json={
+                            "title": "Streak Session",
+                            "performed_at": moment.isoformat(),
+                            "sets": [
+                                {
+                                    "exercise_id": exercise.json()["id"],
+                                    "entry_order": 0,
+                                    "set_number": 1,
+                                    "reps": 5,
+                                    "weight_kg": 50,
+                                }
+                            ],
+                        },
+                    )
+                    assert created.status_code == 201
+                    session_ids.append(created.json()["id"])
+
+                summary = (
+                    await client.get("/v1/workouts/summary", headers=headers)
+                ).json()
+                assert summary["week_start_date"] == week_start.date().isoformat()
+                assert summary["sessions_count"] == 1
+                assert summary["weekly_streak_weeks"] == 3
+
+                # An empty current week does not break the streak yet.
+                deleted = await client.delete(
+                    f"/v1/workouts/{session_ids[0]}", headers=headers
+                )
+                assert deleted.status_code == 204
+                summary = (
+                    await client.get("/v1/workouts/summary", headers=headers)
+                ).json()
+                assert summary["sessions_count"] == 0
+                assert summary["weekly_streak_weeks"] == 2
+        finally:
+            await delete_auth_user(admin_conn, user)
+            await pool.close()
+            await jwks_client.aclose()

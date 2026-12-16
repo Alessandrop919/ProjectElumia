@@ -232,6 +232,8 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
   let mockReplace: jest.Mock;
   let mockPush: jest.Mock;
   let mockBack: jest.Mock;
+  let mockCanGoBack: jest.Mock;
+  let mockSetParams: jest.Mock;
   let hardwareBackListener: (() => boolean) | null = null;
 
   beforeEach(async () => {
@@ -260,11 +262,15 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     mockReplace = jest.fn();
     mockPush = jest.fn();
     mockBack = jest.fn();
+    mockCanGoBack = jest.fn(() => true);
+    mockSetParams = jest.fn();
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: mockReplace,
       navigate: jest.fn(),
       back: mockBack,
+      canGoBack: mockCanGoBack,
+      setParams: mockSetParams,
     });
     (useSegments as jest.Mock).mockReturnValue(['(app)', 'workouts']);
     (useLocalSearchParams as jest.Mock).mockReturnValue({});
@@ -723,6 +729,243 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       expect(deleteCount).toBe(3);
       expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts');
     });
+  });
+
+  it('keeps canonical values on sets cloned by + Add Set in imperial edit mode', async () => {
+    const onSubmit = jest.fn<Promise<void>, [WorkoutSessionWriteRequest]>(async () => {});
+    const base = HYBRID_SESSION_DETAIL.sets;
+
+    await render(
+      <TestProviders>
+        <WorkoutEditor
+          mode="edit"
+          unitSystem="imperial"
+          initialSession={{
+            ...HYBRID_SESSION_DETAIL,
+            sets: [
+              { ...base[0], weight_kg: 80 },
+              { ...base[3], entry_order: 1, distance_km: 5 },
+            ],
+          }}
+          onSubmit={onSubmit}
+        />
+      </TestProviders>,
+    );
+
+    await fireEvent.press(screen.getByTestId('block-0-add-set'));
+    await fireEvent.press(screen.getByTestId('block-1-add-set'));
+    await fireEvent.press(screen.getByTestId('workout-save-button'));
+
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+    const { sets } = onSubmit.mock.calls[0][0] as {
+      sets: { weight_kg?: number | null; distance_km?: number | null }[];
+    };
+    expect([sets[0].weight_kg, sets[1].weight_kg]).toEqual([80, 80]);
+    expect([sets[2].distance_km, sets[3].distance_km]).toEqual([5, 5]);
+  });
+
+  it('drops ?mode=edit after saving a cloned session without remounting the screen', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', mode: 'edit' });
+    let getCount = 0;
+    mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      const { url, method } = await getRequestDetails([input, init]);
+      if (url.endsWith('/v1/me')) {
+        return makeJsonResponse(200, makeMe('metric'));
+      }
+      if (url.endsWith('/v1/workouts/sess-101') && method === 'GET') {
+        getCount += 1;
+        return makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+      }
+      if (url.endsWith('/v1/workouts/sess-101') && method === 'PUT') {
+        return makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+      }
+      return makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found' } });
+    });
+
+    const view = await render(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('workout-cloned-banner')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('workout-save-button'));
+    await waitFor(() => {
+      expect(mockSetParams).toHaveBeenCalledWith({ mode: undefined });
+    });
+
+    // The router then re-renders the same screen without the param
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
+    await view.rerender(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+
+    expect(screen.getByTestId('workout-detail-pr-banner')).toBeTruthy();
+    expect(screen.queryByTestId('workout-cloned-banner')).toBeNull();
+    expect(getCount).toBe(1);
+  });
+
+  it('falls back to Home when Back has no history on the new workout screen', async () => {
+    mockCanGoBack.mockReturnValue(false);
+    mockFetch.mockImplementation(async () => makeJsonResponse(200, makeMe('metric')));
+
+    await render(
+      <TestProviders>
+        <NewWorkoutScreen />
+      </TestProviders>,
+    );
+    await fireEvent.press(screen.getByTestId('new-workout-back-button'));
+
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/home');
+  });
+
+  it('asks before leaving a new workout with unsaved input', async () => {
+    mockFetch.mockImplementation(async () => makeJsonResponse(200, makeMe('metric')));
+
+    await render(
+      <TestProviders>
+        <NewWorkoutScreen />
+      </TestProviders>,
+    );
+
+    // Clean form: hardware back is left to the navigator
+    expect(hardwareBackListener?.()).toBe(false);
+
+    await fireEvent.changeText(screen.getByTestId('workout-title-input'), 'Leg Day');
+    await fireEvent.press(screen.getByTestId('new-workout-back-button'));
+    expect(screen.getByTestId('workout-discard-changes-modal')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('workout-discard-changes-cancel'));
+    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.getByTestId('workout-title-input').props.value).toBe('Leg Day');
+
+    await act(async () => {
+      expect(hardwareBackListener?.()).toBe(true);
+    });
+    await fireEvent.press(screen.getByTestId('workout-discard-changes-confirm'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before cancelling an edit only when something changed', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
+    mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      const { url } = await getRequestDetails([input, init]);
+      return url.endsWith('/v1/me')
+        ? makeJsonResponse(200, makeMe('metric'))
+        : makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+    });
+
+    await render(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('workout-detail-edit-button')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByTestId('workout-detail-edit-button'));
+    await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
+    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-editor')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('workout-detail-edit-button'));
+    await fireEvent.changeText(screen.getByTestId('workout-title-input'), 'Renamed');
+    await act(async () => {
+      expect(hardwareBackListener?.()).toBe(true);
+    });
+    expect(screen.getByTestId('workout-discard-changes-modal')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('workout-discard-changes-confirm'));
+    expect(screen.queryByTestId('workout-editor')).toBeNull();
+    expect(screen.getByTestId('workout-detail-title').props.children).toBe('Hybrid Push + Run');
+  });
+
+  it('asks before removing an exercise block that holds values', async () => {
+    const base = HYBRID_SESSION_DETAIL.sets;
+    await render(
+      <TestProviders>
+        <WorkoutEditor
+          mode="edit"
+          unitSystem="metric"
+          initialSession={{
+            ...HYBRID_SESSION_DETAIL,
+            sets: [base[0], { ...base[2], reps: null, weight_kg: null }],
+          }}
+          onSubmit={jest.fn()}
+        />
+      </TestProviders>,
+    );
+
+    // Empty block: removed immediately
+    await fireEvent.press(screen.getByTestId('block-1-remove'));
+    expect(screen.queryByTestId('workout-block-1')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('block-0-remove'));
+    expect(screen.getByTestId('workout-remove-exercise-modal')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('workout-remove-exercise-cancel'));
+    expect(screen.getByTestId('workout-block-0')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('block-0-remove'));
+    await fireEvent.press(screen.getByTestId('workout-remove-exercise-confirm'));
+    expect(screen.queryByTestId('workout-block-0')).toBeNull();
+  });
+
+  it('ignores hardware back while a new workout or an edit is being saved', async () => {
+    const pending = new Promise<Response>(() => {});
+    mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      const { url, method } = await getRequestDetails([input, init]);
+      if (url.endsWith('/v1/me')) {
+        return makeJsonResponse(200, makeMe('metric'));
+      }
+      if (url.endsWith('/v1/exercises')) {
+        return makeJsonResponse(200, [BENCH_EXERCISE]);
+      }
+      return method === 'GET' ? makeJsonResponse(200, HYBRID_SESSION_DETAIL) : pending;
+    });
+
+    const creating = await render(
+      <TestProviders>
+        <NewWorkoutScreen />
+      </TestProviders>,
+    );
+    await fireEvent.changeText(screen.getByTestId('workout-title-input'), 'Leg Day');
+    await fireEvent.press(screen.getByTestId('workout-add-exercise-button'));
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-picker-item-barbell-bench-press')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('exercise-picker-item-barbell-bench-press'));
+    await fireEvent.changeText(screen.getByTestId('block-0-set-0-reps'), '5');
+    await fireEvent.press(screen.getByTestId('workout-save-button'));
+    await act(async () => {
+      expect(hardwareBackListener?.()).toBe(true);
+    });
+    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    await creating.unmount();
+
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
+    await render(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('workout-detail-edit-button')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('workout-detail-edit-button'));
+    await fireEvent.changeText(screen.getByTestId('workout-title-input'), 'Renamed');
+    await fireEvent.press(screen.getByTestId('workout-save-button'));
+    await act(async () => {
+      expect(hardwareBackListener?.()).toBe(true);
+    });
+    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
   });
 
   it('handles detail load error retry and bypasses clone Back guard when session is null', async () => {

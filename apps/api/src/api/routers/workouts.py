@@ -7,11 +7,10 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from psycopg import AsyncConnection
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
-from api.db.session import get_authenticated_db
+from api.db.session import AuthenticatedDb
 from api.schemas.errors import ApiError, ErrorResponse, NotFoundError
 from api.schemas.exercises import Equipment, Modality, MuscleGroup
 from api.schemas.workouts import (
@@ -702,7 +701,7 @@ def _session_type_where_clause(session_type: SessionTypeFilter) -> str:
 )
 async def get_workout_summary(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> WorkoutSummaryResponse:
     async with db.cursor() as cur:
         await cur.execute(_SELECT_PROFILE_TIMEZONE_SQL, (user.user_id,))
@@ -810,7 +809,7 @@ async def get_workout_summary(
 )
 async def list_workouts(
     _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
     session_type: SessionTypeFilter = "all",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=9_223_372_036_854_775_807)] = 0,
@@ -920,7 +919,7 @@ async def list_workouts(
 async def create_workout(
     payload: WorkoutSessionWriteRequest,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:
         modality_by_id = await _resolve_and_validate_sets(cur, payload.sets)
@@ -960,7 +959,7 @@ async def create_workout(
 async def get_workout(
     session_id: UUID,
     _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:
         return await _build_session_detail(cur, session_id)
@@ -978,7 +977,7 @@ async def update_workout(
     session_id: UUID,
     payload: WorkoutSessionWriteRequest,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:
         await cur.execute(_LOCK_SESSION_FOR_UPDATE_SQL, (session_id,))
@@ -1019,7 +1018,7 @@ async def update_workout(
 async def delete_workout(
     session_id: UUID,
     _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> Response:
     async with db.cursor() as cur:
         await cur.execute(_DELETE_WORKOUT_SESSION_SQL, (session_id,))
@@ -1041,7 +1040,7 @@ async def delete_workout(
 async def duplicate_workout(
     session_id: UUID,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
     payload: WorkoutDuplicateRequest | None = None,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:

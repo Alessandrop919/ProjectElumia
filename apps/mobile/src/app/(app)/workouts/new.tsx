@@ -1,8 +1,8 @@
 import type { WorkoutSessionWriteRequest } from '@elumia/api-client';
 import { createWorkout } from '@elumia/api-client';
-import { type Href, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type Href, Stack, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -10,6 +10,7 @@ import { parseApiError } from '@/components/ErrorBanner';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { ConfirmModal } from '@/features/workouts/ConfirmModal';
 import { WorkoutEditor } from '@/features/workouts/WorkoutEditor';
 import { apiClient } from '@/lib/api';
 
@@ -23,6 +24,27 @@ export default function NewWorkoutScreen() {
   const [bannerError, setBannerError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
   const navigatingRef = useRef(false);
+  const [dirty, setDirty] = useState(false);
+  const [discardVisible, setDiscardVisible] = useState(false);
+
+  useEffect(() => {
+    // react-native-web has no BackHandler and logs an error when it is used.
+    if (Platform.OS === 'web') {
+      return;
+    }
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      // A save in flight: swallow Back, there is nothing safe to offer yet.
+      if (inFlightRef.current) {
+        return true;
+      }
+      if (!dirty || navigatingRef.current) {
+        return false;
+      }
+      setDiscardVisible(true);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [dirty]);
 
   const handleSubmit = async (payload: WorkoutSessionWriteRequest) => {
     if (inFlightRef.current || navigatingRef.current) {
@@ -68,11 +90,28 @@ export default function NewWorkoutScreen() {
     }
   };
 
+  const leave = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)/home' as Href);
+    }
+  };
+
+  const handleBack = () => {
+    if (dirty) {
+      setDiscardVisible(true);
+      return;
+    }
+    leave();
+  };
+
   return (
     <SafeAreaView
       testID="new-workout-screen"
       style={[styles.safeArea, { backgroundColor: colors.void }]}
     >
+      <Stack.Screen options={{ gestureEnabled: !dirty }} />
       <View style={[styles.topBar, { borderBottomColor: colors.hairline }]}>
         <View style={styles.topBarInner}>
           <Button
@@ -81,7 +120,7 @@ export default function NewWorkoutScreen() {
             size="sm"
             disabled={submitting}
             testID="new-workout-back-button"
-            onPress={() => router.back()}
+            onPress={handleBack}
           />
           <View style={styles.titleBlock}>
             <Text style={[styles.kicker, { color: colors.inkMuted }]}>
@@ -101,6 +140,22 @@ export default function NewWorkoutScreen() {
         bannerError={bannerError}
         onDismissBannerError={() => setBannerError(null)}
         onSubmit={handleSubmit}
+        onDirtyChange={setDirty}
+      />
+
+      <ConfirmModal
+        visible={discardVisible}
+        code="GUARD // UNSAVED INPUT"
+        title="Discard this workout?"
+        body="What you entered has not been saved."
+        cancelLabel="Keep editing"
+        confirmLabel="Discard"
+        testIDPrefix="workout-discard-changes"
+        onCancel={() => setDiscardVisible(false)}
+        onConfirm={() => {
+          setDiscardVisible(false);
+          leave();
+        }}
       />
     </SafeAreaView>
   );

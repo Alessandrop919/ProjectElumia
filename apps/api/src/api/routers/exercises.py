@@ -2,13 +2,12 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from psycopg import AsyncConnection
 from psycopg import errors as pg_errors
 from pydantic import AfterValidator
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
-from api.db.session import get_authenticated_db
+from api.db.session import AuthenticatedDb
 from api.schemas.errors import (
     ConflictError,
     ErrorResponse,
@@ -181,7 +180,7 @@ async def _assert_owned_exercise(
 )
 async def list_exercises(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
     modality: Modality | None = None,
     muscle_group: MuscleGroup | None = None,
     scope: ExerciseScope = "all",
@@ -240,7 +239,7 @@ async def list_exercises(
 async def create_exercise(
     payload: ExerciseWriteRequest,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> ExerciseResponse:
     async with db.cursor() as cur:
         try:
@@ -278,7 +277,7 @@ async def update_exercise(
     exercise_id: UUID,
     payload: ExerciseWriteRequest,
     _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> ExerciseResponse:
     async with db.cursor() as cur:
         await _assert_owned_exercise(
@@ -340,7 +339,7 @@ async def update_exercise(
 async def delete_exercise(
     exercise_id: UUID,
     _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    db: Annotated[AsyncConnection[Any], Depends(get_authenticated_db)],
+    db: AuthenticatedDb,
 ) -> Response:
     async with db.cursor() as cur:
         await _assert_owned_exercise(
