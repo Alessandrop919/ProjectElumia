@@ -25,7 +25,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
 
-import { ExerciseArtworkThumbnail, getSeriesColor } from './exercise-artwork';
+import { ExerciseArtworkThumbnail } from './exercise-artwork';
 
 export interface ExercisePickerModalProps {
   visible: boolean;
@@ -81,6 +81,27 @@ export const EQUIPMENT_OPTIONS: readonly SelectOption<Equipment>[] = [
 
 export function formatEquipmentLabel(equipment: Equipment): string {
   return EQUIPMENT_OPTIONS.find((item) => item.value === equipment)?.label ?? equipment;
+}
+
+export function formatMuscleGroupLabel(group: MuscleGroup): string {
+  return MUSCLE_GROUP_OPTIONS.find((item) => item.value === group)?.code ?? group;
+}
+
+// Fixed across themes, not theme tokens: theme colors are too close to tell 8 groups apart.
+// Mid-lightness hues so the 3px bar stays visible on dark and light surfaces.
+const MUSCLE_GROUP_COLORS: Record<MuscleGroup, string> = {
+  chest: '#E5484D',
+  back: '#3B7CF0',
+  legs: '#2E9E4F',
+  shoulders: '#8B5CF6',
+  arms: '#E8710A',
+  core: '#64748B',
+  full_body: '#D6409F',
+  cardio: '#0E9AA7',
+};
+
+export function getMuscleGroupColor(group: MuscleGroup): string {
+  return MUSCLE_GROUP_COLORS[group];
 }
 
 export function ExercisePickerModal({
@@ -463,8 +484,8 @@ function ExercisePickerModalContent({
                       </Text>
                     </View>
                   )}
-                  renderItem={({ item, index }) => {
-                    const accentColor = getSeriesColor(colors, index);
+                  renderItem={({ item }) => {
+                    const accentColor = getMuscleGroupColor(item.muscle_group);
                     return (
                       <Pressable
                         accessibilityRole="button"
@@ -502,7 +523,7 @@ function ExercisePickerModalContent({
                             numberOfLines={1}
                             style={[styles.exerciseSub, { color: colors.inkMuted }]}
                           >
-                            {`${item.modality.toUpperCase()} · ${formatEquipmentLabel(item.equipment)}`}
+                            {`${formatMuscleGroupLabel(item.muscle_group)} · ${formatEquipmentLabel(item.equipment)}`}
                           </Text>
                         </View>
 

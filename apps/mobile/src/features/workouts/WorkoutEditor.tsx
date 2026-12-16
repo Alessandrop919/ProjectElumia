@@ -1002,10 +1002,10 @@ export function WorkoutEditor({
                       #
                     </Text>
                     <Text style={[styles.colPrimary, styles.colHeaderText, { color: colors.inkMuted }]}>
-                      {isStrength ? weightUnitLabel : 'MIN:SEC'}
+                      {isStrength ? 'REPS' : 'MIN:SEC'}
                     </Text>
                     <Text style={[styles.colPrimary, styles.colHeaderText, { color: colors.inkMuted }]}>
-                      {isStrength ? 'REPS' : distanceUnitLabel}
+                      {isStrength ? weightUnitLabel : distanceUnitLabel}
                     </Text>
                     {block.showRpe ? (
                       <Text style={[styles.colRpe, styles.colHeaderText, { color: colors.inkMuted }]}>
@@ -1047,44 +1047,6 @@ export function WorkoutEditor({
                                 ]}
                               >
                                 <TextInput
-                                  testID={`block-${blockIndex}-set-${setIndex}-weight`}
-                                  accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} weight`}
-                                  value={row.weightInput}
-                                  onChangeText={(text) =>
-                                    updateSetField(block.localId, row.localId, 'weightInput', text)
-                                  }
-                                  keyboardType="decimal-pad"
-                                  placeholder="BW"
-                                  placeholderTextColor={colors.inkMuted}
-                                  editable={!submitting}
-                                  style={[styles.cellInput, { color: colors.inkPrimary }]}
-                                />
-                                <View
-                                  style={[
-                                    styles.cellUnitTag,
-                                    {
-                                      borderLeftColor: colors.hairline,
-                                      backgroundColor: colors.brandAmberTint,
-                                    },
-                                  ]}
-                                >
-                                  <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
-                                    {weightUnitLabel}
-                                  </Text>
-                                </View>
-                              </View>
-
-                              <View
-                                style={[
-                                  styles.colPrimary,
-                                  styles.cellBox,
-                                  {
-                                    borderColor: rowError ? colors.danger : colors.borderStrong,
-                                    backgroundColor: colors.surface,
-                                  },
-                                ]}
-                              >
-                                <TextInput
                                   testID={`block-${blockIndex}-set-${setIndex}-reps`}
                                   accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} reps`}
                                   value={row.repsInput}
@@ -1108,6 +1070,44 @@ export function WorkoutEditor({
                                 >
                                   <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
                                     REPS
+                                  </Text>
+                                </View>
+                              </View>
+
+                              <View
+                                style={[
+                                  styles.colPrimary,
+                                  styles.cellBox,
+                                  {
+                                    borderColor: rowError ? colors.danger : colors.borderStrong,
+                                    backgroundColor: colors.surface,
+                                  },
+                                ]}
+                              >
+                                <TextInput
+                                  testID={`block-${blockIndex}-set-${setIndex}-weight`}
+                                  accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} weight`}
+                                  value={row.weightInput}
+                                  onChangeText={(text) =>
+                                    updateSetField(block.localId, row.localId, 'weightInput', text)
+                                  }
+                                  keyboardType="decimal-pad"
+                                  placeholder="BW"
+                                  placeholderTextColor={colors.inkMuted}
+                                  editable={!submitting}
+                                  style={[styles.cellInput, { color: colors.inkPrimary }]}
+                                />
+                                <View
+                                  style={[
+                                    styles.cellUnitTag,
+                                    {
+                                      borderLeftColor: colors.hairline,
+                                      backgroundColor: colors.brandAmberTint,
+                                    },
+                                  ]}
+                                >
+                                  <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
+                                    {weightUnitLabel}
                                   </Text>
                                 </View>
                               </View>
@@ -1277,6 +1277,16 @@ export function WorkoutEditor({
               );
             })
           )}
+
+          {blocks.length > 0 ? (
+            <Button
+              label="+ Add Exercise"
+              variant="secondary"
+              disabled={submitting}
+              testID="workout-inline-add-exercise-button"
+              onPress={() => setPickerVisible(true)}
+            />
+          ) : null}
         </View>
       </ScrollView>
 
