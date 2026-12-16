@@ -2,7 +2,7 @@
 
 - **Document:** `docs/product/PRODUCT_BRIEF.md`
 - **Status:** `Approved`
-- **Date:** `2026-12-13`
+- **Date:** `2026-12-16`
 - **Owner:** `Alessandro Petrini`
 
 ---
@@ -16,10 +16,14 @@ To prevent security debt, broken trust boundaries, and schema coupling as domain
 1. **V1 Foundation Slice (Delivered — `US-0001`):** Deliver a complete, production-structured vertical slice covering user authentication, mandatory email verification, cross-platform session persistence, password recovery, atomic first-time onboarding, and account profile preferences, backed by defense-in-depth JWT verification and PostgreSQL Row Level Security (RLS).
 2. **V1.1 Post-Login Shell & Generated Avatar (Delivered — `US-0002`):** Establish the authenticated cross-platform navigation shell (`Home` and `Profile` tabs), a personalized authenticated `Home` screen, automatic illustrated avatar generation via DiceBear (with strict backend whitelist validation and local initials fallback), and synced app appearance persistence.
 3. **Design System & Space Theme Alignment (Delivered — `US-0003`):** Align `apps/mobile/` to the canonical Observatory visual identity in [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) (10 Space Themes — 5 Dark Observatory with `umbra` default and 5 Daylight Ephemeris with `aphelion` default — signature `brandAmber`, 4-point SVG logo, local `IBM Plex Sans` & `JetBrains Mono` fonts, Core UI primitives, and Style A Precision Dock for `Home` + `Profile`) and evolve the profile appearance contract from `accent_color` to `{ theme_mode, dark_theme, light_theme }`.
-4. **Workouts Core (Current Approved Domain Slice — `US-0004`):** Introduce the first domain module in dedicated `app.*` tables linked to `auth.users(id)`: structured hybrid workout sessions (`strength` + `cardio`), a pre-populated read-only standard exercise catalog (45 exercises with single-frame movement artwork; a shared placeholder until the per-exercise illustrations are delivered) plus RLS-isolated user custom exercises, session CRUD and "Duplicate previous session", a new `Workouts` tab in the Precision Dock (toward the 4-tab target `Home · Workouts · Profile · Habits`), normalized intra-session `Constellation Workout Map` charts and full per-exercise summary tables on History cards and Session Detail, backend-computed `[pr: ★]` badges per exercise, and a Weekly Workout Summary card on `Home` replacing the "Workspace ready" placeholder.
-5. **Workout Templates, Live Timer & Observatory Trend Charts (Planned — `US-0005`):** Add reusable workout templates/routines, a live workout/rest timer, and multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`).
-6. **Daily Habits & Streaks (Planned — `US-0006`):** Add the 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and the `Dot-Matrix Spectrogram`.
-7. **Personal Goals & Platform Hardening (Future):** Add Personal Goals (`Orbital Goal Rings`) alongside platform hardening (Custom Avatar Upload via Supabase Storage, Pre-Release In-App Account Deletion, OAuth/MFA, and CI/E2E automation).
+4. **Workouts Core (Delivered — `US-0004`):** Introduce the first domain module in dedicated `app.*` tables linked to `auth.users(id)`: structured hybrid workout sessions (`strength` + `cardio`), a pre-populated read-only standard exercise catalog (45 exercises with single-frame movement artwork; a shared placeholder until the per-exercise illustrations are delivered) plus RLS-isolated user custom exercises, session CRUD and "Duplicate previous session", a new `Workouts` tab in the Precision Dock (toward the 4-tab target `Home · Workouts · Profile · Habits`), normalized intra-session `Constellation Workout Map` charts and full per-exercise summary tables on History cards and Session Detail, backend-computed `[pr: ★]` badges per exercise, and a Weekly Workout Summary card on `Home` replacing the "Workspace ready" placeholder.
+5. **Workout Templates (Next Approved Slice — `US-0005`):** Add private, reusable workout templates with per-set targets that start as pre-filled sessions.
+6. **Live Workout Session & Rest Timer (Planned — `US-0007`):** Add set check-off during training with measured workout duration and rest.
+7. **Progress Trends (Planned — `US-0008`):** Add multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance.
+8. **Daily Habits & Streaks (Planned — `US-0006`):** Add the 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and the `Dot-Matrix Spectrogram`.
+9. **Personal Goals (Planned — `US-0009`) & Platform Hardening (Future):** Add Personal Goals (`Orbital Goal Rings`) linked to workouts and habits, alongside platform hardening (In-App Account Deletion `US-0010`, mandatory before the first public release; Custom Avatar Upload via Supabase Storage; OAuth/MFA; and CI/E2E automation).
+
+Story IDs are stable identifiers and do not indicate delivery order; the sequence above does.
 
 No unapproved domain module, entity, or workflow outside the active approved scope may be implemented without explicit human approval in a revision of this brief.
 
@@ -31,7 +35,7 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - fast, structured logging of hybrid strength and cardio workouts with automatic `metric`/`imperial` unit conversion, session duplication, weekly progress telemetry, and automatic personal record (`[pr: ★]`) recognition;
   - strict isolation of their personal account and workout records from all other users and safe single-device sign-out.
 
-## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004`)
+## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005`)
 
 ### 3.1 Authentication and Session Lifecycle
 
@@ -80,33 +84,58 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - Adds the `Workouts` tab to the `(app)` Precision Dock (`Home · Workouts · Profile`; `Habits` reserved for `US-0006`).
   - Replaces the `Home` "Workspace ready" placeholder card with a **Weekly Workout Summary** `ObservatoryCard` powered by the backend (using the user's `profiles.timezone` for ISO Monday–Sunday week boundaries): weekly sessions count, total strength volume (`kg`/`lb`), total cardio distance (`km`/`mi`), weekly workout streak (consecutive active weeks), a clickable `LAST · <title>` shortcut into the latest session detail, and a primary Group A `+ Log Workout` CTA.
 
+### 3.6 Workout Templates (`US-0005`)
+
+- **Private reusable templates:** Users create, edit, duplicate, and delete their own templates, from scratch or from an existing session ("Save as template"). A template holds ordered exercises and per-set targets: fixed or ranged repetitions for strength, and a single duration and/or distance for cardio. It stores no weight, RPE, or notes.
+- **Start as a pre-filled session:** Starting a template opens the workout logger without persisting anything until the user saves. Repetition targets appear as hints, cardio targets are pre-filled, and weights are suggested from the user's most recent session containing each exercise.
+- **Independent history:** A saved session is an independent copy with an optional reference to its origin template. Editing or deleting a template never changes past sessions.
+- **`Workouts` tab placement:** Templates are reached through a `History | Templates` selector as a flat list ordered by most recent use. `+ Log Workout` continues to open an empty logger.
+
 ## 4. Explicit Exclusions (Out of Scope)
 
-- **Workout Templates, Live Timers & Multi-Session Observatory Charts (`US-0005`):** Reusable workout templates/routines, live workout/rest timers, and multi-session/interval SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) are explicitly excluded from `US-0004`.
+- **Extended template features:** Templates supplied by Elumia, folders, multi-week programs, assigning templates to days, template sharing, and automatic progression suggestions are excluded from `US-0005`.
+- **Live Workout Session & Rest Timer (`US-0007`):** Deferred to `US-0007`.
+- **Multi-Session Observatory Charts (`US-0008`):** Multi-session/interval SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) are deferred to `US-0008`.
 - **Daily Habits & 4th Precision Dock Tab (`US-0006`):** Daily habit tracking, habit check-ins, `Dot-Matrix Spectrogram`, and the `Habits` tab are deferred to `US-0006`.
-- **Personal Goals (`Future`):** Goal entities, targets, and `Orbital Goal Rings` are deferred to a future slice.
+- **Personal Goals (`US-0009`):** Goal entities, targets, and `Orbital Goal Rings` are deferred to `US-0009`.
 - **Manual avatar uploads and file storage:** User-uploaded image files, image pickers, MIME/size validation, and Supabase Storage buckets/policies (deferred; `V1.1` provides automatic DiceBear avatar URLs only).
 - **Extended authentication features:** OAuth/social login (Apple, Google, etc.), multi-factor authentication (MFA), in-app email address changes, cross-device/OTP password recovery templates, and multi-device session management (`scope: 'global'`).
-- **In-app account deletion execution:** Deferred prior to public store/web release (`ON DELETE CASCADE` database readiness applies across `app.profiles` and all user-owned `app.*` workout tables).
+- **In-app account deletion execution (`US-0010`):** Deferred, but mandatory before the first public store/web release (`ON DELETE CASCADE` database readiness applies across `app.profiles` and all user-owned `app.*` workout tables).
 - **Offline synchronization and excluded infrastructure:** Offline write queues/sync, Redis, dedicated asynchronous workers, and microservices (excluded per [AGENTS.md](../../AGENTS.md)).
 - **Pre-CI E2E harnesses:** Playwright Web E2E, `pgTAP` SQL test runners, and native Detox/Maestro suites are deferred until CI workflows are introduced.
 
 ## 5. Planned Future Roadmap (Subject to Human Approval)
 
-1. **`US-0005` — Workout Templates, Live Timer & Observatory Trend Charts:** Reusable workout templates/routines, live session & rest timer, and multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`).
-2. **`US-0006` — Daily Habits & Streaks:** 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and `Dot-Matrix Spectrogram`.
-3. **Personal Goals (`Orbital Goal Rings`):** Structured personal performance goals linked to workouts and habits with concentric orbital progress rings.
-4. **Platform Hardening — Custom Avatar Upload & Supabase Storage:** Introduce an `avatars` Supabase Storage bucket enforced by Storage RLS policies for user-uploaded images alongside the existing DiceBear `avatar_url` presets.
-5. **Platform Hardening — Pre-Release In-App Account Deletion:** Introduce an isolated server-side deletion endpoint revoking active sessions and deleting `auth.users` with cascading cleanup.
-6. **Platform Hardening — OAuth, MFA, Cross-Device Recovery & Session Controls:** Expand identity options and global session revocation.
-7. **Platform Hardening — CI Verification & E2E Automation:** Add Playwright + Mailpit Web E2E, `pgTAP`, and automated OpenAPI client drift gates in CI.
+Listed in delivery order:
+
+1. **`US-0005` — Workout Templates:** Approved scope in Section 3.6.
+2. **`US-0007` — Live Workout Session & Rest Timer:** Set check-off during training, with measured workout duration and rest. Depends on `US-0004`; it will also evaluate prompting to update the origin template when a workout ends.
+3. **`US-0008` — Progress Trends:** Multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance. Depends on `US-0004`; template comparisons depend on `US-0005`.
+4. **`US-0006` — Daily Habits & Streaks:** 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and `Dot-Matrix Spectrogram`.
+5. **`US-0009` — Personal Goals (`Orbital Goal Rings`):** Structured personal performance goals linked to workouts and habits with concentric orbital progress rings. Depends on `US-0004` and `US-0006`.
+
+Platform hardening, not sequenced against the stories above:
+
+- **`US-0010` — In-App Account Deletion:** Introduce an isolated server-side deletion endpoint revoking active sessions and deleting `auth.users` with cascading cleanup. Mandatory before the first public release.
+- **Custom Avatar Upload & Supabase Storage:** Introduce an `avatars` Supabase Storage bucket enforced by Storage RLS policies for user-uploaded images alongside the existing DiceBear `avatar_url` presets.
+- **OAuth, MFA, Cross-Device Recovery & Session Controls:** Expand identity options and global session revocation.
+- **CI Verification & E2E Automation:** Add Playwright + Mailpit Web E2E, `pgTAP`, and automated OpenAPI client drift gates in CI.
+
+### Unapproved Future Ideas
+
+Recorded for later evaluation only. They are not approved scope and require a revision of this brief:
+
+- **`US-0011` — Body Weight & Measurements:** Compare body trends with workout trends.
+- **`US-0012` — Data Export:** Download personal history as CSV or JSON.
+- **`US-0013` — Template Programs & Calendar:** Multi-week programs and assignment of templates to days.
 
 ## 6. Success Criteria (Current Approved Scope)
 
 - All six Critical User Journeys (CUJs 1–6) defined in [v1-auth-onboarding-profile.md](../designs/features/v1-auth-onboarding-profile.md) pass verification across `pytest` (unit and PostgreSQL RLS integration suites), `jest-expo` + React Native Testing Library, and targeted manual checks on Web (with Mailpit) and an Android Development Build.
 - The post-login `(app)` Precision Dock shell, DiceBear `9.x` allowlist/fallback pipeline ([v1-1-app-shell-avatar-theme.md](../designs/features/v1-1-app-shell-avatar-theme.md)), and 10 Space Themes (`dark_theme`, `light_theme`, `elumia.appearance.v2`, [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md), [US-0003](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md)) pass backend, OpenAPI client, and mobile test suites.
 - `US-0004` Workouts Core ([US-0004](../requirements/user-stories/US-0004-workouts-core.md), [us-0004-workouts-core.md](../designs/features/us-0004-workouts-core.md)) passes PostgreSQL RLS/constraint integration tests, FastAPI unit tests, `@elumia/api-client` OpenAPI codegen/build checks, and `jest-expo` + RNTL tests covering hybrid workout CRUD, "Duplicate previous session", read-only global catalog + isolated custom exercises, canonical `kg`/`km` storage with `unit_system` conversion, backend-computed `[pr: ★]` badges, `Workouts` tab navigation, and the `Home` Weekly Summary card.
-- Zero cross-user profile or workout/custom-exercise read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
+- `US-0005` Workout Templates ([US-0005](../requirements/user-stories/US-0005-workout-templates.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks.
+- Zero cross-user profile, workout, template, or custom-exercise read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
 - Zero manual DTO duplication between FastAPI Pydantic schemas and `apps/mobile/`.
 
 ## 7. Governance Traceability
@@ -116,6 +145,7 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - [US-0002: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`Done`, appearance partially superseded by `US-0003`)
   - [US-0003: Elumia Design System Alignment & Space Theme Contract Evolution](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`Done`)
   - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
+  - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Draft`)
 - **Design Documents:**
   - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)
