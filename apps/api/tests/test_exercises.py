@@ -124,10 +124,13 @@ class _FakeExercisesCursor:
         return None
 
     def _is_in_use_for_caller(self, exercise_id: UUID) -> bool:
-        return any(
-            ws_user_id == self._conn.current_user_id and ws_exercise_id == exercise_id
-            for ws_user_id, ws_exercise_id in self._conn.workout_sets
-        )
+        # Count only the tables that the current query reads.
+        query = self._conn.cursor_statements[-1][0]
+        references = [
+            *(self._conn.workout_sets if "app.workout_sets" in query else []),
+            *(self._conn.template_sets if "app.workout_template_sets" in query else []),
+        ]
+        return (self._conn.current_user_id, exercise_id) in references
 
     def _to_row(self, ex: _StoredExercise) -> tuple[Any, ...]:
         return (
@@ -294,7 +297,10 @@ class _FakeExercisesCursor:
                 return
             if any(
                 ws_exercise_id == exercise_id
-                for _, ws_exercise_id in self._conn.workout_sets
+                for _, ws_exercise_id in (
+                    *self._conn.workout_sets,
+                    *self._conn.template_sets,
+                )
             ):
                 raise pg_errors.ForeignKeyViolation(
                     'update or delete on table "exercises" violates foreign key constraint'
@@ -317,11 +323,13 @@ class _FakeExercisesConnection:
         self,
         exercises: dict[UUID, _StoredExercise],
         workout_sets: list[tuple[UUID, UUID]],
+        template_sets: list[tuple[UUID, UUID]],
         *,
         raise_on_query: Exception | None = None,
     ) -> None:
         self.exercises = exercises
         self.workout_sets = workout_sets
+        self.template_sets = template_sets
         self.raise_on_query = raise_on_query
         self.executed_statements: list[tuple[str, tuple[Any, ...]]] = []
         self.cursor_statements: list[tuple[str, tuple[Any, ...]]] = []
@@ -364,6 +372,7 @@ class _FakeExercisesPool:
         self.workout_sets: list[tuple[UUID, UUID]] = (
             workout_sets if workout_sets is not None else []
         )
+        self.template_sets: list[tuple[UUID, UUID]] = []
         self.raise_on_query = raise_on_query
         self.checkout_count = 0
         self.last_conn: _FakeExercisesConnection | None = None
@@ -374,6 +383,7 @@ class _FakeExercisesPool:
         conn = _FakeExercisesConnection(
             self.exercises,
             self.workout_sets,
+            self.template_sets,
             raise_on_query=self.raise_on_query,
         )
         self.last_conn = conn
@@ -755,7 +765,7 @@ def test_create_update_delete_custom_exercise_and_conflict_rules(
         assert modality_change.status_code == 409
         assert modality_change.json()["error"] == {
             "code": "conflict",
-            "message": "Cannot change modality of an exercise that is already used in workout sessions.",
+            "message": "Cannot change modality of an exercise that is already used in workout sessions or templates.",
             "details": None,
         }
 
@@ -764,13 +774,61 @@ def test_create_update_delete_custom_exercise_and_conflict_rules(
         assert delete_in_use.status_code == 409
         assert delete_in_use.json()["error"] == {
             "code": "conflict",
-            "message": "Cannot delete an exercise that is used in existing workout sessions.",
+            "message": "Cannot delete an exercise that is used in existing workout sessions or templates.",
             "details": None,
         }
 
         delete_unused = client.delete(f"/v1/exercises/{second_ex_id}", headers=headers_a)
         assert delete_unused.status_code == 204
         assert delete_unused.content == b""
+
+
+def test_exercise_used_only_by_a_template_is_protected(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    pool = _FakeExercisesPool()
+    user_id = uuid4()
+    headers = {
+        "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_id))}"
+    }
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    body = {
+        "name": "Template Press",
+        "modality": "strength",
+        "muscle_group": "chest",
+        "equipment": "barbell",
+    }
+
+    with TestClient(test_app) as client:
+        created = client.post("/v1/exercises", headers=headers, json=body)
+        assert created.status_code == 201
+        path = f"/v1/exercises/{created.json()['id']}"
+        pool.template_sets.append((user_id, UUID(created.json()["id"])))
+
+        (listed,) = client.get(
+            "/v1/exercises", headers=headers, params={"scope": "custom"}
+        ).json()
+        assert listed["is_in_use"] is True
+
+        metadata_edit = client.put(
+            path, headers=headers, json=body | {"equipment": "dumbbell"}
+        )
+        assert metadata_edit.status_code == 200
+        assert metadata_edit.json()["is_in_use"] is True
+
+        modality_change = client.put(
+            path, headers=headers, json=body | {"modality": "cardio"}
+        )
+        assert modality_change.status_code == 409
+        assert client.delete(path, headers=headers).status_code == 409
 
 
 def test_global_403_and_missing_or_other_user_404_distinction(

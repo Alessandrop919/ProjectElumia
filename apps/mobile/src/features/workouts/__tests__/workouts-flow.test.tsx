@@ -100,6 +100,7 @@ const CUSTOM_ZERCHER: ExerciseResponse = {
 
 const HYBRID_SESSION_DETAIL: WorkoutSessionDetailResponse = {
   id: 'sess-101',
+  template_id: null,
   title: 'Hybrid Push + Run',
   performed_at: '2026-12-15T14:30:00Z',
   duration_seconds: 2700,

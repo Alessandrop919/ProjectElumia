@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetMeData, GetMeErrors, GetMeResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
+import type { CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetMeData, GetMeErrors, GetMeResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -67,6 +67,45 @@ export const getMe = <ThrowOnError extends boolean = false>(options?: Options<Ge
  */
 export const upsertMyProfile = <ThrowOnError extends boolean = false>(options: Options<UpsertMyProfileData, ThrowOnError>): RequestResult<UpsertMyProfileResponses, UpsertMyProfileErrors, ThrowOnError> => (options.client ?? client).put<UpsertMyProfileResponses, UpsertMyProfileErrors, ThrowOnError>({
     url: '/v1/me/profile',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Workout Templates
+ */
+export const listWorkoutTemplates = <ThrowOnError extends boolean = false>(options?: Options<ListWorkoutTemplatesData, ThrowOnError>): RequestResult<ListWorkoutTemplatesResponses, ListWorkoutTemplatesErrors, ThrowOnError> => (options?.client ?? client).get<ListWorkoutTemplatesResponses, ListWorkoutTemplatesErrors, ThrowOnError>({ url: '/v1/workout-templates', ...options });
+
+/**
+ * Create Workout Template
+ */
+export const createWorkoutTemplate = <ThrowOnError extends boolean = false>(options: Options<CreateWorkoutTemplateData, ThrowOnError>): RequestResult<CreateWorkoutTemplateResponses, CreateWorkoutTemplateErrors, ThrowOnError> => (options.client ?? client).post<CreateWorkoutTemplateResponses, CreateWorkoutTemplateErrors, ThrowOnError>({
+    url: '/v1/workout-templates',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Workout Template
+ */
+export const deleteWorkoutTemplate = <ThrowOnError extends boolean = false>(options: Options<DeleteWorkoutTemplateData, ThrowOnError>): RequestResult<DeleteWorkoutTemplateResponses, DeleteWorkoutTemplateErrors, ThrowOnError> => (options.client ?? client).delete<DeleteWorkoutTemplateResponses, DeleteWorkoutTemplateErrors, ThrowOnError>({ url: '/v1/workout-templates/{template_id}', ...options });
+
+/**
+ * Get Workout Template
+ */
+export const getWorkoutTemplate = <ThrowOnError extends boolean = false>(options: Options<GetWorkoutTemplateData, ThrowOnError>): RequestResult<GetWorkoutTemplateResponses, GetWorkoutTemplateErrors, ThrowOnError> => (options.client ?? client).get<GetWorkoutTemplateResponses, GetWorkoutTemplateErrors, ThrowOnError>({ url: '/v1/workout-templates/{template_id}', ...options });
+
+/**
+ * Update Workout Template
+ */
+export const updateWorkoutTemplate = <ThrowOnError extends boolean = false>(options: Options<UpdateWorkoutTemplateData, ThrowOnError>): RequestResult<UpdateWorkoutTemplateResponses, UpdateWorkoutTemplateErrors, ThrowOnError> => (options.client ?? client).put<UpdateWorkoutTemplateResponses, UpdateWorkoutTemplateErrors, ThrowOnError>({
+    url: '/v1/workout-templates/{template_id}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

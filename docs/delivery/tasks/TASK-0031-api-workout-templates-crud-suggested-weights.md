@@ -3,7 +3,7 @@
 - **ID:** `TASK-0031`
 - **Tracking Issue:** `#51`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0030`
@@ -59,5 +59,5 @@ Implement the five template operations, derived suggested weights, and write rul
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `pending`.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `approved` (Deep, isolated context, 2026-12-17; no blocking findings, 1 pre-existing non-blocking note in `#51`).

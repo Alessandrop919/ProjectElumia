@@ -46,6 +46,10 @@ SELECT
         SELECT 1
         FROM app.workout_sets ws
         WHERE ws.exercise_id = e.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM app.workout_template_sets ts
+        WHERE ts.exercise_id = e.id
     ) AS is_in_use,
     e.created_at,
     e.updated_at
@@ -93,6 +97,10 @@ SELECT EXISTS (
     SELECT 1
     FROM app.workout_sets
     WHERE exercise_id = %s
+) OR EXISTS (
+    SELECT 1
+    FROM app.workout_template_sets
+    WHERE exercise_id = %s
 )
 """
 
@@ -116,6 +124,10 @@ RETURNING
         SELECT 1
         FROM app.workout_sets ws
         WHERE ws.exercise_id = app.exercises.id
+    ) OR EXISTS (
+        SELECT 1
+        FROM app.workout_template_sets ts
+        WHERE ts.exercise_id = app.exercises.id
     ) AS is_in_use,
     created_at,
     updated_at
@@ -286,8 +298,8 @@ async def update_exercise(
             global_forbidden_message="Global catalog exercises cannot be modified.",
         )
 
-        # Lock the owned row FOR UPDATE before checking workout_sets so concurrent
-        # workout logging (which takes FOR KEY SHARE via FK) serializes cleanly.
+        # Lock the owned row FOR UPDATE before checking its usage so concurrent
+        # session and template writes (which take FOR KEY SHARE via FK) serialize cleanly.
         await cur.execute(_LOCK_OWNED_EXERCISE_SQL, (exercise_id,))
         locked_row = await cur.fetchone()
         if locked_row is None:
@@ -295,14 +307,14 @@ async def update_exercise(
         current_modality = locked_row[0]
 
         # Execute the usage check in a separate statement after FOR UPDATE so READ COMMITTED
-        # observes any concurrent workout_sets insert that committed while waiting on the lock.
-        await cur.execute(_CHECK_EXERCISE_IN_USE_SQL, (exercise_id,))
+        # observes any concurrent set insert that committed while waiting on the lock.
+        await cur.execute(_CHECK_EXERCISE_IN_USE_SQL, (exercise_id, exercise_id))
         in_use_row = await cur.fetchone()
         is_in_use = bool(in_use_row[0]) if in_use_row is not None else False
 
         if payload.modality != current_modality and is_in_use:
             raise ConflictError(
-                "Cannot change modality of an exercise that is already used in workout sessions."
+                "Cannot change modality of an exercise that is already used in workout sessions or templates."
             )
 
         try:
@@ -353,7 +365,7 @@ async def delete_exercise(
             deleted_row = await cur.fetchone()
         except pg_errors.ForeignKeyViolation as exc:
             raise ConflictError(
-                "Cannot delete an exercise that is used in existing workout sessions."
+                "Cannot delete an exercise that is used in existing workout sessions or templates."
             ) from exc
 
     if deleted_row is None:

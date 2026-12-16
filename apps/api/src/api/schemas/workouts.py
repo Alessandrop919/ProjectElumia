@@ -184,6 +184,12 @@ class WorkoutSessionWriteRequest(BaseModel):
         return _validate_performed_at_utc(value)
 
 
+class WorkoutSessionCreateRequest(WorkoutSessionWriteRequest):
+    """Creation payload: the origin template can only be set when logging a session."""
+
+    template_id: UUID | None = None
+
+
 class WorkoutDuplicateRequest(BaseModel):
     """Optional overrides when cloning an existing workout session."""
 
@@ -263,6 +269,7 @@ class WorkoutSessionDetailResponse(BaseModel):
     """Full workout session detail including ordered sets and derived PR counts."""
 
     id: UUID
+    template_id: UUID | None
     title: str
     performed_at: datetime
     duration_seconds: int | None

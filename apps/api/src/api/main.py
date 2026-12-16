@@ -14,6 +14,7 @@ from api.config import CorsSettings, Settings
 from api.db.session import create_db_pool
 from api.routers.exercises import router as exercises_router
 from api.routers.me import router as me_router
+from api.routers.workout_templates import router as workout_templates_router
 from api.routers.workouts import router as workouts_router
 from api.schemas.errors import ApiError, ErrorDetail, ErrorResponse
 
@@ -134,6 +135,7 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     application.include_router(me_router)
     application.include_router(exercises_router)
     application.include_router(workouts_router)
+    application.include_router(workout_templates_router)
     return application
 
 
