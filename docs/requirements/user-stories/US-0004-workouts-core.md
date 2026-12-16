@@ -2,7 +2,7 @@
 
 - **ID:** `US-0004`
 - **Tracking Issue:** `#34`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 4) and Section 3.5 (*Workouts Core*)
@@ -77,13 +77,13 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Derived Tasks
 
-- [ ] [`TASK-0022`](../../delivery/tasks/TASK-0022-supabase-workouts-schema-rls-catalog-seed.md) (`#35`) — Create `app.exercises`, `app.workout_sessions`, `app.workout_sets` Schema, `FORCE RLS` & 45-Exercise Catalog Seed (`supabase`)
-- [ ] [`TASK-0023`](../../delivery/tasks/TASK-0023-api-exercises-crud-errors-cors-rls-tests.md) (`#36`) — FastAPI Typed Errors, CORS Update, `/v1/exercises` CRUD & Exercise RLS Tests (`apps/api`)
-- [ ] [`TASK-0024`](../../delivery/tasks/TASK-0024-api-workouts-crud-duplicate-pr-summary-tests.md) (`#37`) — FastAPI Hybrid Workouts CRUD, Atomic Duplication, Derived `[pr: ★]`, Weekly Summary (`/v1/workouts`) & RLS Tests (`apps/api`)
-- [ ] [`TASK-0025`](../../delivery/tasks/TASK-0025-api-client-workouts-openapi-codegen-build.md) (`#38`) — Export Updated OpenAPI 3.1 Schema and Regenerate/Build `@elumia/api-client` (`packages/api-client`)
-- [ ] [`TASK-0026`](../../delivery/tasks/TASK-0026-mobile-workouts-units-logger-detail-pr-tests.md) (`#39`) — Mobile Workouts Unit Conversion (`units.ts`), Grouped-Block Hybrid Logger (`new.tsx`), Session Detail/Edit (`[id].tsx`), `[pr: ★]` Badges & Flow Tests (`apps/mobile`)
-- [ ] [`TASK-0027`](../../delivery/tasks/TASK-0027-mobile-dock-workouts-history-catalog-home-summary.md) (`#40`) — Mobile 3-Tab Precision Dock, Workouts History Feed (`index.tsx`), Exercise Catalog (`exercises.tsx`), `Home` Weekly Summary (`home.tsx`) & Tests (`apps/mobile`)
-- [ ] [`TASK-0028`](../../delivery/tasks/TASK-0028-egm-readme-contracts-docs-sync-us-0004.md) (`#41`) — Sync EGM `README.md` Contracts & `docs/INDEX.md` for `US-0004` (`docs`)
+- [x] [`TASK-0022`](../../delivery/tasks/TASK-0022-supabase-workouts-schema-rls-catalog-seed.md) (`#35`) — Create `app.exercises`, `app.workout_sessions`, `app.workout_sets` Schema, `FORCE RLS` & 45-Exercise Catalog Seed (`supabase`)
+- [x] [`TASK-0023`](../../delivery/tasks/TASK-0023-api-exercises-crud-errors-cors-rls-tests.md) (`#36`) — FastAPI Typed Errors, CORS Update, `/v1/exercises` CRUD & Exercise RLS Tests (`apps/api`)
+- [x] [`TASK-0024`](../../delivery/tasks/TASK-0024-api-workouts-crud-duplicate-pr-summary-tests.md) (`#37`) — FastAPI Hybrid Workouts CRUD, Atomic Duplication, Derived `[pr: ★]`, Weekly Summary (`/v1/workouts`) & RLS Tests (`apps/api`)
+- [x] [`TASK-0025`](../../delivery/tasks/TASK-0025-api-client-workouts-openapi-codegen-build.md) (`#38`) — Export Updated OpenAPI 3.1 Schema and Regenerate/Build `@elumia/api-client` (`packages/api-client`)
+- [x] [`TASK-0026`](../../delivery/tasks/TASK-0026-mobile-workouts-units-logger-detail-pr-tests.md) (`#39`) — Mobile Workouts Unit Conversion (`units.ts`), Grouped-Block Hybrid Logger (`new.tsx`), Session Detail/Edit (`[id].tsx`), `[pr: ★]` Badges & Flow Tests (`apps/mobile`)
+- [x] [`TASK-0027`](../../delivery/tasks/TASK-0027-mobile-dock-workouts-history-catalog-home-summary.md) (`#40`) — Mobile 3-Tab Precision Dock, Workouts History Feed (`index.tsx`), Exercise Catalog (`exercises.tsx`), `Home` Weekly Summary (`home.tsx`) & Tests (`apps/mobile`)
+- [x] [`TASK-0028`](../../delivery/tasks/TASK-0028-egm-readme-contracts-docs-sync-us-0004.md) (`#41`) — Sync EGM `README.md` Contracts & `docs/INDEX.md` for `US-0004` (`docs`)
 
 ## Definition of Ready Checklist
 

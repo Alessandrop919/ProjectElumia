@@ -3,7 +3,7 @@
 - **ID:** `TASK-0022`
 - **Tracking Issue:** `#35`
 - **Parent User Story:** `US-0004` (`#34`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -49,3 +49,4 @@ Introduce two additive, passwordless PostgreSQL 17 migrations implementing Secti
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (PostgreSQL schema and `FORCE RLS` policies approved in `us-0004-workouts-core.md` Section 1).
 - [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Round 2 `Mandatory Deep` isolated review; Round 1 `Must fix` on `auth.users` cascade + `ON DELETE RESTRICT` resolved and live-verified).
+- **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). Migrations unchanged since the `supabase db reset` run on `7ca0148`; 35 strength + 10 cardio catalog rows and `FORCE RLS` on the three tables confirmed on the local database; `pgTAP` is not configured.
