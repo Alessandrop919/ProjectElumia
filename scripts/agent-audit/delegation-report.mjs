@@ -47,7 +47,7 @@ const SENDER_REGEX = /\bsender=([0-9a-f-]{8,})\b/i;
 const CONVERSATION_ID_REGEX = /"conversationId"\s*:\s*"([0-9a-f-]{8,})"/i;
 const TASK_ID_REGEX = /\bTASK-\d{4}\b/i;
 
-// Observed Antigravity alias -> resolved model ID mapping (docs/operations/MODEL_ROUTING.md).
+// Observed Antigravity alias -> resolved model ID mapping (docs/operations/harness/antigravity.md).
 const OBSERVED_ALIAS_TO_MODEL = {
   flash_lite: "gemini-3.5-flash-lite",
   flash: "gemini-4-hydrogen-tiered-high",

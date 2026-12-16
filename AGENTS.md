@@ -44,6 +44,7 @@ Stop and wait for explicit user confirmation before:
 ## Implementation, Dependencies & Testing
 
 - **Before editing:** read affected files, local manifests, and the target area's `AGENTS.md`; satisfy [DEFINITION_OF_READY.md](docs/delivery/DEFINITION_OF_READY.md). Keep changes strictly within task scope; never autonomously edit approved docs in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`.
+- Before creating a file in an area, read that area's `AGENTS.md`, even if no existing file there has been opened.
 - **Minimal complete diff:** reuse existing repo helpers, components, patterns, stdlib/platform APIs, and installed deps before writing custom code; avoid single-implementation abstractions, pass-through wrappers, or unrequested config. Never cut trust-boundary validation, RLS/security, anti-data-loss error handling, accessibility, or approved requirements.
 - **Systematic debugging:** reproduce and confirm root cause before patching; add a failing regression test first when a test suite exists; grep all callers and fix once in shared code. After 2 failed fix attempts, stop and report the blocker.
 - **Deliberate shortcuts:** mark any intentional simplification with a known ceiling as `shortcut: <known limit>, <upgrade trigger>`.
@@ -56,3 +57,6 @@ Stop and wait for explicit user confirmation before:
 - Use `docs/templates/` ([ADR](docs/templates/ADR_TEMPLATE.md), [User Story](docs/templates/USER_STORY_TEMPLATE.md), [Task](docs/templates/TASK_TEMPLATE.md)) for new artifacts and [AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md) for `docs/designs/`. Keep impacted `README.md` contracts (`Interface`, `Invariants`, `Side Effects`, `Verification`) truthful to existing code without overwriting valid human notes.
 - Substantive code, schema, or design changes require an independent isolated-context review ([AGENT_TOOLING.md](docs/operations/AGENT_TOOLING.md)) verifying requirement adherence, scope, security, tests, and docs. Every finding must cite a concrete failure/risk (`file:line` + minimal fix); valid `shortcut:` comments within their stated limit are not defects.
 - Verify [DEFINITION_OF_DONE.md](docs/delivery/DEFINITION_OF_DONE.md) before closing any task.
+- The independent review required above is a standing user request to the primary (orchestrating) agent: launch the isolated reviewer without asking again, when the active environment supports isolated agents; otherwise stop and report it.
+
+EGM artifact directory: .dev/docs
