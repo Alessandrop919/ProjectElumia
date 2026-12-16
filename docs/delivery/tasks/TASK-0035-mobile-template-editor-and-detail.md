@@ -3,7 +3,7 @@
 - **ID:** `TASK-0035`
 - **Tracking Issue:** `#55`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0034`
@@ -59,5 +59,5 @@ Implement the template editor, its create, edit, and duplicate routes, and the t
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `pending`.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` after one fix round (two Should fix resolved).

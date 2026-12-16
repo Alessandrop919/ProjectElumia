@@ -261,7 +261,7 @@ function WorkoutDetailContent({
 
   const navigateToHistory = useCallback(() => {
     // dismissTo reuses the History below this screen; replace would stack a second one.
-    router.dismissTo('/(app)/workouts' as Href);
+    router.dismissTo('/(app)/workouts?view=history' as Href);
   }, [router]);
 
   const handleBackAction = useCallback(() => {

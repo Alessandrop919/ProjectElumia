@@ -29,11 +29,15 @@ export function openHistory(
     above.every(
       (route) =>
         route.name === 'exercises' ||
+        route.name === 'templates/[id]/index' ||
         (route.name === '[id]' && !isDraft(route.params)),
     );
 
-  router.navigate('/(app)/workouts' as Href);
+  const history = '/(app)/workouts?view=history' as Href;
+  router.navigate(history);
   if (disposable) {
     router.dismissAll();
+    // `navigate` pushed a second index and it was just popped: the original keeps its old `view`.
+    router.navigate(history);
   }
 }

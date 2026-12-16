@@ -660,7 +660,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-delete-confirm-button'));
     await waitFor(() => {
       expect(deleteCount).toBe(1);
-      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts?view=history');
     });
     await deleteRender.unmount();
 
@@ -722,7 +722,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(screen.getByTestId('workout-clone-back-guard-modal')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('clone-guard-keep'));
-    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
+    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts?view=history');
     expect(deleteCount).toBe(1);
 
     // Top-bar Back -> "Discard clone" inside Back guard deletes clone and navigates away
@@ -733,7 +733,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('clone-guard-discard'));
     await waitFor(() => {
       expect(deleteCount).toBe(2);
-      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts?view=history');
     });
     await cloneRender.unmount();
 
@@ -751,7 +751,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-cloned-discard-button'));
     await waitFor(() => {
       expect(deleteCount).toBe(3);
-      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts?view=history');
     });
   });
 
@@ -1084,7 +1084,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(screen.queryByTestId('workout-clone-back-guard-modal')).toBeNull();
-    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts');
+    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts?view=history');
 
     // Retrying recovers cleanly into cloned edit view
     await fireEvent.press(screen.getByTestId('workout-detail-load-error-retry'));
