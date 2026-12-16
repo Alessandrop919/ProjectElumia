@@ -20,10 +20,12 @@ import { SelectField } from '@/components/SelectField';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { ConfirmModal } from '@/features/workouts/ConfirmModal';
-import { ExerciseArtworkThumbnail, getSeriesColor } from '@/features/workouts/exercise-artwork';
+import { ExerciseArtworkThumbnail } from '@/features/workouts/exercise-artwork';
 import {
   EQUIPMENT_OPTIONS,
   formatEquipmentLabel,
+  formatMuscleGroupLabel,
+  getMuscleGroupColor,
   MUSCLE_GROUP_OPTIONS,
   MUSCLE_GROUP_SECTIONS,
 } from '@/features/workouts/ExercisePickerModal';
@@ -407,7 +409,7 @@ export default function ExerciseCatalogScreen() {
             {`${section.title} // ${section.data.length}`}
           </Text>
 
-          {section.data.map((item, index) => (
+          {section.data.map((item) => (
             <View
               key={item.id}
               testID={`catalog-item-${item.slug ?? item.id}`}
@@ -421,15 +423,16 @@ export default function ExerciseCatalogScreen() {
                   slug={item.slug}
                   muscleGroup={item.muscle_group}
                   equipment={item.equipment}
-                  accentColor={getSeriesColor(colors, index)}
+                  accentColor={getMuscleGroupColor(item.muscle_group)}
                   size={38}
+                  testID={`catalog-thumb-${item.slug ?? item.id}`}
                 />
                 <View style={styles.rowText}>
                   <Text numberOfLines={1} style={[styles.name, { color: colors.inkPrimary }]}>
                     {item.name}
                   </Text>
                   <Text numberOfLines={1} style={[styles.meta, { color: colors.inkMuted }]}>
-                    {`${item.modality.toUpperCase()} · ${formatEquipmentLabel(item.equipment)}`}
+                    {`${formatMuscleGroupLabel(item.muscle_group)} · ${formatEquipmentLabel(item.equipment)}`}
                   </Text>
                 </View>
               </View>

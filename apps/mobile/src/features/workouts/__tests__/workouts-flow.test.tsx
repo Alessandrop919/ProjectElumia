@@ -5,7 +5,7 @@ import type {
   WorkoutSessionWriteRequest,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Appearance, BackHandler, StyleSheet } from 'react-native';
@@ -354,6 +354,9 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.changeText(screen.getByTestId('workout-duration-input'), '45');
     await fireEvent.changeText(screen.getByTestId('workout-notes-input'), 'Strong pace');
 
+    // The inline add button only appears once there is a block to put it under
+    expect(screen.queryByTestId('workout-inline-add-exercise-button')).toBeNull();
+
     // Open ExercisePickerModal and inspect muscle-group sections + search + inline + Custom
     await fireEvent.press(screen.getByTestId('workout-add-exercise-button'));
     await waitFor(() => {
@@ -366,6 +369,16 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await waitFor(() => {
       expect(screen.getByTestId('workout-block-0')).toBeTruthy();
     });
+
+    // Strength rows read REPS then weight, in the header, the cells and the tab order
+    expect(
+      within(screen.getByTestId('workout-block-0'))
+        .getAllByText(/^(REPS|KG)$/)
+        .map((node) => node.props.children),
+    ).toEqual(['REPS', 'KG', 'REPS', 'KG']);
+    expect(
+      screen.getAllByTestId(/^block-0-set-0-(reps|weight)$/).map((node) => node.props.testID),
+    ).toEqual(['block-0-set-0-reps', 'block-0-set-0-weight']);
 
     // Last-set removal is disabled when only 1 set remains
     const removeFirstSetBtn = screen.getByTestId('block-0-set-0-remove');
@@ -390,8 +403,8 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('block-0-set-1-remove'));
     expect(screen.queryByTestId('block-0-set-1-weight')).toBeNull();
 
-    // Add a custom exercise inline via ExercisePickerModal
-    await fireEvent.press(screen.getByTestId('workout-add-exercise-button'));
+    // Add a second, custom exercise from the button under the last block
+    await fireEvent.press(screen.getByTestId('workout-inline-add-exercise-button'));
     await waitFor(() => {
       expect(screen.getByTestId('exercise-picker-custom-toggle')).toBeTruthy();
     });
@@ -446,6 +459,9 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-save-button'));
     await fireEvent.press(screen.getByTestId('workout-save-button'));
     expect(createCallCount).toBe(2);
+    expect(
+      screen.getByTestId('workout-inline-add-exercise-button').props.accessibilityState,
+    ).toMatchObject({ disabled: true });
 
     const submitted = capturedCreateBodies[1] as {
       title: string;
