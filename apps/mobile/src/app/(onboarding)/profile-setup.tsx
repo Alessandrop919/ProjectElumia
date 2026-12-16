@@ -9,8 +9,14 @@ import { FormField } from '@/components/FormField';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SelectField } from '@/components/SelectField';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getDeviceDefaults, type UnitSystem } from '@/features/auth/device-defaults';
+import {
+  LOCALE_OPTIONS,
+  TIMEZONE_OPTIONS,
+  withCurrentOption,
+} from '@/features/profile/preferences';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { apiClient, upsertMyProfile } from '@/lib/api';
@@ -50,19 +56,10 @@ export default function ProfileSetupScreen() {
 
     const body: ProfileUpsertRequest = {
       display_name: trimmedName,
+      locale,
+      timezone,
+      unit_system: unitSystem,
     };
-
-    const trimmedLocale = locale.trim();
-    if (trimmedLocale.length > 0) {
-      body.locale = trimmedLocale;
-    }
-
-    const trimmedTimezone = timezone.trim();
-    if (trimmedTimezone.length > 0) {
-      body.timezone = trimmedTimezone;
-    }
-
-    body.unit_system = unitSystem;
 
     try {
       const result = await upsertMyProfile({
@@ -128,27 +125,27 @@ export default function ProfileSetupScreen() {
           testID="profile-setup-display-name-input"
         />
 
-        <FormField
+        <SelectField
           label="Locale"
           value={locale}
-          onChangeText={setLocale}
-          placeholder="en"
-          monospace
-          helperText="Language/region tag (for example, en or en-US)."
+          options={withCurrentOption(LOCALE_OPTIONS, initialDefaults.locale)}
+          onChange={setLocale}
+          searchable
+          helperText="Country and language preference."
           error={fieldErrors.locale}
-          editable={!submitting}
+          disabled={submitting}
           testID="profile-setup-locale-input"
         />
 
-        <FormField
+        <SelectField
           label="Timezone"
           value={timezone}
-          onChangeText={setTimezone}
-          placeholder="UTC"
-          monospace
-          helperText="IANA timezone identifier (for example, UTC or Europe/Rome)."
+          options={withCurrentOption(TIMEZONE_OPTIONS, initialDefaults.timezone)}
+          onChange={setTimezone}
+          searchable
+          helperText="Used for your weekly summary."
           error={fieldErrors.timezone}
-          editable={!submitting}
+          disabled={submitting}
           testID="profile-setup-timezone-input"
         />
 

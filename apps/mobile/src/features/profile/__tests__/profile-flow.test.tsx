@@ -218,8 +218,21 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         screen.getByTestId('profile-setup-display-name-input'),
         '  Ada Lovelace  ',
       );
-      await fireEvent.changeText(screen.getByTestId('profile-setup-locale-input'), 'en-US');
-      await fireEvent.changeText(screen.getByTestId('profile-setup-timezone-input'), '');
+      await fireEvent.press(screen.getByTestId('profile-setup-locale-input'));
+      await fireEvent.changeText(
+        screen.getByTestId('profile-setup-locale-input-search'),
+        'italy',
+      );
+      expect(screen.queryByTestId('profile-setup-locale-input-option-fr-FR')).toBeNull();
+      await fireEvent.press(screen.getByTestId('profile-setup-locale-input-option-it-IT'));
+      await fireEvent.press(screen.getByTestId('profile-setup-timezone-input'));
+      await fireEvent.changeText(
+        screen.getByTestId('profile-setup-timezone-input-search'),
+        'italy',
+      );
+      await fireEvent.press(
+        screen.getByTestId('profile-setup-timezone-input-option-Europe/Rome'),
+      );
       await fireEvent.press(screen.getByTestId('profile-setup-submit-button'));
 
       await waitFor(() => {
@@ -232,11 +245,10 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       const sentBody = JSON.parse(await putRequest.text()) as Record<string, unknown>;
       expect(sentBody).toEqual({
         display_name: 'Ada Lovelace',
-        locale: 'en-US',
+        locale: 'it-IT',
+        timezone: 'Europe/Rome',
         unit_system: 'metric',
       });
-      // Empty optional timezone must be omitted rather than sent as null.
-      expect('timezone' in sentBody).toBe(false);
     });
 
     it('preserves form input with in-place ErrorBanner on 503 failure and succeeds on retry', async () => {

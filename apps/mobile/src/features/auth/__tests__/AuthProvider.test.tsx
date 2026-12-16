@@ -285,6 +285,41 @@ describe('AuthProvider', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  it('uses the SIGNED_IN session when another tab signed in before storage is in sync', async () => {
+    // Email confirmation opened in a second tab: this tab gets the broadcast while its
+    // own storage still reads empty.
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
+    mockFetch.mockImplementation(async (request: Request) =>
+      request.headers.get('Authorization') === 'Bearer mock-access-token'
+        ? makeJsonResponse(200, NEEDS_PROFILE_ME)
+        : makeJsonResponse(401, {
+            error: { code: 'unauthorized', message: 'Missing token', details: null },
+          }),
+    );
+
+    await render(
+      <AuthProvider>
+        <AuthTestHarness />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Unauthenticated');
+    });
+
+    await act(async () => {
+      authCallback?.('SIGNED_IN', MOCK_SESSION);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('NeedsProfile');
+    });
+    // Signing out here would also destroy the valid session of the other tab.
+    expect(supabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
   it('preserves session on bootstrap 503 failure and recovers on retryBootstrap', async () => {
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
       data: { session: MOCK_SESSION },
