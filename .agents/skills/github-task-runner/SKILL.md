@@ -46,7 +46,7 @@ Before spawning implementer subagents for a wave, update all three mirrors for e
 ### 3. Delegate Scoped Implementation & Verification (`Area Implementer`)
 
 Spawn an isolated implementation subagent per task in the wave (`self` subagent in Antigravity, or equivalent isolated worker in other harnesses), explicitly passing the `Model` resolved from the task's capability tier (including `Mandatory Deep` scopes) per [MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) — never omit `Model` to fall back silently to `inherit` — with a self-contained prompt containing:
-- Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` ([apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../../supabase/AGENTS.md)), and relevant EGM `README.md` contracts.
+- Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` ([apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../../supabase/AGENTS.md)), and relevant EGM `README.md` contracts. Point to design or story documents by the heading or line range cited in the task's `File Scope`, and tell the subagent to read only that section, not the whole file.
 - Strict instruction to:
   1. Edit **only** the files authorized in `File Scope` (and update impacted EGM `README.md` contracts if public interfaces/invariants changed within scope).
   2. Follow the minimal complete diff, systematic debugging, and `shortcut:` rules in [AGENTS.md](../../../AGENTS.md) (`Implementation, Dependencies & Testing`), stopping as `Blocked` after 2 failed fix attempts.
@@ -61,7 +61,7 @@ Spawn an isolated implementation subagent per task in the wave (`self` subagent 
 
 Once the implementer subagent reports passing checks:
 1. Spawn a **fresh** isolated reviewer subagent (e.g., `egm-codebase-details` / read-only `research` / fresh `self` reviewer with zero author history), explicitly passing the `Model` resolved from [MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) at a tier **at least equal to the implementer's tier** (Reviewer floor, and `Deep` for `Mandatory Deep` scopes), providing **only**:
-   - Path to `docs/delivery/tasks/TASK-NNNN-<slug>.md` and parent `US-NNNN` file (if any)
+   - Path to `docs/delivery/tasks/TASK-NNNN-<slug>.md` and parent `US-NNNN` file (if any); for design documents only the heading or line range cited by the task
    - Root and area `AGENTS.md` + [DEFINITION_OF_DONE.md](../../../docs/delivery/DEFINITION_OF_DONE.md)
    - The list of modified files / `git diff` output and observed verification results
    - On review round 2+, a compact `Decisions already made` list of findings previously rejected as proven *false positive* or *intended* (backed by code, ADR, or spec) so the fresh reviewer does not re-raise them without a new concrete case
