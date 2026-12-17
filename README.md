@@ -45,13 +45,14 @@ Approved baseline stack (see workspace manifests for exact versions):
 
 ### Fresh-Clone Prerequisites (from repo root)
 
-1. Install JS/TS dependencies: `pnpm install`
-2. Generate local ES256 signing key (UTF-8 without BOM):
+1. Enable the protected-`main` hooks in [`.githooks/`](.githooks/) (local Git config, not carried by `git clone`): `git config core.hooksPath .githooks`
+2. Install JS/TS dependencies: `pnpm install`
+3. Generate local ES256 signing key (UTF-8 without BOM):
    - PowerShell: `pnpm exec supabase gen signing-key --algorithm ES256 | Out-File -FilePath supabase/signing_keys.json -Encoding utf8NoBOM`
    - POSIX: `pnpm exec supabase gen signing-key --algorithm ES256 > supabase/signing_keys.json`
-3. Copy `apps/api/.env.example` -> `apps/api/.env` and `apps/mobile/.env.example` -> `apps/mobile/.env` (populate the local publishable key from `pnpm exec supabase status`).
-4. Build `@elumia/api-client` `dist/` before mobile checks: `pnpm --filter @elumia/api-client run build`
-5. Generate gitignored `apps/mobile/expo-env.d.ts` once if missing: `pnpm --filter mobile exec npx expo customize tsconfig.json`
+4. Copy `apps/api/.env.example` -> `apps/api/.env` and `apps/mobile/.env.example` -> `apps/mobile/.env` (populate the local publishable key from `pnpm exec supabase status`).
+5. Build `@elumia/api-client` `dist/` before mobile checks: `pnpm --filter @elumia/api-client run build`
+6. Generate gitignored `apps/mobile/expo-env.d.ts` once if missing: `pnpm --filter mobile exec npx expo customize tsconfig.json`
 
 ### Verification Commands
 
