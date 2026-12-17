@@ -3830,7 +3830,7 @@ async def test_health_archive_imports_rls_pk_and_cascade() -> None:
             async with await psycopg.AsyncConnection.connect(
                 get_local_database_url(), autocommit=True
             ) as conn:
-                # anon-like access without the authenticated role has no grants.
+                # elumia_api without SET ROLE authenticated has no grants.
                 with pytest.raises(pg_errors.InsufficientPrivilege):
                     await conn.execute("SELECT * FROM app.health_archive_imports")
 
