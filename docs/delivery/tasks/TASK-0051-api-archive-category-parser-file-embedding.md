@@ -5,7 +5,7 @@
 - **ID:** `TASK-0051`
 - **Tracking Issue:** `#84`
 - **Parent User Story:** `US-0019` (`#82`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`

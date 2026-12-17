@@ -5,7 +5,7 @@
 - **ID:** `TASK-0052`
 - **Tracking Issue:** `#85`
 - **Parent User Story:** `US-0019` (`#82`)
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0050, TASK-0051`
@@ -49,4 +49,4 @@ Implement `startHealthArchiveImport`, `importHealthArchiveChunk` (`kind` `csv` o
 
 - [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
 - [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — third pass; earlier BLOCKED findings (event-loop stall via files re-serialization, budget checked after load, category validation, test gaps) resolved`.
