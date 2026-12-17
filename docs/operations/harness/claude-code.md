@@ -48,3 +48,28 @@ Do not delegate work that takes only a few tool calls: startup alone cost 34,010
 - The `model` passed in the call overrides the agent definition, which overrides the parent session's model ([documentation](https://code.claude.com/docs/en/sub-agents)). Exception: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` overrides both; do not set it.
 - EGM agents declare no model, so omitting it makes them inherit one. Passing one works: a smoke test launching `egm-style` with `haiku` from an Opus session ran on Haiku (`VERIFIED`, `2026-12-16`).
 - `scripts/agent-audit/delegation-report.mjs` does not read Claude Code transcripts. Report `source=VERIFIED` only after reading the observed model in the subagent transcript, otherwise `model=unknown | source=UNAVAILABLE`.
+
+## EGM Plugin (Claude Code)
+
+- **Installed version:** `0.2.0` (commit `9e9b717`), user scope, in `~/.claude/plugins/cache/egm/egm/<version>/`. Requires Claude Code `2.1.271` or later. The skills, agents, and `resources/` folders referenced in [AGENT_TOOLING.md](../AGENT_TOOLING.md) live there.
+- **Installation:** `claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install egm@egm`.
+- **Invocation:** `/egm:egm-<name>` (e.g., `/egm:egm-draft`, `/egm:egm-review`). The `egm` entry-point skill exists only in `0.2.0`.
+- **Nesting:** coordination workers may spawn children via the `Agent` tool within runtime limits.
+
+### Verified EGM Behaviour (`2026-12-16`)
+
+Observed in one smoke test (`egm-synthesizer` spawning one `egm-comprehension` reviewer, desktop app, automatic permission mode):
+
+- **Isolation:** the reviewer did not receive the parent conversation, the root `AGENTS.md`, or user-level instructions. It had only `Read`, `Grep`, `Glob`, and the hand-back tool.
+- **Isolation limits:** after reading a file under `supabase/`, the reviewer received that area's `AGENTS.md` and `.claude/rules/supabase.md`, despite `omitClaudeMd: true`; the session Git status (branch and recent commit subjects) was also present. Area instruction files must therefore stay as free of unapproved proposals as the root file.
+- **Coordinator context:** `egm-synthesizer` is not isolated: it receives the root and user-level instructions and the user's request. Do not treat its own judgement as a Goldfish review.
+- **Model:** a reviewer spawned without an explicit model ran on the synthesizer's model, not the main session's. Keep passing a model explicitly.
+- **Reports:** the `EGM artifact directory: .dev/docs` line in `AGENTS.md` was honoured by the synthesizer without repeating it in the task.
+- **Persona paths:** persona files drop the `egm-` prefix (`agents/comprehension.md`; `egm-design` -> `agents/design_critic.md`). Do not include a guessed path in a reviewer task.
+- **Plugin read access:** persona files were read without a prompt in this mode. In stricter modes, the user adds read-only rules for the plugin folders as described in the plugin's `docs/claude.md`.
+
+Not verified: `/egm:*` slash invocation, the `egm-bootstrap-orchestrator`, multi-reviewer runs, and other permission modes.
+
+## Adapter Layer
+
+`.claude/skills/` (wrappers pointing to the canonical `.agents/skills/`), `.claude/rules/` (per-area pointers to `AGENTS.md`), and `.claude/agents/` (`area-implementer`, `independent-reviewer`) are the Claude Code adapter layer and must not duplicate procedures or rules. A wrapper's `description` must match the canonical one. A wrapper may add a harness term mapping.
