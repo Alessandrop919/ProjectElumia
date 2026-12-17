@@ -3,18 +3,18 @@
 - **ID:** `TASK-0042`
 - **Tracking Issue:** `#71`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0040`
 
 ## Technical Objective
 
-Implement `getSamsungHealthIntegration`, `acceptHealthConsent`, and `deleteHealthData` of Section 2.1 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) with their schemas. Covers the API side of `AC-1` to `AC-3`, `AC-14`, `AC-15`.
+Implement `getSamsungHealthIntegration`, `acceptHealthConsent`, and `deleteHealthData` of Section 2.1 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) with their schemas. Covers the API side of `AC-1` to `AC-3`, `AC-14`, `AC-15`.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/routers/workout_templates.py`, `apps/api/src/api/schemas/workout_templates.py`, `apps/api/src/api/schemas/errors.py`, `apps/api/src/api/main.py`, `apps/api/tests/conftest.py`, `apps/api/tests/test_workout_templates.py`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Sections 2.1 and 6)
+- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/routers/workout_templates.py`, `apps/api/src/api/schemas/workout_templates.py`, `apps/api/src/api/schemas/errors.py`, `apps/api/src/api/main.py`, `apps/api/tests/conftest.py`, `apps/api/tests/test_workout_templates.py`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Sections 2.1 and 6)
 - **Files to create / modify:**
   - Create `apps/api/src/api/routers/health.py`
   - Create `apps/api/src/api/schemas/health.py`
@@ -48,6 +48,6 @@ Implement `getSamsungHealthIntegration`, `acceptHealthConsent`, and `deleteHealt
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Mandatory Deep; no blocking findings; comment placement nit applied).

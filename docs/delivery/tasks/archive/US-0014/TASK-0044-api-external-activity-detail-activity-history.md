@@ -3,18 +3,18 @@
 - **ID:** `TASK-0044`
 - **Tracking Issue:** `#73`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0043`
 
 ## Technical Objective
 
-Implement `getExternalActivity` and `listActivityHistory` of Sections 2.7 and 2.8 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md), extracting the session hydration of `list_workouts` into a shared helper without behavior change. Covers `AC-9`, `AC-11`, `AC-13`, `AC-15`, `AC-17`.
+Implement `getExternalActivity` and `listActivityHistory` of Sections 2.7 and 2.8 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md), extracting the session hydration of `list_workouts` into a shared helper without behavior change. Covers `AC-9`, `AC-11`, `AC-13`, `AC-15`, `AC-17`.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/routers/workouts.py` (`list_workouts` and its hydration), `apps/api/src/api/schemas/workouts.py`, `apps/api/src/api/schemas/health.py`, `apps/api/tests/test_workouts.py`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Sections 2.7, 2.8, 6)
+- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/routers/workouts.py` (`list_workouts` and its hydration), `apps/api/src/api/schemas/workouts.py`, `apps/api/src/api/schemas/health.py`, `apps/api/tests/test_workouts.py`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Sections 2.7, 2.8, 6)
 - **Files to create / modify:**
   - Create `apps/api/src/api/routers/activity_history.py`
   - Modify `apps/api/src/api/routers/workouts.py` (extraction only)
@@ -50,6 +50,6 @@ Implement `getExternalActivity` and `listActivityHistory` of Sections 2.7 and 2.
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Mandatory Deep; no blocking findings; 1 optional perf note).

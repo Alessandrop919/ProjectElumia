@@ -3,18 +3,18 @@
 - **ID:** `TASK-0040`
 - **Tracking Issue:** `#69`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
 
 ## Technical Objective
 
-Implement Section 1 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) as one additive migration and cover it in the RLS integration suite. Database level of `AC-1`, `AC-6`, `AC-14`, `AC-15`. Schema and RLS are approved (decision `P2`, Section 1 only).
+Implement Section 1 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) as one additive migration and cover it in the RLS integration suite. Database level of `AC-1`, `AC-6`, `AC-14`, `AC-15`. Schema and RLS are approved (decision `P2`, Section 1 only).
 
 ## File Scope
 
-- **Files to read before starting:** `supabase/AGENTS.md`, `supabase/README.md`, `supabase/migrations/20261216000002_create_workout_templates.sql`, `apps/api/AGENTS.md`, `apps/api/tests/conftest.py`, `apps/api/tests/test_rls_integration.py`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Sections 1 and 6)
+- **Files to read before starting:** `supabase/AGENTS.md`, `supabase/README.md`, `supabase/migrations/20261216000002_create_workout_templates.sql`, `apps/api/AGENTS.md`, `apps/api/tests/conftest.py`, `apps/api/tests/test_rls_integration.py`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Sections 1 and 6)
 - **Files to create / modify:**
   - Create `supabase/migrations/20261217000001_create_health_data_archive.sql` (next free timestamp if a later migration is merged first)
   - Modify `apps/api/tests/test_rls_integration.py`
@@ -48,6 +48,6 @@ Implement Section 1 of [us-0014-samsung-health-export-import.md](../../designs/f
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (round 2, Mandatory Deep; round 1 payload CHECK gap fixed with IS NOT DISTINCT FROM).

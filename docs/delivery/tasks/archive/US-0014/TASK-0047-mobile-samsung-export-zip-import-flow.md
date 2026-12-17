@@ -3,18 +3,18 @@
 - **ID:** `TASK-0047`
 - **Tracking Issue:** `#76`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0046`
 
 ## Technical Objective
 
-Implement Section 4.3 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md): pick the export ZIP, read its bytes on Web and Android, extract only the workout sessions CSV with `fflate`, upload it, and show the result. Covers `AC-4`, `AC-8`, `AC-16`.
+Implement Section 4.3 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md): pick the export ZIP, read its bytes on Web and Android, extract only the workout sessions CSV with `fflate`, upload it, and show the result. Covers `AC-4`, `AC-8`, `AC-16`.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/src/features/health/IntegrationsScreen.tsx`, `apps/mobile/src/lib/api.ts`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Sections 4.3, 6)
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/src/features/health/IntegrationsScreen.tsx`, `apps/mobile/src/lib/api.ts`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Sections 4.3, 6)
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/health/export-zip.ts` (pure ZIP matching and extraction)
   - Create `apps/mobile/src/features/health/useSamsungImport.ts`
@@ -49,6 +49,6 @@ Implement Section 4.3 of [us-0014-samsung-health-export-import.md](../../designs
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (round 2, Deep tier; round 1 BLOCKED on 4 findings, all resolved: cache copy deleted on >300 MiB rejection, card refresh after import, no Web auto-start after consent, source_type_code in detail).
