@@ -6,7 +6,7 @@
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs` (`supabase` only if the technical design addendum requires a schema change)
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 7) and Section 3.7 (*Health Data Integration*)
-- **Related Designs / ADRs:** [US-0014](US-0014-samsung-health-export-import.md) (`Done`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`), [US-0014 technical design](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), a US-0019 technical design addendum (pending)
+- **Related Designs / ADRs:** [US-0014](US-0014-samsung-health-export-import.md) (`Done`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`), [US-0014 technical design](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), [US-0019 technical design addendum](../../designs/features/us-0019-full-health-data-archive.md) (`Approved`)
 
 ## Statement
 
@@ -42,7 +42,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 - Views, charts, or statistics of the archived data — `US-0015`, `US-0016`.
 - Health Connect sync — `US-0018`.
 - Background or server-side asynchronous processing.
-- Server-side import job state: the resume state lives on the device.
+- Server-side import job state beyond the current import generation, which only stops an import after `Delete imported data` (design addendum, `S1`): the resume state lives on the device.
 - Storing the original export file.
 
 ## Dependencies and Constraints
@@ -71,5 +71,5 @@ Planned decomposition, to be created by the task planner once the story is `Read
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.7).
 - [x] Testable acceptance criteria and explicit *Out of Scope* defined.
 - [x] `US-0014` `Done`.
-- [ ] US-0019 technical design addendum approved.
+- [x] US-0019 technical design addendum approved.
 - [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
