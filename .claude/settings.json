@@ -16,6 +16,10 @@
       "Bash(git -* push *--force*)",
       "Bash(git * --no-verify*)",
       "Bash(git *core.hooksPath=*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(git -* commit -n*)",
+      "Bash(git -* commit * -n*)",
 
       "PowerShell(git push *--force*)",
       "PowerShell(git push -f*)",
@@ -23,7 +27,11 @@
       "PowerShell(git push * +*)",
       "PowerShell(git -* push *--force*)",
       "PowerShell(git * --no-verify*)",
-      "PowerShell(git *core.hooksPath=*)"
+      "PowerShell(git *core.hooksPath=*)",
+      "PowerShell(git commit -n*)",
+      "PowerShell(git commit * -n*)",
+      "PowerShell(git -* commit -n*)",
+      "PowerShell(git -* commit * -n*)"
     ],
     "ask": [
       "Bash(git commit *)",
