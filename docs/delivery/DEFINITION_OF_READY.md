@@ -17,3 +17,4 @@ A User Story or Task may enter implementation only when it satisfies every crite
 8. **Files and boundaries mapped:** files to read, files to create/edit, and applicable area `AGENTS.md` files (e.g., [apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md)) are explicitly listed.
 9. **Verification plan defined:** expected test, lint, and typecheck commands are specified (or any unconfigured verification suite is explicitly noted).
 10. **Human approval for new dependencies or schema/security changes:** if the task introduces or upgrades dependencies or modifies schemas/security configurations, explicit user approval has already been obtained per [AGENTS.md](../../AGENTS.md).
+11. **Small task size:** the task touches one area only (`supabase`, `apps/api`, `packages/api-client`, `apps/mobile`, or `docs`), has a single verifiable objective, and is expected to stay near 300 changed lines, tests excluded. A task expected to exceed this is split during planning.

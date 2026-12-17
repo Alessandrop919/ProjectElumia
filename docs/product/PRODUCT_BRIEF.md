@@ -2,7 +2,7 @@
 
 - **Document:** `docs/product/PRODUCT_BRIEF.md`
 - **Status:** `Approved`
-- **Date:** `2026-12-16`
+- **Date:** `2026-12-17`
 - **Owner:** `Alessandro Petrini`
 
 ---
@@ -18,10 +18,13 @@ To prevent security debt, broken trust boundaries, and schema coupling as domain
 3. **Design System & Space Theme Alignment (Delivered — `US-0003`):** Align `apps/mobile/` to the canonical Observatory visual identity in [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) (10 Space Themes — 5 Dark Observatory with `umbra` default and 5 Daylight Ephemeris with `aphelion` default — signature `brandAmber`, 4-point SVG logo, local `IBM Plex Sans` & `JetBrains Mono` fonts, Core UI primitives, and Style A Precision Dock for `Home` + `Profile`) and evolve the profile appearance contract from `accent_color` to `{ theme_mode, dark_theme, light_theme }`.
 4. **Workouts Core (Delivered — `US-0004`):** Introduce the first domain module in dedicated `app.*` tables linked to `auth.users(id)`: structured hybrid workout sessions (`strength` + `cardio`), a pre-populated read-only standard exercise catalog (45 exercises with single-frame movement artwork; a shared placeholder until the per-exercise illustrations are delivered) plus RLS-isolated user custom exercises, session CRUD and "Duplicate previous session", a new `Workouts` tab in the Precision Dock (toward the 4-tab target `Home · Workouts · Profile · Habits`), normalized intra-session `Constellation Workout Map` charts and full per-exercise summary tables on History cards and Session Detail, backend-computed `[pr: ★]` badges per exercise, and a Weekly Workout Summary card on `Home` replacing the "Workspace ready" placeholder.
 5. **Workout Templates (Delivered — `US-0005`):** Add private, reusable workout templates with per-set targets that start as pre-filled sessions.
-6. **Live Workout Session & Rest Timer (Planned — `US-0007`):** Add set check-off during training with measured workout duration and rest.
-7. **Progress Trends (Planned — `US-0008`):** Add multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance.
-8. **Daily Habits & Streaks (Planned — `US-0006`):** Add the 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and the `Dot-Matrix Spectrogram`.
-9. **Personal Goals (Planned — `US-0009`) & Platform Hardening (Future):** Add Personal Goals (`Orbital Goal Rings`) linked to workouts and habits, alongside platform hardening (In-App Account Deletion `US-0010`, mandatory before the first public release; Custom Avatar Upload via Supabase Storage; OAuth/MFA; and CI/E2E automation).
+6. **Samsung Health Export Import & External Activities (Planned — `US-0014`):** Import the workout sessions recorded by a Samsung Galaxy Watch from the user's Samsung Health personal-data export into a private health data archive, and show them as read-only External Activities in the `Workouts` history.
+7. **Full Health Data Archive (Planned — `US-0019`):** Extend the export import to every health data category and per-session sample file, with resumable chunked import.
+8. **Health Connect Continuous Sync (Planned — `US-0018`):** Keep the archive current on Android by reading Samsung Health data from Android Health Connect.
+9. **Live Workout Session & Rest Timer (Planned — `US-0007`):** Add set check-off during training with measured workout duration and rest.
+10. **Progress Trends (Planned — `US-0008`):** Add multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance.
+11. **Daily Habits & Streaks (Planned — `US-0006`):** Add the 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and the `Dot-Matrix Spectrogram`.
+12. **Personal Goals (Planned — `US-0009`) & Platform Hardening (Future):** Add Personal Goals (`Orbital Goal Rings`) linked to workouts and habits, alongside platform hardening (In-App Account Deletion `US-0010`, mandatory before the first public release; Custom Avatar Upload via Supabase Storage; OAuth/MFA; and CI/E2E automation).
 
 Story IDs are stable identifiers and do not indicate delivery order; the sequence above does.
 
@@ -33,9 +36,10 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - straightforward email-and-password registration with verified email ownership, resilient sessions, and self-service password recovery;
   - an unambiguous first-time account setup step and editable personal preferences (`display_name`, `locale`, `timezone`, `unit_system`, and synced Space Themes);
   - fast, structured logging of hybrid strength and cardio workouts with automatic `metric`/`imperial` unit conversion, session duplication, weekly progress telemetry, and automatic personal record (`[pr: ★]`) recognition;
-  - strict isolation of their personal account and workout records from all other users and safe single-device sign-out.
+  - strict isolation of their personal account and workout records from all other users and safe single-device sign-out;
+  - a private, complete archive of the health and activity data recorded by their Samsung Galaxy Watch through Samsung Health, kept for future analysis inside Elumia (planned: `US-0014`, `US-0019`, `US-0018`).
 
-## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005`)
+## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005`; planned `US-0014` / `US-0019` / `US-0018`)
 
 ### 3.1 Authentication and Session Lifecycle
 
@@ -91,6 +95,23 @@ No unapproved domain module, entity, or workflow outside the active approved sco
 - **Independent history:** A saved session is an independent copy with an optional reference to its origin template. Editing or deleting a template never changes past sessions.
 - **`Workouts` tab placement:** Templates are reached through a `History | Templates` selector as a flat list ordered by most recent use. `+ Log Workout` continues to open an empty logger.
 
+### 3.7 Health Data Integration (Planned — `US-0014`, `US-0019`, `US-0018`)
+
+Samsung Health offers no cloud API to third parties: Galaxy Watch data reaches only the Samsung Health app on the paired Android phone. Elumia therefore collects it through two read-only channels and stores it in a private per-user archive.
+
+- **Single source:** Only data written by Samsung Health is imported. Other apps that write to Android Health Connect are ignored.
+- **Health Data Archive:** Every imported record is kept as one archive row per source record, holding the source, the data type, start and end times, the source record identifier, and the complete original payload. Per-record samples, such as heart rate during a workout, stay inside the same row. The archive is isolated per user by PostgreSQL `FORCE ROW LEVEL SECURITY` and is never editable by the user.
+- **Excluded categories:** Samsung Health app settings, gamification, and profile data are not archived: badges, preferences, service preferences, social status, reports, food favorites and frequent foods, and the Samsung Health user profile.
+- **Times:** Times are stored in UTC together with the original UTC offset of each record. Records are displayed in the local time at which they happened, not in the current profile timezone.
+- **External Activities:** Workout sessions in the archive are also exposed as read-only **External Activities**: a normalized Elumia activity type (the original Samsung code is kept), start and end, duration, distance, calories, and average, minimum, and maximum heart rate. They appear in the `Workouts` history among Elumia sessions with a Samsung Health source badge and open a read-only detail. They are not counted in the Weekly Workout Summary, the weekly streak, or personal records.
+- **Samsung Health export import (`US-0014`, `US-0019`):** On Web or Android, the user selects the ZIP file produced by Samsung Health's "Download personal data". The app opens the ZIP on the device and sends its files in small chunks, each a batch of whole files or a part of one large file; FastAPI validates and parses each file and never stores the original file. Re-importing a newer export merges without duplicates, using Samsung's record identifier. `US-0014` imports workout sessions only; `US-0019` imports every other category and the per-record sample files, with progress and resumption.
+- **Health Connect sync (`US-0018`):** On Android only, the app reads Samsung Health data from Health Connect when it is opened, including a return from the background, and when the user selects `Sync now`, with no background sync. It requests access to all history Health Connect holds. Changes and deletions made in Samsung Health are mirrored in the archive.
+- **Overlap between the two channels:** For each data type, Health Connect wins. Export data is kept only before the oldest Health Connect record of the same type. Workout sessions near that boundary are deduplicated by activity type and start time, within two minutes.
+- **Consent:** Before the first import or sync, the user gives explicit one-time consent on a screen that states which health data is stored and how to delete it. The consent is recorded with its time.
+- **Integrations screen:** `Profile` offers an `Integrations` screen showing the connection state and the last import or sync, `Disconnect` (stops syncing, keeps data), and `Delete imported data` (permanently deletes all archived records and External Activities after confirmation).
+- **Visibility across platforms:** Imported data is visible read-only on iOS, Android, and Web. The export import runs on Web and Android; the Health Connect sync runs on Android only.
+- **Approved dependencies:** `expo-document-picker` and `fflate` (`US-0014`) and `react-native-health-connect` (`US-0018`), each added only by the story that needs it.
+
 ## 4. Explicit Exclusions (Out of Scope)
 
 - **Extended template features:** Templates supplied by Elumia, folders, multi-week programs, assigning templates to days, template sharing, and automatic progression suggestions are excluded from `US-0005`.
@@ -100,18 +121,28 @@ No unapproved domain module, entity, or workflow outside the active approved sco
 - **Personal Goals (`US-0009`):** Goal entities, targets, and `Orbital Goal Rings` are deferred to `US-0009`.
 - **Manual avatar uploads and file storage:** User-uploaded image files, image pickers, MIME/size validation, and Supabase Storage buckets/policies (deferred; `V1.1` provides automatic DiceBear avatar URLs only).
 - **Extended authentication features:** OAuth/social login (Apple, Google, etc.), multi-factor authentication (MFA), in-app email address changes, cross-device/OTP password recovery templates, and multi-device session management (`scope: 'global'`).
-- **In-app account deletion execution (`US-0010`):** Deferred, but mandatory before the first public store/web release (`ON DELETE CASCADE` database readiness applies across `app.profiles` and all user-owned `app.*` workout tables).
+- **In-app account deletion execution (`US-0010`):** Deferred, but mandatory before the first public store/web release (`ON DELETE CASCADE` database readiness applies across `app.profiles` and all user-owned `app.*` tables, including workout and health data tables).
 - **Offline synchronization and excluded infrastructure:** Offline write queues/sync, Redis, dedicated asynchronous workers, and microservices (excluded per [AGENTS.md](../../AGENTS.md)).
+- **Health data integration limits (`US-0014`, `US-0019`, `US-0018`):**
+  - Other data channels: the Samsung Health Data SDK, a Wear OS app on the watch, and third-party aggregators such as Terra.
+  - Background sync, writing data to Health Connect or Samsung Health, and sources other than Samsung Health.
+  - Storing the original export file (no Supabase Storage is introduced).
+  - Editing archived records or External Activities, and converting them into Elumia workout sessions.
+  - Counting External Activities in the Weekly Workout Summary, streaks, or personal records.
+  - Views of daily data, heart rate charts, and automatic matching with Elumia workouts (future ideas `US-0015`, `US-0016`, `US-0017`).
 - **Pre-CI E2E harnesses:** Playwright Web E2E, `pgTAP` SQL test runners, and native Detox/Maestro suites are deferred until CI workflows are introduced.
 
 ## 5. Planned Future Roadmap (Subject to Human Approval)
 
 Listed in delivery order:
 
-1. **`US-0007` — Live Workout Session & Rest Timer:** Set check-off during training, with measured workout duration and rest. Depends on `US-0004`; it will also evaluate prompting to update the origin template when a workout ends.
-2. **`US-0008` — Progress Trends:** Multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance. Depends on `US-0004`; template comparisons depend on `US-0005`.
-3. **`US-0006` — Daily Habits & Streaks:** 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and `Dot-Matrix Spectrogram`.
-4. **`US-0009` — Personal Goals (`Orbital Goal Rings`):** Structured personal performance goals linked to workouts and habits with concentric orbital progress rings. Depends on `US-0004` and `US-0006`.
+1. **`US-0014` — Samsung Health Export Import & External Activities:** Health Data Archive, consent, `Integrations` screen, import of workout sessions from the Samsung Health export, and read-only External Activities in the `Workouts` history (Section 3.7).
+2. **`US-0019` — Full Health Data Archive:** Import of every other export category and of per-record sample files, with chunked, resumable import and progress. Depends on `US-0014`.
+3. **`US-0018` — Health Connect Continuous Sync:** Android read-only sync of Samsung Health data from Health Connect on app open and on demand, mirroring changes and deletions. Depends on `US-0014`.
+4. **`US-0007` — Live Workout Session & Rest Timer:** Set check-off during training, with measured workout duration and rest. Depends on `US-0004`; it will also evaluate prompting to update the origin template when a workout ends.
+5. **`US-0008` — Progress Trends:** Multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance. Depends on `US-0004`; template comparisons depend on `US-0005`.
+6. **`US-0006` — Daily Habits & Streaks:** 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and `Dot-Matrix Spectrogram`.
+7. **`US-0009` — Personal Goals (`Orbital Goal Rings`):** Structured personal performance goals linked to workouts and habits with concentric orbital progress rings. Depends on `US-0004` and `US-0006`.
 
 Platform hardening, not sequenced against the stories above:
 
@@ -127,6 +158,9 @@ Recorded for later evaluation only. They are not approved scope and require a re
 - **`US-0011` — Body Weight & Measurements:** Compare body trends with workout trends.
 - **`US-0012` — Data Export:** Download personal history as CSV or JSON.
 - **`US-0013` — Template Programs & Calendar:** Multi-week programs and assignment of templates to days.
+- **`US-0015` — Daily Health Data Views:** Show archived daily data, such as steps, sleep, and resting heart rate, possibly feeding `US-0006` Habits.
+- **`US-0016` — Workout Heart Rate Charts:** Chart the heart rate samples recorded during External Activities, possibly within `US-0008` Progress Trends.
+- **`US-0017` — Automatic Workout Matching:** Link an External Activity to the Elumia workout whose time overlaps it, so the workout shows the watch data. More precise once `US-0007` measures workout start and end.
 
 ## 6. Success Criteria (Current Approved Scope)
 
@@ -134,7 +168,8 @@ Recorded for later evaluation only. They are not approved scope and require a re
 - The post-login `(app)` Precision Dock shell, DiceBear `9.x` allowlist/fallback pipeline ([v1-1-app-shell-avatar-theme.md](../designs/features/v1-1-app-shell-avatar-theme.md)), and 10 Space Themes (`dark_theme`, `light_theme`, `elumia.appearance.v2`, [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md), [US-0003](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md)) pass backend, OpenAPI client, and mobile test suites.
 - `US-0004` Workouts Core ([US-0004](../requirements/user-stories/US-0004-workouts-core.md), [us-0004-workouts-core.md](../designs/features/us-0004-workouts-core.md)) passes PostgreSQL RLS/constraint integration tests, FastAPI unit tests, `@elumia/api-client` OpenAPI codegen/build checks, and `jest-expo` + RNTL tests covering hybrid workout CRUD, "Duplicate previous session", read-only global catalog + isolated custom exercises, canonical `kg`/`km` storage with `unit_system` conversion, backend-computed `[pr: ★]` badges, `Workouts` tab navigation, and the `Home` Weekly Summary card.
 - `US-0005` Workout Templates ([US-0005](../requirements/user-stories/US-0005-workout-templates.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks.
-- Zero cross-user profile, workout, template, or custom-exercise read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
+- The planned health data stories `US-0014`, `US-0019`, and `US-0018` each satisfy their acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks.
+- Zero cross-user profile, workout, template, custom-exercise, or health data read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
 - Zero manual DTO duplication between FastAPI Pydantic schemas and `apps/mobile/`.
 
 ## 7. Governance Traceability
@@ -145,6 +180,9 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0003: Elumia Design System Alignment & Space Theme Contract Evolution](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`Done`)
   - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
   - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Done`)
+  - [US-0014: Samsung Health Export Import & External Activities](../requirements/user-stories/US-0014-samsung-health-export-import.md) (`Draft`)
+  - [US-0019: Full Health Data Archive from the Samsung Health Export](../requirements/user-stories/US-0019-full-health-data-archive.md) (`Draft`)
+  - [US-0018: Health Connect Continuous Sync](../requirements/user-stories/US-0018-health-connect-sync.md) (`Draft`)
 - **Design Documents:**
   - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)
