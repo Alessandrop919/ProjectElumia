@@ -5,6 +5,34 @@ export type ClientOptions = {
 };
 
 /**
+ * ActivityHistoryListResponse
+ *
+ * Paginated history of workout sessions and External Activities, newest first.
+ */
+export type ActivityHistoryListResponse = {
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Items
+     */
+    items: Array<WorkoutActivityHistoryItem | ExternalActivityHistoryItem>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * ErrorDetail
  */
 export type ErrorDetail = {
@@ -101,6 +129,95 @@ export type ExerciseWriteRequest = {
      * Name
      */
     name: string;
+};
+
+/**
+ * ExternalActivityHistoryItem
+ *
+ * Activity history entry for an imported External Activity.
+ */
+export type ExternalActivityHistoryItem = {
+    external_activity: ExternalActivityResponse;
+    /**
+     * Kind
+     */
+    kind: 'external_activity';
+};
+
+/**
+ * ExternalActivityResponse
+ *
+ * Read-only projection of an imported activity; the source payload is omitted.
+ */
+export type ExternalActivityResponse = {
+    /**
+     * Activity Type
+     */
+    activity_type: 'walking' | 'running' | 'cycling' | 'hiking' | 'swimming' | 'strength_training' | 'circuit_training' | 'elliptical' | 'rowing' | 'stair_stepper' | 'yoga' | 'pilates' | 'other';
+    /**
+     * Calories Kcal
+     */
+    calories_kcal: number | null;
+    /**
+     * Channel
+     */
+    channel: 'export';
+    /**
+     * Distance Km
+     */
+    distance_km: number | null;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * End At
+     */
+    end_at: string;
+    /**
+     * Heart Rate Avg
+     */
+    heart_rate_avg: number | null;
+    /**
+     * Heart Rate Max
+     */
+    heart_rate_max: number | null;
+    /**
+     * Heart Rate Min
+     */
+    heart_rate_min: number | null;
+    /**
+     * Record Id
+     */
+    record_id: string;
+    /**
+     * Source
+     */
+    source: 'samsung_health';
+    /**
+     * Source Type Code
+     */
+    source_type_code: number;
+    /**
+     * Start At
+     */
+    start_at: string;
+    /**
+     * Utc Offset Minutes
+     */
+    utc_offset_minutes: number;
+};
+
+/**
+ * HealthConsentResponse
+ *
+ * Time of the caller's first health data consent.
+ */
+export type HealthConsentResponse = {
+    /**
+     * Consented At
+     */
+    consented_at: string;
 };
 
 /**
@@ -254,6 +371,88 @@ export type ProfileUpsertRequest = {
      * Unit System
      */
     unit_system?: 'metric' | 'imperial' | null;
+};
+
+/**
+ * SamsungHealthImportResponse
+ *
+ * Outcome of one Samsung Health exercise import.
+ */
+export type SamsungHealthImportResponse = {
+    /**
+     * Added
+     */
+    added: number;
+    skipped: SamsungHealthImportSkipped;
+    /**
+     * Unchanged
+     */
+    unchanged: number;
+    /**
+     * Updated
+     */
+    updated: number;
+};
+
+/**
+ * SamsungHealthImportSkipped
+ *
+ * Rows skipped by the import, counted per reason code.
+ */
+export type SamsungHealthImportSkipped = {
+    /**
+     * Invalid Id
+     */
+    invalid_id: number;
+    /**
+     * Invalid Offset
+     */
+    invalid_offset: number;
+    /**
+     * Invalid Row
+     */
+    invalid_row: number;
+    /**
+     * Invalid Time
+     */
+    invalid_time: number;
+    /**
+     * Other Source
+     */
+    other_source: number;
+};
+
+/**
+ * SamsungHealthIntegrationResponse
+ *
+ * Caller's Samsung Health consent, last import time, and imported count.
+ */
+export type SamsungHealthIntegrationResponse = {
+    /**
+     * Consented At
+     */
+    consented_at: string | null;
+    /**
+     * External Activity Count
+     */
+    external_activity_count: number;
+    /**
+     * Last Import At
+     */
+    last_import_at: string | null;
+};
+
+/**
+ * WorkoutActivityHistoryItem
+ *
+ * Activity history entry for an Elumia workout session.
+ */
+export type WorkoutActivityHistoryItem = {
+    /**
+     * Kind
+     */
+    kind: 'workout';
+    workout: WorkoutSessionSummaryResponse;
 };
 
 /**
@@ -965,6 +1164,56 @@ export type HealthCheckHealthGetResponses = {
 
 export type HealthCheckHealthGetResponse = HealthCheckHealthGetResponses[keyof HealthCheckHealthGetResponses];
 
+export type ListActivityHistoryData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Session Type
+         */
+        session_type?: 'all' | 'strength' | 'cardio' | 'hybrid';
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/activity-history';
+};
+
+export type ListActivityHistoryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListActivityHistoryError = ListActivityHistoryErrors[keyof ListActivityHistoryErrors];
+
+export type ListActivityHistoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ActivityHistoryListResponse;
+};
+
+export type ListActivityHistoryResponse = ListActivityHistoryResponses[keyof ListActivityHistoryResponses];
+
 export type ListExercisesData = {
     body?: never;
     path?: never;
@@ -1169,6 +1418,204 @@ export type UpdateExerciseResponses = {
 };
 
 export type UpdateExerciseResponse = UpdateExerciseResponses[keyof UpdateExerciseResponses];
+
+export type GetExternalActivityData = {
+    body?: never;
+    path: {
+        /**
+         * Record Id
+         */
+        record_id: string;
+    };
+    query?: never;
+    url: '/v1/external-activities/{record_id}';
+};
+
+export type GetExternalActivityErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetExternalActivityError = GetExternalActivityErrors[keyof GetExternalActivityErrors];
+
+export type GetExternalActivityResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExternalActivityResponse;
+};
+
+export type GetExternalActivityResponse = GetExternalActivityResponses[keyof GetExternalActivityResponses];
+
+export type AcceptHealthConsentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/health/consent';
+};
+
+export type AcceptHealthConsentErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type AcceptHealthConsentError = AcceptHealthConsentErrors[keyof AcceptHealthConsentErrors];
+
+export type AcceptHealthConsentResponses = {
+    /**
+     * Successful Response
+     */
+    200: HealthConsentResponse;
+};
+
+export type AcceptHealthConsentResponse = AcceptHealthConsentResponses[keyof AcceptHealthConsentResponses];
+
+export type DeleteHealthDataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/health/data';
+};
+
+export type DeleteHealthDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteHealthDataError = DeleteHealthDataErrors[keyof DeleteHealthDataErrors];
+
+export type DeleteHealthDataResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteHealthDataResponse = DeleteHealthDataResponses[keyof DeleteHealthDataResponses];
+
+export type GetSamsungHealthIntegrationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/health/integrations/samsung-health';
+};
+
+export type GetSamsungHealthIntegrationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetSamsungHealthIntegrationError = GetSamsungHealthIntegrationErrors[keyof GetSamsungHealthIntegrationErrors];
+
+export type GetSamsungHealthIntegrationResponses = {
+    /**
+     * Successful Response
+     */
+    200: SamsungHealthIntegrationResponse;
+};
+
+export type GetSamsungHealthIntegrationResponse = GetSamsungHealthIntegrationResponses[keyof GetSamsungHealthIntegrationResponses];
+
+export type ImportSamsungHealthExercisesData = {
+    body: string;
+    path?: never;
+    query?: never;
+    url: '/v1/health/samsung-health/exercise-imports';
+};
+
+export type ImportSamsungHealthExercisesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ImportSamsungHealthExercisesError = ImportSamsungHealthExercisesErrors[keyof ImportSamsungHealthExercisesErrors];
+
+export type ImportSamsungHealthExercisesResponses = {
+    /**
+     * Successful Response
+     */
+    200: SamsungHealthImportResponse;
+};
+
+export type ImportSamsungHealthExercisesResponse = ImportSamsungHealthExercisesResponses[keyof ImportSamsungHealthExercisesResponses];
 
 export type GetMeData = {
     body?: never;

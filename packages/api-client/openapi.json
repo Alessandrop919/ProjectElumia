@@ -1,6 +1,57 @@
 {
   "components": {
     "schemas": {
+      "ActivityHistoryListResponse": {
+        "description": "Paginated history of workout sessions and External Activities, newest first.",
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "external_activity": "#/components/schemas/ExternalActivityHistoryItem",
+                  "workout": "#/components/schemas/WorkoutActivityHistoryItem"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WorkoutActivityHistoryItem"
+                },
+                {
+                  "$ref": "#/components/schemas/ExternalActivityHistoryItem"
+                }
+              ]
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "ActivityHistoryListResponse",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -198,6 +249,181 @@
           "equipment"
         ],
         "title": "ExerciseWriteRequest",
+        "type": "object"
+      },
+      "ExternalActivityHistoryItem": {
+        "description": "Activity history entry for an imported External Activity.",
+        "properties": {
+          "external_activity": {
+            "$ref": "#/components/schemas/ExternalActivityResponse"
+          },
+          "kind": {
+            "const": "external_activity",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "external_activity"
+        ],
+        "title": "ExternalActivityHistoryItem",
+        "type": "object"
+      },
+      "ExternalActivityResponse": {
+        "description": "Read-only projection of an imported activity; the source payload is omitted.",
+        "properties": {
+          "activity_type": {
+            "enum": [
+              "walking",
+              "running",
+              "cycling",
+              "hiking",
+              "swimming",
+              "strength_training",
+              "circuit_training",
+              "elliptical",
+              "rowing",
+              "stair_stepper",
+              "yoga",
+              "pilates",
+              "other"
+            ],
+            "title": "Activity Type",
+            "type": "string"
+          },
+          "calories_kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calories Kcal"
+          },
+          "channel": {
+            "const": "export",
+            "title": "Channel",
+            "type": "string"
+          },
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "heart_rate_avg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heart Rate Avg"
+          },
+          "heart_rate_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heart Rate Max"
+          },
+          "heart_rate_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heart Rate Min"
+          },
+          "record_id": {
+            "format": "uuid",
+            "title": "Record Id",
+            "type": "string"
+          },
+          "source": {
+            "const": "samsung_health",
+            "title": "Source",
+            "type": "string"
+          },
+          "source_type_code": {
+            "title": "Source Type Code",
+            "type": "integer"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "utc_offset_minutes": {
+            "title": "Utc Offset Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "record_id",
+          "source",
+          "channel",
+          "activity_type",
+          "source_type_code",
+          "start_at",
+          "end_at",
+          "utc_offset_minutes",
+          "duration_seconds",
+          "distance_km",
+          "calories_kcal",
+          "heart_rate_avg",
+          "heart_rate_min",
+          "heart_rate_max"
+        ],
+        "title": "ExternalActivityResponse",
+        "type": "object"
+      },
+      "HealthConsentResponse": {
+        "description": "Time of the caller's first health data consent.",
+        "properties": {
+          "consented_at": {
+            "format": "date-time",
+            "title": "Consented At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consented_at"
+        ],
+        "title": "HealthConsentResponse",
         "type": "object"
       },
       "LastSessionSummary": {
@@ -515,6 +741,127 @@
           "display_name"
         ],
         "title": "ProfileUpsertRequest",
+        "type": "object"
+      },
+      "SamsungHealthImportResponse": {
+        "description": "Outcome of one Samsung Health exercise import.",
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/SamsungHealthImportSkipped"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "updated",
+          "unchanged",
+          "skipped"
+        ],
+        "title": "SamsungHealthImportResponse",
+        "type": "object"
+      },
+      "SamsungHealthImportSkipped": {
+        "description": "Rows skipped by the import, counted per reason code.",
+        "properties": {
+          "invalid_id": {
+            "title": "Invalid Id",
+            "type": "integer"
+          },
+          "invalid_offset": {
+            "title": "Invalid Offset",
+            "type": "integer"
+          },
+          "invalid_row": {
+            "title": "Invalid Row",
+            "type": "integer"
+          },
+          "invalid_time": {
+            "title": "Invalid Time",
+            "type": "integer"
+          },
+          "other_source": {
+            "title": "Other Source",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "invalid_row",
+          "invalid_id",
+          "invalid_time",
+          "invalid_offset",
+          "other_source"
+        ],
+        "title": "SamsungHealthImportSkipped",
+        "type": "object"
+      },
+      "SamsungHealthIntegrationResponse": {
+        "description": "Caller's Samsung Health consent, last import time, and imported count.",
+        "properties": {
+          "consented_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consented At"
+          },
+          "external_activity_count": {
+            "title": "External Activity Count",
+            "type": "integer"
+          },
+          "last_import_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Import At"
+          }
+        },
+        "required": [
+          "consented_at",
+          "last_import_at",
+          "external_activity_count"
+        ],
+        "title": "SamsungHealthIntegrationResponse",
+        "type": "object"
+      },
+      "WorkoutActivityHistoryItem": {
+        "description": "Activity history entry for an Elumia workout session.",
+        "properties": {
+          "kind": {
+            "const": "workout",
+            "title": "Kind",
+            "type": "string"
+          },
+          "workout": {
+            "$ref": "#/components/schemas/WorkoutSessionSummaryResponse"
+          }
+        },
+        "required": [
+          "kind",
+          "workout"
+        ],
+        "title": "WorkoutActivityHistoryItem",
         "type": "object"
       },
       "WorkoutDuplicateRequest": {
@@ -1923,6 +2270,109 @@
         "summary": "Health Check"
       }
     },
+    "/v1/activity-history": {
+      "get": {
+        "operationId": "listActivityHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_type",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "strength",
+                "cardio",
+                "hybrid"
+              ],
+              "title": "Session Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityHistoryListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Activity History",
+        "tags": [
+          "activity-history"
+        ]
+      }
+    },
     "/v1/exercises": {
       "get": {
         "operationId": "listExercises",
@@ -2351,6 +2801,346 @@
         "summary": "Update Exercise",
         "tags": [
           "exercises"
+        ]
+      }
+    },
+    "/v1/external-activities/{record_id}": {
+      "get": {
+        "operationId": "getExternalActivity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "record_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Record Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalActivityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get External Activity",
+        "tags": [
+          "activity-history"
+        ]
+      }
+    },
+    "/v1/health/consent": {
+      "put": {
+        "operationId": "acceptHealthConsent",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthConsentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Accept Health Consent",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/health/data": {
+      "delete": {
+        "operationId": "deleteHealthData",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Delete Health Data",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/health/integrations/samsung-health": {
+      "get": {
+        "operationId": "getSamsungHealthIntegration",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamsungHealthIntegrationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Samsung Health Integration",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/health/samsung-health/exercise-imports": {
+      "post": {
+        "operationId": "importSamsungHealthExercises",
+        "requestBody": {
+          "content": {
+            "text/csv": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SamsungHealthImportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Import Samsung Health Exercises",
+        "tags": [
+          "health"
         ]
       }
     },

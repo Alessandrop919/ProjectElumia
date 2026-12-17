@@ -3435,3 +3435,376 @@ async def test_custom_exercise_used_only_by_template_is_protected(
     assert deleted_template.status_code == 204
     assert await _is_in_use() is False
     assert (await client.delete(path, headers=headers)).status_code == 204
+
+
+_HEALTH_TABLES = (
+    "app.health_data_consents",
+    "app.health_records",
+    "app.external_activities",
+    "app.health_data_imports",
+)
+_INSERT_CONSENT = "INSERT INTO app.health_data_consents (user_id) VALUES (%s)"
+_INSERT_HEALTH_RECORD = (
+    "INSERT INTO app.health_records "
+    "(id, user_id, source, channel, data_type, source_record_id, "
+    "start_at, end_at, utc_offset_minutes, payload) "
+    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 60, %s)"
+)
+_INSERT_EXTERNAL_ACTIVITY = (
+    "INSERT INTO app.external_activities "
+    "(record_id, user_id, channel, activity_type, source_type_code, "
+    "start_at, end_at, utc_offset_minutes) "
+    "VALUES (%s, %s, %s, 'running', 1002, %s, %s, 60)"
+)
+_INSERT_HEALTH_IMPORT = (
+    "INSERT INTO app.health_data_imports (user_id, channel, last_completed_at) "
+    "VALUES (%s, %s, now())"
+)
+_HEALTH_START_AT = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+_HEALTH_END_AT = _HEALTH_START_AT + timedelta(minutes=30)
+_HEALTH_PAYLOAD = json.dumps({"row": {"datauuid": "abc"}, "format_version": "6315001"})
+
+
+def _health_record_params(
+    record_id: UUID,
+    user_id: UUID,
+    *,
+    source: str = "samsung_health",
+    channel: str = "export",
+    data_type: str = "com.samsung.shealth.exercise",
+    source_record_id: str | None = None,
+    end_at: datetime | None = _HEALTH_END_AT,
+    payload: str = _HEALTH_PAYLOAD,
+) -> tuple[object, ...]:
+    return (
+        record_id,
+        user_id,
+        source,
+        channel,
+        data_type,
+        source_record_id or record_id.hex,
+        _HEALTH_START_AT,
+        end_at,
+        payload,
+    )
+
+
+async def test_health_data_archive_rls_isolation_and_consent() -> None:
+    """Health data is private per owner and needs consent for archive writes."""
+    owner = uuid4()
+    intruder = uuid4()
+    record_id = uuid4()
+    unprojected_record_id = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=owner)
+        await seed_auth_user(admin_conn, user_id=intruder)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                for table_name in _HEALTH_TABLES:
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        await conn.execute(f"SELECT * FROM {table_name} LIMIT 1")
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, owner)
+                    # No consent yet: the archive rejects writes.
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege, match="row-level security policy"
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_HEALTH_RECORD,
+                                _health_record_params(record_id, owner),
+                            )
+
+                    await conn.execute(_INSERT_CONSENT, (owner,))
+                    await conn.execute(
+                        _INSERT_HEALTH_RECORD, _health_record_params(record_id, owner)
+                    )
+                    await conn.execute(
+                        _INSERT_EXTERNAL_ACTIVITY,
+                        (record_id, owner, "export", _HEALTH_START_AT, _HEALTH_END_AT),
+                    )
+                    await conn.execute(_INSERT_HEALTH_IMPORT, (owner, "export"))
+                    for table_name in _HEALTH_TABLES:
+                        cur = await conn.execute(f"SELECT user_id FROM {table_name}")
+                        assert await cur.fetchall() == [(owner,)]
+                    await conn.execute(
+                        _INSERT_HEALTH_RECORD,
+                        _health_record_params(unprojected_record_id, owner),
+                    )
+
+                    # Consent is inserted once and never changed.
+                    for sql in (
+                        "UPDATE app.health_data_consents SET consented_at = now()",
+                        "DELETE FROM app.health_data_consents",
+                    ):
+                        with pytest.raises(
+                            pg_errors.InsufficientPrivilege,
+                            match="permission denied for table health_data_consents",
+                        ):
+                            async with conn.transaction():
+                                await conn.execute(sql)
+
+                # A later transaction advances updated_at through the trigger.
+                async with conn.transaction():
+                    await _set_rls_context(conn, owner)
+                    for sql in (
+                        "UPDATE app.health_records SET end_at = end_at WHERE id = %s",
+                        (
+                            "UPDATE app.external_activities SET distance_km = 5 "
+                            "WHERE record_id = %s"
+                        ),
+                    ):
+                        updated = await conn.execute(sql, (record_id,))
+                        assert updated.rowcount == 1
+                    updated = await conn.execute(
+                        "UPDATE app.health_data_imports SET last_completed_at = now()"
+                    )
+                    assert updated.rowcount == 1
+                    cur = await conn.execute(
+                        "SELECT updated_at > created_at FROM app.health_records WHERE id = %s",
+                        (record_id,),
+                    )
+                    assert await cur.fetchone() == (True,)
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege, match="row-level security policy"
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "UPDATE app.health_records SET user_id = %s WHERE id = %s",
+                                (intruder, record_id),
+                            )
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, intruder)
+                    for table_name in _HEALTH_TABLES:
+                        cur = await conn.execute(f"SELECT user_id FROM {table_name}")
+                        assert await cur.fetchall() == []
+                    for sql in (
+                        "UPDATE app.health_records SET data_type = 'tampered'",
+                        "UPDATE app.external_activities SET activity_type = 'other'",
+                        "UPDATE app.health_data_imports SET last_completed_at = now()",
+                        "DELETE FROM app.health_records",
+                        "DELETE FROM app.external_activities",
+                        "DELETE FROM app.health_data_imports",
+                    ):
+                        changed = await conn.execute(sql)
+                        assert changed.rowcount == 0
+
+                    await conn.execute(_INSERT_CONSENT, (intruder,))
+                    rls_rejections = (
+                        (_INSERT_CONSENT, (owner,)),
+                        (_INSERT_HEALTH_RECORD, _health_record_params(uuid4(), owner)),
+                        (
+                            _INSERT_EXTERNAL_ACTIVITY,
+                            (record_id, owner, "export", _HEALTH_START_AT, _HEALTH_END_AT),
+                        ),
+                        (_INSERT_HEALTH_IMPORT, (owner, "export")),
+                    )
+                    for sql, params in rls_rejections:
+                        with pytest.raises(
+                            pg_errors.InsufficientPrivilege,
+                            match="row-level security policy",
+                        ):
+                            async with conn.transaction():
+                                await conn.execute(sql, params)
+
+                    # Foreign keys bypass RLS: only the composite key rejects this.
+                    with pytest.raises(pg_errors.ForeignKeyViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_EXTERNAL_ACTIVITY,
+                                (
+                                    unprojected_record_id,
+                                    intruder,
+                                    "export",
+                                    _HEALTH_START_AT,
+                                    _HEALTH_END_AT,
+                                ),
+                            )
+                    assert (
+                        exc_info.value.diag.constraint_name
+                        == "external_activities_record_owner_fk"
+                    )
+
+                # Without a consent row, inserts and updates are rejected again.
+                await admin_conn.execute(
+                    "DELETE FROM app.health_data_consents WHERE user_id = %s", (owner,)
+                )
+                async with conn.transaction():
+                    await _set_rls_context(conn, owner)
+                    for sql, params in (
+                        (_INSERT_HEALTH_RECORD, _health_record_params(uuid4(), owner)),
+                        (
+                            "UPDATE app.health_records SET end_at = end_at WHERE id = %s",
+                            (record_id,),
+                        ),
+                    ):
+                        with pytest.raises(
+                            pg_errors.InsufficientPrivilege,
+                            match="row-level security policy",
+                        ):
+                            async with conn.transaction():
+                                await conn.execute(sql, params)
+
+                    # Owners can delete their own projection and import rows.
+                    await conn.execute(
+                        _INSERT_EXTERNAL_ACTIVITY,
+                        (
+                            unprojected_record_id,
+                            owner,
+                            "export",
+                            _HEALTH_START_AT,
+                            _HEALTH_END_AT,
+                        ),
+                    )
+                    for sql, params in (
+                        (
+                            "DELETE FROM app.external_activities WHERE record_id = %s",
+                            (unprojected_record_id,),
+                        ),
+                        ("DELETE FROM app.health_data_imports WHERE user_id = %s", (owner,)),
+                    ):
+                        deleted = await conn.execute(sql, params)
+                        assert deleted.rowcount == 1
+
+                    # Deleting an archive row removes its projection.
+                    deleted = await conn.execute(
+                        "DELETE FROM app.health_records WHERE id = %s", (record_id,)
+                    )
+                    assert deleted.rowcount == 1
+                    cur = await conn.execute("SELECT count(*) FROM app.external_activities")
+                    assert await cur.fetchone() == (0,)
+        finally:
+            await delete_auth_user(admin_conn, intruder)
+            await delete_auth_user(admin_conn, owner)
+
+
+async def test_health_data_archive_postgres_constraints() -> None:
+    user_id = uuid4()
+    record_id = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn, conn.transaction():
+                await _set_rls_context(conn, user_id)
+                await conn.execute(_INSERT_CONSENT, (user_id,))
+                await conn.execute(
+                    _INSERT_HEALTH_RECORD,
+                    _health_record_params(record_id, user_id, source_record_id="uuid-1"),
+                )
+                # The same identifier is a different key under another data type,
+                # and records without an end time are allowed.
+                await conn.execute(
+                    _INSERT_HEALTH_RECORD,
+                    _health_record_params(
+                        uuid4(),
+                        user_id,
+                        data_type="com.samsung.health.step_count",
+                        source_record_id="uuid-1",
+                        end_at=None,
+                    ),
+                )
+
+                with pytest.raises(pg_errors.UniqueViolation) as unique_info:
+                    async with conn.transaction():
+                        await conn.execute(
+                            _INSERT_HEALTH_RECORD,
+                            _health_record_params(
+                                uuid4(), user_id, source_record_id="uuid-1"
+                            ),
+                        )
+                assert (
+                    unique_info.value.diag.constraint_name
+                    == "health_records_source_key_uq"
+                )
+
+                early = _HEALTH_START_AT - timedelta(seconds=1)
+                invalid_records = (
+                    ({"source": "health_connect"}, "health_records_source_check"),
+                    ({"channel": "health_connect"}, "health_records_channel_check"),
+                    ({"data_type": ""}, "health_records_data_type_check"),
+                    ({"data_type": "x" * 129}, "health_records_data_type_check"),
+                    ({"source_record_id": "x" * 129}, "health_records_source_record_id_check"),
+                    ({"end_at": early}, "health_records_time_order_check"),
+                    ({"payload": json.dumps({"row": []})}, "health_records_payload_check"),
+                    # A missing `row` makes the check NULL, which must still fail.
+                    ({"payload": json.dumps({})}, "health_records_payload_check"),
+                    ({"payload": json.dumps({"row": "x"})}, "health_records_payload_check"),
+                )
+                for overrides, expected_constraint in invalid_records:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_HEALTH_RECORD,
+                                _health_record_params(uuid4(), user_id, **overrides),
+                            )
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+
+                invalid_activities = (
+                    (
+                        _INSERT_EXTERNAL_ACTIVITY,
+                        (record_id, user_id, "health_connect", _HEALTH_START_AT, _HEALTH_END_AT),
+                        "external_activities_channel_check",
+                    ),
+                    (
+                        _INSERT_EXTERNAL_ACTIVITY,
+                        (record_id, user_id, "export", _HEALTH_START_AT, early),
+                        "external_activities_time_order_check",
+                    ),
+                    (
+                        _INSERT_HEALTH_IMPORT,
+                        (user_id, "health_connect"),
+                        "health_data_imports_channel_check",
+                    ),
+                )
+                for sql, params, expected_constraint in invalid_activities:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(sql, params)
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_health_data_archive_cascades_on_account_deletion() -> None:
+    user_id = uuid4()
+    record_id = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn, conn.transaction():
+                await _set_rls_context(conn, user_id)
+                await conn.execute(_INSERT_CONSENT, (user_id,))
+                await conn.execute(
+                    _INSERT_HEALTH_RECORD, _health_record_params(record_id, user_id)
+                )
+                await conn.execute(
+                    _INSERT_EXTERNAL_ACTIVITY,
+                    (record_id, user_id, "export", _HEALTH_START_AT, _HEALTH_END_AT),
+                )
+                await conn.execute(_INSERT_HEALTH_IMPORT, (user_id, "export"))
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+
+        for table_name in _HEALTH_TABLES:
+            cur = await admin_conn.execute(
+                f"SELECT count(*) FROM {table_name} WHERE user_id = %s", (user_id,)
+            )
+            assert await cur.fetchone() == (0,)

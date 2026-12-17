@@ -1,4 +1,5 @@
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
@@ -642,6 +643,52 @@ async def _build_session_detail(
     )
 
 
+async def hydrate_session_summaries(
+    cur: Any,
+    session_headers: Sequence[Sequence[Any]],
+) -> list[WorkoutSessionSummaryResponse]:
+    """Build history cards, in the given order, from session header rows.
+
+    Each header is `(id, title, performed_at, duration_seconds, created_at,
+    updated_at)`. Shared by `listWorkouts` and `listActivityHistory`.
+    """
+    session_ids = [header[0] for header in session_headers]
+    sets_by_session, exercise_ids = await _fetch_sets_by_session(cur, session_ids)
+    winning_set_ids = await _fetch_pr_winning_set_ids(cur, exercise_ids)
+
+    items: list[WorkoutSessionSummaryResponse] = []
+    for header in session_headers:
+        sid = header[0]
+        session_sets = sets_by_session.get(sid, [])
+        (
+            total_volume_kg,
+            total_distance_km,
+            exercise_count,
+            pr_count,
+            modalities,
+        ) = _compute_session_metrics(session_sets, winning_set_ids)
+        items.append(
+            WorkoutSessionSummaryResponse(
+                id=sid,
+                title=header[1],
+                performed_at=header[2],
+                duration_seconds=header[3],
+                set_count=len(session_sets),
+                exercise_count=exercise_count,
+                modalities=modalities,
+                total_volume_kg=total_volume_kg,
+                total_distance_km=total_distance_km,
+                pr_count=pr_count,
+                exercises=_build_exercise_summaries(
+                    session_sets, winning_set_ids
+                ),
+                created_at=header[4],
+                updated_at=header[5],
+            )
+        )
+    return items
+
+
 def _session_type_where_clause(session_type: SessionTypeFilter) -> str:
     if session_type == "strength":
         return (
@@ -833,42 +880,7 @@ async def list_workouts(
                 has_more=False,
             )
 
-        session_ids = [header[0] for header in session_headers]
-        sets_by_session, exercise_ids = await _fetch_sets_by_session(
-            cur, session_ids
-        )
-        winning_set_ids = await _fetch_pr_winning_set_ids(cur, exercise_ids)
-
-    items: list[WorkoutSessionSummaryResponse] = []
-    for header in session_headers:
-        sid = header[0]
-        session_sets = sets_by_session.get(sid, [])
-        (
-            total_volume_kg,
-            total_distance_km,
-            exercise_count,
-            pr_count,
-            modalities,
-        ) = _compute_session_metrics(session_sets, winning_set_ids)
-        items.append(
-            WorkoutSessionSummaryResponse(
-                id=sid,
-                title=header[1],
-                performed_at=header[2],
-                duration_seconds=header[3],
-                set_count=len(session_sets),
-                exercise_count=exercise_count,
-                modalities=modalities,
-                total_volume_kg=total_volume_kg,
-                total_distance_km=total_distance_km,
-                pr_count=pr_count,
-                exercises=_build_exercise_summaries(
-                    session_sets, winning_set_ids
-                ),
-                created_at=header[4],
-                updated_at=header[5],
-            )
-        )
+        items = await hydrate_session_summaries(cur, session_headers)
 
     return WorkoutSessionListResponse(
         items=items,

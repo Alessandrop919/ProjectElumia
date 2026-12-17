@@ -214,7 +214,7 @@ describe('Templates list', () => {
     await renderIndex();
 
     await waitFor(() => expect(screen.getByTestId('history-empty')).toBeTruthy());
-    expect(paths).toEqual(['/v1/workouts']);
+    expect(paths).toEqual(['/v1/activity-history']);
     expect(screen.queryByTestId('templates-new-button')).toBeNull();
   });
 
@@ -226,7 +226,7 @@ describe('Templates list', () => {
         : path === '/v1/workout-templates'
           ? json(200, [])
           : json(200, {
-              items: [makeSession('s1')],
+              items: [{ kind: 'workout', workout: makeSession('s1') }],
               total: 1,
               limit: 20,
               offset: 0,

@@ -1,12 +1,12 @@
 # US-0014: Samsung Health Export Import & External Activities
 
 - **ID:** `US-0014`
-- **Tracking Issue:** `pending`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Tracking Issue:** `#68`
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 6) and Section 3.7 (*Health Data Integration*)
-- **Related Designs / ADRs:** ADR-0003 and the US-0014 technical design (both pending); [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Related Designs / ADRs:** [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`), [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`); [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Statement
 
@@ -71,15 +71,17 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Dependencies and Constraints
 
-- **Story / ADR dependencies:** `US-0004` (`Done`), ADR-0001, ADR-0002. ADR-0003 (Health Data Archive, source rules, consent, and client-driven file upload without a worker) must be `Accepted` and a technical design approved before any task is `Ready`.
+- **Story / ADR dependencies:** `US-0004` (`Done`), ADR-0001, ADR-0002. ADR-0003 (`Accepted`) and the US-0014 technical design (`Approved`).
 - **Technical and security constraints:**
-  - New tables and RLS policies require explicit human approval of the technical design before any migration is written.
-  - Approved new dependencies: `expo-document-picker` and `fflate` (`apps/mobile`). Any other dependency needs separate approval.
+  - New tables and RLS policies: approved with the technical design (decision `P2`, Section 1 only).
+  - Approved new dependencies: `expo-document-picker`, `fflate`, and `expo-file-system` (`apps/mobile`, decision `P1`). Any other dependency needs separate approval.
   - Health data is sensitive personal data: it is never logged, never placed in URLs, and never sent anywhere other than the Elumia API.
   - All payloads are validated at the API and database boundaries; the import must stay within the request time and size limits set by the technical design.
   - The experience follows [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md).
 
 ## Open Points for Technical Design
+
+All resolved in the technical design (decisions `D1` to `D5`):
 
 - The normalized Elumia activity type list and the Samsung type code mapping.
 - The upload size limit and request time budget for the workout sessions CSV.
@@ -91,7 +93,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 Planned decomposition, to be created by the task planner once the story is `Ready`. Each task touches one area and stays near 300 changed lines, tests excluded:
 
-1. ADR-0003 and the US-0014 technical design (`docs`).
+1. ADR-0003 and the US-0014 technical design (`docs`) — done.
 2. Consent, Health Data Archive, and External Activity schema with FORCE RLS and integration tests (`supabase`).
 3. Consent endpoints and tests (`apps/api`).
 4. Workout sessions CSV parser as a pure function, with edge-case tests (`apps/api`).
@@ -107,5 +109,5 @@ Planned decomposition, to be created by the task planner once the story is `Read
 
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.7).
 - [x] Testable acceptance criteria and explicit *Out of Scope* defined.
-- [ ] ADR-0003 `Accepted` and technical design approved, including schema and RLS changes, with the open points above resolved.
-- [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
+- [x] ADR-0003 `Accepted` and technical design approved, including schema and RLS changes, with the open points above resolved.
+- [x] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.

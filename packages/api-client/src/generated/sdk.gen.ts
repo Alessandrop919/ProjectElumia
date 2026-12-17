@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetMeData, GetMeErrors, GetMeResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
+import type { AcceptHealthConsentData, AcceptHealthConsentErrors, AcceptHealthConsentResponses, CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteHealthDataData, DeleteHealthDataErrors, DeleteHealthDataResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetExternalActivityData, GetExternalActivityErrors, GetExternalActivityResponses, GetMeData, GetMeErrors, GetMeResponses, GetSamsungHealthIntegrationData, GetSamsungHealthIntegrationErrors, GetSamsungHealthIntegrationResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ImportSamsungHealthExercisesData, ImportSamsungHealthExercisesErrors, ImportSamsungHealthExercisesResponses, ListActivityHistoryData, ListActivityHistoryErrors, ListActivityHistoryResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,6 +22,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Health Check
  */
 export const healthCheckHealthGet = <ThrowOnError extends boolean = false>(options?: Options<HealthCheckHealthGetData, ThrowOnError>): RequestResult<HealthCheckHealthGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthCheckHealthGetResponses, unknown, ThrowOnError>({ url: '/health', ...options });
+
+/**
+ * List Activity History
+ */
+export const listActivityHistory = <ThrowOnError extends boolean = false>(options?: Options<ListActivityHistoryData, ThrowOnError>): RequestResult<ListActivityHistoryResponses, ListActivityHistoryErrors, ThrowOnError> => (options?.client ?? client).get<ListActivityHistoryResponses, ListActivityHistoryErrors, ThrowOnError>({ url: '/v1/activity-history', ...options });
 
 /**
  * List Exercises
@@ -53,6 +58,39 @@ export const updateExercise = <ThrowOnError extends boolean = false>(options: Op
     ...options,
     headers: {
         'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get External Activity
+ */
+export const getExternalActivity = <ThrowOnError extends boolean = false>(options: Options<GetExternalActivityData, ThrowOnError>): RequestResult<GetExternalActivityResponses, GetExternalActivityErrors, ThrowOnError> => (options.client ?? client).get<GetExternalActivityResponses, GetExternalActivityErrors, ThrowOnError>({ url: '/v1/external-activities/{record_id}', ...options });
+
+/**
+ * Accept Health Consent
+ */
+export const acceptHealthConsent = <ThrowOnError extends boolean = false>(options?: Options<AcceptHealthConsentData, ThrowOnError>): RequestResult<AcceptHealthConsentResponses, AcceptHealthConsentErrors, ThrowOnError> => (options?.client ?? client).put<AcceptHealthConsentResponses, AcceptHealthConsentErrors, ThrowOnError>({ url: '/v1/health/consent', ...options });
+
+/**
+ * Delete Health Data
+ */
+export const deleteHealthData = <ThrowOnError extends boolean = false>(options?: Options<DeleteHealthDataData, ThrowOnError>): RequestResult<DeleteHealthDataResponses, DeleteHealthDataErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteHealthDataResponses, DeleteHealthDataErrors, ThrowOnError>({ url: '/v1/health/data', ...options });
+
+/**
+ * Get Samsung Health Integration
+ */
+export const getSamsungHealthIntegration = <ThrowOnError extends boolean = false>(options?: Options<GetSamsungHealthIntegrationData, ThrowOnError>): RequestResult<GetSamsungHealthIntegrationResponses, GetSamsungHealthIntegrationErrors, ThrowOnError> => (options?.client ?? client).get<GetSamsungHealthIntegrationResponses, GetSamsungHealthIntegrationErrors, ThrowOnError>({ url: '/v1/health/integrations/samsung-health', ...options });
+
+/**
+ * Import Samsung Health Exercises
+ */
+export const importSamsungHealthExercises = <ThrowOnError extends boolean = false>(options: Options<ImportSamsungHealthExercisesData, ThrowOnError>): RequestResult<ImportSamsungHealthExercisesResponses, ImportSamsungHealthExercisesErrors, ThrowOnError> => (options.client ?? client).post<ImportSamsungHealthExercisesResponses, ImportSamsungHealthExercisesErrors, ThrowOnError>({
+    bodySerializer: null,
+    url: '/v1/health/samsung-health/exercise-imports',
+    ...options,
+    headers: {
+        'Content-Type': 'text/csv',
         ...options.headers
     }
 });

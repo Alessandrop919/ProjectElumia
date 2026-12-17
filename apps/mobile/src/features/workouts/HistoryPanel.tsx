@@ -1,8 +1,10 @@
 import type {
+  ActivityHistoryListResponse,
+  ExternalActivityResponse,
   WorkoutSessionExerciseSummary,
   WorkoutSessionSummaryResponse,
 } from '@elumia/api-client';
-import { duplicateWorkout, listWorkouts } from '@elumia/api-client';
+import { duplicateWorkout, listActivityHistory } from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,6 +15,8 @@ import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TelemetryTag } from '@/components/TelemetryTag';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { getActivityLabel, SAMSUNG_HEALTH_LABEL } from '@/features/health/activity-labels';
+import { formatOffsetDateTime } from '@/features/health/format-offset-time';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import {
@@ -51,6 +55,24 @@ function formatSessionDate(isoString: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} · ${pad(
     date.getHours(),
   )}:${pad(date.getMinutes())}`;
+}
+
+type HistoryItem = ActivityHistoryListResponse['items'][number];
+
+function historyItemKey(item: HistoryItem): string {
+  return item.kind === 'workout'
+    ? `workout:${item.workout.id}`
+    : `external:${item.external_activity.record_id}`;
+}
+
+function formatExternalMeta(activity: ExternalActivityResponse, unitSystem: UnitSystem) {
+  return [
+    formatOffsetDateTime(activity.start_at, activity.utc_offset_minutes),
+    activity.duration_seconds != null ? formatDuration(activity.duration_seconds) : null,
+    activity.distance_km != null ? formatDistance(activity.distance_km, unitSystem) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function formatSessionMeta(session: WorkoutSessionSummaryResponse) {
@@ -109,7 +131,7 @@ export function HistoryPanel({ duplicateLockRef }: HistoryPanelProps) {
   const unitSystem = me?.profile?.unit_system ?? 'metric';
 
   const [filter, setFilter] = useState<SessionFilter>('all');
-  const [sessions, setSessions] = useState<WorkoutSessionSummaryResponse[] | null>(null);
+  const [sessions, setSessions] = useState<HistoryItem[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -133,13 +155,13 @@ export function HistoryPanel({ duplicateLockRef }: HistoryPanelProps) {
       refreshPendingRef.current = offset === 0;
       setRefreshing(offset === 0);
       try {
-        const items: WorkoutSessionSummaryResponse[] = [];
+        const items: HistoryItem[] = [];
         let more = false;
         let fullPage = true;
         // A refresh can cover more sessions than the server returns in one request.
         do {
           const limit = Math.min(count - items.length, MAX_PAGE_SIZE);
-          const result = await listWorkouts({
+          const result = await listActivityHistory({
             client: apiClient,
             query: {
               session_type: filter,
@@ -163,7 +185,7 @@ export function HistoryPanel({ duplicateLockRef }: HistoryPanelProps) {
         // Sessions created between two requests shift the pages, so one can arrive twice.
         setSessions((previous) => {
           const kept = offset === 0 || !previous ? [] : previous;
-          return [...new Map([...kept, ...items].map((item) => [item.id, item])).values()];
+          return [...new Map([...kept, ...items].map((item) => [historyItemKey(item), item])).values()];
         });
         setHasMore(more);
         setLoadError(null);
@@ -342,7 +364,39 @@ export function HistoryPanel({ duplicateLockRef }: HistoryPanelProps) {
           </ObservatoryCard>
         )
       ) : (
-        sessions.map((session) => {
+        sessions.map((item) => {
+          if (item.kind === 'external_activity') {
+            const activity = item.external_activity;
+            const label = getActivityLabel(activity.activity_type);
+            const meta = formatExternalMeta(activity, unitSystem);
+            return (
+              <ObservatoryCard
+                key={historyItemKey(item)}
+                code={label}
+                testID={`history-external-${activity.record_id}`}
+                headerRight={
+                  <TelemetryTag
+                    value={SAMSUNG_HEALTH_LABEL}
+                    tone="accent"
+                    testID={`history-external-badge-${activity.record_id}`}
+                  />
+                }
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${label}, ${SAMSUNG_HEALTH_LABEL}. ${meta}`}
+                  testID={`history-external-open-${activity.record_id}`}
+                  onPress={() =>
+                    router.push(`/(app)/workouts/external/${activity.record_id}` as Href)
+                  }
+                  style={styles.sessionBody}
+                >
+                  <Text style={[styles.meta, { color: colors.inkMuted }]}>{meta}</Text>
+                </Pressable>
+              </ObservatoryCard>
+            );
+          }
+          const session = item.workout;
           const exercises = [...session.exercises].sort((a, b) => a.entry_order - b.entry_order);
           return (
             <ObservatoryCard

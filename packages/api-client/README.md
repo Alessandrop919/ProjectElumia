@@ -7,15 +7,16 @@ Internal TypeScript API client (`@elumia/api-client`) consumed by `apps/mobile/`
 ## Interface
 
 - `[package.json]` — Private ESM workspace package (`@elumia/api-client`, `main = "./dist/index.js"`, `types = "./dist/index.d.ts"`). Scripts: `generate` (`openapi-ts`), `build` (`tsc -p tsconfig.json`), `typecheck` (`tsc -p tsconfig.json --noEmit`).
-- `[openapi.json]` — Deterministic FastAPI OpenAPI 3.1 schema exported by [export_openapi.py](../../apps/api/scripts/export_openapi.py) (`/health`, `/v1/me`, `/v1/me/profile`, `/v1/exercises`, `/v1/exercises/{exercise_id}`, `/v1/workouts`, `/v1/workouts/summary`, `/v1/workouts/{session_id}`, `/v1/workouts/{session_id}/duplicate`, `/v1/workout-templates`, `/v1/workout-templates/{template_id}`, and their models).
+- `[openapi.json]` — Deterministic FastAPI OpenAPI 3.1 schema exported by [export_openapi.py](../../apps/api/scripts/export_openapi.py) (`/health`, `/v1/me`, `/v1/me/profile`, `/v1/exercises`, `/v1/exercises/{exercise_id}`, `/v1/workouts`, `/v1/workouts/summary`, `/v1/workouts/{session_id}`, `/v1/workouts/{session_id}/duplicate`, `/v1/workout-templates`, `/v1/workout-templates/{template_id}`, `/v1/health/integrations/samsung-health`, `/v1/health/consent`, `/v1/health/samsung-health/exercise-imports`, `/v1/health/data`, `/v1/external-activities/{record_id}`, `/v1/activity-history`, and their models).
 - `[openapi-ts.config.ts]` — `@hey-api/openapi-ts` config (`input: './openapi.json'`, `output: './src/generated'`, plugins `['@hey-api/typescript', '@hey-api/sdk', '@hey-api/client-fetch']`).
-- `[src/index.ts]` — Re-exports all generated SDK functions (`healthCheckHealthGet`, `getMe`, `upsertMyProfile`, `listExercises`, `createExercise`, `updateExercise`, `deleteExercise`, `listWorkouts`, `createWorkout`, `getWorkout`, `updateWorkout`, `deleteWorkout`, `duplicateWorkout`, `getWorkoutSummary`, `listWorkoutTemplates`, `createWorkoutTemplate`, `getWorkoutTemplate`, `updateWorkoutTemplate`, `deleteWorkoutTemplate`), generated request/response/error types, and `client` / `createClient` / `createConfig` helpers from `./generated`.
+- `[src/index.ts]` — Re-exports all generated SDK functions (`healthCheckHealthGet`, `getMe`, `upsertMyProfile`, `listExercises`, `createExercise`, `updateExercise`, `deleteExercise`, `listWorkouts`, `createWorkout`, `getWorkout`, `updateWorkout`, `deleteWorkout`, `duplicateWorkout`, `getWorkoutSummary`, `listWorkoutTemplates`, `createWorkoutTemplate`, `getWorkoutTemplate`, `updateWorkoutTemplate`, `deleteWorkoutTemplate`, `getSamsungHealthIntegration`, `acceptHealthConsent`, `importSamsungHealthExercises`, `deleteHealthData`, `getExternalActivity`, `listActivityHistory`), generated request/response/error types, and `client` / `createClient` / `createConfig` helpers from `./generated`.
 - `[tsconfig.json]` — Strict TypeScript config emitting ESM + `.d.ts` into `dist/`.
 
 ## Invariants
 
 - **Generated code boundary:** Never edit `src/generated/` manually; re-export `openapi.json` from `apps/api/` and run `generate`.
 - **Fresh-clone `dist/` prerequisite:** `dist/` is gitignored; run `pnpm --filter @elumia/api-client run build` before `apps/mobile/` typecheck, lint, tests, or Metro bundling.
+- **CSV import body:** `importSamsungHealthExercises` is generated with `bodySerializer: null` and `Content-Type: text/csv`, so the `body` string is sent as raw text (no JSON quoting); `apps/mobile/` covers this in `health-import-csv-request.test.ts`.
 - **Transport & secret neutrality:** Uses standard `fetch` with no hardcoded URLs or credentials; consumers configure `baseUrl` and Bearer interceptors at runtime (see [apps/mobile/src/lib/api.ts](../../apps/mobile/src/lib/api.ts)).
 
 ## Side Effects
