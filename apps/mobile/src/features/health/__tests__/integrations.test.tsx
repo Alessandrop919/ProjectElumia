@@ -41,11 +41,13 @@ const EMPTY: SamsungHealthIntegrationResponse = {
   consented_at: null,
   last_import_at: null,
   external_activity_count: 0,
+  archived_record_count: 0,
 };
 const IMPORTED: SamsungHealthIntegrationResponse = {
   consented_at: '2026-12-17T10:00:00Z',
   last_import_at: '2026-12-17T10:05:00Z',
   external_activity_count: 42,
+  archived_record_count: 0,
 };
 
 function json(status: number, body?: unknown): Response {

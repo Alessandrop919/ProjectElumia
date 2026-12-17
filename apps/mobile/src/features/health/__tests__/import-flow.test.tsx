@@ -51,6 +51,7 @@ const CONSENTED: SamsungHealthIntegrationResponse = {
   consented_at: '2026-12-17T10:00:00Z',
   last_import_at: null,
   external_activity_count: 0,
+  archived_record_count: 0,
 };
 const RESULT = {
   added: 3,

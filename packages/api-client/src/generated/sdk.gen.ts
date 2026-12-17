@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptHealthConsentData, AcceptHealthConsentErrors, AcceptHealthConsentResponses, CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteHealthDataData, DeleteHealthDataErrors, DeleteHealthDataResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetExternalActivityData, GetExternalActivityErrors, GetExternalActivityResponses, GetMeData, GetMeErrors, GetMeResponses, GetSamsungHealthIntegrationData, GetSamsungHealthIntegrationErrors, GetSamsungHealthIntegrationResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ImportSamsungHealthExercisesData, ImportSamsungHealthExercisesErrors, ImportSamsungHealthExercisesResponses, ListActivityHistoryData, ListActivityHistoryErrors, ListActivityHistoryResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
+import type { AcceptHealthConsentData, AcceptHealthConsentErrors, AcceptHealthConsentResponses, CompleteHealthArchiveImportData, CompleteHealthArchiveImportErrors, CompleteHealthArchiveImportResponses, CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteHealthDataData, DeleteHealthDataErrors, DeleteHealthDataResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetExternalActivityData, GetExternalActivityErrors, GetExternalActivityResponses, GetMeData, GetMeErrors, GetMeResponses, GetSamsungHealthIntegrationData, GetSamsungHealthIntegrationErrors, GetSamsungHealthIntegrationResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ImportHealthArchiveChunkData, ImportHealthArchiveChunkErrors, ImportHealthArchiveChunkResponses, ImportSamsungHealthExercisesData, ImportSamsungHealthExercisesErrors, ImportSamsungHealthExercisesResponses, ListActivityHistoryData, ListActivityHistoryErrors, ListActivityHistoryResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, StartHealthArchiveImportData, StartHealthArchiveImportErrors, StartHealthArchiveImportResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -81,6 +81,28 @@ export const deleteHealthData = <ThrowOnError extends boolean = false>(options?:
  * Get Samsung Health Integration
  */
 export const getSamsungHealthIntegration = <ThrowOnError extends boolean = false>(options?: Options<GetSamsungHealthIntegrationData, ThrowOnError>): RequestResult<GetSamsungHealthIntegrationResponses, GetSamsungHealthIntegrationErrors, ThrowOnError> => (options?.client ?? client).get<GetSamsungHealthIntegrationResponses, GetSamsungHealthIntegrationErrors, ThrowOnError>({ url: '/v1/health/integrations/samsung-health', ...options });
+
+/**
+ * Start Health Archive Import
+ */
+export const startHealthArchiveImport = <ThrowOnError extends boolean = false>(options?: Options<StartHealthArchiveImportData, ThrowOnError>): RequestResult<StartHealthArchiveImportResponses, StartHealthArchiveImportErrors, ThrowOnError> => (options?.client ?? client).post<StartHealthArchiveImportResponses, StartHealthArchiveImportErrors, ThrowOnError>({ url: '/v1/health/samsung-health/archive-imports', ...options });
+
+/**
+ * Import Health Archive Chunk
+ */
+export const importHealthArchiveChunk = <ThrowOnError extends boolean = false>(options: Options<ImportHealthArchiveChunkData, ThrowOnError>): RequestResult<ImportHealthArchiveChunkResponses, ImportHealthArchiveChunkErrors, ThrowOnError> => (options.client ?? client).post<ImportHealthArchiveChunkResponses, ImportHealthArchiveChunkErrors, ThrowOnError>({
+    url: '/v1/health/samsung-health/archive-imports/{generation}/chunks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Complete Health Archive Import
+ */
+export const completeHealthArchiveImport = <ThrowOnError extends boolean = false>(options: Options<CompleteHealthArchiveImportData, ThrowOnError>): RequestResult<CompleteHealthArchiveImportResponses, CompleteHealthArchiveImportErrors, ThrowOnError> => (options.client ?? client).post<CompleteHealthArchiveImportResponses, CompleteHealthArchiveImportErrors, ThrowOnError>({ url: '/v1/health/samsung-health/archive-imports/{generation}/complete', ...options });
 
 /**
  * Import Samsung Health Exercises
