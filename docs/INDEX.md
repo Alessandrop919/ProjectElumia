@@ -30,6 +30,9 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0003: Design System & Space Theme Alignment | [US-0003-design-system-alignment-space-themes.md](requirements/user-stories/US-0003-design-system-alignment-space-themes.md) | Story: align mobile with the Observatory Design System and Space Themes |
 | US-0004: Workouts Core | [US-0004-workouts-core.md](requirements/user-stories/US-0004-workouts-core.md) | Story: hybrid workout sessions, exercise catalog, summary |
 | US-0005: Workout Templates | [US-0005-workout-templates.md](requirements/user-stories/US-0005-workout-templates.md) | Story: private reusable workout templates |
+| US-0014: Samsung Health Export Import | [US-0014-samsung-health-export-import.md](requirements/user-stories/US-0014-samsung-health-export-import.md) | Story: health data archive, consent, workout import, External Activities |
+| US-0018: Health Connect Continuous Sync | [US-0018-health-connect-sync.md](requirements/user-stories/US-0018-health-connect-sync.md) | Story: Android read-only sync of Samsung Health data via Health Connect |
+| US-0019: Full Health Data Archive | [US-0019-full-health-data-archive.md](requirements/user-stories/US-0019-full-health-data-archive.md) | Story: import of every export category, chunked and resumable |
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
