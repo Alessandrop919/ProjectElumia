@@ -90,5 +90,5 @@ Map area and status labels strictly from the repository taxonomy:
 ### 5. Backfill Issue Numbers and Update `docs/INDEX.md`
 
 1. Update `- **Tracking Issue:** #N` (and parent `#M`) in `docs/requirements/user-stories/US-NNNN-<slug>.md` and `docs/delivery/tasks/TASK-NNNN-<slug>.md`.
-2. Register the newly created permanent User Story and Task documents in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1.
+2. Register the newly created permanent User Story document in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1; task files are not indexed.
 3. Do **not** run `git commit` or `git push` unless explicitly instructed by the user. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
