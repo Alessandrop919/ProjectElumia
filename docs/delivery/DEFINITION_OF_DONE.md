@@ -12,7 +12,7 @@ A Task or User Story may be marked `Done` only when all applicable criteria belo
    - all checks mandated by the modified area's `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md) including `npx jest`, [apps/api/AGENTS.md](../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md)) and [packages/api-client/README.md](../../packages/api-client/README.md) (`@elumia/api-client` build/typecheck when applicable) were run after the final edit;
    - every executed check passed without weakened or skipped assertions;
    - new non-trivial or risky logic (complex branches, parsers, auth/RLS, data writes, bug fixes) includes at least one targeted test that fails when the logic breaks — exercising boundary values (empty, zero, just below/above limits) — without adding cosmetic tests for trivial changes;
-   - if a test suite is not yet configured for an area (such as `supabase/tests/` `pgTAP`), no automatic or interactive dependency installation was triggered, and its absence is stated explicitly in the final report.
+   - if a test suite is not yet configured for an area, no automatic or interactive dependency installation was triggered, and its absence is stated explicitly in the final report.
 6. **Security and data hygiene:** no `.env` file, secret, token, or scratch artifact was added or exposed; input validation and least-privilege authorization rules are respected.
 7. **Independent review completed:** substantive design, code, or documentation changes underwent independent review in an isolated context, and all blocking findings were resolved.
 8. **Documentation aligned:** [docs/INDEX.md](../INDEX.md), impacted EGM `README.md` contracts, and User Story/Task/ADR statuses are updated.
