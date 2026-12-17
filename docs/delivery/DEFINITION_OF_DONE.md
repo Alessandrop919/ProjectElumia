@@ -5,8 +5,8 @@ A Task or User Story may be marked `Done` only when all applicable criteria belo
 ## Mandatory Criteria
 
 1. **Acceptance criteria satisfied:** every acceptance criterion defined in the User Story and Task is met and verifiable.
-2. **Project instructions respected:** changes comply with root [AGENTS.md](../../AGENTS.md) (including the English-only repository standard) and any applicable area `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md)).
-3. **Scope respected:** no unrequested edits outside agreed files; no out-of-scope product logic or infrastructure (including unapproved Redis, dedicated workers, or microservices).
+2. **Project instructions respected:** changes comply with root [AGENTS.md](../../AGENTS.md) and any applicable area `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md)).
+3. **Scope respected:** no unrequested edits outside agreed files; no out-of-scope product logic or infrastructure (including components outside the approved stack without an `Accepted` ADR).
 4. **Dependency governance respected:** any new or updated dependencies were approved by the user and installed with the mandated area tool (`pnpm` at root, `npx expo install` in `apps/mobile/`, `uv` in `apps/api/`).
 5. **Technical verification executed and reported truthfully:**
    - all checks mandated by the modified area's `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md) including `npx jest`, [apps/api/AGENTS.md](../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md)) and [packages/api-client/README.md](../../packages/api-client/README.md) (`@elumia/api-client` build/typecheck when applicable) were run after the final edit;

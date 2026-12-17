@@ -1,6 +1,6 @@
 # Backend API Agent Instructions (`apps/api/AGENTS.md`)
 
-This file specializes the root [AGENTS.md](../../AGENTS.md) for the Python/FastAPI backend in `apps/api/` without overriding repository-wide rules (English-only standard, dependency governance, human approval gates, security, documentation boundaries, and Git constraints). If any conflict arises, stop and ask the user for resolution before editing files.
+This file specializes the root [AGENTS.md](../../AGENTS.md) for the Python/FastAPI backend in `apps/api/` without overriding repository-wide rules. If any conflict arises, stop and ask the user for resolution before editing files.
 
 ## Dependency & Environment Management
 

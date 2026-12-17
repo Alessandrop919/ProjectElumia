@@ -7,7 +7,7 @@ A User Story or Task may enter implementation only when it satisfies every crite
 1. **Origin and approval:** the requirement or objective derives from an explicit user request or approval (anchored to `docs/product/PRODUCT_BRIEF.md` for product features); no feature or domain entity has been inferred or invented by agents.
 2. **Clarity and verifiability:** the objective is stated unambiguously with objective, testable acceptance criteria.
 3. **Defined scope:** both in-scope items and explicit exclusions (*Out of Scope*) are documented.
-4. **Alignment with initial stack and exclusions:** the solution fits the approved stack (React Native/Expo/TypeScript, Python/FastAPI, Supabase PostgreSQL/Auth/Storage) and requires no Redis, dedicated asynchronous workers, or microservices unless an `Accepted` ADR already authorizes them.
+4. **Alignment with initial stack and exclusions:** the solution fits the approved stack (React Native/Expo/TypeScript, Python/FastAPI, Supabase PostgreSQL/Auth/Storage) and requires no component outside the initial stack unless an `Accepted` ADR already authorizes it.
 5. **Architectural decisions resolved:** cross-cutting design choices and constraints are already documented and approved (design doc or `Accepted` ADR), leaving no open design decisions to the implementer.
 6. **Dependencies unblocked:** prerequisite tasks, API contracts, or database migrations are completed or explicitly sequenced.
 7. **Security and data assessed:** impacts on authentication, authorization, PostgreSQL RLS, Supabase Storage policies, input validation, and secret handling are identified.
