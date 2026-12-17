@@ -17,7 +17,7 @@ To prevent security debt, broken trust boundaries, and schema coupling as domain
 2. **V1.1 Post-Login Shell & Generated Avatar (Delivered — `US-0002`):** Establish the authenticated cross-platform navigation shell (`Home` and `Profile` tabs), a personalized authenticated `Home` screen, automatic illustrated avatar generation via DiceBear (with strict backend whitelist validation and local initials fallback), and synced app appearance persistence.
 3. **Design System & Space Theme Alignment (Delivered — `US-0003`):** Align `apps/mobile/` to the canonical Observatory visual identity in [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) (10 Space Themes — 5 Dark Observatory with `umbra` default and 5 Daylight Ephemeris with `aphelion` default — signature `brandAmber`, 4-point SVG logo, local `IBM Plex Sans` & `JetBrains Mono` fonts, Core UI primitives, and Style A Precision Dock for `Home` + `Profile`) and evolve the profile appearance contract from `accent_color` to `{ theme_mode, dark_theme, light_theme }`.
 4. **Workouts Core (Delivered — `US-0004`):** Introduce the first domain module in dedicated `app.*` tables linked to `auth.users(id)`: structured hybrid workout sessions (`strength` + `cardio`), a pre-populated read-only standard exercise catalog (45 exercises with single-frame movement artwork; a shared placeholder until the per-exercise illustrations are delivered) plus RLS-isolated user custom exercises, session CRUD and "Duplicate previous session", a new `Workouts` tab in the Precision Dock (toward the 4-tab target `Home · Workouts · Profile · Habits`), normalized intra-session `Constellation Workout Map` charts and full per-exercise summary tables on History cards and Session Detail, backend-computed `[pr: ★]` badges per exercise, and a Weekly Workout Summary card on `Home` replacing the "Workspace ready" placeholder.
-5. **Workout Templates (Next Approved Slice — `US-0005`):** Add private, reusable workout templates with per-set targets that start as pre-filled sessions.
+5. **Workout Templates (Delivered — `US-0005`):** Add private, reusable workout templates with per-set targets that start as pre-filled sessions.
 6. **Live Workout Session & Rest Timer (Planned — `US-0007`):** Add set check-off during training with measured workout duration and rest.
 7. **Progress Trends (Planned — `US-0008`):** Add multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance.
 8. **Daily Habits & Streaks (Planned — `US-0006`):** Add the 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and the `Dot-Matrix Spectrogram`.
@@ -108,11 +108,10 @@ No unapproved domain module, entity, or workflow outside the active approved sco
 
 Listed in delivery order:
 
-1. **`US-0005` — Workout Templates:** Approved scope in Section 3.6.
-2. **`US-0007` — Live Workout Session & Rest Timer:** Set check-off during training, with measured workout duration and rest. Depends on `US-0004`; it will also evaluate prompting to update the origin template when a workout ends.
-3. **`US-0008` — Progress Trends:** Multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance. Depends on `US-0004`; template comparisons depend on `US-0005`.
-4. **`US-0006` — Daily Habits & Streaks:** 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and `Dot-Matrix Spectrogram`.
-5. **`US-0009` — Personal Goals (`Orbital Goal Rings`):** Structured personal performance goals linked to workouts and habits with concentric orbital progress rings. Depends on `US-0004` and `US-0006`.
+1. **`US-0007` — Live Workout Session & Rest Timer:** Set check-off during training, with measured workout duration and rest. Depends on `US-0004`; it will also evaluate prompting to update the origin template when a workout ends.
+2. **`US-0008` — Progress Trends:** Multi-session Observatory SVG visualizations (`Signal Waveform`, `Step Telemetry Trace`) of load, volume, and distance. Depends on `US-0004`; template comparisons depend on `US-0005`.
+3. **`US-0006` — Daily Habits & Streaks:** 4th Precision Dock tab (`Habits`), timezone-aware daily habit check-ins, streaks, and `Dot-Matrix Spectrogram`.
+4. **`US-0009` — Personal Goals (`Orbital Goal Rings`):** Structured personal performance goals linked to workouts and habits with concentric orbital progress rings. Depends on `US-0004` and `US-0006`.
 
 Platform hardening, not sequenced against the stories above:
 
@@ -145,7 +144,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0002: Post-Login App Shell, Automatic DiceBear Avatar, and Theme Personalization](../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`Done`, appearance partially superseded by `US-0003`)
   - [US-0003: Elumia Design System Alignment & Space Theme Contract Evolution](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`Done`)
   - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
-  - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Draft`)
+  - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Done`)
 - **Design Documents:**
   - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

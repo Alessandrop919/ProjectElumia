@@ -3,14 +3,14 @@
 - **ID:** `TASK-0031`
 - **Tracking Issue:** `#51`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0030`
 
 ## Technical Objective
 
-Implement the five template operations, derived suggested weights, and write rules of Sections 2.1 to 2.5 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md). Covers the API side of `AC-1` to `AC-5`, `AC-8` (list order and last use), and `AC-12`.
+Implement the five template operations, derived suggested weights, and write rules of Sections 2.1 to 2.5 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md). Covers the API side of `AC-1` to `AC-5`, `AC-8` (list order and last use), and `AC-12`.
 
 ## File Scope
 
@@ -58,6 +58,6 @@ Implement the five template operations, derived suggested weights, and write rul
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `approved` (Deep, isolated context, 2026-12-17; no blocking findings, 1 pre-existing non-blocking note in `#51`).

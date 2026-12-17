@@ -3,14 +3,14 @@
 - **ID:** `TASK-0037`
 - **Tracking Issue:** `#57`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0036`
 
 ## Technical Objective
 
-Let users start a template in the pre-filled logger (Section 4.5 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md)) and add the `Start` actions to the list and the detail. Covers `AC-10` to `AC-13`, the `Start` part of `AC-8` and `AC-9`, the client side of `AC-14`, and `+ Log Workout` in `AC-16`.
+Let users start a template in the pre-filled logger (Section 4.5 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md)) and add the `Start` actions to the list and the detail. Covers `AC-10` to `AC-13`, the `Start` part of `AC-8` and `AC-9`, the client side of `AC-14`, and `+ Log Workout` in `AC-16`.
 
 ## File Scope
 
@@ -60,6 +60,6 @@ Let users start a template in the pre-filled logger (Section 4.5 of [us-0005-wor
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `clean` (no Must fix; 2 Should fix resolved; round 2 clean).

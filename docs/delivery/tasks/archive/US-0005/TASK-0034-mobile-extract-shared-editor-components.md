@@ -3,14 +3,14 @@
 - **ID:** `TASK-0034`
 - **Tracking Issue:** `#54`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0033`, merge of PR #47
 
 ## Technical Objective
 
-Prepare the template editor by extracting the exercise card and the numeric cell from `WorkoutEditor` (Section 4.3 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md)). Pure refactor, covering the session regression part of `AC-16`.
+Prepare the template editor by extracting the exercise card and the numeric cell from `WorkoutEditor` (Section 4.3 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md)). Pure refactor, covering the session regression part of `AC-16`.
 
 ## File Scope
 
@@ -49,6 +49,6 @@ Prepare the template editor by extracting the exercise card and the numeric cell
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (no Must fix or Should fix findings).

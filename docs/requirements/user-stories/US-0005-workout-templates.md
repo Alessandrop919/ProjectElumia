@@ -2,7 +2,7 @@
 
 - **ID:** `US-0005`
 - **Tracking Issue:** `#49`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 5) and Section 3.6 (*Workout Templates*)
@@ -90,15 +90,15 @@ Both resolved in the approved [technical design](../../designs/features/us-0005-
 
 ## Derived Tasks
 
-- [ ] [`TASK-0030`](../../delivery/tasks/TASK-0030-supabase-workout-templates-schema-rls.md) (`#50`) — Create app.workout_templates & app.workout_template_sets, Session Origin Reference, FORCE RLS & Integration Tests (`supabase`)
-- [ ] [`TASK-0031`](../../delivery/tasks/TASK-0031-api-workout-templates-crud-suggested-weights.md) (`#51`) — FastAPI /v1/workout-templates CRUD, Suggested Weights, Template Limit & Tests (`apps/api`)
-- [ ] [`TASK-0032`](../../delivery/tasks/TASK-0032-api-session-origin-and-exercise-usage.md) (`#52`) — FastAPI Session Origin Template, Duplicate Origin Copy & Template-Aware Exercise Usage (`apps/api`)
-- [ ] [`TASK-0033`](../../delivery/tasks/TASK-0033-api-client-workout-templates-openapi-codegen.md) (`#53`) — Export Updated OpenAPI 3.1 Schema and Regenerate/Build @elumia/api-client for Workout Templates (`packages/api-client`)
-- [ ] [`TASK-0034`](../../delivery/tasks/TASK-0034-mobile-extract-shared-editor-components.md) (`#54`) — Extract Shared Exercise Card and Numeric Cell from WorkoutEditor (No Behavior Change) (`apps/mobile`)
-- [ ] [`TASK-0035`](../../delivery/tasks/TASK-0035-mobile-template-editor-and-detail.md) (`#55`) — Mobile Template Editor (New, Edit, Duplicate) and Template Detail with Delete (`apps/mobile`)
-- [ ] [`TASK-0036`](../../delivery/tasks/TASK-0036-mobile-templates-list-and-history-navigation.md) (`#56`) — Mobile History | Templates Selector, Templates List, History Navigation & Catalog Copy (`apps/mobile`)
-- [ ] [`TASK-0037`](../../delivery/tasks/TASK-0037-mobile-start-template-prefilled-logger.md) (`#57`) — Mobile Start Template: Pre-filled Logger, Target Hints, Suggested Weights & Missing-Weight Warning (`apps/mobile`)
-- [ ] [`TASK-0038`](../../delivery/tasks/TASK-0038-mobile-save-session-as-template.md) (`#58`) — Mobile Save as Template from an Existing Session (`apps/mobile`)
+- [x] [`TASK-0030`](../../delivery/tasks/archive/US-0005/TASK-0030-supabase-workout-templates-schema-rls.md) (`#50`) — Create app.workout_templates & app.workout_template_sets, Session Origin Reference, FORCE RLS & Integration Tests (`supabase`)
+- [x] [`TASK-0031`](../../delivery/tasks/archive/US-0005/TASK-0031-api-workout-templates-crud-suggested-weights.md) (`#51`) — FastAPI /v1/workout-templates CRUD, Suggested Weights, Template Limit & Tests (`apps/api`)
+- [x] [`TASK-0032`](../../delivery/tasks/archive/US-0005/TASK-0032-api-session-origin-and-exercise-usage.md) (`#52`) — FastAPI Session Origin Template, Duplicate Origin Copy & Template-Aware Exercise Usage (`apps/api`)
+- [x] [`TASK-0033`](../../delivery/tasks/archive/US-0005/TASK-0033-api-client-workout-templates-openapi-codegen.md) (`#53`) — Export Updated OpenAPI 3.1 Schema and Regenerate/Build @elumia/api-client for Workout Templates (`packages/api-client`)
+- [x] [`TASK-0034`](../../delivery/tasks/archive/US-0005/TASK-0034-mobile-extract-shared-editor-components.md) (`#54`) — Extract Shared Exercise Card and Numeric Cell from WorkoutEditor (No Behavior Change) (`apps/mobile`)
+- [x] [`TASK-0035`](../../delivery/tasks/archive/US-0005/TASK-0035-mobile-template-editor-and-detail.md) (`#55`) — Mobile Template Editor (New, Edit, Duplicate) and Template Detail with Delete (`apps/mobile`)
+- [x] [`TASK-0036`](../../delivery/tasks/archive/US-0005/TASK-0036-mobile-templates-list-and-history-navigation.md) (`#56`) — Mobile History | Templates Selector, Templates List, History Navigation & Catalog Copy (`apps/mobile`)
+- [x] [`TASK-0037`](../../delivery/tasks/archive/US-0005/TASK-0037-mobile-start-template-prefilled-logger.md) (`#57`) — Mobile Start Template: Pre-filled Logger, Target Hints, Suggested Weights & Missing-Weight Warning (`apps/mobile`)
+- [x] [`TASK-0038`](../../delivery/tasks/archive/US-0005/TASK-0038-mobile-save-session-as-template.md) (`#58`) — Mobile Save as Template from an Existing Session (`apps/mobile`)
 - [x] [`TASK-0039`](../../delivery/tasks/archive/US-0005/TASK-0039-egm-readme-contracts-docs-sync-us-0005.md) (`#59`) — Sync EGM README.md Contracts & docs/INDEX.md for US-0005 (`docs`)
 
 ## Definition of Ready Checklist
