@@ -230,8 +230,18 @@ export default function TemplateDetailScreen() {
           >
             <View style={styles.footerColumn}>
               <Button
-                label="Edit"
+                label="Start"
                 variant="primary"
+                disabled={deleting}
+                testID="template-detail-start-button"
+                onPress={() =>
+                  router.push(`/(app)/workouts/templates/${templateId}/start` as Href)
+                }
+                style={styles.footerButton}
+              />
+              <Button
+                label="Edit"
+                variant="secondary"
                 disabled={deleting}
                 testID="template-detail-edit-button"
                 onPress={() =>

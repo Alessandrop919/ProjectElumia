@@ -673,6 +673,18 @@ function WorkoutDetailContent({
                 ) : null}
               </ObservatoryCard>
 
+              <Button
+                label="Save as template"
+                variant="secondary"
+                disabled={isMutating}
+                testID="workout-detail-save-as-template-button"
+                onPress={() =>
+                  router.push(
+                    `/(app)/workouts/templates/new?from_session=${encodeURIComponent(session.id)}` as Href,
+                  )
+                }
+              />
+
               <ConstellationChart
                 series={constellationSeries}
                 variant="extended"

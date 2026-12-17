@@ -1,5 +1,6 @@
 import type {
   ExerciseResponse,
+  WorkoutSessionDetailResponse,
   WorkoutTemplateDetailResponse,
   WorkoutTemplateSetInput,
   WorkoutTemplateWriteRequest,
@@ -51,6 +52,9 @@ const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f]/;
 /** What the form starts from: a stored template, a copy of one, or nothing. */
 export type TemplateDraft = Pick<WorkoutTemplateDetailResponse, 'name' | 'exercises'>;
 
+/** Thrown by `loadDraft` when the source no longer exists: retrying cannot help. */
+export class DraftNotFoundError extends Error {}
+
 const EMPTY_DRAFT: TemplateDraft = { name: '', exercises: [] };
 
 /**
@@ -69,6 +73,48 @@ export function findFreeCopyName(name: string, takenNames: readonly string[]): s
       return candidate;
     }
   }
+}
+
+/**
+ * Starting values from a logged session: each performed repetition count becomes a fixed target,
+ * duration and distance are copied, and weight, RPE, notes, and date are left out. Sets are grouped
+ * by `entry_order`, so consecutive blocks of the same exercise stay separate.
+ */
+export function draftFromSession(session: WorkoutSessionDetailResponse): TemplateDraft {
+  const sorted = [...session.sets].sort(
+    (a, b) => a.entry_order - b.entry_order || a.set_number - b.set_number,
+  );
+  const exercises: TemplateDraft['exercises'] = [];
+  let currentOrder: number | null = null;
+  for (const row of sorted) {
+    if (row.entry_order !== currentOrder) {
+      currentOrder = row.entry_order;
+      exercises.push({
+        exercise_id: row.exercise_id,
+        exercise_slug: row.exercise_slug,
+        exercise_name: row.exercise_name,
+        modality: row.modality,
+        muscle_group: row.muscle_group,
+        equipment: row.equipment,
+        sets: [],
+      });
+    }
+    exercises[exercises.length - 1].sets.push({
+      target_reps_min: row.modality === 'strength' ? row.reps : null,
+      target_reps_max: null,
+      target_duration_seconds: row.modality === 'cardio' ? row.duration_seconds : null,
+      target_distance_km: row.modality === 'cardio' ? row.distance_km : null,
+      suggested_weight_kg: null,
+    });
+  }
+  return {
+    // Code points, as the API counts them.
+    name: Array.from(session.title.trim())
+      .slice(0, MAX_TEMPLATE_NAME_LENGTH)
+      .join('')
+      .trim(),
+    exercises,
+  };
 }
 
 interface EditableSetRow {
@@ -730,6 +776,7 @@ export function TemplateEditorScreen({
 
   const [draft, setDraft] = useState<TemplateDraft | null>(loadDraft ? null : EMPTY_DRAFT);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -748,7 +795,12 @@ export function TemplateEditorScreen({
           setDraft(loaded);
         }
       } catch (err) {
-        if (!isCancelled()) {
+        if (isCancelled()) {
+          return;
+        }
+        if (err instanceof DraftNotFoundError) {
+          setNotFound(err.message);
+        } else {
           setLoadError(parseApiError(err, LOAD_ERROR).message);
         }
       }
@@ -860,6 +912,10 @@ export function TemplateEditorScreen({
           onSubmit={(payload) => void handleSubmit(payload)}
           onDirtyChange={setDirty}
         />
+      ) : notFound ? (
+        <View style={styles.errorState}>
+          <ErrorBanner message={notFound} testID="template-editor-not-found" />
+        </View>
       ) : loadError ? (
         <View style={styles.errorState}>
           <ErrorBanner

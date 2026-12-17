@@ -70,7 +70,10 @@ export function PrecisionDock({
 
   // The loggers, editors, and details own a sticky action footer: no dock under it.
   const leaf = segments[segments.length - 1];
-  if (segments.includes('workouts') && (leaf === 'new' || leaf === '[id]' || leaf === 'edit')) {
+  if (
+    segments.includes('workouts') &&
+    (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')
+  ) {
     return null;
   }
 

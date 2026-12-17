@@ -6,4 +6,4 @@ Source layout container (`src/`) packaged by `uv_build` for the `ProjectElumia` 
 
 ## Subdirectories & Boundaries
 
-- `api`: [./api/README.md](./api/README.md) — Core FastAPI ASGI package (`api.main:app`) exposing `GET /health`, `/v1/me`, `/v1/exercises`, and `/v1/workouts` with `config.py`, `auth/`, `db/`, `routers/`, and `schemas/`.
+- `api`: [./api/README.md](./api/README.md) — Core FastAPI ASGI package (`api.main:app`) exposing `GET /health`, `/v1/me`, `/v1/exercises`, `/v1/workouts`, and `/v1/workout-templates` with `config.py`, `auth/`, `db/`, `routers/`, and `schemas/`.

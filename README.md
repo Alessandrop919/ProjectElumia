@@ -2,13 +2,13 @@
 
 ## System Overview
 
-Monorepo for **ProjectElumia**, implementing the **V1 Foundation** ([US-0001](./docs/requirements/user-stories/US-0001-auth-onboarding-profile.md)), **V1.1 Post-Login Shell & Avatar Personalization** ([US-0002](./docs/requirements/user-stories/US-0002-app-shell-avatar-theme.md)), **US-0003 Observatory Design System & Space Themes** ([US-0003](./docs/requirements/user-stories/US-0003-design-system-alignment-space-themes.md)), and **US-0004 Workouts Core** ([US-0004](./docs/requirements/user-stories/US-0004-workouts-core.md)) vertical slices anchored to [PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md), [DESIGN_SYSTEM.md](./docs/designs/DESIGN_SYSTEM.md), [ADR-0001](./docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), and [ADR-0002](./docs/architecture/adr/ADR-0002-session-persistence-web-client-contract.md).
+Monorepo for **ProjectElumia**, implementing the **V1 Foundation** ([US-0001](./docs/requirements/user-stories/US-0001-auth-onboarding-profile.md)), **V1.1 Post-Login Shell & Avatar Personalization** ([US-0002](./docs/requirements/user-stories/US-0002-app-shell-avatar-theme.md)), **US-0003 Observatory Design System & Space Themes** ([US-0003](./docs/requirements/user-stories/US-0003-design-system-alignment-space-themes.md)), **US-0004 Workouts Core** ([US-0004](./docs/requirements/user-stories/US-0004-workouts-core.md)), and **US-0005 Workout Templates** ([US-0005](./docs/requirements/user-stories/US-0005-workout-templates.md)) vertical slices anchored to [PRODUCT_BRIEF.md](./docs/product/PRODUCT_BRIEF.md), [DESIGN_SYSTEM.md](./docs/designs/DESIGN_SYSTEM.md), [ADR-0001](./docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), and [ADR-0002](./docs/architecture/adr/ADR-0002-session-persistence-web-client-contract.md).
 
 Approved baseline stack (see workspace manifests for exact versions):
 - **Mobile / Web SPA (`apps/mobile/`):** Expo, React Native, TypeScript, Expo Router (`web.output: "single"`, scheme `elumia`), `@supabase/supabase-js`, `@elumia/api-client`, `expo-font` (local `.ttf` fonts), `react-native-svg`, ESLint, and Jest (`jest-expo` + RNTL).
 - **Backend API (`apps/api/`):** Python `>=3.13` (`uv`), FastAPI, `pyjwt[crypto]` (`ES256` JWKS), `psycopg_pool` (transaction-scoped RLS), Ruff, and Pytest.
 - **Shared API Client (`packages/api-client/`):** `@elumia/api-client` generated from FastAPI's OpenAPI 3.1 schema via `@hey-api/openapi-ts`.
-- **Data & Auth (`supabase/`):** PostgreSQL 17 (`app.profiles`, `app.exercises`, `app.workout_sessions`, `app.workout_sets` + `FORCE ROW LEVEL SECURITY` + `elumia_api`), Supabase Auth (`ES256` JWKS + PKCE), and Supabase Storage (unused; manual binary uploads deferred).
+- **Data & Auth (`supabase/`):** PostgreSQL 17 (`app.profiles`, `app.exercises`, `app.workout_sessions`, `app.workout_sets`, `app.workout_templates`, `app.workout_template_sets` + `FORCE ROW LEVEL SECURITY` + `elumia_api`), Supabase Auth (`ES256` JWKS + PKCE), and Supabase Storage (unused; manual binary uploads deferred).
 
 ## Local Interface & Invariants
 
@@ -20,10 +20,10 @@ Approved baseline stack (see workspace manifests for exact versions):
 ## Subdirectories & System Boundaries
 
 - `apps`: [./apps/README.md](./apps/README.md) — Executable monorepo applications:
-  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — FastAPI backend (`/health`, `/v1/me`, `/v1/me/profile`, DiceBear `9.x` allowlist, Space Themes, `/v1/exercises`, `/v1/workouts`, `ES256` JWKS, `psycopg_pool` RLS, OpenAPI export, Pytest suite); local rules in [./apps/api/AGENTS.md](./apps/api/AGENTS.md).
-  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo/RN/Web client (Auth, Onboarding, `(app)` Precision Dock `Home` · `Workouts` · `Profile`, workout logger/history/catalog, `Home` weekly summary, 10 Space Themes, `UserAvatar`, `ElumiaLogo`, Core UI primitives, Jest/RNTL tests); local rules in [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md).
+  - `apps/api`: [./apps/api/README.md](./apps/api/README.md) — FastAPI backend (`/health`, `/v1/me`, `/v1/me/profile`, DiceBear `9.x` allowlist, Space Themes, `/v1/exercises`, `/v1/workouts`, `/v1/workout-templates`, `ES256` JWKS, `psycopg_pool` RLS, OpenAPI export, Pytest suite); local rules in [./apps/api/AGENTS.md](./apps/api/AGENTS.md).
+  - `apps/mobile`: [./apps/mobile/README.md](./apps/mobile/README.md) — Expo/RN/Web client (Auth, Onboarding, `(app)` Precision Dock `Home` · `Workouts` · `Profile`, workout logger/history/catalog, workout templates (create, edit, start, save from a session), `Home` weekly summary, 10 Space Themes, `UserAvatar`, `ElumiaLogo`, Core UI primitives, Jest/RNTL tests); local rules in [./apps/mobile/AGENTS.md](./apps/mobile/AGENTS.md).
 - `packages/api-client`: [./packages/api-client/README.md](./packages/api-client/README.md) — Generated `@elumia/api-client` TypeScript SDK (`@hey-api/openapi-ts` + `tsc` `dist/` build).
-- `supabase`: [./supabase/README.md](./supabase/README.md) — Local/cloud Supabase config, `app.profiles` and Workouts + RLS migrations, the 45-exercise catalog seed, and local `seed.sql`; local rules in [./supabase/AGENTS.md](./supabase/AGENTS.md).
+- `supabase`: [./supabase/README.md](./supabase/README.md) — Local/cloud Supabase config, `app.profiles`, Workouts, and Workout Templates + RLS migrations, the 45-exercise catalog seed, and local `seed.sql`; local rules in [./supabase/AGENTS.md](./supabase/AGENTS.md).
 - `docs`: Governance, product, requirements, designs, ADRs, delivery, and tooling docs indexed in [./docs/INDEX.md](./docs/INDEX.md).
 - `.agents/skills`: Workspace task skills (`github-task-planner`, `github-task-runner`) mirroring `docs/delivery/tasks/` to GitHub Issues and Project v2 (`#1`).
 - `.github`: Pull Request ([pull_request_template.md](./.github/pull_request_template.md)) and Issue form templates.

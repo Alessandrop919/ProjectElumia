@@ -162,6 +162,14 @@ export function TemplatesPanel() {
                 </View>
               ))}
             </Pressable>
+            <Button
+              label="Start"
+              variant="primary"
+              size="sm"
+              accessibilityLabel={`Start ${template.name}`}
+              testID={`template-start-${template.id}`}
+              onPress={() => router.push(`/(app)/workouts/templates/${template.id}/start` as Href)}
+            />
           </ObservatoryCard>
         ))
       )}

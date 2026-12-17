@@ -1,8 +1,9 @@
 import type {
   ExerciseResponse,
   WorkoutSessionDetailResponse,
-  WorkoutSessionWriteRequest,
+  WorkoutSessionCreateRequest,
   WorkoutSetInput,
+  WorkoutTemplateDetailResponse,
 } from '@elumia/api-client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -47,10 +48,12 @@ export interface WorkoutEditorProps {
   mode: 'create' | 'edit';
   unitSystem: UnitSystem;
   initialSession?: WorkoutSessionDetailResponse;
+  /** Create mode only: pre-fills the rows and records the template as the session's origin. */
+  template?: WorkoutTemplateDetailResponse;
   submitting?: boolean;
   bannerError?: string | null;
   onDismissBannerError?: () => void;
-  onSubmit: (payload: WorkoutSessionWriteRequest) => Promise<void>;
+  onSubmit: (payload: WorkoutSessionCreateRequest) => Promise<void>;
   /** Reports whether the form differs from what it was first rendered with. */
   onDirtyChange?: (dirty: boolean) => void;
   topSlot?: React.ReactNode;
@@ -64,6 +67,8 @@ interface EditableSetRow {
   durationInput: string;
   distanceInput: string;
   rpeInput: string;
+  /** Template target shown as the reps placeholder, e.g. `5` or `8-12`. */
+  repsHint?: string;
   originalWeightKg?: number | null;
   initialWeightInput?: string;
   originalDistanceKm?: number | null;
@@ -204,10 +209,54 @@ function hydrateBlocksFromSession(
   return Array.from(grouped.values());
 }
 
+function hydrateBlocksFromTemplate(
+  template: WorkoutTemplateDetailResponse,
+  unitSystem: UnitSystem,
+): EditableExerciseBlock[] {
+  return template.exercises.map((exercise) => ({
+    localId: nextLocalId(),
+    exerciseId: exercise.exercise_id,
+    exerciseSlug: exercise.exercise_slug,
+    exerciseName: exercise.exercise_name,
+    modality: exercise.modality,
+    muscleGroup: exercise.muscle_group,
+    equipment: exercise.equipment,
+    showRpe: false,
+    sets: exercise.sets.map((target) => {
+      const initialWeightInput = kgToWeightInput(target.suggested_weight_kg, unitSystem);
+      const initialDistanceInput = kmToDistanceInput(target.target_distance_km, unitSystem);
+      const { target_reps_min: min, target_reps_max: max } = target;
+      return {
+        localId: nextLocalId(),
+        // Reps are logged, not copied: the target is only a hint.
+        repsInput: '',
+        repsHint: min == null ? undefined : max != null && max !== min ? `${min}-${max}` : `${min}`,
+        weightInput: initialWeightInput,
+        durationInput:
+          target.target_duration_seconds != null
+            ? formatDuration(target.target_duration_seconds)
+            : '',
+        distanceInput: initialDistanceInput,
+        rpeInput: '',
+        originalWeightKg: target.suggested_weight_kg,
+        initialWeightInput,
+        originalDistanceKm: target.target_distance_km,
+        initialDistanceInput,
+      };
+    }),
+  }));
+}
+
+function isWeightMissing(weightInput: string): boolean {
+  const trimmed = weightInput.trim();
+  return trimmed.length === 0 || parseDecimalInput(trimmed) === 0;
+}
+
 export function WorkoutEditor({
   mode,
   unitSystem,
   initialSession,
+  template,
   submitting = false,
   bannerError,
   onDismissBannerError,
@@ -219,7 +268,7 @@ export function WorkoutEditor({
   const { colors, resolvedScheme } = useTheme();
   const isDark = resolvedScheme === 'dark';
 
-  const [title, setTitle] = useState(() => initialSession?.title ?? '');
+  const [title, setTitle] = useState(() => initialSession?.title ?? template?.name ?? '');
   const [dateInput, setDateInput] = useState(() =>
     formatLocalDatePart(resolveInitialDate(initialSession?.performed_at)),
   );
@@ -234,7 +283,7 @@ export function WorkoutEditor({
   const [metadataExpanded, setMetadataExpanded] = useState(false);
 
   const [blocks, setBlocks] = useState<EditableExerciseBlock[]>(() =>
-    hydrateBlocksFromSession(initialSession, unitSystem),
+    template ? hydrateBlocksFromTemplate(template, unitSystem) : hydrateBlocksFromSession(initialSession, unitSystem),
   );
   const [pickerVisible, setPickerVisible] = useState(false);
 
@@ -368,6 +417,7 @@ export function WorkoutEditor({
           durationInput: previous?.durationInput ?? '',
           distanceInput: previous?.distanceInput ?? '',
           rpeInput: previous?.rpeInput ?? '',
+          repsHint: previous?.repsHint,
           originalWeightKg: previous?.originalWeightKg,
           initialWeightInput: previous?.initialWeightInput,
           originalDistanceKm: previous?.originalDistanceKm,
@@ -540,7 +590,6 @@ export function WorkoutEditor({
           let weightKg: number | null = null;
           const weightTrimmed = row.weightInput.trim();
           if (
-            mode === 'edit' &&
             row.originalWeightKg !== undefined &&
             weightTrimmed === (row.initialWeightInput ?? '').trim()
           ) {
@@ -585,7 +634,6 @@ export function WorkoutEditor({
           let distanceKm: number | null = null;
           const distanceTrimmed = row.distanceInput.trim();
           if (
-            mode === 'edit' &&
             row.originalDistanceKm !== undefined &&
             distanceTrimmed === (row.initialDistanceInput ?? '').trim()
           ) {
@@ -633,7 +681,7 @@ export function WorkoutEditor({
 
     setLocalErrorBanner(null);
 
-    const payload: WorkoutSessionWriteRequest = {
+    const payload: WorkoutSessionCreateRequest = {
       title: trimmedTitle,
       duration_seconds: resolvedDurationSeconds,
       notes: trimmedNotes ? trimmedNotes : null,
@@ -642,6 +690,10 @@ export function WorkoutEditor({
 
     if (resolvedPerformedAt) {
       payload.performed_at = resolvedPerformedAt;
+    }
+
+    if (template) {
+      payload.template_id = template.id;
     }
 
     submitInFlightRef.current = true;
@@ -959,13 +1011,13 @@ export function WorkoutEditor({
                             <>
                               <NumericCell
                                 testID={`block-${blockIndex}-set-${setIndex}-reps`}
-                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} reps`}
+                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} reps${row.repsHint ? `, target ${row.repsHint}` : ''}`}
                                 value={row.repsInput}
                                 onChangeText={(text) =>
                                   updateSetField(block.localId, row.localId, 'repsInput', text)
                                 }
                                 keyboardType="number-pad"
-                                placeholder="10"
+                                placeholder={row.repsHint ?? '10'}
                                 editable={!submitting}
                                 unit="REPS"
                                 invalid={Boolean(rowError)}
@@ -1059,6 +1111,19 @@ export function WorkoutEditor({
                             </Text>
                           </Pressable>
                         </View>
+
+                        {template &&
+                        isStrength &&
+                        block.equipment !== 'bodyweight' &&
+                        block.equipment !== 'none' &&
+                        isWeightMissing(row.weightInput) ? (
+                          <Text
+                            testID={`block-${blockIndex}-set-${setIndex}-weight-warning`}
+                            style={[styles.setErrorText, { color: colors.warn }]}
+                          >
+                            Weight not entered
+                          </Text>
+                        ) : null}
 
                         {rowError ? (
                           <Text
