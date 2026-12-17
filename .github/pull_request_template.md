@@ -30,4 +30,4 @@
 - [ ] Repository-wide English standard is respected across all modified files.
 - [ ] No secrets, `.env` files, or temporary/scratch files are included.
 - [ ] Independent review completed (for substantive code, schema, or design changes).
-- [ ] `docs/INDEX.md` and impacted `README.md` contracts updated if applicable.
+- [ ] `docs/INDEX.md` lists any new, moved, or deprecated permanent document, and impacted `README.md` contracts are updated, if applicable.

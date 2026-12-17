@@ -81,7 +81,7 @@ When both technical verification and independent review pass:
 1. Update `docs/delivery/tasks/TASK-NNNN-<slug>.md`:
    - Set `- **Status:** \`In Review\``
    - Check completed items under `Operational Checklist (DoR / DoD)` and record the independent review outcome.
-2. Update [docs/INDEX.md](../../../docs/INDEX.md) if any permanent documents or new `README.md` contracts were added.
+2. Update [docs/INDEX.md](../../../docs/INDEX.md) if any permanent documents or new `README.md` contracts were added (task files are not indexed).
 3. Post a structured English handoff comment on the GitHub Issue (using a temporary file in the harness scratch directory for `--body-file`) containing:
    - Summary of changes & touched files
    - Exact verification commands executed and observed outputs
@@ -99,4 +99,4 @@ When both technical verification and independent review pass:
 
 1. Run `git status --short --branch` to confirm no untracked scratch artifacts exist and only expected files were touched.
 2. Present a concise report to the user with links to modified local files, GitHub Issues, and the Project board (`https://github.com/users/Alessandrop919/projects/1`).
-3. Wait for explicit user instruction before committing, pushing, opening a PR, or transitioning tasks/issues to `Done` (`status:done`, `gh project item-edit ... --value "Done"`, `gh issue close`). Once a task (or its parent `US-NNNN`) is marked `Done` upon human confirmation, archive the completed task files via `git mv` into `docs/delivery/tasks/archive/US-NNNN/` (or `archive/misc/` for standalone tasks without a parent story), update non-sibling relative links inside each moved `TASK-NNNN-*.md` file for the two extra directory levels (`../` -> `../../../`, `../../` -> `../../../../`, `../../../` -> `../../../../../`), replace their individual rows in [docs/INDEX.md](../../../docs/INDEX.md) with a single summary row per archived story, and update the `Derived Tasks` links in `docs/requirements/user-stories/US-NNNN-*.md` to point to the archived paths.
+3. Wait for explicit user instruction before committing, pushing, opening a PR, or transitioning tasks/issues to `Done` (`status:done`, `gh project item-edit ... --value "Done"`, `gh issue close`). Once a task (or its parent `US-NNNN`) is marked `Done` upon human confirmation, archive the completed task files via `git mv` into `docs/delivery/tasks/archive/US-NNNN/` (or `archive/misc/` for standalone tasks without a parent story), update non-sibling relative links inside each moved `TASK-NNNN-*.md` file for the two extra directory levels (`../` -> `../../../`, `../../` -> `../../../../`, `../../../` -> `../../../../../`), and update the `Derived Tasks` links in `docs/requirements/user-stories/US-NNNN-*.md` to point to the archived paths.
