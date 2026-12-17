@@ -99,7 +99,7 @@ Both resolved in the approved [technical design](../../designs/features/us-0005-
 - [ ] [`TASK-0036`](../../delivery/tasks/TASK-0036-mobile-templates-list-and-history-navigation.md) (`#56`) — Mobile History | Templates Selector, Templates List, History Navigation & Catalog Copy (`apps/mobile`)
 - [ ] [`TASK-0037`](../../delivery/tasks/TASK-0037-mobile-start-template-prefilled-logger.md) (`#57`) — Mobile Start Template: Pre-filled Logger, Target Hints, Suggested Weights & Missing-Weight Warning (`apps/mobile`)
 - [ ] [`TASK-0038`](../../delivery/tasks/TASK-0038-mobile-save-session-as-template.md) (`#58`) — Mobile Save as Template from an Existing Session (`apps/mobile`)
-- [ ] [`TASK-0039`](../../delivery/tasks/TASK-0039-egm-readme-contracts-docs-sync-us-0005.md) (`#59`) — Sync EGM README.md Contracts & docs/INDEX.md for US-0005 (`docs`)
+- [x] [`TASK-0039`](../../delivery/tasks/archive/US-0005/TASK-0039-egm-readme-contracts-docs-sync-us-0005.md) (`#59`) — Sync EGM README.md Contracts & docs/INDEX.md for US-0005 (`docs`)
 
 ## Definition of Ready Checklist
 
