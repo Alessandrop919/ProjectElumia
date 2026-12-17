@@ -36,9 +36,11 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
+| US-0014 Samsung Health Import Design | [us-0014-samsung-health-export-import.md](designs/features/us-0014-samsung-health-export-import.md) | Technical design of the health data archive, export import, and External Activities |
 | Frontend Design System & Space Themes | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, space themes, typography, component specs |
 | ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Auth boundary, JWKS verification, RLS role |
 | ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
+| ADR-0003: Health Data Archive, Source Rules, Consent & Upload | [ADR-0003-health-data-archive-source-rules-consent-upload.md](architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) | Per-user JSONB archive, source and overlap rules, consent, client-driven upload |
 
 ## Delivery & Tasks
 
