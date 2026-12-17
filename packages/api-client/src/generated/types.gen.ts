@@ -273,6 +273,38 @@ export type WorkoutDuplicateRequest = {
 };
 
 /**
+ * WorkoutSessionCreateRequest
+ *
+ * Creation payload: the origin template can only be set when logging a session.
+ */
+export type WorkoutSessionCreateRequest = {
+    /**
+     * Duration Seconds
+     */
+    duration_seconds?: number | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Performed At
+     */
+    performed_at?: string | null;
+    /**
+     * Sets
+     */
+    sets: Array<WorkoutSetInput>;
+    /**
+     * Template Id
+     */
+    template_id?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * WorkoutSessionDetailResponse
  *
  * Full workout session detail including ordered sets and derived PR counts.
@@ -306,6 +338,10 @@ export type WorkoutSessionDetailResponse = {
      * Sets
      */
     sets: Array<WorkoutSetResponse>;
+    /**
+     * Template Id
+     */
+    template_id: string | null;
     /**
      * Title
      */
@@ -689,6 +725,226 @@ export type WorkoutSummaryResponse = {
     weekly_streak_weeks: number;
 };
 
+/**
+ * WorkoutTemplateDetailResponse
+ *
+ * Full workout template with targets and derived weight suggestions.
+ */
+export type WorkoutTemplateDetailResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Exercises
+     */
+    exercises: Array<WorkoutTemplateExerciseResponse>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * WorkoutTemplateExerciseInput
+ *
+ * One exercise block; its position and set numbers come from array order.
+ */
+export type WorkoutTemplateExerciseInput = {
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Sets
+     */
+    sets: Array<WorkoutTemplateSetInput>;
+};
+
+/**
+ * WorkoutTemplateExerciseResponse
+ *
+ * Ordered exercise block inside a WorkoutTemplateDetailResponse.
+ */
+export type WorkoutTemplateExerciseResponse = {
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Exercise Name
+     */
+    exercise_name: string;
+    /**
+     * Exercise Slug
+     */
+    exercise_slug: string | null;
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Sets
+     */
+    sets: Array<WorkoutTemplateSetResponse>;
+};
+
+/**
+ * WorkoutTemplateExerciseSummary
+ *
+ * Ordered exercise block inside a WorkoutTemplateSummaryResponse.
+ */
+export type WorkoutTemplateExerciseSummary = {
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Exercise Id
+     */
+    exercise_id: string;
+    /**
+     * Exercise Name
+     */
+    exercise_name: string;
+    /**
+     * Exercise Slug
+     */
+    exercise_slug: string | null;
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Set Count
+     */
+    set_count: number;
+};
+
+/**
+ * WorkoutTemplateSetInput
+ *
+ * Validated strength or cardio target; a fixed target has no maximum.
+ */
+export type WorkoutTemplateSetInput = {
+    /**
+     * Target Distance Km
+     */
+    target_distance_km?: number | null;
+    /**
+     * Target Duration Seconds
+     */
+    target_duration_seconds?: number | null;
+    /**
+     * Target Reps Max
+     */
+    target_reps_max?: number | null;
+    /**
+     * Target Reps Min
+     */
+    target_reps_min?: number | null;
+};
+
+/**
+ * WorkoutTemplateSetResponse
+ *
+ * Stored target with the weight suggested by the caller's latest session.
+ */
+export type WorkoutTemplateSetResponse = {
+    /**
+     * Suggested Weight Kg
+     */
+    suggested_weight_kg: number | null;
+    /**
+     * Target Distance Km
+     */
+    target_distance_km: number | null;
+    /**
+     * Target Duration Seconds
+     */
+    target_duration_seconds: number | null;
+    /**
+     * Target Reps Max
+     */
+    target_reps_max: number | null;
+    /**
+     * Target Reps Min
+     */
+    target_reps_min: number | null;
+};
+
+/**
+ * WorkoutTemplateSummaryResponse
+ *
+ * Template list card projection with derived last use.
+ */
+export type WorkoutTemplateSummaryResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Exercises
+     */
+    exercises: Array<WorkoutTemplateExerciseSummary>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Last Used At
+     */
+    last_used_at: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Set Count
+     */
+    set_count: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * WorkoutTemplateWriteRequest
+ *
+ * Validated payload for creating or updating a workout template.
+ */
+export type WorkoutTemplateWriteRequest = {
+    /**
+     * Exercises
+     */
+    exercises: Array<WorkoutTemplateExerciseInput>;
+    /**
+     * Name
+     */
+    name: string;
+};
+
 export type HealthCheckHealthGetData = {
     body?: never;
     path?: never;
@@ -988,6 +1244,228 @@ export type UpsertMyProfileResponses = {
 
 export type UpsertMyProfileResponse = UpsertMyProfileResponses[keyof UpsertMyProfileResponses];
 
+export type ListWorkoutTemplatesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/workout-templates';
+};
+
+export type ListWorkoutTemplatesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListWorkoutTemplatesError = ListWorkoutTemplatesErrors[keyof ListWorkoutTemplatesErrors];
+
+export type ListWorkoutTemplatesResponses = {
+    /**
+     * Response Listworkouttemplates
+     *
+     * Successful Response
+     */
+    200: Array<WorkoutTemplateSummaryResponse>;
+};
+
+export type ListWorkoutTemplatesResponse = ListWorkoutTemplatesResponses[keyof ListWorkoutTemplatesResponses];
+
+export type CreateWorkoutTemplateData = {
+    body: WorkoutTemplateWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/workout-templates';
+};
+
+export type CreateWorkoutTemplateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateWorkoutTemplateError = CreateWorkoutTemplateErrors[keyof CreateWorkoutTemplateErrors];
+
+export type CreateWorkoutTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    201: WorkoutTemplateDetailResponse;
+};
+
+export type CreateWorkoutTemplateResponse = CreateWorkoutTemplateResponses[keyof CreateWorkoutTemplateResponses];
+
+export type DeleteWorkoutTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: string;
+    };
+    query?: never;
+    url: '/v1/workout-templates/{template_id}';
+};
+
+export type DeleteWorkoutTemplateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteWorkoutTemplateError = DeleteWorkoutTemplateErrors[keyof DeleteWorkoutTemplateErrors];
+
+export type DeleteWorkoutTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteWorkoutTemplateResponse = DeleteWorkoutTemplateResponses[keyof DeleteWorkoutTemplateResponses];
+
+export type GetWorkoutTemplateData = {
+    body?: never;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: string;
+    };
+    query?: never;
+    url: '/v1/workout-templates/{template_id}';
+};
+
+export type GetWorkoutTemplateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetWorkoutTemplateError = GetWorkoutTemplateErrors[keyof GetWorkoutTemplateErrors];
+
+export type GetWorkoutTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkoutTemplateDetailResponse;
+};
+
+export type GetWorkoutTemplateResponse = GetWorkoutTemplateResponses[keyof GetWorkoutTemplateResponses];
+
+export type UpdateWorkoutTemplateData = {
+    body: WorkoutTemplateWriteRequest;
+    path: {
+        /**
+         * Template Id
+         */
+        template_id: string;
+    };
+    query?: never;
+    url: '/v1/workout-templates/{template_id}';
+};
+
+export type UpdateWorkoutTemplateErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdateWorkoutTemplateError = UpdateWorkoutTemplateErrors[keyof UpdateWorkoutTemplateErrors];
+
+export type UpdateWorkoutTemplateResponses = {
+    /**
+     * Successful Response
+     */
+    200: WorkoutTemplateDetailResponse;
+};
+
+export type UpdateWorkoutTemplateResponse = UpdateWorkoutTemplateResponses[keyof UpdateWorkoutTemplateResponses];
+
 export type ListWorkoutsData = {
     body?: never;
     path?: never;
@@ -1039,7 +1517,7 @@ export type ListWorkoutsResponses = {
 export type ListWorkoutsResponse = ListWorkoutsResponses[keyof ListWorkoutsResponses];
 
 export type CreateWorkoutData = {
-    body: WorkoutSessionWriteRequest;
+    body: WorkoutSessionCreateRequest;
     path?: never;
     query?: never;
     url: '/v1/workouts';

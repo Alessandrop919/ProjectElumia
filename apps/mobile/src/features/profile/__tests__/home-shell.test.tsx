@@ -631,7 +631,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       await fireEvent.press(screen.getByTestId('home-log-workout-button'));
       expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/new', { withAnchor: true });
       await fireEvent.press(screen.getByTestId('home-history-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts');
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts?view=history');
       await fireEvent.press(screen.getByTestId('home-weekly-last-button'));
       expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/sess-9', {
         withAnchor: true,

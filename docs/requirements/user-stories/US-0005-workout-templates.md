@@ -1,12 +1,12 @@
 # US-0005: Workout Templates
 
 - **ID:** `US-0005`
-- **Tracking Issue:** `pending`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Tracking Issue:** `#49`
+- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 5) and Section 3.6 (*Workout Templates*)
-- **Related Designs / ADRs:** Technical design `pending`; [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Related Designs / ADRs:** [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md) (`Approved`); [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Statement
 
@@ -83,16 +83,27 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Open Points for Technical Design
 
-- Whether duplicating a session started from a template keeps the origin reference.
-- How suggested weights are matched when the same exercise appears more than once in a template or session.
+Both resolved in the approved [technical design](../../designs/features/us-0005-workout-templates.md):
+
+- Whether duplicating a session started from a template keeps the origin reference: **yes** (`D1`).
+- How suggested weights are matched when the same exercise appears more than once in a template or session: **by occurrence, then by set** (`D2`).
 
 ## Derived Tasks
 
-None yet. Tasks are derived after the technical design is approved.
+- [ ] [`TASK-0030`](../../delivery/tasks/TASK-0030-supabase-workout-templates-schema-rls.md) (`#50`) — Create app.workout_templates & app.workout_template_sets, Session Origin Reference, FORCE RLS & Integration Tests (`supabase`)
+- [ ] [`TASK-0031`](../../delivery/tasks/TASK-0031-api-workout-templates-crud-suggested-weights.md) (`#51`) — FastAPI /v1/workout-templates CRUD, Suggested Weights, Template Limit & Tests (`apps/api`)
+- [ ] [`TASK-0032`](../../delivery/tasks/TASK-0032-api-session-origin-and-exercise-usage.md) (`#52`) — FastAPI Session Origin Template, Duplicate Origin Copy & Template-Aware Exercise Usage (`apps/api`)
+- [ ] [`TASK-0033`](../../delivery/tasks/TASK-0033-api-client-workout-templates-openapi-codegen.md) (`#53`) — Export Updated OpenAPI 3.1 Schema and Regenerate/Build @elumia/api-client for Workout Templates (`packages/api-client`)
+- [ ] [`TASK-0034`](../../delivery/tasks/TASK-0034-mobile-extract-shared-editor-components.md) (`#54`) — Extract Shared Exercise Card and Numeric Cell from WorkoutEditor (No Behavior Change) (`apps/mobile`)
+- [ ] [`TASK-0035`](../../delivery/tasks/TASK-0035-mobile-template-editor-and-detail.md) (`#55`) — Mobile Template Editor (New, Edit, Duplicate) and Template Detail with Delete (`apps/mobile`)
+- [ ] [`TASK-0036`](../../delivery/tasks/TASK-0036-mobile-templates-list-and-history-navigation.md) (`#56`) — Mobile History | Templates Selector, Templates List, History Navigation & Catalog Copy (`apps/mobile`)
+- [ ] [`TASK-0037`](../../delivery/tasks/TASK-0037-mobile-start-template-prefilled-logger.md) (`#57`) — Mobile Start Template: Pre-filled Logger, Target Hints, Suggested Weights & Missing-Weight Warning (`apps/mobile`)
+- [ ] [`TASK-0038`](../../delivery/tasks/TASK-0038-mobile-save-session-as-template.md) (`#58`) — Mobile Save as Template from an Existing Session (`apps/mobile`)
+- [x] [`TASK-0039`](../../delivery/tasks/archive/US-0005/TASK-0039-egm-readme-contracts-docs-sync-us-0005.md) (`#59`) — Sync EGM README.md Contracts & docs/INDEX.md for US-0005 (`docs`)
 
 ## Definition of Ready Checklist
 
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.6).
 - [x] Testable acceptance criteria and explicit *Out of Scope* defined.
-- [ ] Technical design approved, including schema and RLS changes, with the open points above resolved.
-- [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
+- [x] Technical design approved, including schema and RLS changes, with the open points above resolved.
+- [x] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.

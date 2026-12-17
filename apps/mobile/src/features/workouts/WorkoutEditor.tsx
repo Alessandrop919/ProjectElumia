@@ -1,8 +1,9 @@
 import type {
   ExerciseResponse,
   WorkoutSessionDetailResponse,
-  WorkoutSessionWriteRequest,
+  WorkoutSessionCreateRequest,
   WorkoutSetInput,
+  WorkoutTemplateDetailResponse,
 } from '@elumia/api-client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -25,8 +26,9 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 
 import { ConfirmModal } from './ConfirmModal';
-import { ExerciseArtworkThumbnail, getSeriesColor } from './exercise-artwork';
+import { ExerciseBlockCard } from './ExerciseBlockCard';
 import { ExercisePickerModal } from './ExercisePickerModal';
+import { NumericCell } from './NumericCell';
 import {
   distanceInputToKm,
   formatDuration,
@@ -46,10 +48,12 @@ export interface WorkoutEditorProps {
   mode: 'create' | 'edit';
   unitSystem: UnitSystem;
   initialSession?: WorkoutSessionDetailResponse;
+  /** Create mode only: pre-fills the rows and records the template as the session's origin. */
+  template?: WorkoutTemplateDetailResponse;
   submitting?: boolean;
   bannerError?: string | null;
   onDismissBannerError?: () => void;
-  onSubmit: (payload: WorkoutSessionWriteRequest) => Promise<void>;
+  onSubmit: (payload: WorkoutSessionCreateRequest) => Promise<void>;
   /** Reports whether the form differs from what it was first rendered with. */
   onDirtyChange?: (dirty: boolean) => void;
   topSlot?: React.ReactNode;
@@ -63,6 +67,8 @@ interface EditableSetRow {
   durationInput: string;
   distanceInput: string;
   rpeInput: string;
+  /** Template target shown as the reps placeholder, e.g. `5` or `8-12`. */
+  repsHint?: string;
   originalWeightKg?: number | null;
   initialWeightInput?: string;
   originalDistanceKm?: number | null;
@@ -203,10 +209,54 @@ function hydrateBlocksFromSession(
   return Array.from(grouped.values());
 }
 
+function hydrateBlocksFromTemplate(
+  template: WorkoutTemplateDetailResponse,
+  unitSystem: UnitSystem,
+): EditableExerciseBlock[] {
+  return template.exercises.map((exercise) => ({
+    localId: nextLocalId(),
+    exerciseId: exercise.exercise_id,
+    exerciseSlug: exercise.exercise_slug,
+    exerciseName: exercise.exercise_name,
+    modality: exercise.modality,
+    muscleGroup: exercise.muscle_group,
+    equipment: exercise.equipment,
+    showRpe: false,
+    sets: exercise.sets.map((target) => {
+      const initialWeightInput = kgToWeightInput(target.suggested_weight_kg, unitSystem);
+      const initialDistanceInput = kmToDistanceInput(target.target_distance_km, unitSystem);
+      const { target_reps_min: min, target_reps_max: max } = target;
+      return {
+        localId: nextLocalId(),
+        // Reps are logged, not copied: the target is only a hint.
+        repsInput: '',
+        repsHint: min == null ? undefined : max != null && max !== min ? `${min}-${max}` : `${min}`,
+        weightInput: initialWeightInput,
+        durationInput:
+          target.target_duration_seconds != null
+            ? formatDuration(target.target_duration_seconds)
+            : '',
+        distanceInput: initialDistanceInput,
+        rpeInput: '',
+        originalWeightKg: target.suggested_weight_kg,
+        initialWeightInput,
+        originalDistanceKm: target.target_distance_km,
+        initialDistanceInput,
+      };
+    }),
+  }));
+}
+
+function isWeightMissing(weightInput: string): boolean {
+  const trimmed = weightInput.trim();
+  return trimmed.length === 0 || parseDecimalInput(trimmed) === 0;
+}
+
 export function WorkoutEditor({
   mode,
   unitSystem,
   initialSession,
+  template,
   submitting = false,
   bannerError,
   onDismissBannerError,
@@ -218,7 +268,7 @@ export function WorkoutEditor({
   const { colors, resolvedScheme } = useTheme();
   const isDark = resolvedScheme === 'dark';
 
-  const [title, setTitle] = useState(() => initialSession?.title ?? '');
+  const [title, setTitle] = useState(() => initialSession?.title ?? template?.name ?? '');
   const [dateInput, setDateInput] = useState(() =>
     formatLocalDatePart(resolveInitialDate(initialSession?.performed_at)),
   );
@@ -233,7 +283,7 @@ export function WorkoutEditor({
   const [metadataExpanded, setMetadataExpanded] = useState(false);
 
   const [blocks, setBlocks] = useState<EditableExerciseBlock[]>(() =>
-    hydrateBlocksFromSession(initialSession, unitSystem),
+    template ? hydrateBlocksFromTemplate(template, unitSystem) : hydrateBlocksFromSession(initialSession, unitSystem),
   );
   const [pickerVisible, setPickerVisible] = useState(false);
 
@@ -367,6 +417,7 @@ export function WorkoutEditor({
           durationInput: previous?.durationInput ?? '',
           distanceInput: previous?.distanceInput ?? '',
           rpeInput: previous?.rpeInput ?? '',
+          repsHint: previous?.repsHint,
           originalWeightKg: previous?.originalWeightKg,
           initialWeightInput: previous?.initialWeightInput,
           originalDistanceKm: previous?.originalDistanceKm,
@@ -539,7 +590,6 @@ export function WorkoutEditor({
           let weightKg: number | null = null;
           const weightTrimmed = row.weightInput.trim();
           if (
-            mode === 'edit' &&
             row.originalWeightKg !== undefined &&
             weightTrimmed === (row.initialWeightInput ?? '').trim()
           ) {
@@ -584,7 +634,6 @@ export function WorkoutEditor({
           let distanceKm: number | null = null;
           const distanceTrimmed = row.distanceInput.trim();
           if (
-            mode === 'edit' &&
             row.originalDistanceKm !== undefined &&
             distanceTrimmed === (row.initialDistanceInput ?? '').trim()
           ) {
@@ -632,7 +681,7 @@ export function WorkoutEditor({
 
     setLocalErrorBanner(null);
 
-    const payload: WorkoutSessionWriteRequest = {
+    const payload: WorkoutSessionCreateRequest = {
       title: trimmedTitle,
       duration_seconds: resolvedDurationSeconds,
       notes: trimmedNotes ? trimmedNotes : null,
@@ -641,6 +690,10 @@ export function WorkoutEditor({
 
     if (resolvedPerformedAt) {
       payload.performed_at = resolvedPerformedAt;
+    }
+
+    if (template) {
+      payload.template_id = template.id;
     }
 
     submitInFlightRef.current = true;
@@ -871,132 +924,52 @@ export function WorkoutEditor({
             </ObservatoryCard>
           ) : (
             blocks.map((block, blockIndex) => {
-              const blockNumber = String(blockIndex + 1).padStart(2, '0');
-              const seriesColor = getSeriesColor(colors, blockIndex);
               const isStrength = block.modality === 'strength';
 
               return (
-                <ObservatoryCard
+                <ExerciseBlockCard
                   key={block.localId}
-                  code={`BLK.${blockNumber} // ${block.exerciseName}`}
-                  testID={`workout-block-${blockIndex}`}
-                  headerRight={
-                    <View style={styles.blockHeaderActions}>
-                      <Pressable
-                        accessibilityRole="switch"
-                        accessibilityLabel={`Toggle RPE for ${block.exerciseName}`}
-                        accessibilityState={{ checked: block.showRpe, disabled: submitting }}
-                        disabled={submitting}
-                        testID={`block-${blockIndex}-rpe-toggle`}
-                        onPress={() => handleToggleBlockRpe(block.localId)}
+                  block={block}
+                  index={blockIndex}
+                  blockCount={blocks.length}
+                  disabled={submitting}
+                  onMove={(direction) => handleMoveBlock(blockIndex, direction)}
+                  onRemove={() => handleRemoveBlock(block)}
+                  headerAccessory={
+                    <Pressable
+                      accessibilityRole="switch"
+                      accessibilityLabel={`Toggle RPE for ${block.exerciseName}`}
+                      accessibilityState={{ checked: block.showRpe, disabled: submitting }}
+                      disabled={submitting}
+                      testID={`block-${blockIndex}-rpe-toggle`}
+                      onPress={() => handleToggleBlockRpe(block.localId)}
+                      style={[
+                        styles.headerChip,
+                        {
+                          borderColor: block.showRpe ? colors.brandAmber : colors.borderStrong,
+                          backgroundColor: block.showRpe
+                            ? colors.brandAmberTint
+                            : colors.recessed,
+                        },
+                      ]}
+                    >
+                      <Text
                         style={[
-                          styles.headerChip,
+                          styles.headerChipText,
                           {
-                            borderColor: block.showRpe ? colors.brandAmber : colors.borderStrong,
-                            backgroundColor: block.showRpe
-                              ? colors.brandAmberTint
-                              : colors.recessed,
+                            color: block.showRpe
+                              ? isDark
+                                ? colors.brandAmber
+                                : colors.inkPrimary
+                              : colors.inkSecondary,
                           },
                         ]}
                       >
-                        <Text
-                          style={[
-                            styles.headerChipText,
-                            {
-                              color: block.showRpe
-                                ? isDark
-                                  ? colors.brandAmber
-                                  : colors.inkPrimary
-                                : colors.inkSecondary,
-                            },
-                          ]}
-                        >
-                          [+RPE]
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Move ${block.exerciseName} up`}
-                        accessibilityState={{ disabled: blockIndex === 0 || submitting }}
-                        disabled={blockIndex === 0 || submitting}
-                        testID={`block-${blockIndex}-move-up`}
-                        onPress={() => handleMoveBlock(blockIndex, -1)}
-                        style={[
-                          styles.iconButton,
-                          { borderColor: colors.hairline },
-                          (blockIndex === 0 || submitting) && styles.disabledControl,
-                        ]}
-                      >
-                        <Text style={[styles.iconButtonText, { color: colors.inkSecondary }]}>
-                          ↑
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Move ${block.exerciseName} down`}
-                        accessibilityState={{
-                          disabled: blockIndex === blocks.length - 1 || submitting,
-                        }}
-                        disabled={blockIndex === blocks.length - 1 || submitting}
-                        testID={`block-${blockIndex}-move-down`}
-                        onPress={() => handleMoveBlock(blockIndex, 1)}
-                        style={[
-                          styles.iconButton,
-                          { borderColor: colors.hairline },
-                          (blockIndex === blocks.length - 1 || submitting) &&
-                            styles.disabledControl,
-                        ]}
-                      >
-                        <Text style={[styles.iconButtonText, { color: colors.inkSecondary }]}>
-                          ↓
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Remove ${block.exerciseName}`}
-                        accessibilityState={{ disabled: submitting }}
-                        disabled={submitting}
-                        testID={`block-${blockIndex}-remove`}
-                        onPress={() => handleRemoveBlock(block)}
-                        style={[
-                          styles.iconButton,
-                          { borderColor: colors.dangerBorder, backgroundColor: colors.dangerTint },
-                        ]}
-                      >
-                        <Text style={[styles.iconButtonText, { color: colors.dangerText }]}>
-                          Remove Exercise
-                        </Text>
-                      </Pressable>
-                    </View>
+                        [+RPE]
+                      </Text>
+                    </Pressable>
                   }
                 >
-                  <View style={styles.blockMetaRow}>
-                    <ExerciseArtworkThumbnail
-                      slug={block.exerciseSlug}
-                      muscleGroup={block.muscleGroup}
-                      equipment={block.equipment}
-                      accentColor={seriesColor}
-                      size={32}
-                      testID={`block-${blockIndex}-thumb`}
-                    />
-                    <View style={styles.blockMetaText}>
-                      <Text
-                        testID={`block-${blockIndex}-exercise-name`}
-                        style={[styles.blockName, { color: colors.inkPrimary }]}
-                      >
-                        {block.exerciseName}
-                      </Text>
-                      <Text style={[styles.blockModalityText, { color: colors.inkMuted }]}>
-                        {`${block.modality.toUpperCase()} · ${block.sets.length} ${
-                          block.sets.length === 1 ? 'SET' : 'SETS'
-                        }`}
-                      </Text>
-                    </View>
-                  </View>
-
                   <View style={[styles.setTableHeader, { borderBottomColor: colors.hairline }]}>
                     <Text style={[styles.colIndex, styles.colHeaderText, { color: colors.inkMuted }]}>
                       #
@@ -1036,197 +1009,84 @@ export function WorkoutEditor({
 
                           {isStrength ? (
                             <>
-                              <View
-                                style={[
-                                  styles.colPrimary,
-                                  styles.cellBox,
-                                  {
-                                    borderColor: rowError ? colors.danger : colors.borderStrong,
-                                    backgroundColor: colors.surface,
-                                  },
-                                ]}
-                              >
-                                <TextInput
-                                  testID={`block-${blockIndex}-set-${setIndex}-reps`}
-                                  accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} reps`}
-                                  value={row.repsInput}
-                                  onChangeText={(text) =>
-                                    updateSetField(block.localId, row.localId, 'repsInput', text)
-                                  }
-                                  keyboardType="number-pad"
-                                  placeholder="10"
-                                  placeholderTextColor={colors.inkMuted}
-                                  editable={!submitting}
-                                  style={[styles.cellInput, { color: colors.inkPrimary }]}
-                                />
-                                <View
-                                  style={[
-                                    styles.cellUnitTag,
-                                    {
-                                      borderLeftColor: colors.hairline,
-                                      backgroundColor: colors.brandAmberTint,
-                                    },
-                                  ]}
-                                >
-                                  <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
-                                    REPS
-                                  </Text>
-                                </View>
-                              </View>
+                              <NumericCell
+                                testID={`block-${blockIndex}-set-${setIndex}-reps`}
+                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} reps${row.repsHint ? `, target ${row.repsHint}` : ''}`}
+                                value={row.repsInput}
+                                onChangeText={(text) =>
+                                  updateSetField(block.localId, row.localId, 'repsInput', text)
+                                }
+                                keyboardType="number-pad"
+                                placeholder={row.repsHint ?? '10'}
+                                editable={!submitting}
+                                unit="REPS"
+                                invalid={Boolean(rowError)}
+                                style={styles.colPrimary}
+                              />
 
-                              <View
-                                style={[
-                                  styles.colPrimary,
-                                  styles.cellBox,
-                                  {
-                                    borderColor: rowError ? colors.danger : colors.borderStrong,
-                                    backgroundColor: colors.surface,
-                                  },
-                                ]}
-                              >
-                                <TextInput
-                                  testID={`block-${blockIndex}-set-${setIndex}-weight`}
-                                  accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} weight`}
-                                  value={row.weightInput}
-                                  onChangeText={(text) =>
-                                    updateSetField(block.localId, row.localId, 'weightInput', text)
-                                  }
-                                  keyboardType="decimal-pad"
-                                  placeholder="BW"
-                                  placeholderTextColor={colors.inkMuted}
-                                  editable={!submitting}
-                                  style={[styles.cellInput, { color: colors.inkPrimary }]}
-                                />
-                                <View
-                                  style={[
-                                    styles.cellUnitTag,
-                                    {
-                                      borderLeftColor: colors.hairline,
-                                      backgroundColor: colors.brandAmberTint,
-                                    },
-                                  ]}
-                                >
-                                  <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
-                                    {weightUnitLabel}
-                                  </Text>
-                                </View>
-                              </View>
+                              <NumericCell
+                                testID={`block-${blockIndex}-set-${setIndex}-weight`}
+                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} weight`}
+                                value={row.weightInput}
+                                onChangeText={(text) =>
+                                  updateSetField(block.localId, row.localId, 'weightInput', text)
+                                }
+                                keyboardType="decimal-pad"
+                                placeholder="BW"
+                                editable={!submitting}
+                                unit={weightUnitLabel}
+                                invalid={Boolean(rowError)}
+                                style={styles.colPrimary}
+                              />
                             </>
                           ) : (
                             <>
-                              <View
-                                style={[
-                                  styles.colPrimary,
-                                  styles.cellBox,
-                                  {
-                                    borderColor: rowError ? colors.danger : colors.borderStrong,
-                                    backgroundColor: colors.surface,
-                                  },
-                                ]}
-                              >
-                                <TextInput
-                                  testID={`block-${blockIndex}-set-${setIndex}-duration`}
-                                  accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} duration`}
-                                  value={row.durationInput}
-                                  onChangeText={(text) =>
-                                    updateSetField(
-                                      block.localId,
-                                      row.localId,
-                                      'durationInput',
-                                      text,
-                                    )
-                                  }
-                                  keyboardType="numbers-and-punctuation"
-                                  placeholder="25:00"
-                                  placeholderTextColor={colors.inkMuted}
-                                  editable={!submitting}
-                                  style={[styles.cellInput, { color: colors.inkPrimary }]}
-                                />
-                                <View
-                                  style={[
-                                    styles.cellUnitTag,
-                                    {
-                                      borderLeftColor: colors.hairline,
-                                      backgroundColor: colors.brandAmberTint,
-                                    },
-                                  ]}
-                                >
-                                  <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
-                                    M:S
-                                  </Text>
-                                </View>
-                              </View>
+                              <NumericCell
+                                testID={`block-${blockIndex}-set-${setIndex}-duration`}
+                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} duration`}
+                                value={row.durationInput}
+                                onChangeText={(text) =>
+                                  updateSetField(block.localId, row.localId, 'durationInput', text)
+                                }
+                                keyboardType="numbers-and-punctuation"
+                                placeholder="25:00"
+                                editable={!submitting}
+                                unit="M:S"
+                                invalid={Boolean(rowError)}
+                                style={styles.colPrimary}
+                              />
 
-                              <View
-                                style={[
-                                  styles.colPrimary,
-                                  styles.cellBox,
-                                  {
-                                    borderColor: rowError ? colors.danger : colors.borderStrong,
-                                    backgroundColor: colors.surface,
-                                  },
-                                ]}
-                              >
-                                <TextInput
-                                  testID={`block-${blockIndex}-set-${setIndex}-distance`}
-                                  accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} distance`}
-                                  value={row.distanceInput}
-                                  onChangeText={(text) =>
-                                    updateSetField(
-                                      block.localId,
-                                      row.localId,
-                                      'distanceInput',
-                                      text,
-                                    )
-                                  }
-                                  keyboardType="decimal-pad"
-                                  placeholder="0"
-                                  placeholderTextColor={colors.inkMuted}
-                                  editable={!submitting}
-                                  style={[styles.cellInput, { color: colors.inkPrimary }]}
-                                />
-                                <View
-                                  style={[
-                                    styles.cellUnitTag,
-                                    {
-                                      borderLeftColor: colors.hairline,
-                                      backgroundColor: colors.brandAmberTint,
-                                    },
-                                  ]}
-                                >
-                                  <Text style={[styles.cellUnitText, { color: colors.brandAmber }]}>
-                                    {distanceUnitLabel}
-                                  </Text>
-                                </View>
-                              </View>
+                              <NumericCell
+                                testID={`block-${blockIndex}-set-${setIndex}-distance`}
+                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} distance`}
+                                value={row.distanceInput}
+                                onChangeText={(text) =>
+                                  updateSetField(block.localId, row.localId, 'distanceInput', text)
+                                }
+                                keyboardType="decimal-pad"
+                                placeholder="0"
+                                editable={!submitting}
+                                unit={distanceUnitLabel}
+                                invalid={Boolean(rowError)}
+                                style={styles.colPrimary}
+                              />
                             </>
                           )}
 
                           {block.showRpe ? (
-                            <View
-                              style={[
-                                styles.colRpe,
-                                styles.cellBox,
-                                {
-                                  borderColor: rowError ? colors.danger : colors.borderStrong,
-                                  backgroundColor: colors.surface,
-                                },
-                              ]}
-                            >
-                              <TextInput
-                                testID={`block-${blockIndex}-set-${setIndex}-rpe`}
-                                accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} RPE`}
-                                value={row.rpeInput}
-                                onChangeText={(text) =>
-                                  updateSetField(block.localId, row.localId, 'rpeInput', text)
-                                }
-                                keyboardType="decimal-pad"
-                                placeholder="8.5"
-                                placeholderTextColor={colors.inkMuted}
-                                editable={!submitting}
-                                style={[styles.cellInput, { color: colors.inkPrimary }]}
-                              />
-                            </View>
+                            <NumericCell
+                              testID={`block-${blockIndex}-set-${setIndex}-rpe`}
+                              accessibilityLabel={`${block.exerciseName} set ${setIndex + 1} RPE`}
+                              value={row.rpeInput}
+                              onChangeText={(text) =>
+                                updateSetField(block.localId, row.localId, 'rpeInput', text)
+                              }
+                              keyboardType="decimal-pad"
+                              placeholder="8.5"
+                              editable={!submitting}
+                              invalid={Boolean(rowError)}
+                              style={styles.colRpe}
+                            />
                           ) : null}
 
                           <Pressable
@@ -1252,6 +1112,19 @@ export function WorkoutEditor({
                           </Pressable>
                         </View>
 
+                        {template &&
+                        isStrength &&
+                        block.equipment !== 'bodyweight' &&
+                        block.equipment !== 'none' &&
+                        isWeightMissing(row.weightInput) ? (
+                          <Text
+                            testID={`block-${blockIndex}-set-${setIndex}-weight-warning`}
+                            style={[styles.setErrorText, { color: colors.warn }]}
+                          >
+                            Weight not entered
+                          </Text>
+                        ) : null}
+
                         {rowError ? (
                           <Text
                             accessibilityRole="alert"
@@ -1273,7 +1146,7 @@ export function WorkoutEditor({
                     testID={`block-${blockIndex}-add-set`}
                     onPress={() => handleAddSet(block.localId)}
                   />
-                </ObservatoryCard>
+                </ExerciseBlockCard>
               );
             })
           )}
@@ -1434,12 +1307,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  blockHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    flexWrap: 'wrap',
-  },
   headerChip: {
     borderWidth: 1,
     borderRadius: 2,
@@ -1452,40 +1319,8 @@ const styles = StyleSheet.create({
     lineHeight: 14,
     ...TABULAR_NUMS,
   },
-  iconButton: {
-    borderWidth: 1,
-    borderRadius: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-  },
-  iconButtonText: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 10,
-    lineHeight: 14,
-    ...TABULAR_NUMS,
-  },
   disabledControl: {
     opacity: 0.4,
-  },
-  blockMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  blockMetaText: {
-    flex: 1,
-    gap: 2,
-  },
-  blockName: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  blockModalityText: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 11,
-    lineHeight: 15,
-    ...TABULAR_NUMS,
   },
   setTableHeader: {
     flexDirection: 'row',
@@ -1527,37 +1362,6 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILIES.monoSemiBold,
     fontSize: 12,
     lineHeight: 16,
-    ...TABULAR_NUMS,
-  },
-  cellBox: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    borderWidth: 1,
-    borderRadius: 2,
-    overflow: 'hidden',
-    minHeight: 38,
-  },
-  cellInput: {
-    flex: 1,
-    minWidth: 0,
-    paddingHorizontal: 6,
-    paddingVertical: 7,
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: 'center',
-    ...TABULAR_NUMS,
-  },
-  cellUnitTag: {
-    borderLeftWidth: 1,
-    paddingHorizontal: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cellUnitText: {
-    fontFamily: FONT_FAMILIES.monoSemiBold,
-    fontSize: 9,
-    lineHeight: 12,
     ...TABULAR_NUMS,
   },
   removeSetBtn: {

@@ -11,12 +11,14 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
 from api.db.session import AuthenticatedDb
+from api.routers.exercise_references import resolve_exercise_modalities
 from api.schemas.errors import ApiError, ErrorResponse, NotFoundError
 from api.schemas.exercises import Equipment, Modality, MuscleGroup
 from api.schemas.workouts import (
     LastSessionSummary,
     SessionTypeFilter,
     WorkoutDuplicateRequest,
+    WorkoutSessionCreateRequest,
     WorkoutSessionDetailResponse,
     WorkoutSessionExerciseSetPoint,
     WorkoutSessionExerciseSummary,
@@ -42,29 +44,16 @@ router = APIRouter(
 _AVAILABLE_TIMEZONES: frozenset[str] = frozenset(available_timezones())
 _MAX_STREAK_LOOKBACK_WEEKS = 1040
 
-_SELECT_EXERCISES_FOR_WRITE_SQL = """
-SELECT id, modality, user_id
-FROM app.exercises
-WHERE id = ANY(%s)
-"""
-
-_LOCK_OWNED_EXERCISES_KEY_SHARE_SQL = """
-SELECT id, modality
-FROM app.exercises
-WHERE id = ANY(%s)
-ORDER BY id ASC
-FOR KEY SHARE
-"""
-
 _INSERT_WORKOUT_SESSION_SQL = """
 INSERT INTO app.workout_sessions (
     user_id,
     title,
     performed_at,
     duration_seconds,
-    notes
+    notes,
+    template_id
 )
-VALUES (%s, %s, COALESCE(%s::timestamptz, now()), %s, %s)
+VALUES (%s, %s, COALESCE(%s::timestamptz, now()), %s, %s, %s)
 RETURNING id
 """
 
@@ -93,7 +82,21 @@ SELECT
     duration_seconds,
     notes,
     created_at,
-    updated_at
+    updated_at,
+    template_id
+FROM app.workout_sessions
+WHERE id = %s
+"""
+
+_LOCK_ORIGIN_TEMPLATE_SQL = """
+SELECT id
+FROM app.workout_templates
+WHERE id = %s
+FOR KEY SHARE
+"""
+
+_SELECT_SESSION_ORIGIN_SQL = """
+SELECT template_id
 FROM app.workout_sessions
 WHERE id = %s
 """
@@ -109,7 +112,8 @@ _LOCK_SESSION_FOR_DUPLICATE_SQL = """
 SELECT
     title,
     duration_seconds,
-    notes
+    notes,
+    template_id
 FROM app.workout_sessions
 WHERE id = %s
 FOR SHARE
@@ -498,64 +502,13 @@ async def _resolve_and_validate_sets(
     cur: Any,
     sets: list[WorkoutSetInput],
 ) -> dict[UUID, Modality]:
-    unique_ids = sorted({item.exercise_id for item in sets})
-    await cur.execute(_SELECT_EXERCISES_FOR_WRITE_SQL, (unique_ids,))
-    rows = await cur.fetchall()
-    found: dict[UUID, tuple[Modality, UUID | None]] = {
-        row[0]: (row[1], row[2]) for row in rows
-    }
-
-    missing_details = [
-        {
-            "loc": ["body", "sets", idx, "exercise_id"],
-            "msg": "Exercise was not found or is not accessible.",
-            "type": "value_error",
-        }
-        for idx, item in enumerate(sets)
-        if item.exercise_id not in found
-    ]
-    if missing_details:
-        raise ApiError(
-            status_code=422,
-            code="validation_error",
-            message="One or more referenced exercises do not exist or are not accessible.",
-            details=missing_details,
-        )
-
-    # Lock only user-owned custom exercises FOR KEY SHARE so concurrent PUT/DELETE
-    # /v1/exercises/{id} serializes cleanly. Global rows (user_id IS NULL) are
-    # immutable and PostgreSQL applies the UPDATE RLS policy to FOR KEY SHARE.
-    owned_ids = sorted(
-        ex_id for ex_id, (_mod, owner_id) in found.items() if owner_id is not None
-    )
-    modality_by_id: dict[UUID, Modality] = {
-        ex_id: modality for ex_id, (modality, _owner_id) in found.items()
-    }
-    if owned_ids:
-        owned_id_set = set(owned_ids)
-        await cur.execute(_LOCK_OWNED_EXERCISES_KEY_SHARE_SQL, (owned_ids,))
-        locked_rows = await cur.fetchall()
-        locked_modalities: dict[UUID, Modality] = {
-            row[0]: row[1] for row in locked_rows
-        }
-        concurrently_missing = [
-            {
-                "loc": ["body", "sets", idx, "exercise_id"],
-                "msg": "Exercise was not found or is not accessible.",
-                "type": "value_error",
-            }
+    modality_by_id = await resolve_exercise_modalities(
+        cur,
+        [
+            (item.exercise_id, ["body", "sets", idx, "exercise_id"])
             for idx, item in enumerate(sets)
-            if item.exercise_id in owned_id_set
-            and item.exercise_id not in locked_modalities
-        ]
-        if concurrently_missing:
-            raise ApiError(
-                status_code=422,
-                code="validation_error",
-                message="One or more referenced exercises do not exist or are not accessible.",
-                details=concurrently_missing,
-            )
-        modality_by_id.update(locked_modalities)
+        ],
+    )
 
     modality_errors: list[dict[str, Any]] = []
     for idx, item in enumerate(sets):
@@ -623,6 +576,21 @@ async def _insert_workout_sets(
     await cur.executemany(_INSERT_WORKOUT_SET_SQL, rows)
 
 
+async def _lock_origin_template(
+    cur: Any,
+    template_id: UUID | None,
+) -> UUID | None:
+    """Lock the origin template against deletion, or return None if it is unavailable.
+
+    RLS hides other users' templates, so they are indistinguishable from deleted ones.
+    """
+    if template_id is None:
+        return None
+    await cur.execute(_LOCK_ORIGIN_TEMPLATE_SQL, (template_id,))
+    locked = await cur.fetchone()
+    return locked[0] if locked is not None else None
+
+
 async def _build_session_detail(
     cur: Any,
     session_id: UUID,
@@ -641,6 +609,7 @@ async def _build_session_detail(
 
     return WorkoutSessionDetailResponse(
         id=header[0],
+        template_id=header[7],
         title=header[1],
         performed_at=header[2],
         duration_seconds=header[3],
@@ -917,11 +886,13 @@ async def list_workouts(
     operation_id="createWorkout",
 )
 async def create_workout(
-    payload: WorkoutSessionWriteRequest,
+    payload: WorkoutSessionCreateRequest,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:
+        # A missing origin must not cost the user a completed workout.
+        template_id = await _lock_origin_template(cur, payload.template_id)
         modality_by_id = await _resolve_and_validate_sets(cur, payload.sets)
         await cur.execute(
             _INSERT_WORKOUT_SESSION_SQL,
@@ -931,6 +902,7 @@ async def create_workout(
                 payload.performed_at,
                 payload.duration_seconds,
                 payload.notes,
+                template_id,
             ),
         )
         inserted = await cur.fetchone()
@@ -1044,12 +1016,25 @@ async def duplicate_workout(
     payload: WorkoutDuplicateRequest | None = None,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:
+        # Template deletion locks the template, then its linked sessions. Use the same
+        # order, reading the origin without a lock first, so the two cannot deadlock.
+        await cur.execute(_SELECT_SESSION_ORIGIN_SQL, (session_id,))
+        origin = await cur.fetchone()
+        locked_template_id = await _lock_origin_template(
+            cur, origin[0] if origin is not None else None
+        )
+
         await cur.execute(_LOCK_SESSION_FOR_DUPLICATE_SQL, (session_id,))
         source = await cur.fetchone()
         if source is None:
             raise NotFoundError("Workout session not found.")
 
-        source_title, source_duration_seconds, source_notes = source
+        source_title, source_duration_seconds, source_notes, source_template_id = source
+        # The origin may have changed since the unlocked read. Copy it only if its
+        # template is locked: locking another one now would break the lock order.
+        new_template_id = (
+            source_template_id if source_template_id == locked_template_id else None
+        )
         new_title = (
             payload.title
             if payload is not None and payload.title is not None
@@ -1067,6 +1052,7 @@ async def duplicate_workout(
                 new_performed_at,
                 source_duration_seconds,
                 source_notes,
+                new_template_id,
             ),
         )
         inserted = await cur.fetchone()

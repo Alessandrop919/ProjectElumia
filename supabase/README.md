@@ -2,7 +2,7 @@
 
 ## Overview
 
-Supabase workspace providing PostgreSQL 17, Supabase Auth (PKCE + `ES256` JWKS), and Supabase Storage (unused; manual binary uploads deferred) for `ProjectElumia`. Governs the `app.profiles` and Workouts Core (`app.exercises`, `app.workout_sessions`, `app.workout_sets`) persistence and RLS boundary per [ADR-0001](../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), [DESIGN_SYSTEM.md](../docs/designs/DESIGN_SYSTEM.md), and the [US-0004 design](../docs/designs/features/us-0004-workouts-core.md). Area rules live in [AGENTS.md](./AGENTS.md) and root [../AGENTS.md](../AGENTS.md).
+Supabase workspace providing PostgreSQL 17, Supabase Auth (PKCE + `ES256` JWKS), and Supabase Storage (unused; manual binary uploads deferred) for `ProjectElumia`. Governs the `app.profiles`, Workouts Core (`app.exercises`, `app.workout_sessions`, `app.workout_sets`), and Workout Templates (`app.workout_templates`, `app.workout_template_sets`) persistence and RLS boundary per [ADR-0001](../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), [DESIGN_SYSTEM.md](../docs/designs/DESIGN_SYSTEM.md), the [US-0004 design](../docs/designs/features/us-0004-workouts-core.md), and the [US-0005 design](../docs/designs/features/us-0005-workout-templates.md). Area rules live in [AGENTS.md](./AGENTS.md) and root [../AGENTS.md](../AGENTS.md).
 
 ## Interface
 
@@ -17,6 +17,11 @@ Supabase workspace providing PostgreSQL 17, Supabase Auth (PKCE + `ES256` JWKS),
   - `app.cascade_delete_user_exercise_sets()` — `SECURITY DEFINER` trigger function (`SET search_path = ''`, no `EXECUTE` for client roles) that lets `auth.users` deletion remove custom exercises and their sets despite `RESTRICT`.
 - `[migrations/20261214000002_seed_standard_exercises.sql]` — Idempotent seed of the 45 standard catalog exercises (35 strength, 10 cardio).
 - `[migrations/20261216000001_restrict_workout_sets_exercise_ownership.sql]` — Recreates the `app.workout_sets` `INSERT`/`UPDATE` policies so a set can reference only a catalog exercise or one owned by the caller (the foreign key alone bypasses RLS).
+- `[migrations/20261216000002_create_workout_templates.sql]` — Passwordless migration creating, with `ENABLE` + `FORCE ROW LEVEL SECURITY` and `authenticated`-only grants:
+  - `app.workout_templates` — user-owned templates (`name` 1–80 chars, unique per user case-insensitively on `lower(btrim(name))`, `updated_at` trigger `set_app_workout_templates_updated_at`); `SELECT, INSERT, UPDATE, DELETE` with owner-only policies.
+  - `app.workout_template_sets` — ordered target rows (`entry_order` 0–199, `set_number` 1–100) holding either a strength repetition target (`target_reps_min`, optional greater `target_reps_max`) or a cardio `target_duration_seconds` / `target_distance_km`, never both; composite FK `(template_id, user_id)` cascades from the template, `exercise_id` is `ON DELETE RESTRICT`. Only `SELECT, INSERT, DELETE` are granted (edits replace all sets), and the `INSERT` policy allows only a catalog or caller-owned exercise.
+  - `app.workout_sessions.template_id` — nullable origin reference through the composite FK `(template_id, user_id)` with `ON DELETE SET NULL (template_id)`, plus partial index `workout_sessions_template_performed_idx`.
+  - `app.cascade_delete_user_exercise_sets()` — recreated so `auth.users` deletion also removes the deleted user's `app.workout_template_sets` rows that reference their custom exercises.
 - `[seed.sql]` — Local-only seed provisioning `elumia_api`'s local dev password (never run in staging/production).
 - `[.gitignore]` — Excludes `.branches`, `.temp`, `signing_keys.json`, and `.env.*`.
 
@@ -25,6 +30,7 @@ Supabase workspace providing PostgreSQL 17, Supabase Auth (PKCE + `ES256` JWKS),
 - **PostgREST isolation:** `app` stays excluded from `config.jsonc` `api.schemas`; clients never query `app.*` tables directly via PostgREST.
 - **Fail-closed RLS & least privilege:** `elumia_api` has `NOINHERIT NOBYPASSRLS` and zero direct table grants; queries fail with `InsufficientPrivilege` unless executed inside a transaction setting JWT claims and running `SET LOCAL ROLE authenticated`.
 - **Workouts RLS:** catalog exercises are readable by every authenticated user and writable by none; custom exercises, sessions, and sets are readable and writable only by their owner; a set can reference only a catalog or caller-owned exercise.
+- **Templates RLS:** templates and their sets are readable and writable only by their owner; a template set can reference only a catalog or caller-owned exercise, and a session can reference only a template owned by the same user. Deleting a template keeps its sessions (`template_id` becomes `NULL`); a custom exercise used by a template cannot be deleted directly.
 - **Governance & secrets:** All `migrations/*.sql` stay passwordless; schema/RLS/Auth changes require explicit human approval and `Mandatory Deep` review per [AGENTS.md](./AGENTS.md) and [../AGENTS.md](../AGENTS.md).
 
 ## Side Effects
@@ -36,5 +42,5 @@ Supabase workspace providing PostgreSQL 17, Supabase Auth (PKCE + `ES256` JWKS),
 Ensure the fresh-clone ES256 `signing_keys.json` bootstrap in root [../README.md](../README.md) is done first, then run from repo root:
 - `pnpm exec supabase start`
 - `pnpm exec supabase db reset`
-- From `apps/api/`: `uv run pytest -rs` (verifies RLS, `CHECK` constraints, backfill, trigger, fail-closed role, cascade deletes, and Workouts exercise/session/set isolation via `test_rls_integration.py`).
+- From `apps/api/`: `uv run pytest -rs` (verifies RLS, `CHECK` constraints, backfill, trigger, fail-closed role, cascade deletes, Workouts exercise/session/set isolation, and Workout Templates isolation, ownership, constraints, template deletion, and account deletion via `test_rls_integration.py`).
 - **Deferred:** `supabase/tests/` (`pgTAP`) is not yet configured; state this truthfully in verification reports.

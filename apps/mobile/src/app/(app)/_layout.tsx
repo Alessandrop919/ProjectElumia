@@ -68,9 +68,12 @@ export function PrecisionDock({
   const isDark = resolvedScheme === 'dark';
   const segments: readonly string[] = useSegments();
 
-  // The logger and session detail own a sticky action footer: no dock under it.
+  // The loggers, editors, and details own a sticky action footer: no dock under it.
   const leaf = segments[segments.length - 1];
-  if (segments.includes('workouts') && (leaf === 'new' || leaf === '[id]')) {
+  if (
+    segments.includes('workouts') &&
+    (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')
+  ) {
     return null;
   }
 

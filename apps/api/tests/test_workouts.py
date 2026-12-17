@@ -55,6 +55,7 @@ class _StoredSession:
     performed_at: datetime
     duration_seconds: int | None
     notes: str | None
+    template_id: UUID | None
     created_at: datetime
     updated_at: datetime
 
@@ -131,6 +132,8 @@ class _FakeStore:
     profiles: dict[UUID, str] = field(default_factory=dict)
     sessions: dict[UUID, _StoredSession] = field(default_factory=dict)
     sets: list[_StoredSet] = field(default_factory=list)
+    # Template id -> owner id.
+    templates: dict[UUID, UUID] = field(default_factory=dict)
     now: datetime = field(
         default_factory=lambda: datetime(2026, 12, 16, 12, 0, 0, tzinfo=UTC)
     )
@@ -201,8 +204,10 @@ class _FakeWorkoutsCursor:
             self._row = self._rows[0] if self._rows else None
 
         elif normalized.startswith("INSERT INTO APP.WORKOUT_SESSIONS"):
-            user_id, title, performed_at, duration_seconds, notes = params
+            user_id, title, performed_at, duration_seconds, notes, template_id = params
             assert user_id == uid
+            # Mirror the composite owner foreign key.
+            assert template_id is None or store.templates.get(template_id) == uid
             ts = store.next_timestamp()
             sid = uuid4()
             store.sessions[sid] = _StoredSession(
@@ -212,11 +217,29 @@ class _FakeWorkoutsCursor:
                 performed_at=performed_at if performed_at is not None else store.now,
                 duration_seconds=duration_seconds,
                 notes=notes,
+                template_id=template_id,
                 created_at=ts,
                 updated_at=ts,
             )
             self._row = (sid,)
             self._rows = [self._row]
+
+        elif "FROM APP.WORKOUT_TEMPLATES" in normalized:
+            assert normalized.endswith("FOR KEY SHARE")
+            (template_id,) = params
+            self._row = (
+                (template_id,) if store.templates.get(template_id) == uid else None
+            )
+            self._rows = [self._row] if self._row is not None else []
+
+        elif normalized.startswith("SELECT TEMPLATE_ID FROM APP.WORKOUT_SESSIONS"):
+            sess = store.sessions.get(params[0])
+            self._row = (
+                (sess.template_id,)
+                if sess is not None and sess.user_id == uid
+                else None
+            )
+            self._rows = [self._row] if self._row is not None else []
 
         elif (
             "FROM APP.WORKOUT_SESSIONS" in normalized
@@ -234,7 +257,7 @@ class _FakeWorkoutsCursor:
             sid = params[0]
             sess = store.sessions.get(sid)
             self._row = (
-                (sess.title, sess.duration_seconds, sess.notes)
+                (sess.title, sess.duration_seconds, sess.notes, sess.template_id)
                 if sess is not None and sess.user_id == uid
                 else None
             )
@@ -317,6 +340,7 @@ class _FakeWorkoutsCursor:
                     sess.notes,
                     sess.created_at,
                     sess.updated_at,
+                    sess.template_id,
                 )
                 self._rows = [self._row]
 
@@ -1611,6 +1635,83 @@ def test_duplicate_workout_clones_atomically_without_mutating_source(
             ).status_code
             == 404
         )
+
+
+def test_session_origin_is_resolved_on_create_and_copied_on_duplicate(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    user_a = uuid4()
+    own_id, foreign_id = uuid4(), uuid4()
+    store = _FakeStore(templates={own_id: user_a, foreign_id: uuid4()})
+    pool = _FakeWorkoutsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers = _auth_headers(es256_keypair, user_a)
+    body = {
+        "title": "Push Day",
+        "sets": [
+            {
+                "exercise_id": str(BENCH_ID),
+                "entry_order": 0,
+                "set_number": 1,
+                "reps": 5,
+            }
+        ],
+    }
+
+    with TestClient(test_app) as client:
+        for sent, stored in (
+            ({}, None),
+            ({"template_id": None}, None),
+            ({"template_id": str(foreign_id)}, None),
+            ({"template_id": str(uuid4())}, None),
+            ({"template_id": str(own_id)}, str(own_id)),
+        ):
+            resp = client.post("/v1/workouts", headers=headers, json=body | sent)
+            assert resp.status_code == 201
+            assert resp.json()["template_id"] == stored
+        sid = resp.json()["id"]
+
+        malformed = client.post(
+            "/v1/workouts", headers=headers, json=body | {"template_id": "nope"}
+        )
+        assert malformed.status_code == 422
+
+        # An edit cannot set or clear the origin, and leaves it stored.
+        for value in (str(own_id), None):
+            rejected = client.put(
+                f"/v1/workouts/{sid}",
+                headers=headers,
+                json=body | {"template_id": value},
+            )
+            assert rejected.status_code == 422
+            (detail,) = rejected.json()["error"]["details"]
+            assert detail["loc"] == ["body", "template_id"]
+            assert detail["type"] == "extra_forbidden"
+        edited = client.put(f"/v1/workouts/{sid}", headers=headers, json=body)
+        assert edited.status_code == 200
+        assert edited.json()["template_id"] == str(own_id)
+
+        copy = client.post(f"/v1/workouts/{sid}/duplicate", headers=headers)
+        assert copy.status_code == 201
+        assert copy.json()["template_id"] == str(own_id)
+        # The template is locked before the source session.
+        assert pool.last_conn is not None
+        assert [
+            (stmt.split()[stmt.split().index("FROM") + 1], params)
+            for stmt, params in pool.last_conn.cursor_statements
+            if stmt.rstrip().endswith("SHARE")
+        ] == [
+            ("app.workout_templates", (own_id,)),
+            ("app.workout_sessions", (UUID(sid),)),
+        ]
 
 
 def test_workout_summary_timezone_fallback_iso_week_monday_streak_and_weekly_prs(

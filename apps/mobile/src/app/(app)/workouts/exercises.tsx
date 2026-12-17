@@ -190,7 +190,7 @@ function ExerciseForm({ exercise, onClose, onSaved, onConflict }: ExerciseFormPr
               />
               {modalityLocked ? (
                 <Text style={[styles.note, { color: colors.inkSecondary }]}>
-                  Modality is locked: this exercise is used in logged sessions.
+                  Modality is locked: this exercise is used by a workout session or template.
                 </Text>
               ) : null}
 
@@ -444,7 +444,7 @@ export default function ExerciseCatalogScreen() {
                       testID={`catalog-in-use-${item.id}`}
                       style={[styles.note, styles.rowNote, { color: colors.inkSecondary }]}
                     >
-                      In use by logged sessions: modality and delete are locked.
+                      In use by a workout session or template: modality and delete are locked.
                     </Text>
                   ) : null}
                   <Button

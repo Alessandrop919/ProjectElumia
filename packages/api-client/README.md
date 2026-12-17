@@ -7,9 +7,9 @@ Internal TypeScript API client (`@elumia/api-client`) consumed by `apps/mobile/`
 ## Interface
 
 - `[package.json]` — Private ESM workspace package (`@elumia/api-client`, `main = "./dist/index.js"`, `types = "./dist/index.d.ts"`). Scripts: `generate` (`openapi-ts`), `build` (`tsc -p tsconfig.json`), `typecheck` (`tsc -p tsconfig.json --noEmit`).
-- `[openapi.json]` — Deterministic FastAPI OpenAPI 3.1 schema exported by [export_openapi.py](../../apps/api/scripts/export_openapi.py) (`/health`, `/v1/me`, `/v1/me/profile`, `/v1/exercises`, `/v1/exercises/{exercise_id}`, `/v1/workouts`, `/v1/workouts/summary`, `/v1/workouts/{session_id}`, `/v1/workouts/{session_id}/duplicate`, and their models).
+- `[openapi.json]` — Deterministic FastAPI OpenAPI 3.1 schema exported by [export_openapi.py](../../apps/api/scripts/export_openapi.py) (`/health`, `/v1/me`, `/v1/me/profile`, `/v1/exercises`, `/v1/exercises/{exercise_id}`, `/v1/workouts`, `/v1/workouts/summary`, `/v1/workouts/{session_id}`, `/v1/workouts/{session_id}/duplicate`, `/v1/workout-templates`, `/v1/workout-templates/{template_id}`, and their models).
 - `[openapi-ts.config.ts]` — `@hey-api/openapi-ts` config (`input: './openapi.json'`, `output: './src/generated'`, plugins `['@hey-api/typescript', '@hey-api/sdk', '@hey-api/client-fetch']`).
-- `[src/index.ts]` — Re-exports all generated SDK functions (`healthCheckHealthGet`, `getMe`, `upsertMyProfile`, `listExercises`, `createExercise`, `updateExercise`, `deleteExercise`, `listWorkouts`, `createWorkout`, `getWorkout`, `updateWorkout`, `deleteWorkout`, `duplicateWorkout`, `getWorkoutSummary`), generated request/response/error types, and `client` / `createClient` / `createConfig` helpers from `./generated`.
+- `[src/index.ts]` — Re-exports all generated SDK functions (`healthCheckHealthGet`, `getMe`, `upsertMyProfile`, `listExercises`, `createExercise`, `updateExercise`, `deleteExercise`, `listWorkouts`, `createWorkout`, `getWorkout`, `updateWorkout`, `deleteWorkout`, `duplicateWorkout`, `getWorkoutSummary`, `listWorkoutTemplates`, `createWorkoutTemplate`, `getWorkoutTemplate`, `updateWorkoutTemplate`, `deleteWorkoutTemplate`), generated request/response/error types, and `client` / `createClient` / `createConfig` helpers from `./generated`.
 - `[tsconfig.json]` — Strict TypeScript config emitting ESM + `.d.ts` into `dist/`.
 
 ## Invariants

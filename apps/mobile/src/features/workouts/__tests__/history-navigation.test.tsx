@@ -43,11 +43,14 @@ const ROUTES = {
   '(app)/workouts/exercises': Stub,
   '(app)/workouts/new': Stub,
   '(app)/workouts/[id]': Stub,
+  '(app)/workouts/templates/new': Stub,
+  '(app)/workouts/templates/[id]/index': Stub,
+  '(app)/workouts/templates/[id]/edit': Stub,
 };
 
 interface State {
   index?: number;
-  routes: { name: string; state?: State }[];
+  routes: { name: string; params?: { view?: string }; state?: State }[];
 }
 
 describe('Home "History" shortcut', () => {
@@ -70,50 +73,82 @@ describe('Home "History" shortcut', () => {
     });
   }
 
-  /** Route names of the Workouts stack, plus the focused one. */
+  /** Route names of the Workouts stack, the focused one, and the view it shows. */
   function workoutsStack(state: State | undefined) {
     let node = state;
     while (node) {
       const workouts = node.routes.find((route) => route.name === 'workouts');
       if (workouts?.state) {
         const { routes, index = 0 } = workouts.state;
-        return { names: routes.map((route) => route.name), focused: routes[index].name };
+        const { name, params } = routes[index];
+        return { names: routes.map((route) => route.name), focused: name, view: params?.view };
       }
       node = node.routes[node.index ?? 0]?.state;
     }
     return undefined;
   }
 
-  async function pressHistoryAfter(...hrefs: string[]) {
-    const app = await renderRouter(ROUTES, { initialUrl: '/home' });
-    if (hrefs.length > 0) {
-      await step(() => router.navigate('/(app)/workouts'));
-      for (const href of hrefs) {
-        await step(() => router.push(href as never));
-      }
-      await step(() => router.navigate('/(app)/home'));
-    }
+  async function pressHistory(app: Awaited<ReturnType<typeof renderRouter>>) {
     await fireEvent.press(screen.getByTestId('home-history-button'));
     await step(() => {});
     return workoutsStack(app.getRouterState() as State);
   }
 
-  it.each([
-    ['nothing yet', []],
-    ['the catalog', ['/(app)/workouts/exercises']],
-    ['a saved session', ['/(app)/workouts/sess-1']],
-  ])('returns to the existing History with %s open', async (_label, hrefs) => {
-    expect(await pressHistoryAfter(...hrefs)).toEqual({ names: ['index'], focused: 'index' });
+  /** Leaves the Workouts tab on `view` with `hrefs` stacked over the index, then returns Home. */
+  async function openWorkouts(view: 'history' | 'templates', hrefs: string[]) {
+    const app = await renderRouter(ROUTES, { initialUrl: '/home' });
+    await step(() => router.navigate('/(app)/workouts'));
+    // What the selector does.
+    await step(() => router.setParams({ view }));
+    for (const href of hrefs) {
+      await step(() => router.push(href as never));
+    }
+    await step(() => router.navigate('/(app)/home'));
+    return app;
+  }
+
+  const HISTORY_ONLY = { names: ['index'], focused: 'index', view: 'history' };
+
+  it('opens History when the Workouts tab was never visited', async () => {
+    const app = await renderRouter(ROUTES, { initialUrl: '/home' });
+    expect(await pressHistory(app)).toEqual(HISTORY_ONLY);
+  });
+
+  describe.each(['history', 'templates'] as const)('with %s selected', (view) => {
+    it.each([
+      ['nothing', []],
+      ['the catalog', ['/(app)/workouts/exercises']],
+      ['a saved session', ['/(app)/workouts/sess-1']],
+      ['a template detail', ['/(app)/workouts/templates/tpl-1']],
+    ])('returns to the existing History with %s open', async (_label, hrefs) => {
+      const app = await openWorkouts(view, hrefs);
+      expect(await pressHistory(app)).toEqual(HISTORY_ONLY);
+    });
   });
 
   it.each([
-    ['the logger', '/(app)/workouts/new', 'new'],
-    ['a fresh clone', '/(app)/workouts/sess-1?mode=edit', '[id]'],
-    ['a session being edited', '/(app)/workouts/sess-1?editing=1', '[id]'],
-  ])('keeps the draft under History with %s open', async (_label, href, name) => {
-    expect(await pressHistoryAfter(href)).toEqual({
-      names: ['index', name, 'index'],
+    ['the logger', ['/(app)/workouts/new'], ['new']],
+    ['a fresh clone', ['/(app)/workouts/sess-1?mode=edit'], ['[id]']],
+    ['a session being edited', ['/(app)/workouts/sess-1?editing=1'], ['[id]']],
+    ['a new template', ['/(app)/workouts/templates/new'], ['templates/new']],
+    [
+      'a template editor',
+      ['/(app)/workouts/templates/tpl-1', '/(app)/workouts/templates/tpl-1/edit'],
+      ['templates/[id]/index', 'templates/[id]/edit'],
+    ],
+  ])('keeps the draft under History with %s open', async (_label, hrefs, names) => {
+    const app = await openWorkouts('templates', hrefs);
+    expect(await pressHistory(app)).toEqual({
+      names: ['index', ...names, 'index'],
       focused: 'index',
+      view: 'history',
     });
+  });
+
+  it('switches the index to History on the session detail back action', async () => {
+    const app = await openWorkouts('templates', ['/(app)/workouts/sess-1']);
+    await step(() => router.navigate('/(app)/workouts/sess-1'));
+    await step(() => router.dismissTo('/(app)/workouts?view=history' as never));
+    expect(workoutsStack(app.getRouterState() as State)).toEqual(HISTORY_ONLY);
   });
 });
