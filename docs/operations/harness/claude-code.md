@@ -47,7 +47,7 @@ Do not delegate work that takes only a few tool calls: startup alone cost 34,010
 
 - The `model` passed in the call overrides the agent definition, which overrides the parent session's model ([documentation](https://code.claude.com/docs/en/sub-agents)). Exception: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` overrides both; do not set it.
 - EGM agents declare no model, so omitting it makes them inherit one. Passing one works: a smoke test launching `egm-style` with `haiku` from an Opus session ran on Haiku (`VERIFIED`, `2026-12-16`).
-- `scripts/agent-audit/delegation-report.mjs` does not read Claude Code transcripts. Report `source=VERIFIED` only after reading the observed model in the subagent transcript, otherwise `model=unknown | source=UNAVAILABLE`.
+- `scripts/agent-audit/delegation-report.mjs --claude-dir ~/.claude/projects/<project>` reads Claude Code subagent transcripts (`<session>/subagents/agent-*.jsonl`) and extracts metadata only: observed model (`message.model`), tokens, duration, agent type. Report `source=VERIFIED` only for a model read there, otherwise `model=unknown | source=UNAVAILABLE`. The per-entry `advisorModel` field is not the model used and is not counted.
 
 ## EGM Plugin (Claude Code)
 

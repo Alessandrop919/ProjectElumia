@@ -2,18 +2,29 @@
 /**
  * Subagent Delegation Audit Report Generator
  *
- * Scans Antigravity `transcript.jsonl` files under a brain directory,
- * extracts verified model IDs, token counts (input / cache_read / output),
- * duration, conversation ID, and start timestamp for every subagent transcript,
- * and prints a Markdown report + per-model summary.
+ * Scans subagent transcripts from two harnesses and prints a Markdown report
+ * + per-model summary. At least one source directory is required; both may be
+ * given and are merged.
+ *
+ * - Antigravity: `transcript.jsonl` files under a brain directory.
+ * - Claude Code: `<session>/subagents/agent-*.jsonl` (+ `agent-*.meta.json`)
+ *   under a Claude project directory.
+ *
+ * Extracted for every subagent: observed model ID, token counts
+ * (input / cache_read / output), duration, conversation or agent ID, start
+ * timestamp, agent type. Prompt and message contents are never extracted or
+ * printed (see "Claude transcripts" below).
  *
  * Usage:
  *   node scripts/agent-audit/delegation-report.mjs --brain <path> [options]
+ *   node scripts/agent-audit/delegation-report.mjs --claude-dir <path> [options]
  *   ANTIGRAVITY_BRAIN_DIR=<path> node scripts/agent-audit/delegation-report.mjs [options]
  *
  * Options:
  *   --brain <dir>        Path to the Antigravity brain directory (or positional arg,
  *                        or env ANTIGRAVITY_BRAIN_DIR / BRAIN_DIR)
+ *   --claude-dir <dir>   Claude Code project directory, e.g.
+ *                        ~/.claude/projects/C--dev-ProjectElumia (or env CLAUDE_PROJECT_DIR)
  *   --since <ISO date>   Include only subagent transcripts starting at or after this ISO timestamp
  *   --out <file>         Write Markdown report to <file> instead of stdout
  *   --prices <file>      Optional JSON file with per-model USD rates per 1M tokens
@@ -31,6 +42,24 @@
  *   --max-output <int>   Output token threshold for --flag-mismatch (default: 1000)
  *   --max-seconds <int>  Duration threshold in seconds for --flag-mismatch (default: 10)
  *   -h, --help           Show this help message
+ *
+ * Claude transcripts:
+ * - Observed model = `message.model` of `assistant` entries (`<synthetic>` ignored).
+ *   Entries sharing a `message.id` are streamed pieces of one API message with
+ *   identical usage; they are counted once.
+ * - Every assistant entry also carries an `advisorModel` field (observed:
+ *   always `claude-opus-5-5`, whatever the subagent's model). It names the
+ *   advisor configured for the session, not the model that produced the output,
+ *   and never appears in `message.model`. It is deliberately NOT counted as a
+ *   model used. The same string also appears inside tool-schema model enums.
+ * - Requested model comes from `agent-*.meta.json` (`model`: an alias such as
+ *   `opus` or a full ID); `pickedEffortModel` there is the parent session's
+ *   model and is ignored.
+ * - Output is restricted to identifier-shaped strings (/^[\w.:[\]-]{1,64}$/), so
+ *   free text such as the `description` field of the meta file cannot leak.
+ * - shortcut: cache_creation tokens are not reported (the price table has no
+ *   cache-write rate); add a column and a price field if cost accuracy needs it.
+ * - Risk: the transcript format is internal to Claude Code and may change.
  *
  * Guarantees:
  * - Zero external dependencies (Node built-ins only).
@@ -65,11 +94,13 @@ function printUsage(stream = process.stdout) {
   stream.write(
     [
       "Usage:",
+      "  node scripts/agent-audit/delegation-report.mjs --claude-dir <dir> [--since <ISO>] [--out <file>] [--flag-mismatch]",
       "  node scripts/agent-audit/delegation-report.mjs --brain <dir> [--since <ISO>] [--out <file>] [--prices <file>] [--flag-mismatch] [--max-output <int>] [--max-seconds <int>]",
       "  ANTIGRAVITY_BRAIN_DIR=<dir> node scripts/agent-audit/delegation-report.mjs [--since <ISO>] [--out <file>] [--flag-mismatch]",
       "",
       "Options:",
       "  --brain <dir>        Antigravity brain directory (or positional arg / env ANTIGRAVITY_BRAIN_DIR)",
+      "  --claude-dir <dir>   Claude Code project directory (or env CLAUDE_PROJECT_DIR); may be combined with --brain",
       "  --since <ISO date>   Filter subagents with start timestamp >= ISO date",
       "  --out <file>         Write report to file (default: stdout)",
       "  --prices <file>      Optional local JSON price table (default if present: .dev/logs/model-prices.json)",
@@ -93,6 +124,7 @@ function parsePositiveInt(raw, flagName) {
 function parseArgs(argv) {
   const opts = {
     brainDir: null,
+    claudeDir: null,
     sinceRaw: null,
     sinceMs: null,
     outFile: null,
@@ -112,6 +144,10 @@ function parseArgs(argv) {
       opts.brainDir = argv[++i] ?? null;
     } else if (arg.startsWith("--brain=")) {
       opts.brainDir = arg.slice("--brain=".length);
+    } else if (arg === "--claude-dir") {
+      opts.claudeDir = argv[++i] ?? null;
+    } else if (arg.startsWith("--claude-dir=")) {
+      opts.claudeDir = arg.slice("--claude-dir=".length);
     } else if (arg === "--since") {
       opts.sinceRaw = argv[++i] ?? null;
     } else if (arg.startsWith("--since=")) {
@@ -143,8 +179,9 @@ function parseArgs(argv) {
     }
   }
 
-  if (!opts.brainDir) {
+  if (!opts.brainDir && !opts.claudeDir) {
     opts.brainDir = process.env.ANTIGRAVITY_BRAIN_DIR || process.env.BRAIN_DIR || null;
+    opts.claudeDir = process.env.CLAUDE_PROJECT_DIR || null;
   }
 
   if (opts.sinceRaw !== null) {
@@ -568,6 +605,185 @@ function evaluateSuspiciousDelegation(record, opts) {
   return null;
 }
 
+const SAFE_ID_REGEX = /^[\w.:[\]-]{1,64}$/;
+
+/** Returns the value only if it is a short identifier-shaped string, else null. */
+function safeId(value) {
+  return typeof value === "string" && SAFE_ID_REGEX.test(value) ? value : null;
+}
+
+function readJsonLines(filePath) {
+  let content;
+  try {
+    content = fs.readFileSync(filePath, "utf8");
+  } catch (err) {
+    process.stderr.write(`Warning: failed to read ${filePath}: ${err.message}\n`);
+    return [];
+  }
+  const entries = [];
+  const lines = content.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) {
+      continue;
+    }
+    try {
+      entries.push(JSON.parse(trimmed));
+    } catch (err) {
+      process.stderr.write(`Warning: malformed JSON at ${filePath}:${i + 1}: ${err.message}\n`);
+    }
+  }
+  return entries;
+}
+
+/** A requested alias ("opus") or full ID matches an observed ID if equal or contained in it. */
+function evaluateClaudeModelMismatch(requestedModelRaw, observedModel) {
+  if (
+    !requestedModelRaw ||
+    requestedModelRaw === "inherit" ||
+    !observedModel ||
+    observedModel === "unknown"
+  ) {
+    return { mismatch: false, reason: "" };
+  }
+  if (observedModel === requestedModelRaw || observedModel.includes(requestedModelRaw)) {
+    return { mismatch: false, reason: "" };
+  }
+  return {
+    mismatch: true,
+    reason: `requested ${requestedModelRaw}, observed ${observedModel}`,
+  };
+}
+
+/**
+ * Parses one Claude subagent transcript (+ sibling .meta.json).
+ * Only metadata is read: timestamps, message.model, message.id, usage counters.
+ */
+function parseClaudeSubagent(sessionId, transcriptPath) {
+  const entries = readJsonLines(transcriptPath);
+  if (entries.length === 0) {
+    return null;
+  }
+
+  let meta = {};
+  const metaPath = transcriptPath.replace(/\.jsonl$/, ".meta.json");
+  if (fs.existsSync(metaPath)) {
+    try {
+      meta = JSON.parse(fs.readFileSync(metaPath, "utf8")) ?? {};
+    } catch (err) {
+      process.stderr.write(`Warning: malformed meta file ${metaPath}: ${err.message}\n`);
+    }
+  }
+
+  const modelsSeen = [];
+  const seenMessageIds = new Set();
+  let inputTokens = 0;
+  let cacheReadTokens = 0;
+  let outputTokens = 0;
+  let minTsMs = Infinity;
+  let maxTsMs = -Infinity;
+  let firstTsIso = null;
+  let agentId = null;
+
+  for (const entry of entries) {
+    if (agentId === null) {
+      agentId = safeId(entry.agentId);
+    }
+    if (typeof entry.timestamp === "string") {
+      const tsMs = Date.parse(entry.timestamp);
+      if (!Number.isNaN(tsMs)) {
+        if (tsMs < minTsMs) {
+          minTsMs = tsMs;
+          firstTsIso = entry.timestamp;
+        }
+        if (tsMs > maxTsMs) {
+          maxTsMs = tsMs;
+        }
+      }
+    }
+
+    if (entry.type !== "assistant" || !entry.message || typeof entry.message !== "object") {
+      continue;
+    }
+    const model = safeId(entry.message.model);
+    if (model && model !== "<synthetic>" && !modelsSeen.includes(model)) {
+      modelsSeen.push(model);
+    }
+
+    const messageId = entry.message.id;
+    if (typeof messageId === "string") {
+      if (seenMessageIds.has(messageId)) {
+        continue; // streamed piece of an already counted API message
+      }
+      seenMessageIds.add(messageId);
+    }
+    const usage = entry.message.usage;
+    if (usage && typeof usage === "object") {
+      const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+      inputTokens += num(usage.input_tokens);
+      cacheReadTokens += num(usage.cache_read_input_tokens);
+      outputTokens += num(usage.output_tokens);
+    }
+  }
+
+  const hasModel = modelsSeen.length > 0;
+  const model = hasModel ? modelsSeen.join(", ") : "unknown";
+  const requestedRaw = safeId(meta.model);
+  const mismatchInfo = evaluateClaudeModelMismatch(requestedRaw, model);
+  const fallbackId = safeId(path.basename(transcriptPath, ".jsonl").replace(/^agent-/, ""));
+
+  return {
+    harness: "claude",
+    conversationId: agentId ?? fallbackId ?? "unknown",
+    parentId: safeId(sessionId) ?? "unknown",
+    timestamp: firstTsIso ?? "unknown",
+    timestampMs: Number.isFinite(minTsMs) ? minTsMs : 0,
+    durationMs: Number.isFinite(minTsMs) && Number.isFinite(maxTsMs) ? maxTsMs - minTsMs : 0,
+    model,
+    source: hasModel ? "VERIFIED" : "UNAVAILABLE",
+    inputTokens,
+    cacheReadTokens,
+    outputTokens,
+    joined: true,
+    joinFailureReason: null,
+    requestedModel: requestedRaw ?? "omitted (inherit)",
+    subagentType: safeId(meta.agentType) ?? "",
+    taskId: "",
+    taskCategory: "",
+    modelMismatch: mismatchInfo.mismatch,
+    modelMismatchReason: mismatchInfo.reason,
+  };
+}
+
+function scanClaudeDir(claudeDir, sinceMs) {
+  const resolved = path.resolve(claudeDir);
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+    throw new Error(`Claude project directory does not exist or is not a directory: ${resolved}`);
+  }
+
+  const records = [];
+  for (const session of fs.readdirSync(resolved, { withFileTypes: true })) {
+    if (!session.isDirectory()) {
+      continue;
+    }
+    const subDir = path.join(resolved, session.name, "subagents");
+    if (!fs.existsSync(subDir)) {
+      continue;
+    }
+    for (const file of fs.readdirSync(subDir)) {
+      if (!/^agent-.+\.jsonl$/.test(file)) {
+        continue;
+      }
+      const record = parseClaudeSubagent(session.name, path.join(subDir, file));
+      if (!record || (sinceMs !== null && record.timestampMs < sinceMs)) {
+        continue;
+      }
+      records.push(record);
+    }
+  }
+  return records;
+}
+
 function scanBrainDir(brainDir, sinceMs) {
   const resolved = path.resolve(brainDir);
   if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
@@ -630,16 +846,20 @@ function scanBrainDir(brainDir, sinceMs) {
       record.modelMismatchReason = "";
     }
 
+    record.harness = "antigravity";
     records.push(record);
   }
 
+  return records;
+}
+
+function sortRecords(records) {
   records.sort((a, b) => {
     if (a.timestampMs !== b.timestampMs) {
       return a.timestampMs - b.timestampMs;
     }
     return a.conversationId.localeCompare(b.conversationId);
   });
-
   return records;
 }
 
@@ -691,6 +911,7 @@ function renderMarkdown(records, opts, prices) {
     "Task ID",
     "Task category",
     "Model mismatch",
+    "Harness",
   );
 
   lines.push(`| ${detailHeader.join(" | ")} |`);
@@ -720,6 +941,7 @@ function renderMarkdown(records, opts, prices) {
       formatOptionalCodeCell(r.taskId),
       formatOptionalCodeCell(r.taskCategory),
       r.modelMismatch ? `\`MISMATCH: ${r.modelMismatchReason}\`` : "",
+      `\`${r.harness}\``,
     );
     lines.push(`| ${row.join(" | ")} |`);
 
@@ -880,9 +1102,9 @@ function main() {
     process.exit(0);
   }
 
-  if (!opts.brainDir) {
+  if (!opts.brainDir && !opts.claudeDir) {
     process.stderr.write(
-      "Error: missing brain directory. Pass --brain <dir> or set ANTIGRAVITY_BRAIN_DIR.\n\n",
+      "Error: missing source directory. Pass --brain <dir> (or set ANTIGRAVITY_BRAIN_DIR) and/or --claude-dir <dir> (or set CLAUDE_PROJECT_DIR).\n\n",
     );
     printUsage(process.stderr);
     process.exit(1);
@@ -898,7 +1120,14 @@ function main() {
 
   let records;
   try {
-    records = scanBrainDir(opts.brainDir, opts.sinceMs);
+    records = [];
+    if (opts.brainDir) {
+      records.push(...scanBrainDir(opts.brainDir, opts.sinceMs));
+    }
+    if (opts.claudeDir) {
+      records.push(...scanClaudeDir(opts.claudeDir, opts.sinceMs));
+    }
+    sortRecords(records);
   } catch (err) {
     process.stderr.write(`Error: ${err.message}\n`);
     process.exit(1);

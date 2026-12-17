@@ -55,7 +55,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Model Selection & Delegation Routing | [MODEL_ROUTING.md](operations/MODEL_ROUTING.md) | Harness-neutral routing rules and tiers |
 | Antigravity Model Mapping | [harness/antigravity.md](operations/harness/antigravity.md) | Antigravity models per tier, delegation log, inactive audit hooks proposal |
 | Claude Code Model Mapping | [harness/claude-code.md](operations/harness/claude-code.md) | Claude models per tier, project agents, delegation threshold |
-| Delegation Report Script | [delegation-report.mjs](../scripts/agent-audit/delegation-report.mjs) | Reports subagent delegations from Antigravity transcripts |
+| Delegation Report Script | [delegation-report.mjs](../scripts/agent-audit/delegation-report.mjs) | Reports subagent delegations from Antigravity and Claude Code transcripts (metadata only) |
 | Stop Hook Report Helper | [hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Inactive `Stop` hook helper (proposal) |
 | PreToolUse Audit Helper | [hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Inactive `PreToolUse` subagent audit helper (proposal) |
 | GitHub Task Planner Skill | [SKILL.md](../.agents/skills/github-task-planner/SKILL.md) | Decomposes approved stories into tasks, Issues, and Project items |

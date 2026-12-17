@@ -19,4 +19,4 @@ All human approval gates in `AGENTS.md` still apply.
 | `egm-codebase-details` / `research` / `self` reviewer | the `independent-reviewer` agent; include the diff and check output in its prompt, since it has no terminal |
 | `workspace="inherit"` | the current working directory, without worktree isolation |
 | `Model` parameter | the `model` and `effort` parameters of the `Agent` tool, always set explicitly per `docs/operations/harness/claude-code.md` |
-| `transcript.jsonl`, `delegation-report.mjs` | the script does not read Claude transcripts: report `model=unknown \| source=UNAVAILABLE` unless you actually read the observed model in the subagent transcript |
+| `transcript.jsonl`, `delegation-report.mjs` | for Claude transcripts run the script with `--claude-dir <project dir>`; report `model=unknown \| source=UNAVAILABLE` unless the observed model was actually read from the subagent transcript |
