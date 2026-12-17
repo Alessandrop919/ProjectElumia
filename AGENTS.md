@@ -29,7 +29,7 @@ Stop and wait for explicit user confirmation before:
 ## Target Stack & Routing
 
 - **Approved stack:** React Native / Expo / TypeScript (`apps/mobile/`), Python / FastAPI (`apps/api/`), Supabase PostgreSQL / Auth / Storage (`supabase/`), shared OpenAPI client `@elumia/api-client` (`packages/api-client/`).
-- **Exclusions & scope:** no Redis, dedicated asynchronous workers, or microservices without an `Accepted` ADR. Canonical product scope lives in [docs/product/PRODUCT_BRIEF.md](docs/product/PRODUCT_BRIEF.md); inventing unapproved features, entities, endpoints, user stories, or architectural decisions is prohibited.
+- **Exclusions & scope:** components outside the initial stack require an `Accepted` ADR (Human Approvals, item 2). Canonical product scope lives in [docs/product/PRODUCT_BRIEF.md](docs/product/PRODUCT_BRIEF.md); inventing unapproved features, entities, endpoints, user stories, or architectural decisions is prohibited.
 
 | Scope | Authoritative Reference |
 | :--- | :--- |
@@ -49,7 +49,7 @@ Stop and wait for explicit user confirmation before:
 - **Systematic debugging:** reproduce and confirm root cause before patching; add a failing regression test first when a test suite exists; grep all callers and fix once in shared code. After 2 failed fix attempts, stop and report the blocker.
 - **Deliberate shortcuts:** mark any intentional simplification with a known ceiling as `shortcut: <known limit>, <upgrade trigger>`.
 - **Package managers (after human approval):** root JS/TS uses `pnpm` (no `package-lock.json` / `yarn.lock`); `apps/mobile/` uses `npx expo install <package>`; `apps/api/` uses `uv` (`pyproject.toml` / `uv.lock`).
-- **Verification & truthfulness:** after the final edit, run every check mandated by the modified area's `AGENTS.md` (and `packages/api-client/README.md` if OpenAPI changed). Never trigger or accept automatic/interactive package downloads during checks (`npx expo-doctor`, `npx eas-cli`, unconfigured runners) — abort and ask. If a suite is unconfigured (e.g., `supabase/tests/` `pgTAP`) or runs zero cases, state so explicitly; never report skipped or failed checks as passed.
+- **Verification & truthfulness:** after the final edit, run every check mandated by the modified area's `AGENTS.md` (and `packages/api-client/README.md` if OpenAPI changed). Never trigger or accept automatic/interactive package downloads during checks (`npx expo-doctor`, `npx eas-cli`, unconfigured runners) — abort and ask. If a suite is unconfigured or runs zero cases, state so explicitly; never report skipped or failed checks as passed.
 
 ## Documentation & Independent Review
 

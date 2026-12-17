@@ -1,98 +1,79 @@
 # Documentation Index (`docs/INDEX.md`)
 
-This index is the central documentation map for `ProjectElumia`. Every agent and collaborator must consult it to locate active governance, contracts, and specifications, and must update it whenever permanent documents are added, moved, or deprecated.
+Map of the permanent documentation of `ProjectElumia`: name, path, and one-line purpose. Statuses (story, task, ADR, design) live in each document and in the GitHub Issues, never here.
 
-## Active Documents
+## Governance & Contracts
 
-| Document | Path | Responsibility | Status |
-| :--- | :--- | :--- | :--- |
-| Root Agent Instructions | [AGENTS.md](../AGENTS.md) | Permanent monorepo rules, English-only standard, stack boundaries, security, and human gates | Active |
-| Root Blueprint (Hay) | [README.md](../README.md) | Monorepo overview, V1/V1.1/`US-0003`/`US-0004` subsystem boundaries, global invariants, and verification commands | Active |
-| Applications Blueprint (Hay) | [apps/README.md](../apps/README.md) | Intermediate EGM index of executable applications (`api`, `mobile`) | Active |
-| Backend API Agent Instructions | [apps/api/AGENTS.md](../apps/api/AGENTS.md) | Area-specific rules for `uv`/Python 3.13, FastAPI `ES256` JWKS, `psycopg_pool` RLS, OpenAPI sync, and verified API gotchas | Active |
-| Backend API Contract | [apps/api/README.md](../apps/api/README.md) | EGM contract for the `apps/api` workspace (`uv` manifest, OpenAPI export, RLS/JWKS & DiceBear invariants, verification) | Active |
-| API `src` Layout Blueprint | [apps/api/src/README.md](../apps/api/src/README.md) | Intermediate EGM index of `apps/api/src/` | Active |
-| FastAPI Package Contract | [apps/api/src/api/README.md](../apps/api/src/api/README.md) | EGM (*Peanuts*) contract of the `api` ASGI package (`/health`, `/v1/me`, `/v1/me/profile`, `/v1/exercises`, `/v1/workouts`, DiceBear `9.x` allowlist, `ES256` JWKS, `psycopg_pool` RLS) | Active |
-| API Test Suite Contract | [apps/api/tests/README.md](../apps/api/tests/README.md) | EGM (*Peanuts*) contract of the `pytest` unit and local Supabase RLS/`CHECK`/backfill integration suite | Active |
-| Mobile Agent Instructions | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) | Area-specific rules for Expo SDK 58, React Native, Expo Router, ESLint, Jest (`jest-expo`), and EAS | Active |
-| Mobile Client Contract | [apps/mobile/README.md](../apps/mobile/README.md) | EGM (*Peanuts*) contract of the `mobile` workspace (Auth, Onboarding, `(app)` Precision Dock `Home` · `Workouts` · `Profile`, Workouts screens, `ElumiaLogo`, Space Themes `elumia.appearance.v2`, `UserAvatar`, `ThemeProvider`, `@elumia/api-client`, `jest-expo` tests) | Active |
-| Shared API Client Contract | [packages/api-client/README.md](../packages/api-client/README.md) | EGM (*Peanuts*) contract of `@elumia/api-client` (`openapi.json`, `@hey-api/openapi-ts` codegen, `dist/` build prerequisite) | Active |
-| Supabase Agent Instructions | [supabase/AGENTS.md](../supabase/AGENTS.md) | Area-specific rules for PostgreSQL migrations, `ENABLE`/`FORCE` RLS, `(SELECT auth.uid())`, indexing, `elumia_api` fail-closed role, and secret hygiene | Active |
-| Supabase Workspace Contract | [supabase/README.md](../supabase/README.md) | EGM (*Peanuts*) contract of `supabase/` (`config.jsonc`, `app.profiles` + avatar/Space Theme migrations, Workouts schema/RLS + catalog seed, `elumia_api`, local `seed.sql`) | Active |
-| Documentation Index | [INDEX.md](INDEX.md) | Central map of `docs/` and repository contracts | Active |
-| Product Brief | [PRODUCT_BRIEF.md](product/PRODUCT_BRIEF.md) | Canonical product vision (Personal Performance & Habits Observatory), target users, current approved scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005`), roadmap (`US-0006`–`US-0010`), and explicit exclusions | Approved |
-| US-0001: Auth, Onboarding & Profile | [US-0001-auth-onboarding-profile.md](requirements/user-stories/US-0001-auth-onboarding-profile.md) | V1 user story and testable acceptance criteria (CUJs 1–6) for authentication, onboarding, and account profile | Done |
-| US-0002: App Shell, DiceBear Avatar & Theme | [US-0002-app-shell-avatar-theme.md](requirements/user-stories/US-0002-app-shell-avatar-theme.md) | V1.1 user story (`#15`) and acceptance criteria for unified tab shell (`Home` + `Profile`), automatic DiceBear avatar, and synced theme/accent personalization | Done |
-| US-0003: Design System & Space Theme Alignment | [US-0003-design-system-alignment-space-themes.md](requirements/user-stories/US-0003-design-system-alignment-space-themes.md) | User story (`#24`) aligning `apps/mobile/` to the Elumia Observatory Design System (10 Space Themes, `brandAmber`, 4-point SVG logo, local fonts, Core UI) and evolving the profile contract (`dark_theme`, `light_theme`) | Done |
-| US-0004: Workouts Core | [US-0004-workouts-core.md](requirements/user-stories/US-0004-workouts-core.md) | User story (`#34`) for Workouts Core: hybrid strength/cardio sessions, 45-exercise global catalog + RLS-isolated custom exercises, session CRUD & duplication, backend `[pr: ★]` badges, `Workouts` tab, and `Home` Weekly Summary | Done |
-| US-0005: Workout Templates | [US-0005-workout-templates.md](requirements/user-stories/US-0005-workout-templates.md) | User story for private reusable workout templates: per-set targets, "Save as template", start as a pre-filled session with suggested weights, and `History \| Templates` selector | Ready |
-| V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design for ProjectElumia V1 vertical slice (Auth, Onboarding, Account Profile, RLS, OpenAPI client) | Implemented |
-| V1.1 App Shell, DiceBear Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design for `US-0002` unified `(app)` tab shell (`Home` + `Profile`), DiceBear `9.x` PNG allowlist/fallback, and appearance persistence | Implemented (Partially Superseded by `US-0003`) |
-| US-0004 Workouts Core Technical Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design for `US-0004`: `app.exercises`/`app.workout_sessions`/`app.workout_sets` + `FORCE RLS`, FastAPI CRUD/duplication/PR★/summary endpoints, `unit_system` conversion, and Expo Router `Workouts` stack | Approved |
-| US-0005 Workout Templates Technical Design | [us-0005-workout-templates.md](designs/features/us-0005-workout-templates.md) | Technical design for `US-0005`: `app.workout_templates`/`app.workout_template_sets` + `FORCE RLS`, session origin reference, `/v1/workout-templates` CRUD with suggested weights, and `History \| Templates` screens with the pre-filled logger | Approved |
-| Frontend Design System & Space Themes | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Canonical Elumia visual identity: 5 Dark (`Umbra` default) + 5 Light (`Aphelion` default) space themes, signature amber accent, 4-point star mark, typography, and component specifications | Approved |
-| ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Dual-plane auth boundary, async ES256 JWKS verification, Supabase SQL migrations, psycopg_pool, and NOBYPASSRLS role | Accepted |
-| ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Expo Web single SPA mode, platform session storage, PKCE recovery/local sign-out, and @hey-api/openapi-ts client | Accepted |
-| Multi-Agent Workflow | [AGENT_WORKFLOW.md](delivery/AGENT_WORKFLOW.md) | Logical roles, delivery phases, handoffs, agent constraints, and human approval gates | Active |
-| Definition of Ready | [DEFINITION_OF_READY.md](delivery/DEFINITION_OF_READY.md) | Minimum readiness criteria before starting story/task implementation | Active |
-| Definition of Done | [DEFINITION_OF_DONE.md](delivery/DEFINITION_OF_DONE.md) | Mandatory completion and verification criteria prior to closure | Active |
-| US-0001 Archived Tasks (`TASK-0001`–`TASK-0009`) | [archive/US-0001/](delivery/tasks/archive/US-0001/) | 9 completed V1 tasks (`#4`–`#10`, `#12`–`#13`): Supabase Auth/RLS, FastAPI JWKS & `/v1/me`, `@elumia/api-client`, Mobile Auth/Onboarding/Profile, EGM contracts, and V1 bugfixes | Done (Archived) |
-| US-0002 Archived Tasks (`TASK-0010`–`TASK-0015`) | [archive/US-0002/](delivery/tasks/archive/US-0002/) | 6 completed V1.1 tasks (`#16`–`#21`): `app.profiles` avatar/theme migration, DiceBear `9.x` allowlist, OpenAPI codegen, `ThemeProvider`/`UserAvatar`, `(app)` tabs, and EGM contracts | Done (Archived) |
-| US-0003 Archived Tasks (`TASK-0016`–`TASK-0021`) | [archive/US-0003/](delivery/tasks/archive/US-0003/) | 6 completed `US-0003` tasks (`#25`–`#30`): Space Theme DB/API/OpenAPI migration (`dark_theme`, `light_theme`), local fonts & `ElumiaLogo`, Precision Dock & screen restyling, and EGM contracts | Done (Archived) |
-| TASK-0022: Workouts Schema, `FORCE RLS` & Catalog Seed | [TASK-0022-supabase-workouts-schema-rls-catalog-seed.md](delivery/tasks/TASK-0022-supabase-workouts-schema-rls-catalog-seed.md) | `US-0004` task (`#35`): `app.exercises`, `app.workout_sessions`, `app.workout_sets` migrations, `FORCE RLS`, and 45-exercise standard catalog seed | Done |
-| TASK-0023: FastAPI `/v1/exercises` CRUD, Errors, CORS & RLS Tests | [TASK-0023-api-exercises-crud-errors-cors-rls-tests.md](delivery/tasks/TASK-0023-api-exercises-crud-errors-cors-rls-tests.md) | `US-0004` task (`#36`): `403`/`404`/`409` exceptions, CORS `POST`/`DELETE`, `/v1/exercises` CRUD, unit tests, and `app.exercises` RLS tests | Done |
-| TASK-0024: FastAPI `/v1/workouts` CRUD, Duplication, PR★ & Summary | [TASK-0024-api-workouts-crud-duplicate-pr-summary-tests.md](delivery/tasks/TASK-0024-api-workouts-crud-duplicate-pr-summary-tests.md) | `US-0004` task (`#37`): `/v1/workouts` hybrid CRUD, atomic `/duplicate`, derived `[pr: ★]`, timezone-aware `/summary` + streak, and sessions/sets RLS tests | Done |
-| TASK-0025: OpenAPI 3.1 Export & `@elumia/api-client` Build | [TASK-0025-api-client-workouts-openapi-codegen-build.md](delivery/tasks/TASK-0025-api-client-workouts-openapi-codegen-build.md) | `US-0004` task (`#38`): export `openapi.json`, regenerate `@elumia/api-client`, build `dist/`, verify zero drift | Done |
-| TASK-0026: Mobile Workouts `units.ts`, Hybrid Logger, Detail/Edit & PR★ | [TASK-0026-mobile-workouts-units-logger-detail-pr-tests.md](delivery/tasks/TASK-0026-mobile-workouts-units-logger-detail-pr-tests.md) | `US-0004` task (`#39`): `units.ts`, `WorkoutEditor`, `ExercisePickerModal`, `new.tsx`, `[id].tsx` (`?mode=edit`, `Discard`, `[pr: ★]`), and flow tests | Done |
-| TASK-0027: Mobile 3-Tab Dock, History, Catalog & `Home` Summary | [TASK-0027-mobile-dock-workouts-history-catalog-home-summary.md](delivery/tasks/TASK-0027-mobile-dock-workouts-history-catalog-home-summary.md) | `US-0004` task (`#40`): 3-tab Precision Dock, `workouts/index.tsx`, `workouts/exercises.tsx`, `home.tsx` Weekly Summary replacement, and RNTL tests | Done |
-| TASK-0028: EGM `README.md` Contracts & `docs/INDEX.md` Sync (`US-0004`) | [TASK-0028-egm-readme-contracts-docs-sync-us-0004.md](delivery/tasks/TASK-0028-egm-readme-contracts-docs-sync-us-0004.md) | `US-0004` task (`#41`): synchronize impacted `README.md` contracts and `docs/INDEX.md` | Done |
-| TASK-0029: Per-Exercise Movement Illustrations | [TASK-0029-mobile-exercise-movement-illustrations.md](delivery/tasks/TASK-0029-mobile-exercise-movement-illustrations.md) | Follow-up to `US-0004`: replace the shared placeholder with 45 per-`slug` Observatory illustrations | Draft |
-| TASK-0030: Workout Templates Schema, `FORCE RLS` & Session Origin | [TASK-0030-supabase-workout-templates-schema-rls.md](delivery/tasks/TASK-0030-supabase-workout-templates-schema-rls.md) | `US-0005` task (`#50`): `app.workout_templates`, `app.workout_template_sets`, `workout_sessions.template_id`, account-deletion function, and RLS integration tests | In Review |
-| TASK-0031: FastAPI `/v1/workout-templates` CRUD & Suggested Weights | [TASK-0031-api-workout-templates-crud-suggested-weights.md](delivery/tasks/TASK-0031-api-workout-templates-crud-suggested-weights.md) | `US-0005` task (`#51`): `/v1/workout-templates` CRUD, `suggested_weight_kg`, 50-template limit, shared `exercise_references.py`, and tests | In Review |
-| TASK-0032: FastAPI Session Origin & Template-Aware `is_in_use` | [TASK-0032-api-session-origin-and-exercise-usage.md](delivery/tasks/TASK-0032-api-session-origin-and-exercise-usage.md) | `US-0005` task (`#52`): `template_id` on session create, detail, and duplicate; `is_in_use` and conflict messages that include templates; tests | In Review |
-| TASK-0033: OpenAPI Export & `@elumia/api-client` Build (`US-0005`) | [TASK-0033-api-client-workout-templates-openapi-codegen.md](delivery/tasks/TASK-0033-api-client-workout-templates-openapi-codegen.md) | `US-0005` task (`#53`): export `openapi.json`, regenerate and build `@elumia/api-client` with the template operations, verify zero drift | In Review |
-| TASK-0034: Mobile Shared Exercise Card & Numeric Cell | [TASK-0034-mobile-extract-shared-editor-components.md](delivery/tasks/TASK-0034-mobile-extract-shared-editor-components.md) | `US-0005` task (`#54`): extract `ExerciseBlockCard` and `NumericCell` from `WorkoutEditor` with no behavior change; blocked by PR #47 | Blocked |
-| TASK-0035: Mobile Template Editor & Detail | [TASK-0035-mobile-template-editor-and-detail.md](delivery/tasks/TASK-0035-mobile-template-editor-and-detail.md) | `US-0005` task (`#55`): `TemplateEditor`, `templates/new`, `templates/[id]` detail and edit, duplicate, delete, and flow tests | Ready |
-| TASK-0036: Mobile `History \| Templates` Selector & List | [TASK-0036-mobile-templates-list-and-history-navigation.md](delivery/tasks/TASK-0036-mobile-templates-list-and-history-navigation.md) | `US-0005` task (`#56`): `HistoryPanel`, `TemplatesPanel`, `view` route parameter, `openHistory` update, catalog copy, and real-router tests | Ready |
-| TASK-0037: Mobile Start Template & Pre-filled Logger | [TASK-0037-mobile-start-template-prefilled-logger.md](delivery/tasks/TASK-0037-mobile-start-template-prefilled-logger.md) | `US-0005` task (`#57`): `WorkoutLogger`, `templates/[id]/start`, `Start` actions, target hints, suggested weights, missing-weight warning, and tests | Ready |
-| TASK-0038: Mobile `Save as template` | [TASK-0038-mobile-save-session-as-template.md](delivery/tasks/TASK-0038-mobile-save-session-as-template.md) | `US-0005` task (`#58`): `Save as template` action on the session detail, `?from_session=` editor source, and tests | Ready |
-| TASK-0039: EGM `README.md` Contracts & `docs/INDEX.md` Sync (`US-0005`) | [TASK-0039-egm-readme-contracts-docs-sync-us-0005.md](delivery/tasks/TASK-0039-egm-readme-contracts-docs-sync-us-0005.md) | `US-0005` task (`#59`): synchronize impacted `README.md` contracts and `docs/INDEX.md` | Ready |
-| Agent Tooling & Portability | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | EGM plugin skills, verified Antigravity limitations, GitHub Project v2 & workspace skills overview, and harness portability | Active |
-| Model Selection & Delegation Routing | [MODEL_ROUTING.md](operations/MODEL_ROUTING.md) | Harness-neutral decision rules (1–8), Elephant & subagent capability tiers, and empirical routing table | Active |
-| Antigravity Model Mapping | [harness/antigravity.md](operations/harness/antigravity.md) | Antigravity models per tier, observed aliases, and delegation log format | Active |
-| Claude Code Model Mapping | [harness/claude-code.md](operations/harness/claude-code.md) | Claude models and effort per tier, project agents, and delegation threshold | Active |
-| Delegation Audit Hooks Proposal | [DELEGATION_HOOKS_PROPOSAL.md](operations/DELEGATION_HOOKS_PROPOSAL.md) | Inactive proposal for Antigravity `Stop` and `PreToolUse` (`invoke_subagent`) delegation audit hooks | Proposal (inactive) |
-| Subagent Delegation Report Script | [scripts/agent-audit/delegation-report.mjs](../scripts/agent-audit/delegation-report.mjs) | Zero-dependency Node CLI scanning Antigravity `transcript.jsonl` files with parent-transcript join, requested-vs-observed mismatch detection, and `--flag-mismatch` reporting | Active |
-| Stop Hook Report Helper Script | [scripts/agent-audit/hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Zero-dependency fail-open `Stop` hook helper running `delegation-report.mjs` for the current session into `.dev/logs/session-delegation-report.md` (inactive until `.agents/hooks.json` is enabled) | Inactive (proposal helper) |
-| PreToolUse Subagent Audit Helper Script | [scripts/agent-audit/hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Zero-dependency fail-open `PreToolUse` hook helper logging `invoke_subagent` metadata in warning mode with opt-in `--enforce` guard (inactive until `.agents/hooks.json` is enabled) | Inactive (proposal helper) |
-| GitHub Task Planner Skill | [.agents/skills/github-task-planner/SKILL.md](../.agents/skills/github-task-planner/SKILL.md) | Workspace skill decomposing approved stories/prompts into dual-mirrored `docs/delivery/tasks/` files, GitHub Issues, and Project v2 items | Active |
-| GitHub Task Runner Skill | [.agents/skills/github-task-runner/SKILL.md](../.agents/skills/github-task-runner/SKILL.md) | Workspace skill orchestrating isolated implementation and review subagents across `Ready` tasks | Active |
-| Claude Code Adapter Layer | [.claude/skills/](../.claude/skills/) · [.claude/rules/](../.claude/rules/) · [.claude/agents/](../.claude/agents/) | Wrappers for the workspace skills, per-area pointers to `AGENTS.md`, and implementer/reviewer agents | Active |
-| ADR Template | [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Standard template for Architectural Decision Records | Active (template) |
-| User Story Template | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Standard template for user stories anchored to `docs/product/PRODUCT_BRIEF.md` and mirrored to GitHub Issues | Active (template) |
-| Task Template | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Standard template for atomic technical tasks mirrored to GitHub Issues and Project v2 | Active (template) |
-| GitHub Story Issue Template | [.github/ISSUE_TEMPLATE/user_story.yml](../.github/ISSUE_TEMPLATE/user_story.yml) | GitHub Issue form mirroring `USER_STORY_TEMPLATE.md` | Active (template) |
-| GitHub Task Issue Template | [.github/ISSUE_TEMPLATE/task.yml](../.github/ISSUE_TEMPLATE/task.yml) | GitHub Issue form mirroring `TASK_TEMPLATE.md` | Active (template) |
-
-## `docs/` Directory Map
-
-| Directory / Canonical File | Intended Purpose | Current State |
+| Document | Path | Purpose |
 | :--- | :--- | :--- |
-| `docs/product/` (`PRODUCT_BRIEF.md`) | Single canonical root document (`docs/product/PRODUCT_BRIEF.md`) for product vision, goals, and approved scope referenced by all `US-NNNN` | Contains [PRODUCT_BRIEF.md](product/PRODUCT_BRIEF.md) (`Approved`) |
-| `docs/requirements/` | Approved requirements container | Contains `user-stories/` |
-| `docs/requirements/user-stories/` | Approved user stories authored with [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Contains [US-0001](requirements/user-stories/US-0001-auth-onboarding-profile.md) (`#3`, `Done`), [US-0002](requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`#15`, `Done`), [US-0003](requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`#24`, `Done`), [US-0004](requirements/user-stories/US-0004-workouts-core.md) (`#34`, `Done`), and [US-0005](requirements/user-stories/US-0005-workout-templates.md) (`#49`, `Ready`) |
-| `docs/designs/` | Approved cross-cutting technical briefs and system design documents (EGM standard) | Contains [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) (`Approved`) and `features/` subdirectory |
-| `docs/designs/features/` | Approved feature-specific technical designs | Contains [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) (`Implemented`), [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) (`Implemented`, partially superseded by `US-0003`), [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) (`Approved`), and [us-0005-workout-templates.md](designs/features/us-0005-workout-templates.md) (`Approved`) |
-| `docs/architecture/` | Approved architectural documentation container | Contains `adr/` |
-| `docs/architecture/adr/` | Architectural Decision Records authored with [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Contains [ADR-0001](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) and [ADR-0002](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`) |
-| `docs/delivery/` | Delivery lifecycle governance (`AGENT_WORKFLOW`, `DoR`, `DoD`) | Populated |
-| `docs/delivery/tasks/` | Active atomic implementation tasks authored with [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md); completed tasks are archived under `archive/US-NNNN/` | Done `US-0004` tasks (`TASK-0022`–`TASK-0028`, `#35`–`#41`, not yet archived) follow-up `TASK-0029` (`Draft`), and `US-0005` tasks (`TASK-0030`–`TASK-0039`, `#50`–`#59`; `TASK-0030`–`TASK-0033` `In Review`, `TASK-0034` `Blocked` by PR #47, the others `Ready`); completed tasks archived in [`archive/US-0001/`](delivery/tasks/archive/US-0001/) (`TASK-0001`–`0009`), [`archive/US-0002/`](delivery/tasks/archive/US-0002/) (`TASK-0010`–`0015`), and [`archive/US-0003/`](delivery/tasks/archive/US-0003/) (`TASK-0016`–`0021`) |
-| `docs/operations/` | Operational runbooks and agent tooling mappings | Populated ([AGENT_TOOLING.md](operations/AGENT_TOOLING.md), [MODEL_ROUTING.md](operations/MODEL_ROUTING.md), [DELEGATION_HOOKS_PROPOSAL.md](operations/DELEGATION_HOOKS_PROPOSAL.md), and `harness/` model mappings) |
-| `docs/templates/` | Reusable Markdown templates for ADRs, user stories, and tasks | Populated |
+| Root Agent Instructions | [AGENTS.md](../AGENTS.md) | Permanent monorepo rules, security, and human gates |
+| Root Blueprint | [README.md](../README.md) | Monorepo overview, subsystem boundaries, global invariants, verification commands |
+| Applications Blueprint | [apps/README.md](../apps/README.md) | Index of executable applications (`api`, `mobile`) |
+| Backend API Agent Instructions | [apps/api/AGENTS.md](../apps/api/AGENTS.md) | Area rules for `uv`/Python, FastAPI, JWKS, RLS pool, OpenAPI sync |
+| Backend API Contract | [apps/api/README.md](../apps/api/README.md) | Contract of the `apps/api` workspace |
+| API `src` Layout Blueprint | [apps/api/src/README.md](../apps/api/src/README.md) | Index of `apps/api/src/` |
+| FastAPI Package Contract | [apps/api/src/api/README.md](../apps/api/src/api/README.md) | Contract of the `api` ASGI package and its routes |
+| API Test Suite Contract | [apps/api/tests/README.md](../apps/api/tests/README.md) | Contract of the unit and local Supabase integration tests |
+| Mobile Agent Instructions | [apps/mobile/AGENTS.md](../apps/mobile/AGENTS.md) | Area rules for Expo, React Native, Expo Router, ESLint, Jest, EAS |
+| Mobile Client Contract | [apps/mobile/README.md](../apps/mobile/README.md) | Contract of the `mobile` workspace |
+| Shared API Client Contract | [packages/api-client/README.md](../packages/api-client/README.md) | Contract of `@elumia/api-client` (OpenAPI codegen, build) |
+| Supabase Agent Instructions | [supabase/AGENTS.md](../supabase/AGENTS.md) | Area rules for migrations, RLS, roles, secret hygiene |
+| Supabase Workspace Contract | [supabase/README.md](../supabase/README.md) | Contract of `supabase/` (config, migrations, seed) |
+
+## Product, Requirements, Design & Architecture
+
+| Document | Path | Purpose |
+| :--- | :--- | :--- |
+| Product Brief | [PRODUCT_BRIEF.md](product/PRODUCT_BRIEF.md) | Product vision, target users, approved scope, roadmap, exclusions |
+| US-0001: Auth, Onboarding & Profile | [US-0001-auth-onboarding-profile.md](requirements/user-stories/US-0001-auth-onboarding-profile.md) | V1 story: authentication, onboarding, account profile |
+| US-0002: App Shell, DiceBear Avatar & Theme | [US-0002-app-shell-avatar-theme.md](requirements/user-stories/US-0002-app-shell-avatar-theme.md) | V1.1 story: tab shell, automatic avatar, synced theme |
+| US-0003: Design System & Space Theme Alignment | [US-0003-design-system-alignment-space-themes.md](requirements/user-stories/US-0003-design-system-alignment-space-themes.md) | Story: align mobile with the Observatory Design System and Space Themes |
+| US-0004: Workouts Core | [US-0004-workouts-core.md](requirements/user-stories/US-0004-workouts-core.md) | Story: hybrid workout sessions, exercise catalog, summary |
+| US-0005: Workout Templates | [US-0005-workout-templates.md](requirements/user-stories/US-0005-workout-templates.md) | Story: private reusable workout templates |
+| V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
+| V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
+| US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
+| Frontend Design System & Space Themes | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, space themes, typography, component specs |
+| ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Auth boundary, JWKS verification, RLS role |
+| ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
+
+## Delivery & Tasks
+
+| Document | Path | Purpose |
+| :--- | :--- | :--- |
+| Multi-Agent Workflow | [AGENT_WORKFLOW.md](delivery/AGENT_WORKFLOW.md) | Roles, phases, handoffs, approval gates |
+| Definition of Ready | [DEFINITION_OF_READY.md](delivery/DEFINITION_OF_READY.md) | Criteria before starting a story or task |
+| Definition of Done | [DEFINITION_OF_DONE.md](delivery/DEFINITION_OF_DONE.md) | Criteria before closing a story or task |
+| Active Tasks | [delivery/tasks/](delivery/tasks/) | One file per atomic task (`TASK-NNNN-*.md`); not listed individually here |
+| Archived Tasks | [delivery/tasks/archive/](delivery/tasks/archive/) | Completed tasks, grouped by story (`US-NNNN/`) |
+
+## Operations & Tooling
+
+| Document | Path | Purpose |
+| :--- | :--- | :--- |
+| Agent Tooling & Portability | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | EGM review, subagent rules, GitHub Project, harness portability |
+| Model Selection & Delegation Routing | [MODEL_ROUTING.md](operations/MODEL_ROUTING.md) | Harness-neutral routing rules and tiers |
+| Antigravity Model Mapping | [harness/antigravity.md](operations/harness/antigravity.md) | Antigravity models per tier, delegation log, inactive audit hooks proposal |
+| Claude Code Model Mapping | [harness/claude-code.md](operations/harness/claude-code.md) | Claude models per tier, project agents, delegation threshold |
+| Delegation Report Script | [delegation-report.mjs](../scripts/agent-audit/delegation-report.mjs) | Reports subagent delegations from Antigravity transcripts |
+| Stop Hook Report Helper | [hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Inactive `Stop` hook helper (proposal) |
+| PreToolUse Audit Helper | [hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Inactive `PreToolUse` subagent audit helper (proposal) |
+| GitHub Task Planner Skill | [SKILL.md](../.agents/skills/github-task-planner/SKILL.md) | Decomposes approved stories into tasks, Issues, and Project items |
+| GitHub Task Runner Skill | [SKILL.md](../.agents/skills/github-task-runner/SKILL.md) | Runs `Ready` tasks with isolated implementation and review subagents |
+| Claude Code Adapter Layer | [.claude/skills/](../.claude/skills/) · [.claude/rules/](../.claude/rules/) · [.claude/agents/](../.claude/agents/) | Skill wrappers, per-area rule pointers, implementer/reviewer agents |
+| ADR Template | [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Template for ADRs |
+| User Story Template | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Template for user stories |
+| Task Template | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Template for atomic tasks |
+| Pull Request Template | [pull_request_template.md](../.github/pull_request_template.md) | Checklist for every pull request |
+| Git Hooks | [.githooks/](../.githooks/) | `pre-commit` and `pre-push` hooks protecting `main` |
+| Claude Code Settings | [settings.json](../.claude/settings.json) | Project permission rules (`deny`/`ask`) for Claude Code |
+| GitHub Story Issue Template | [user_story.yml](../.github/ISSUE_TEMPLATE/user_story.yml) | Issue form mirroring the story template |
+| GitHub Task Issue Template | [task.yml](../.github/ISSUE_TEMPLATE/task.yml) | Issue form mirroring the task template |
 
 ## Maintenance Rules
 
-1. Every new permanent document in `docs/` or `README.md` contract must be registered in the *Active Documents* table within the same change that introduces it.
-2. Temporary working drafts (e.g., in `.dev/docs/` or the harness artifact directory) must not be indexed here until approved by the user.
-3. Superseded documents must be explicitly marked `Deprecated` or `Superseded` with a link to their replacement, leaving no ambiguous references.
+1. Register every new permanent document in `docs/` or `README.md` contract here in the same change; tasks are excluded.
+2. Temporary drafts (e.g., in `.dev/docs/` or the harness artifact directory) must not be indexed until approved by the user.
+3. Mark a superseded document `Deprecated` or `Superseded` in its own file, with a link to its replacement, and update or remove its row here.
 4. All permanent documents and contracts must be written in **English** per [AGENTS.md](../AGENTS.md).
+5. Listing in this index does not imply approval; check the `Status` field in the document itself (precedence per [AGENTS.md](../AGENTS.md)).

@@ -1,6 +1,6 @@
 # Supabase & PostgreSQL Agent Instructions (`supabase/AGENTS.md`)
 
-This file specializes the root [AGENTS.md](../AGENTS.md) for `supabase/` without overriding repository-wide rules (English-only standard, human approval gates, security, documentation boundaries, and Git constraints). If any conflict arises, stop and ask the user for resolution before editing files.
+This file specializes the root [AGENTS.md](../AGENTS.md) for `supabase/` without overriding repository-wide rules. If any conflict arises, stop and ask the user for resolution before editing files.
 
 > **Human Gate & Review Tier:** Any modification to PostgreSQL schemas, migrations, RLS policies, or Supabase Auth/Storage configuration requires **explicit human approval** per root [AGENTS.md](../AGENTS.md) and is a **`Mandatory Deep`** review scope per [MODEL_ROUTING.md](../docs/operations/MODEL_ROUTING.md).
 

@@ -46,7 +46,7 @@ Before spawning implementer subagents for a wave, update all three mirrors for e
 ### 3. Delegate Scoped Implementation & Verification (`Area Implementer`)
 
 Spawn an isolated implementation subagent per task in the wave (`self` subagent in Antigravity, or equivalent isolated worker in other harnesses), explicitly passing the `Model` resolved from the task's capability tier (including `Mandatory Deep` scopes) per [MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) — never omit `Model` to fall back silently to `inherit` — with a self-contained prompt containing:
-- Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` ([apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../../supabase/AGENTS.md)), and relevant EGM `README.md` contracts.
+- Exact path to `docs/delivery/tasks/TASK-NNNN-<slug>.md`, root [AGENTS.md](../../../AGENTS.md), any area `AGENTS.md` ([apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../../supabase/AGENTS.md)), and relevant EGM `README.md` contracts. Point to design or story documents by the heading or line range cited in the task's `File Scope`, and tell the subagent to read only that section, not the whole file.
 - Strict instruction to:
   1. Edit **only** the files authorized in `File Scope` (and update impacted EGM `README.md` contracts if public interfaces/invariants changed within scope).
   2. Follow the minimal complete diff, systematic debugging, and `shortcut:` rules in [AGENTS.md](../../../AGENTS.md) (`Implementation, Dependencies & Testing`), stopping as `Blocked` after 2 failed fix attempts.
@@ -61,7 +61,7 @@ Spawn an isolated implementation subagent per task in the wave (`self` subagent 
 
 Once the implementer subagent reports passing checks:
 1. Spawn a **fresh** isolated reviewer subagent (e.g., `egm-codebase-details` / read-only `research` / fresh `self` reviewer with zero author history), explicitly passing the `Model` resolved from [MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) at a tier **at least equal to the implementer's tier** (Reviewer floor, and `Deep` for `Mandatory Deep` scopes), providing **only**:
-   - Path to `docs/delivery/tasks/TASK-NNNN-<slug>.md` and parent `US-NNNN` file (if any)
+   - Path to `docs/delivery/tasks/TASK-NNNN-<slug>.md` and parent `US-NNNN` file (if any); for design documents only the heading or line range cited by the task
    - Root and area `AGENTS.md` + [DEFINITION_OF_DONE.md](../../../docs/delivery/DEFINITION_OF_DONE.md)
    - The list of modified files / `git diff` output and observed verification results
    - On review round 2+, a compact `Decisions already made` list of findings previously rejected as proven *false positive* or *intended* (backed by code, ADR, or spec) so the fresh reviewer does not re-raise them without a new concrete case
@@ -81,7 +81,7 @@ When both technical verification and independent review pass:
 1. Update `docs/delivery/tasks/TASK-NNNN-<slug>.md`:
    - Set `- **Status:** \`In Review\``
    - Check completed items under `Operational Checklist (DoR / DoD)` and record the independent review outcome.
-2. Update [docs/INDEX.md](../../../docs/INDEX.md) if any permanent documents or new `README.md` contracts were added.
+2. Update [docs/INDEX.md](../../../docs/INDEX.md) if any permanent documents or new `README.md` contracts were added (task files are not indexed).
 3. Post a structured English handoff comment on the GitHub Issue (using a temporary file in the harness scratch directory for `--body-file`) containing:
    - Summary of changes & touched files
    - Exact verification commands executed and observed outputs
@@ -99,4 +99,4 @@ When both technical verification and independent review pass:
 
 1. Run `git status --short --branch` to confirm no untracked scratch artifacts exist and only expected files were touched.
 2. Present a concise report to the user with links to modified local files, GitHub Issues, and the Project board (`https://github.com/users/Alessandrop919/projects/1`).
-3. Wait for explicit user instruction before committing, pushing, opening a PR, or transitioning tasks/issues to `Done` (`status:done`, `gh project item-edit ... --value "Done"`, `gh issue close`). Once a task (or its parent `US-NNNN`) is marked `Done` upon human confirmation, archive the completed task files via `git mv` into `docs/delivery/tasks/archive/US-NNNN/` (or `archive/misc/` for standalone tasks without a parent story), update non-sibling relative links inside each moved `TASK-NNNN-*.md` file for the two extra directory levels (`../` -> `../../../`, `../../` -> `../../../../`, `../../../` -> `../../../../../`), replace their individual rows in [docs/INDEX.md](../../../docs/INDEX.md) with a single summary row per archived story, and update the `Derived Tasks` links in `docs/requirements/user-stories/US-NNNN-*.md` to point to the archived paths.
+3. Wait for explicit user instruction before committing, pushing, opening a PR, or transitioning tasks/issues to `Done` (`status:done`, `gh project item-edit ... --value "Done"`, `gh issue close`). Once a task (or its parent `US-NNNN`) is marked `Done` upon human confirmation, archive the completed task files via `git mv` into `docs/delivery/tasks/archive/US-NNNN/` (or `archive/misc/` for standalone tasks without a parent story), update non-sibling relative links inside each moved `TASK-NNNN-*.md` file for the two extra directory levels (`../` -> `../../../`, `../../` -> `../../../../`, `../../../` -> `../../../../../`), and update the `Derived Tasks` links in `docs/requirements/user-stories/US-NNNN-*.md` to point to the archived paths.

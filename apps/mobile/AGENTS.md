@@ -2,7 +2,7 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## Monorepo Hierarchy
 
-This file specializes the root [AGENTS.md](../../AGENTS.md) for `apps/mobile/` without overriding repository-wide rules (English-only repository standard, dependency governance, human approval gates, security, documentation boundaries, and Git constraints). If any conflict arises between instructions or documents, stop and ask the user for resolution before editing files.
+This file specializes the root [AGENTS.md](../../AGENTS.md) for `apps/mobile/` without overriding repository-wide rules. If any conflict arises between instructions or documents, stop and ask the user for resolution before editing files.
 
 ## Expo has changed — do not trust your training data
 

@@ -16,7 +16,7 @@
 
 ## File Scope
 
-- **Files to read before starting:** `[exact paths, including target area AGENTS.md and README.md contracts; omit auto-loaded root AGENTS.md]`
+- **Files to read before starting:** `[exact paths, including target area AGENTS.md and README.md contracts; omit auto-loaded root AGENTS.md; for design or story documents cite the needed heading or line range, not the whole file]`
 - **Files to create / modify:** `[exact list]`
 - **Files NOT to touch:** `[explicit task-specific boundaries; permanent exclusions live in AGENTS.md]`
 

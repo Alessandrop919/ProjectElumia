@@ -49,7 +49,7 @@ When in doubt between two tiers, pick the lower one and rely on escalation (Rule
 
 ## Model Routing
 
-> **Note:** This table is intentionally left empty and **must be populated only after collecting real delegation data** by the means described in the harness files (see also the inactive hook proposal in [DELEGATION_HOOKS_PROPOSAL.md](DELEGATION_HOOKS_PROPOSAL.md)). Do not fill in speculative values before empirical data is reviewed. When calibrating after the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost — and merge tiers if empirical results show no meaningful difference.
+> **Note:** This table is intentionally left empty and **must be populated only after collecting real delegation data** by the means described in the harness files (see also the inactive hook proposal in [harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks-proposal--not-active)). Do not fill in speculative values before empirical data is reviewed. When calibrating after the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost — and merge tiers if empirical results show no meaningful difference.
 
 | Task category | Examples | Tier |
 | :--- | :--- | :--- |

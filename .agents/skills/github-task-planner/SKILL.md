@@ -40,7 +40,7 @@ Present a concise breakdown table to the user showing:
 
 Once approved by the user:
 1. If creating or updating a User Story, write `docs/requirements/user-stories/US-NNNN-<slug>.md` using [USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md).
-2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (whose relative links already target `docs/delivery/tasks/`). Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style under `docs/delivery/tasks/archive/US-0003/`): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` and record only task-specific execution constraints, `File Scope`, and verification commands.
+2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (whose relative links already target `docs/delivery/tasks/`). Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style under `docs/delivery/tasks/archive/US-0003/`): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` (heading or line range, also in the task's `Files to read before starting`) and record only task-specific execution constraints, `File Scope`, and verification commands.
 3. Ensure tasks scheduled for parallel execution have **strictly disjoint** `Files to create / modify` sets; otherwise add explicit `Dependencies: TASK-XXXX` to sequence them.
 4. In `Verification and Test Plan`, require at least one targeted test that fails if risky logic breaks (complex branches, parsers, auth/RLS, data writes, bug fixes, and boundary values such as empty, zero, and just below/above limits) rather than generic coverage targets; omit artificial tests for trivial changes.
 
@@ -90,5 +90,5 @@ Map area and status labels strictly from the repository taxonomy:
 ### 5. Backfill Issue Numbers and Update `docs/INDEX.md`
 
 1. Update `- **Tracking Issue:** #N` (and parent `#M`) in `docs/requirements/user-stories/US-NNNN-<slug>.md` and `docs/delivery/tasks/TASK-NNNN-<slug>.md`.
-2. Register the newly created permanent User Story and Task documents in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1.
+2. Register the newly created permanent User Story document in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1; task files are not indexed.
 3. Do **not** run `git commit` or `git push` unless explicitly instructed by the user. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
