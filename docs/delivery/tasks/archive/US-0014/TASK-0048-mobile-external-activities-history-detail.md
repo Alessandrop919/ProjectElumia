@@ -3,18 +3,18 @@
 - **ID:** `TASK-0048`
 - **Tracking Issue:** `#77`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0045`
 
 ## Technical Objective
 
-Implement Section 4.4 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md): `HistoryPanel` uses `listActivityHistory`, External Activity items with the Samsung Health badge, an offset-aware time helper, and the read-only detail screen. Covers `AC-10` to `AC-12`, `AC-16`, `AC-17`.
+Implement Section 4.4 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md): `HistoryPanel` uses `listActivityHistory`, External Activity items with the Samsung Health badge, an offset-aware time helper, and the read-only detail screen. Covers `AC-10` to `AC-12`, `AC-16`, `AC-17`.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/src/features/workouts/HistoryPanel.tsx`, `apps/mobile/src/features/workouts/units.ts`, `apps/mobile/src/features/workouts/__tests__/workouts-catalog-history.test.tsx`, `docs/designs/DESIGN_SYSTEM.md`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Section 4.4)
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/src/features/workouts/HistoryPanel.tsx`, `apps/mobile/src/features/workouts/units.ts`, `apps/mobile/src/features/workouts/__tests__/workouts-catalog-history.test.tsx`, `docs/designs/DESIGN_SYSTEM.md`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Section 4.4)
 - **Files to create / modify:**
   - Modify `apps/mobile/src/features/workouts/HistoryPanel.tsx`
   - Create `apps/mobile/src/app/(app)/workouts/external/[id].tsx`
@@ -50,6 +50,6 @@ Implement Section 4.4 of [us-0014-samsung-health-export-import.md](../../designs
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (round 2, Deep tier; round 1 BLOCKED on 4 findings, all resolved: cache copy deleted on >300 MiB rejection, card refresh after import, no Web auto-start after consent, source_type_code in detail).

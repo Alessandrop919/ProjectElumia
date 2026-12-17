@@ -2,7 +2,7 @@
 
 - **ID:** `US-0014`
 - **Tracking Issue:** `#68`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 6) and Section 3.7 (*Health Data Integration*)
@@ -91,19 +91,16 @@ All resolved in the technical design (decisions `D1` to `D5`):
 
 ## Derived Tasks
 
-Planned decomposition, to be created by the task planner once the story is `Ready`. Each task touches one area and stays near 300 changed lines, tests excluded:
-
-1. ADR-0003 and the US-0014 technical design (`docs`) — done.
-2. Consent, Health Data Archive, and External Activity schema with FORCE RLS and integration tests (`supabase`).
-3. Consent endpoints and tests (`apps/api`).
-4. Workout sessions CSV parser as a pure function, with edge-case tests (`apps/api`).
-5. Import and delete-all endpoints (`apps/api`).
-6. External Activity list and detail endpoints, history merge, and exclusion from workout statistics (`apps/api`).
-7. OpenAPI export and `@elumia/api-client` regeneration (`packages/api-client`).
-8. Consent and `Integrations` screens (`apps/mobile`).
-9. ZIP selection, CSV extraction, upload, and result (`apps/mobile`).
-10. External Activities in the history and read-only detail (`apps/mobile`).
-11. EGM `README.md` contracts and `docs/INDEX.md` sync (`docs`).
+- [x] [`TASK-0040`](../../delivery/tasks/archive/US-0014/TASK-0040-supabase-health-data-archive-schema-rls.md) (`#69`) — Create Health Data Archive Tables (Consents, Records, External Activities, Imports), FORCE RLS & Integration Tests (`supabase`)
+- [x] [`TASK-0041`](../../delivery/tasks/archive/US-0014/TASK-0041-api-samsung-exercise-csv-parser-projection.md) (`#70`) — Samsung Exercise CSV Parser, Activity Type Mapping & Projection (Pure Functions) (`apps/api`)
+- [x] [`TASK-0042`](../../delivery/tasks/archive/US-0014/TASK-0042-api-health-consent-integration-delete.md) (`#71`) — Health Consent, Integration Status & Delete-All Endpoints (`apps/api`)
+- [x] [`TASK-0043`](../../delivery/tasks/archive/US-0014/TASK-0043-api-samsung-health-exercise-import.md) (`#72`) — Samsung Health Exercise Import Endpoint: Streaming Body Cap, Consent Check & Idempotent Upsert (`apps/api`)
+- [x] [`TASK-0044`](../../delivery/tasks/archive/US-0014/TASK-0044-api-external-activity-detail-activity-history.md) (`#73`) — External Activity Detail and Merged Activity History Endpoints (`apps/api`)
+- [x] [`TASK-0045`](../../delivery/tasks/archive/US-0014/TASK-0045-api-client-health-openapi-codegen.md) (`#74`) — OpenAPI Export & @elumia/api-client Regeneration for Health Data Operations (`packages/api-client`)
+- [x] [`TASK-0046`](../../delivery/tasks/archive/US-0014/TASK-0046-mobile-health-dependencies-consent-integrations.md) (`#75`) — Mobile Dependencies, Consent & Integrations Screens (`apps/mobile`)
+- [x] [`TASK-0047`](../../delivery/tasks/archive/US-0014/TASK-0047-mobile-samsung-export-zip-import-flow.md) (`#76`) — Mobile ZIP Selection, CSV Extraction, Upload & Result (`apps/mobile`)
+- [x] [`TASK-0048`](../../delivery/tasks/archive/US-0014/TASK-0048-mobile-external-activities-history-detail.md) (`#77`) — Mobile External Activities in History & Read-only Detail (`apps/mobile`)
+- [x] [`TASK-0049`](../../delivery/tasks/archive/US-0014/TASK-0049-egm-readme-contracts-docs-sync-us-0014.md) (`#78`) — Sync EGM README.md Contracts & docs/INDEX.md for US-0014 (`docs`)
 
 ## Definition of Ready Checklist
 

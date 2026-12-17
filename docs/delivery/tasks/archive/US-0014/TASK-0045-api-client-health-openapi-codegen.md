@@ -3,18 +3,18 @@
 - **ID:** `TASK-0045`
 - **Tracking Issue:** `#74`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0044`
 
 ## Technical Objective
 
-Re-export the OpenAPI spec and regenerate `@elumia/api-client` per Section 3 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) and the package README. Ensure `importSamsungHealthExercises` sends raw CSV text with `Content-Type: text/csv`.
+Re-export the OpenAPI spec and regenerate `@elumia/api-client` per Section 3 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) and the package README. Ensure `importSamsungHealthExercises` sends raw CSV text with `Content-Type: text/csv`.
 
 ## File Scope
 
-- **Files to read before starting:** `packages/api-client/README.md`, `apps/api/scripts/export_openapi.py`, `packages/api-client/openapi-ts.config.ts`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Section 3)
+- **Files to read before starting:** `packages/api-client/README.md`, `apps/api/scripts/export_openapi.py`, `packages/api-client/openapi-ts.config.ts`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Section 3)
 - **Files to create / modify:**
   - Regenerate `packages/api-client/openapi.json`
   - Regenerate `packages/api-client/src/generated/**` (generator only, never by hand)
@@ -48,6 +48,6 @@ Re-export the OpenAPI spec and regenerate `@elumia/api-client` per Section 3 of 
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Standard tier; no blocking findings).

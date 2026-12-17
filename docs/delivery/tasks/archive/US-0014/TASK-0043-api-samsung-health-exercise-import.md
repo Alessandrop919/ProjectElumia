@@ -3,18 +3,18 @@
 - **ID:** `TASK-0043`
 - **Tracking Issue:** `#72`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0041, TASK-0042`
 
 ## Technical Objective
 
-Implement `importSamsungHealthExercises` of Sections 2.2 and 2.6 of [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) on top of the parser and the consent endpoints. Covers `AC-1` (`403`), `AC-5` to `AC-8`, `AC-15`.
+Implement `importSamsungHealthExercises` of Sections 2.2 and 2.6 of [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) on top of the parser and the consent endpoints. Covers `AC-1` (`403`), `AC-5` to `AC-8`, `AC-15`.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/db/session.py`, `apps/api/src/api/auth/dependencies.py`, `apps/api/src/api/routers/health.py`, `apps/api/src/api/schemas/health.py`, `apps/api/src/api/health/samsung_exercise_csv.py`, `apps/api/tests/test_health_consent.py`, [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (Sections 2.2, 2.6, 6)
+- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/db/session.py`, `apps/api/src/api/auth/dependencies.py`, `apps/api/src/api/routers/health.py`, `apps/api/src/api/schemas/health.py`, `apps/api/src/api/health/samsung_exercise_csv.py`, `apps/api/tests/test_health_consent.py`, [us-0014-samsung-health-export-import.md](../../../../designs/features/us-0014-samsung-health-export-import.md) (Sections 2.2, 2.6, 6)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/routers/health.py`
   - Modify `apps/api/src/api/schemas/health.py`
@@ -49,6 +49,6 @@ Implement `importSamsungHealthExercises` of Sections 2.2 and 2.6 of [us-0014-sam
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (round 2, Mandatory Deep; round 1 Should-fix: import/delete race, flaky timing test, guard NULL/equality tests - resolved).
