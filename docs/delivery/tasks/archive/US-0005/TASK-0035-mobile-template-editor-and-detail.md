@@ -3,14 +3,14 @@
 - **ID:** `TASK-0035`
 - **Tracking Issue:** `#55`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0034`
 
 ## Technical Objective
 
-Implement the template editor, its create, edit, and duplicate routes, and the template detail (Sections 4.1, 4.3, and 4.4 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md)). Covers the client side of `AC-2` to `AC-5`, `AC-6`, and `AC-9` except `Start`, which `TASK-0037` adds with its route.
+Implement the template editor, its create, edit, and duplicate routes, and the template detail (Sections 4.1, 4.3, and 4.4 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md)). Covers the client side of `AC-2` to `AC-5`, `AC-6`, and `AC-9` except `Start`, which `TASK-0037` adds with its route.
 
 ## File Scope
 
@@ -58,6 +58,6 @@ Implement the template editor, its create, edit, and duplicate routes, and the t
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` after one fix round (two Should fix resolved).

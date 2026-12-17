@@ -3,14 +3,14 @@
 - **ID:** `TASK-0038`
 - **Tracking Issue:** `#58`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0036`
 
 ## Technical Objective
 
-Add `Save as template` to the session detail and the `from_session` source to the template editor (Sections 4.3 and 4.4 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md)). Covers `AC-7`.
+Add `Save as template` to the session detail and the `from_session` source to the template editor (Sections 4.3 and 4.4 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md)). Covers `AC-7`.
 
 ## File Scope
 
@@ -53,6 +53,6 @@ Add `Save as template` to the session detail and the `from_session` source to th
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `clean` (no Must fix; 2 Should fix resolved; round 2 clean).

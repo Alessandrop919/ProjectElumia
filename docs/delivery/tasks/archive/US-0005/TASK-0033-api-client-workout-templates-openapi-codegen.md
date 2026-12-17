@@ -3,14 +3,14 @@
 - **ID:** `TASK-0033`
 - **Tracking Issue:** `#53`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0032`
 
 ## Technical Objective
 
-Synchronize the shared client with the API of `TASK-0031` and `TASK-0032` (Section 3 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md)). Covers the contract part of `AC-16`.
+Synchronize the shared client with the API of `TASK-0031` and `TASK-0032` (Section 3 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md)). Covers the contract part of `AC-16`.
 
 ## File Scope
 
@@ -55,6 +55,6 @@ Synchronize the shared client with the API of `TASK-0031` and `TASK-0032` (Secti
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `approved` (Deep, isolated context, 2026-12-17; no findings).

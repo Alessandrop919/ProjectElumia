@@ -3,14 +3,14 @@
 - **ID:** `TASK-0036`
 - **Tracking Issue:** `#56`
 - **Parent User Story:** `US-0005` (`#49`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0035`
 
 ## Technical Objective
 
-Add the `History | Templates` selector and the templates list, keep History navigation correct, and update the catalog copy (Sections 4.1, 4.2, and 4.6 of [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md)). Covers `AC-8` except `Start`, which `TASK-0037` adds with its route, the app explanation in `AC-15`, and History navigation in `AC-16`.
+Add the `History | Templates` selector and the templates list, keep History navigation correct, and update the catalog copy (Sections 4.1, 4.2, and 4.6 of [us-0005-workout-templates.md](../../../../designs/features/us-0005-workout-templates.md)). Covers `AC-8` except `Start`, which `TASK-0037` adds with its route, the app explanation in `AC-15`, and History navigation in `AC-16`.
 
 ## File Scope
 
@@ -60,6 +60,6 @@ Add the `History | Templates` selector and the templates list, keep History navi
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` after one fix round (one Should fix resolved).
