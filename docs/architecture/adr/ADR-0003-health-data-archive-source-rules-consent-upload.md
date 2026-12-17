@@ -66,7 +66,7 @@ Adopt **Option A**, with the following rules binding on `US-0014`, `US-0019`, an
   - `format_version`: field 2 of the CSV metadata line, for later re-projection.
   - `files`: added by `US-0019`, an object keyed by the per-record file's field name holding its parsed JSON content, such as the heart rate samples of a workout. Samples are never stored as one row per sample.
   Health Connect records (`US-0018`) use the same envelope with `row` holding the record's fields.
-- Times are stored in UTC (`start_at`, `end_at`) together with the original UTC offset in minutes. The offset is nullable only for sources that provide none; export rows always carry it.
+- Times are stored in UTC (`start_at`, `end_at`) together with the original UTC offset in minutes. The offset is nullable only for sources that provide none: export rows carry it when their category has a `time_offset` column (amended 2026-12-17 by the [US-0019 design addendum](../../designs/features/us-0019-full-health-data-archive.md), decision `D3`).
 - Re-import is an upsert on the unique key: a new key inserts; an existing key whose `row` differs updates `row`, `format_version`, and the derived columns, and keeps `files`; an identical `row` is left untouched. When the category has a source update time, an incoming row older than the stored one is left untouched, so importing an older export never downgrades data.
 - Typed projections are derived tables written only in the same transaction as their archive row, referencing it with `ON DELETE CASCADE`. `app.external_activities` is the first one. A projection never holds data that is not derivable from the archive row.
 

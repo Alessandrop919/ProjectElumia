@@ -1,12 +1,12 @@
 # US-0019: Full Health Data Archive from the Samsung Health Export
 
 - **ID:** `US-0019`
-- **Tracking Issue:** `pending`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Tracking Issue:** `#82`
+- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
-- **Impacted Areas:** `api, api-client, mobile, docs` (`supabase` only if the technical design addendum requires a schema change)
+- **Impacted Areas:** `api, api-client, mobile, supabase, docs` (`supabase`: table `app.health_archive_imports`, decision `S1`)
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 7) and Section 3.7 (*Health Data Integration*)
-- **Related Designs / ADRs:** [US-0014](US-0014-samsung-health-export-import.md) (`Done`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`), [US-0014 technical design](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), a US-0019 technical design addendum (pending)
+- **Related Designs / ADRs:** [US-0014](US-0014-samsung-health-export-import.md) (`Done`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`), [US-0014 technical design](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), [US-0019 technical design addendum](../../designs/features/us-0019-full-health-data-archive.md) (`Approved`)
 
 ## Statement
 
@@ -42,7 +42,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 - Views, charts, or statistics of the archived data — `US-0015`, `US-0016`.
 - Health Connect sync — `US-0018`.
 - Background or server-side asynchronous processing.
-- Server-side import job state: the resume state lives on the device.
+- Server-side import job state beyond the current import generation, which only stops an import after `Delete imported data` (design addendum, `S1`): the resume state lives on the device.
 - Storing the original export file.
 
 ## Dependencies and Constraints
@@ -56,20 +56,21 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Derived Tasks
 
-Planned decomposition, to be created by the task planner once the story is `Ready`. Each task touches one area and stays near 300 changed lines, tests excluded:
+The technical design addendum (`docs`) is approved and is not a task. Each task touches one area and stays near 300 changed lines, tests excluded:
 
-1. US-0019 technical design addendum, starting with the storage measurement of the verification export: storage budget, category list, time and identifier rules per category, chunk limits, and upload order of CSV rows and JSON files (`docs`).
-2. Generic category parser and per-record JSON embedding, with tests (`apps/api`).
-3. Chunk import endpoint with per-category results (`apps/api`).
-4. OpenAPI export and `@elumia/api-client` regeneration (`packages/api-client`).
-5. Chunked upload, progress, cancel, and device-side resume in the import screen (`apps/mobile`).
-6. Full-export import verification in a local environment and design update with the final measurement (`docs`).
-7. EGM `README.md` contracts and `docs/INDEX.md` sync (`docs`).
+- [ ] TASK-0050 — Supabase: `app.health_archive_imports` table (`S1`), FORCE RLS and tests (`supabase`). Execution held until the user gives a go-ahead.
+- [ ] TASK-0051 — Generic category parser and per-record JSON embedding, pure functions (`apps/api`)
+- [ ] TASK-0052 — Start/chunk/complete endpoints, generation check, per-category results (`apps/api`)
+- [ ] TASK-0053 — OpenAPI export and `@elumia/api-client` regeneration (`packages/api-client`)
+- [ ] TASK-0054 — Chunk plan, quote-aware splitting, filtered unzip, device resume store (`apps/mobile`)
+- [ ] TASK-0055 — Chunked upload hook, progress, cancel, resume and result in the import screen (`apps/mobile`)
+- [ ] TASK-0056 — Full-export import verification, final measurement in the addendum (`docs`)
+- [ ] TASK-0057 — EGM `README.md` contracts and `docs/INDEX.md` sync (`docs`)
 
 ## Definition of Ready Checklist
 
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.7).
 - [x] Testable acceptance criteria and explicit *Out of Scope* defined.
 - [x] `US-0014` `Done`.
-- [ ] US-0019 technical design addendum approved.
-- [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
+- [x] US-0019 technical design addendum approved.
+- [x] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
