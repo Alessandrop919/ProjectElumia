@@ -3,7 +3,7 @@
 - **ID:** `TASK-0044`
 - **Tracking Issue:** `#73`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0043`
@@ -50,6 +50,6 @@ Implement `getExternalActivity` and `listActivityHistory` of Sections 2.7 and 2.
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` (Mandatory Deep; no blocking findings; 1 optional perf note).

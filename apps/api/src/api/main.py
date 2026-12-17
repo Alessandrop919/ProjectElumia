@@ -12,7 +12,9 @@ from psycopg_pool import AsyncConnectionPool
 from api.auth.jwks import JWKSClient
 from api.config import CorsSettings, Settings
 from api.db.session import create_db_pool
+from api.routers.activity_history import router as activity_history_router
 from api.routers.exercises import router as exercises_router
+from api.routers.health import router as health_router
 from api.routers.me import router as me_router
 from api.routers.workout_templates import router as workout_templates_router
 from api.routers.workouts import router as workouts_router
@@ -136,6 +138,8 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     application.include_router(exercises_router)
     application.include_router(workouts_router)
     application.include_router(workout_templates_router)
+    application.include_router(health_router)
+    application.include_router(activity_history_router)
     return application
 
 

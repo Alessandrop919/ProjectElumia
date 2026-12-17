@@ -3,7 +3,7 @@
 - **ID:** `TASK-0045`
 - **Tracking Issue:** `#74`
 - **Parent User Story:** `US-0014` (`#68`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0044`
@@ -20,6 +20,7 @@ Re-export the OpenAPI spec and regenerate `@elumia/api-client` per Section 3 of 
   - Regenerate `packages/api-client/src/generated/**` (generator only, never by hand)
   - Modify `packages/api-client/src/index.ts` only if a pass-through body serializer is required
   - Modify `apps/mobile/src/features/workouts/__tests__/*.test.tsx` only where typed fixtures break because of new response types
+  - Create `apps/mobile/src/features/workouts/__tests__/health-import-csv-request.test.ts` (CSV request body and header test)
 - **Files NOT to touch:** `apps/api/src/**`, other files in `apps/mobile/**`, `packages/api-client/package.json`, `pnpm-lock.yaml`
 
 ## Execution Plan
@@ -47,6 +48,6 @@ Re-export the OpenAPI spec and regenerate `@elumia/api-client` per Section 3 of 
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` (Standard tier; no blocking findings).

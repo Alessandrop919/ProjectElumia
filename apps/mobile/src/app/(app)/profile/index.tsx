@@ -1,5 +1,5 @@
 import type { MeResponse, ProfileResponse, ProfileUpsertRequest } from '@elumia/api-client';
-import { usePathname, useSegments } from 'expo-router';
+import { type Href, usePathname, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -141,6 +141,7 @@ function ProfileForm({
   const parsedAvatar = parseDiceBearAvatarUrl(savedProfile?.avatar_url);
   const segments = useSegments();
   const pathname = usePathname();
+  const router = useRouter();
 
   const [displayName, setDisplayName] = useState(savedProfile?.display_name ?? '');
   const [locale, setLocale] = useState(savedProfile?.locale ?? 'en');
@@ -583,6 +584,26 @@ function ProfileForm({
             </Text>
           ) : null}
         </View>
+      </ObservatoryCard>
+
+      <ObservatoryCard
+        code="SEC.04 // INTEGRATIONS"
+        telemetry="DATA"
+        testID="profile-integrations-card"
+      >
+        <Text style={[styles.sectionCaption, { color: colors.inkSecondary }]}>
+          Import workouts from other apps.
+        </Text>
+        <Button
+          label="Integrations"
+          variant="secondary"
+          family="wireframe"
+          size="sm"
+          disabled={saving}
+          onPress={() => router.push('/(app)/profile/integrations' as Href)}
+          testID="profile-integrations-button"
+          style={styles.selfStartButton}
+        />
       </ObservatoryCard>
 
       <View style={styles.actionsGroup}>

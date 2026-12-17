@@ -1,7 +1,7 @@
 import type {
   ExerciseResponse,
   MeResponse,
-  WorkoutSessionListResponse,
+  ActivityHistoryListResponse,
   WorkoutSessionSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
@@ -100,8 +100,14 @@ function makeSession(id: string, title: string): WorkoutSessionSummaryResponse {
 function makeList(
   items: WorkoutSessionSummaryResponse[],
   hasMore = false,
-): WorkoutSessionListResponse {
-  return { items, total: items.length, limit: 20, offset: 0, has_more: hasMore };
+): ActivityHistoryListResponse {
+  return {
+    items: items.map((workout) => ({ kind: 'workout' as const, workout })),
+    total: items.length,
+    limit: 20,
+    offset: 0,
+    has_more: hasMore,
+  };
 }
 
 function makeExercise(overrides: Partial<ExerciseResponse>): ExerciseResponse {
