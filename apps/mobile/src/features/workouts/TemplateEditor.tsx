@@ -58,11 +58,12 @@ export class DraftNotFoundError extends Error {}
 const EMPTY_DRAFT: TemplateDraft = { name: '', exercises: [] };
 
 /**
- * First of `<name> (copy)`, `<name> (copy 2)`, ... not in `takenNames` (ignoring case),
+ * First of `<name> (copy)`, `<name> (copy 2)`, ... not in `takenNames` (ignoring case and surrounding whitespace),
  * with `name` shortened so that the result fits the name limit.
  */
 export function findFreeCopyName(name: string, takenNames: readonly string[]): string {
-  const taken = new Set(takenNames.map((takenName) => takenName.toLowerCase()));
+  // The database compares `lower(btrim(name))`, so ignore surrounding whitespace too.
+  const taken = new Set(takenNames.map((takenName) => takenName.trim().toLowerCase()));
   // Code points, as the API counts them.
   const chars = Array.from(name);
   for (let copy = 1; ; copy += 1) {

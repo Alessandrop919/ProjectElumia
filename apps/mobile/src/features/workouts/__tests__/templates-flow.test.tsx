@@ -441,6 +441,7 @@ describe('Workout template editor and detail', () => {
 
   it('counts the copy name in code points and ignores case', () => {
     expect(findFreeCopyName('Legs', ['LEGS (Copy)'])).toBe('Legs (copy 2)');
+    expect(findFreeCopyName('Legs', ['  Legs (copy) '])).toBe('Legs (copy 2)');
     expect(Array.from(findFreeCopyName('💪'.repeat(80), []))).toHaveLength(80);
   });
 
