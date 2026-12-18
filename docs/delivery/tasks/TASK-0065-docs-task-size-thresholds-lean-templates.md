@@ -5,7 +5,7 @@
 - **ID:** `TASK-0065`
 - **Tracking Issue:** `#102`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -52,4 +52,4 @@ Make task size binding and measurable, and drop routine fields from the task tem
 
 - [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
 - [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — no Must fix; Should fix (runner SKILL.md step 5.1 still names the removed Operational Checklist) deferred to TASK-0070`.

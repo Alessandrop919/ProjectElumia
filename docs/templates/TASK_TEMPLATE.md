@@ -7,8 +7,8 @@
 - **Parent User Story:** `[US-NNNN]` (`[#M | pending]`)
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `[apps/mobile | apps/api | supabase | packages/api-client | docs | root]`
-- **Assigned Role:** `[Area Implementer | Architecture / Design Author | Verification / QA Agent | Product / Requirements Analyst | Independent Reviewer | Orchestrator]`
 - **Dependencies:** `[none | TASK-XXXX | ADR-XXXX]`
+- **Size estimate:** `<files> files / ~<lines> lines`
 
 ## Technical Objective
 
@@ -38,11 +38,11 @@
 
 ## Risks and Rollback
 
+<!-- Omittable for docs-only tasks. -->
+
 - **Known risks:** `[list]`
 - **Rollback strategy:** `[how to safely revert changes prior to commit]`
 
-## Operational Checklist (DoR / DoD)
+## Review
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
 - [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
