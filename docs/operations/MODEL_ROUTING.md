@@ -15,7 +15,7 @@ Harness-neutral model-tiering and delegation traceability policy for `ProjectElu
      `[agent=<name> | model=<id> | source=<VERIFIED|DECLARED|SELF-REPORTED|UNAVAILABLE> | task=<id>]`
      where `VERIFIED` = observed in the runtime transcript, `DECLARED` = declared from explicit harness/UI selection when no transcript exists, `SELF-REPORTED` = unverified self-claim (never authoritative), and `UNAVAILABLE` = transcript missing or unreadable.
    - Subagents have no access to their own verified model ID and **must not** guess it. They emit `model=unknown | source=UNAVAILABLE`, or omit the footer when the Elephant writes it.
-   - The Elephant writes **only** the traceability footer. Where the harness file documents a delegation log, generate it on demand; never edit it by hand.
+   - The Elephant writes **only** the traceability footer. Where the harness file documents a delegation log, generate it on demand; never edit it by hand. Where the harness writes the delegation log automatically, read it instead of the transcript.
    - If a transcript is missing or unreadable, report `model=unknown | source=UNAVAILABLE`. Never fill the field from memory, from the tier table, or from the subagent's self-report.
 8. **Explicit model on every delegation:**
    - Every delegation **must** pass an explicit model, resolved from its tier through the active harness file. Never omit it to fall back silently, even when the parent already runs at the intended tier.

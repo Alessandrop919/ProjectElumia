@@ -34,10 +34,11 @@ Ordinary RLS, Auth, and permission changes stay at `medium`. The reviewer floor 
 | Agent | Role | Defaults |
 | :--- | :--- | :--- |
 | [`area-implementer`](../../../.claude/agents/area-implementer.md) | Area Implementer | `sonnet` / `medium` |
-| [`independent-reviewer`](../../../.claude/agents/independent-reviewer.md) | Independent Reviewer (read-only, no terminal) | `opus` / `medium` |
+| [`independent-reviewer`](../../../.claude/agents/independent-reviewer.md) | Independent Reviewer (read-only; Git inspection only) | `opus` / `medium` |
 
 - The defaults are a safety net, not a substitute for explicit values: launch `area-implementer` with `opus` for Mandatory Deep tasks, and `independent-reviewer` with `sonnet` for Standard changes.
-- The reviewer cannot run commands: the caller provides the diff and the check output.
+- The reviewer reads the diff itself: its `Bash` tool is restricted by a `PreToolUse` hook in its frontmatter ([`hook-reviewer-readonly-bash.mjs`](../../../scripts/agent-audit/hook-reviewer-readonly-bash.mjs)) to `git diff`, `git show`, `git status` and `git log` with allowlisted options; anything else is denied, and the hook fails closed (`onFailure: block`). The caller passes the task file and the check output, not the diff, and points to [REVIEW_RUBRIC.md](../../delivery/REVIEW_RUBRIC.md) instead of restating it.
+- Frontmatter hooks run only after the workspace trust dialog is accepted for this folder; in an untrusted folder the hook is skipped and its `Bash` falls back to ordinary permission prompts, so launch the reviewer only in a trusted workspace.
 
 ## Delegation Threshold
 
@@ -48,6 +49,7 @@ Do not delegate work that takes only a few tool calls: startup alone cost 34,010
 - The `model` passed in the call overrides the agent definition, which overrides the parent session's model ([documentation](https://code.claude.com/docs/en/sub-agents)). Exception: `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` overrides both; do not set it.
 - EGM agents declare no model, so omitting it makes them inherit one. Passing one works: a smoke test launching `egm-style` with `haiku` from an Opus session ran on Haiku (`VERIFIED`, `2026-12-16`).
 - `scripts/agent-audit/delegation-report.mjs --claude-dir ~/.claude/projects/<project>` reads Claude Code subagent transcripts (`<session>/subagents/agent-*.jsonl`) and extracts metadata only: observed model (`message.model`), tokens, duration, agent type. Report `source=VERIFIED` only for a model read there, otherwise `model=unknown | source=UNAVAILABLE`. The per-entry `advisorModel` field is not the model used and is not counted.
+- A project `SubagentStop` hook (`.claude/settings.json` -> [`hook-subagent-stop-log.mjs`](../../../scripts/agent-audit/hook-subagent-stop-log.mjs)) appends one metadata row per subagent (upserted by agent ID, because the hook can fire several times per subagent) in the Git-ignored `.dev/logs/delegations.md`, reusing the same parser: agent type, observed model, tokens (in/cache/out), duration, agent ID. It never writes prompt, response or tool content, always exits 0, and logs `model=unknown | source=UNAVAILABLE` when the subagent transcript is missing or unreadable. The orchestrator reads the last rows once per wave instead of reading transcripts; `delegation-report.mjs` remains for on-demand reports; write them to a different file (e.g. `.dev/logs/delegation-report.md`) because `--out` overwrites. The hook runs only in a trusted workspace; on `2026-12-18` it took effect in the running session without a restart, and a `haiku` smoke run logged one `VERIFIED` row.
 
 ## EGM Plugin (Claude Code)
 

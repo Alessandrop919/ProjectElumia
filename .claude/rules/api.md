@@ -3,4 +3,4 @@ paths:
   - "apps/api/**"
 ---
 
-Before creating or editing files here, read `apps/api/AGENTS.md` in full and follow it.
+If `apps/api/AGENTS.md` is not already in your context, read it in full before creating or editing files here, and follow it.
