@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from api.schemas.workouts import WorkoutSessionSummaryResponse
 
@@ -30,6 +30,7 @@ class SamsungHealthIntegrationResponse(BaseModel):
     consented_at: datetime | None
     last_import_at: datetime | None
     external_activity_count: int
+    archived_record_count: int
 
 
 class HealthConsentResponse(BaseModel):
@@ -55,6 +56,91 @@ class SamsungHealthImportResponse(BaseModel):
     updated: int
     unchanged: int
     skipped: SamsungHealthImportSkipped
+
+
+class HealthArchiveImportStartResponse(BaseModel):
+    """Generation of the import just started; every later chunk must carry it."""
+
+    generation: UUID
+
+
+class HealthArchiveImportCompleteResponse(BaseModel):
+    """Time the archive import was recorded as completed."""
+
+    last_completed_at: datetime
+
+
+class HealthArchiveCsvChunkRequest(BaseModel):
+    """One CSV chunk: metadata line, header, and a range of whole data rows."""
+
+    kind: Literal["csv"]
+    export_id: str
+    csv: str
+
+
+class HealthArchiveFile(BaseModel):
+    """One per-record JSON file, already parsed."""
+
+    name: str
+    content: Any
+
+
+class HealthArchiveFilesChunkRequest(BaseModel):
+    """Whole per-record files of one category."""
+
+    kind: Literal["files"]
+    export_id: str
+    category: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.]{1,128}$")]
+    files: Annotated[list[HealthArchiveFile], Field(max_length=1000)]
+
+
+HealthArchiveChunkRequest = Annotated[
+    HealthArchiveCsvChunkRequest | HealthArchiveFilesChunkRequest,
+    Field(discriminator="kind"),
+]
+
+
+class HealthArchiveCsvSkipped(SamsungHealthImportSkipped):
+    """CSV rows skipped, counted per reason code."""
+
+    excluded_category: int
+
+
+class HealthArchiveFilesSkipped(BaseModel):
+    """Files skipped, counted per reason code."""
+
+    no_record: int
+    invalid_json: int
+    older_export: int
+    record_too_large: int
+
+
+class HealthArchiveCsvChunkResponse(BaseModel):
+    """Outcome of one CSV chunk."""
+
+    kind: Literal["csv"] = "csv"
+    category: str
+    added: int
+    updated: int
+    unchanged: int
+    skipped: HealthArchiveCsvSkipped
+
+
+class HealthArchiveFilesChunkResponse(BaseModel):
+    """Outcome of one files chunk."""
+
+    kind: Literal["files"] = "files"
+    category: str
+    files_added: int
+    files_updated: int
+    files_unchanged: int
+    skipped: HealthArchiveFilesSkipped
+
+
+HealthArchiveChunkResponse = Annotated[
+    HealthArchiveCsvChunkResponse | HealthArchiveFilesChunkResponse,
+    Field(discriminator="kind"),
+]
 
 
 class ExternalActivityResponse(BaseModel):

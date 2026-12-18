@@ -9,7 +9,15 @@ import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { buildChunkPlan, CHUNK_LIMITS_VERSION } from '@/features/health/chunk-plan';
 import { IntegrationsScreen } from '@/features/health/IntegrationsScreen';
+import {
+  createResumeStore,
+  getResumeStore,
+  newResumeState,
+  type ResumeBackend,
+  resumeKey,
+} from '@/features/health/resume-store';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
@@ -23,6 +31,11 @@ jest.mock('expo-file-system', () => ({
     mockFileCtor(uri);
     Object.assign(this, { bytes: mockBytes, delete: mockDelete });
   },
+  Paths: { document: 'file:///documents' },
+}));
+jest.mock('@/features/health/resume-store', () => ({
+  ...jest.requireActual('@/features/health/resume-store'),
+  getResumeStore: jest.fn(),
 }));
 
 const METRICS = {
@@ -51,16 +64,21 @@ const CONSENTED: SamsungHealthIntegrationResponse = {
   consented_at: '2026-12-17T10:00:00Z',
   last_import_at: null,
   external_activity_count: 0,
-};
-const RESULT = {
-  added: 3,
-  updated: 2,
-  unchanged: 1,
-  skipped: { invalid_row: 1, invalid_id: 0, invalid_time: 1, invalid_offset: 0, other_source: 0 },
+  archived_record_count: 0,
 };
 
-const CSV = 'com.samsung.shealth.exercise,1,2\r\nheader\r\n"SECRET ""row""",é\n';
-const NAME = 'com.samsung.shealth.exercise.20261217093000.csv';
+const GENERATION = '22222222-2222-2222-2222-222222222222';
+const STAMP = '20261217093000';
+const EXERCISE = 'com.samsung.shealth.exercise';
+const SLEEP = 'com.samsung.shealth.sleep';
+// Plan: chunk 1 = exercise CSV, chunk 2 = sleep CSV, chunk 3 = exercise files.
+const ZIP_FILES = {
+  [`Samsung Health/${EXERCISE}.${STAMP}.csv`]: `${EXERCISE},1,2\r\nheader\r\n"SECRET ""row""",é\nrow2\n`,
+  [`${SLEEP}.${STAMP}.csv`]: `${SLEEP},1,2\nheader\nSECRETSLEEP\n`,
+  [`jsons/${EXERCISE}/a/rec1.json`]: '{"v":"SECRETJSON"}',
+};
+
+type Call = { path: string; body: string };
 
 function json(status: number, body?: unknown): Response {
   const payload = body === undefined ? '' : JSON.stringify(body);
@@ -80,6 +98,25 @@ function zip(files: Record<string, string>): Uint8Array {
   return zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])));
 }
 
+const CSV_OK = (category: string) =>
+  json(200, {
+    kind: 'csv',
+    category,
+    added: 2,
+    updated: 1,
+    unchanged: 0,
+    skipped: { excluded_category: 0, invalid_id: 0, invalid_offset: 0, invalid_row: 1, invalid_time: 0, other_source: 0 },
+  });
+const FILES_OK = (category: string) =>
+  json(200, {
+    kind: 'files',
+    category,
+    files_added: 1,
+    files_updated: 0,
+    files_unchanged: 0,
+    skipped: { invalid_json: 0, no_record: 0, older_export: 0, record_too_large: 0 },
+  });
+
 function Providers({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={METRICS}>
@@ -90,18 +127,39 @@ function Providers({ children }: { children: ReactNode }) {
   );
 }
 
-describe('Samsung Health import flow', () => {
+describe('Samsung Health archive import flow', () => {
   const originalFetch = globalThis.fetch;
   const getDocument = DocumentPicker.getDocumentAsync as jest.Mock;
-  let imports: { contentType: string | null; body: string }[];
-  let importResponses: (() => Response)[];
+  let calls: Call[];
   let integration: SamsungHealthIntegrationResponse;
+  let memory: string | null;
+  let chunkHandler: (body: Record<string, unknown>, request: Request, index: number) => Response | Promise<Response>;
+  let completeHandler: () => Response;
+
+  const store = () =>
+    createResumeStore({
+      read: async () => memory,
+      write: async (content) => {
+        memory = content;
+      },
+      remove: async () => {
+        memory = null;
+      },
+    } satisfies ResumeBackend);
+  const chunkCalls = () => calls.filter((c) => c.path.endsWith('/chunks')).map((c) => JSON.parse(c.body));
+  const starts = () => calls.filter((c) => c.path === '/v1/health/samsung-health/archive-imports');
+
+  const defaultChunk = (body: Record<string, unknown>) =>
+    body.kind === 'csv' ? CSV_OK(EXERCISE) : FILES_OK(EXERCISE);
 
   beforeEach(() => {
     jest.clearAllMocks();
-    imports = [];
+    calls = [];
+    memory = null;
     integration = CONSENTED;
-    importResponses = [() => json(200, RESULT)];
+    chunkHandler = defaultChunk;
+    completeHandler = () => json(200, { last_completed_at: '2026-12-17T11:00:00Z' });
+    (getResumeStore as jest.Mock).mockImplementation(store);
     (useRouter as jest.Mock).mockReturnValue({ push: jest.fn(), replace: jest.fn(), back: jest.fn() });
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
       data: {
@@ -119,12 +177,20 @@ describe('Samsung Health import flow', () => {
       if (path === '/v1/health/integrations/samsung-health') {
         return json(200, integration);
       }
-      if (path === '/v1/health/samsung-health/exercise-imports') {
-        imports.push({
-          contentType: request.headers.get('Content-Type'),
-          body: await request.text(),
-        });
-        return (importResponses[imports.length - 1] ?? importResponses[0])();
+      if (request.method === 'POST' && path.startsWith('/v1/health/samsung-health/archive-imports')) {
+        const body = await request.text();
+        calls.push({ path, body });
+        if (path === '/v1/health/samsung-health/archive-imports') {
+          return json(200, { generation: GENERATION });
+        }
+        if (path === `/v1/health/samsung-health/archive-imports/${GENERATION}/complete`) {
+          return completeHandler();
+        }
+        if (path === `/v1/health/samsung-health/archive-imports/${GENERATION}/chunks`) {
+          const parsed = JSON.parse(body) as Record<string, unknown>;
+          // Category follows the chunk; the sleep CSV is the second CSV chunk.
+          return chunkHandler(parsed, request, chunkCalls().length - 1);
+        }
       }
       return json(404);
     }) as unknown as typeof fetch;
@@ -155,41 +221,44 @@ describe('Samsung Health import flow', () => {
     mockBytes.mockResolvedValue(bytes);
   }
 
-  it('sends only the exact CSV as text/csv, shows the counts and removes the cached copy', async () => {
+  it('sends the chunks in plan order, completes once, shows the result per category and clears the state', async () => {
     const logs = [
       jest.spyOn(console, 'log').mockImplementation(() => {}),
       jest.spyOn(console, 'warn').mockImplementation(() => {}),
       jest.spyOn(console, 'error').mockImplementation(() => {}),
     ];
-    pickAndroid(
-      zip({
-        [`Samsung Health/${NAME}`]: CSV,
-        'com.samsung.shealth.exercise.weather.20261217093000.csv': 'weather',
-      }),
-    );
+    chunkHandler = (body) => {
+      if (body.kind === 'files') return FILES_OK(EXERCISE);
+      return CSV_OK(String(body.csv).startsWith(SLEEP) ? SLEEP : EXERCISE);
+    };
+    pickAndroid(zip(ZIP_FILES));
     await openAndImport();
 
     await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
-    expect(imports).toEqual([{ contentType: 'text/csv', body: CSV }]);
-    expect(getDocument).toHaveBeenCalledWith({
-      type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'],
-      copyToCacheDirectory: true,
-      multiple: false,
-    });
+    const sent = chunkCalls();
+    expect(sent.map((b) => `${b.kind}:${b.category ?? ''}`)).toEqual(['csv:', 'csv:', `files:${EXERCISE}`]);
+    expect(sent.every((b) => b.export_id === STAMP)).toBe(true);
+    expect(sent[0].csv).toBe(`${EXERCISE},1,2\nheader\n"SECRET ""row""",é\nrow2\n`);
+    expect(sent[2].files).toEqual([{ name: 'rec1.json', content: { v: 'SECRETJSON' } }]);
+    expect(starts()).toHaveLength(1);
+    expect(calls.filter((c) => c.path.endsWith('/complete'))).toHaveLength(1);
+
+    // Exercise: CSV (2/1/0/1) + files (1/0/0/0); sleep: CSV only.
+    expect(screen.getByTestId(`integrations-result-${EXERCISE}`).props.children.join('')).toContain(
+      'Added: 3 · Updated: 1 · Unchanged: 0 · Skipped: 1',
+    );
+    expect(screen.getByTestId(`integrations-result-${SLEEP}`).props.children.join('')).toContain('Added: 2');
+    expect(memory).toBeNull();
     expect(mockFileCtor).toHaveBeenCalledWith('file:///cache/export.zip');
     expect(mockDelete).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Added: 3')).toBeTruthy();
-    expect(screen.getByText('Updated: 2')).toBeTruthy();
-    expect(screen.getByText('Unchanged: 1')).toBeTruthy();
-    expect(screen.getByText('Skipped: 2')).toBeTruthy();
     for (const spy of logs) {
-      expect(JSON.stringify(spy.mock.calls)).not.toContain('SECRET');
+      expect(JSON.stringify(spy.mock.calls)).not.toMatch(/SECRET/);
     }
   });
 
   it('reads the picked file on Web without the file system module', async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
-    const bytes = zip({ [NAME]: CSV });
+    const bytes = zip(ZIP_FILES);
     getDocument.mockResolvedValue({
       canceled: false,
       assets: [
@@ -204,27 +273,27 @@ describe('Samsung Health import flow', () => {
     await openAndImport();
 
     await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
-    expect(imports).toEqual([{ contentType: 'text/csv', body: CSV }]);
+    expect(chunkCalls()).toHaveLength(3);
     expect(mockFileCtor).not.toHaveBeenCalled();
   });
 
-  it('rejects a ZIP without the sessions file, sends nothing and still deletes the copy', async () => {
+  it('rejects a ZIP without importable data, sends nothing and still deletes the copy', async () => {
     pickAndroid(zip({ 'com.samsung.shealth.exercise.weather.1.csv': 'weather' }));
     await openAndImport();
 
     await waitFor(() => expect(screen.getByTestId('integrations-import-error')).toBeTruthy());
-    expect(imports).toHaveLength(0);
+    expect(calls).toHaveLength(0);
     expect(mockDelete).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a file above 300 MiB before reading it', async () => {
-    pickAndroid(zip({ [NAME]: CSV }), 300 * 1024 * 1024 + 1);
+    pickAndroid(zip(ZIP_FILES), 300 * 1024 * 1024 + 1);
     await openAndImport();
 
     await waitFor(() => expect(screen.getByTestId('integrations-import-error')).toBeTruthy());
     expect(mockBytes).not.toHaveBeenCalled();
     expect(mockDelete).toHaveBeenCalledTimes(1);
-    expect(imports).toHaveLength(0);
+    expect(calls).toHaveLength(0);
   });
 
   it('does nothing when the picker is cancelled', async () => {
@@ -233,28 +302,199 @@ describe('Samsung Health import flow', () => {
 
     await waitFor(() => expect(getDocument).toHaveBeenCalled());
     expect(screen.queryByTestId('integrations-import-error')).toBeNull();
-    expect(imports).toHaveLength(0);
+    expect(calls).toHaveLength(0);
   });
 
-  it('keeps the screen on failure and Retry uploads the same CSV without picking again', async () => {
-    importResponses = [
-      () => json(503, { error: { code: 'x', message: 'Import offline.', details: null } }),
-      () => json(200, RESULT),
-    ];
-    pickAndroid(zip({ [NAME]: CSV }));
+  it('shows progress per category and overall while uploading', async () => {
+    let release!: () => void;
+    chunkHandler = async (body, _request, index) => {
+      if (index === 1) await new Promise<void>((resolve) => (release = resolve));
+      return defaultChunk(body);
+    };
+    pickAndroid(zip(ZIP_FILES));
     await openAndImport();
 
-    await waitFor(() => expect(screen.getByTestId('integrations-import-error')).toBeTruthy());
-    await fireEvent.press(screen.getByTestId('integrations-import-error-retry'));
+    await waitFor(() =>
+      expect(screen.getByTestId('integrations-progress-overall').props.children.join('')).toBe(
+        'Importing: 1 of 3 chunks',
+      ),
+    );
+    expect(screen.getByTestId('integrations-progress-overall').props.accessibilityLabel).toBe(
+      'Import progress: 1 of 3 chunks',
+    );
+    expect(screen.getByTestId(`integrations-progress-${EXERCISE}`).props.children.join('')).toBe(
+      `${EXERCISE}: 1/2`,
+    );
+    expect(screen.getByTestId(`integrations-progress-${SLEEP}`).props.children.join('')).toBe(`${SLEEP}: 0/1`);
+    expect(screen.getByTestId('integrations-cancel').props.accessibilityLabel).toBe('Cancel import');
 
+    await act(async () => release());
     await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
-    expect(imports.map((entry) => entry.body)).toEqual([CSV, CSV]);
+  });
+
+  it('Cancel aborts the request in flight, keeps the saved chunks, and Import resumes without resending them', async () => {
+    let aborted = false;
+    chunkHandler = (body, request, index) => {
+      if (index !== 1) return defaultChunk(body);
+      return new Promise<Response>((_resolve, reject) => {
+        request.signal.addEventListener('abort', () => {
+          aborted = true;
+          const err = new Error('aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    };
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await fireEvent.press(await screen.findByTestId('integrations-cancel'));
+    await waitFor(() => expect(screen.getByTestId('integrations-cancelled')).toBeTruthy());
+    expect(aborted).toBe(true);
+    expect(screen.getByTestId('integrations-progress-overall').props.children.join('')).toBe(
+      'Import cancelled: 1 of 3 chunks',
+    );
+    expect(JSON.parse(memory as string).committed).toEqual([1]);
+    expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
+
+    chunkHandler = defaultChunk;
+    await fireEvent.press(screen.getByTestId('integrations-import'));
+    await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
+
+    // Chunk 1 once; chunk 2 aborted then sent again; chunk 3 once. No new start, no new pick.
+    expect(chunkCalls().map((b) => b.kind)).toEqual(['csv', 'csv', 'csv', 'files']);
+    expect(starts()).toHaveLength(1);
     expect(getDocument).toHaveBeenCalledTimes(1);
   });
 
+  it('records a response that arrives after Cancel, so that chunk is not sent again', async () => {
+    let finish!: () => void;
+    chunkHandler = (body, _request, index) =>
+      index === 1
+        ? new Promise<Response>((resolve) => {
+            finish = () => resolve(CSV_OK(SLEEP));
+          })
+        : defaultChunk(body);
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await fireEvent.press(await screen.findByTestId('integrations-cancel'));
+    await act(async () => finish());
+    await waitFor(() => expect(screen.getByTestId('integrations-cancelled')).toBeTruthy());
+    expect(JSON.parse(memory as string).committed).toEqual([1, 2]);
+
+    await fireEvent.press(screen.getByTestId('integrations-import'));
+    await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
+    expect(chunkCalls().map((b) => b.kind)).toEqual(['csv', 'csv', 'files']);
+  });
+
+  it('shows the cancelled notice, not an error, when Cancel lands during the start request', async () => {
+    const fetchMock = globalThis.fetch as jest.Mock;
+    const inner = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input: Request) => {
+      if (new URL(input.url).pathname === '/v1/health/samsung-health/archive-imports') {
+        return new Promise<Response>((_resolve, reject) => {
+          input.signal.addEventListener('abort', () => {
+            const err = new Error('aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        });
+      }
+      return inner(input);
+    });
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await fireEvent.press(await screen.findByTestId('integrations-cancel'));
+    await waitFor(() => expect(screen.getByTestId('integrations-cancelled')).toBeTruthy());
+    expect(screen.queryByTestId('integrations-import-error')).toBeNull();
+    expect(chunkCalls()).toHaveLength(0);
+  });
+
+  it('resumes from the first missing chunk after a restart with the saved generation', async () => {
+    const bytes = zip(ZIP_FILES);
+    const plan = buildChunkPlan(bytes);
+    const key = resumeKey({ zipSize: bytes.length, entryCount: plan.entryCount, exportStamp: plan.exportStamp });
+    let saved = newResumeState(key, GENERATION, CHUNK_LIMITS_VERSION);
+    saved = { ...saved, committed: [1, 2], counts: { [EXERCISE]: { added: 5, updated: 0, unchanged: 0, skipped: 0 } } };
+    memory = JSON.stringify(saved);
+    pickAndroid(bytes);
+    await openAndImport();
+
+    await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
+    expect(chunkCalls().map((b) => b.kind)).toEqual(['files']);
+    expect(starts()).toHaveLength(0);
+    expect(screen.getByTestId(`integrations-result-${EXERCISE}`).props.children.join('')).toContain(
+      'Added: 6',
+    );
+  });
+
+  it('ignores resume state saved for another ZIP', async () => {
+    memory = JSON.stringify({
+      ...newResumeState('1:1:other', GENERATION, CHUNK_LIMITS_VERSION),
+      committed: [1, 2, 3],
+    });
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
+    expect(chunkCalls()).toHaveLength(3);
+    expect(starts()).toHaveLength(1);
+  });
+
+  it('stops on 409, clears the state and does not start a new import by itself', async () => {
+    chunkHandler = (body, _request, index) =>
+      index === 1
+        ? json(409, { error: { code: 'import_superseded', message: 'Superseded.', details: null } })
+        : defaultChunk(body);
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await waitFor(() => expect(screen.getByTestId('integrations-superseded')).toBeTruthy());
+    expect(chunkCalls()).toHaveLength(2);
+    expect(starts()).toHaveLength(1);
+    expect(calls.some((c) => c.path.endsWith('/complete'))).toBe(false);
+    expect(memory).toBeNull();
+    await act(async () => {});
+    expect(starts()).toHaveLength(1);
+    expect(getDocument).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the saved chunks on failure and Retry sends only the missing ones', async () => {
+    let failOnce = true;
+    chunkHandler = (body, _request, index) => {
+      if (index === 1 && failOnce) {
+        failOnce = false;
+        return json(503, { error: { code: 'x', message: 'Import offline.', details: null } });
+      }
+      return defaultChunk(body);
+    };
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await waitFor(() => expect(screen.getByTestId('integrations-import-error')).toBeTruthy());
+    expect(JSON.parse(memory as string).committed).toEqual([1]);
+    await fireEvent.press(screen.getByTestId('integrations-import-error-retry'));
+
+    await waitFor(() => expect(screen.getByTestId('integrations-import-result')).toBeTruthy());
+    expect(chunkCalls().map((b) => b.kind)).toEqual(['csv', 'csv', 'csv', 'files']);
+    expect(starts()).toHaveLength(1);
+    expect(getDocument).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for consent on a 403 chunk without leaking the response body', async () => {
+    chunkHandler = () =>
+      json(403, { error: { code: 'health_consent_required', message: 'Consent first.', details: null } });
+    pickAndroid(zip(ZIP_FILES));
+    await openAndImport();
+
+    await waitFor(() => expect(screen.getByTestId('integrations-import-error')).toBeTruthy());
+    expect(screen.getByText('Accept the health data consent before importing.')).toBeTruthy();
+  });
+
   it('refreshes the entry after an import and enables Delete', async () => {
-    integration = { ...CONSENTED };
-    pickAndroid(zip({ [NAME]: CSV }));
+    pickAndroid(zip(ZIP_FILES));
     await render(
       <Providers>
         <IntegrationsScreen />
@@ -263,11 +503,17 @@ describe('Samsung Health import flow', () => {
     await waitFor(() => expect(screen.getByTestId('integrations-empty')).toBeTruthy());
     expect(screen.getByTestId('integrations-delete').props.accessibilityState.disabled).toBe(true);
 
-    integration = { ...CONSENTED, last_import_at: '2026-12-17T11:00:00Z', external_activity_count: 6 };
+    integration = {
+      ...CONSENTED,
+      last_import_at: '2026-12-17T11:00:00Z',
+      external_activity_count: 6,
+      archived_record_count: 1234,
+    };
     await fireEvent.press(screen.getByTestId('integrations-import'));
 
     await waitFor(() => expect(screen.queryByTestId('integrations-empty')).toBeNull());
     expect(screen.getByTestId('integrations-count').props.children.join('')).toContain('6');
+    expect(screen.getByTestId('integrations-archived-count').props.children.join('')).toContain('1234');
     expect(screen.getByTestId('integrations-delete').props.accessibilityState.disabled).toBe(false);
   });
 
@@ -278,7 +524,7 @@ describe('Samsung Health import flow', () => {
       useEffect(effect, [effect]);
     });
     integration = { ...CONSENTED, consented_at: null };
-    pickAndroid(zip({ [NAME]: CSV }));
+    pickAndroid(zip(ZIP_FILES));
     await render(
       <Providers>
         <IntegrationsScreen />
@@ -290,7 +536,7 @@ describe('Samsung Health import flow', () => {
     integration = CONSENTED;
     await act(async () => refocus());
     await waitFor(() => expect(getDocument).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(imports).toHaveLength(1));
+    await waitFor(() => expect(chunkCalls()).toHaveLength(3));
   });
 
   it('does not open the picker by itself after consent on Web', async () => {

@@ -411,6 +411,260 @@
         "title": "ExternalActivityResponse",
         "type": "object"
       },
+      "HealthArchiveCsvChunkRequest": {
+        "description": "One CSV chunk: metadata line, header, and a range of whole data rows.",
+        "properties": {
+          "csv": {
+            "title": "Csv",
+            "type": "string"
+          },
+          "export_id": {
+            "title": "Export Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "csv",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "export_id",
+          "csv"
+        ],
+        "title": "HealthArchiveCsvChunkRequest",
+        "type": "object"
+      },
+      "HealthArchiveCsvChunkResponse": {
+        "description": "Outcome of one CSV chunk.",
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "kind": {
+            "const": "csv",
+            "default": "csv",
+            "title": "Kind",
+            "type": "string"
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/HealthArchiveCsvSkipped"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "added",
+          "updated",
+          "unchanged",
+          "skipped"
+        ],
+        "title": "HealthArchiveCsvChunkResponse",
+        "type": "object"
+      },
+      "HealthArchiveCsvSkipped": {
+        "description": "CSV rows skipped, counted per reason code.",
+        "properties": {
+          "excluded_category": {
+            "title": "Excluded Category",
+            "type": "integer"
+          },
+          "invalid_id": {
+            "title": "Invalid Id",
+            "type": "integer"
+          },
+          "invalid_offset": {
+            "title": "Invalid Offset",
+            "type": "integer"
+          },
+          "invalid_row": {
+            "title": "Invalid Row",
+            "type": "integer"
+          },
+          "invalid_time": {
+            "title": "Invalid Time",
+            "type": "integer"
+          },
+          "other_source": {
+            "title": "Other Source",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "invalid_row",
+          "invalid_id",
+          "invalid_time",
+          "invalid_offset",
+          "other_source",
+          "excluded_category"
+        ],
+        "title": "HealthArchiveCsvSkipped",
+        "type": "object"
+      },
+      "HealthArchiveFile": {
+        "description": "One per-record JSON file, already parsed.",
+        "properties": {
+          "content": {
+            "title": "Content"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "content"
+        ],
+        "title": "HealthArchiveFile",
+        "type": "object"
+      },
+      "HealthArchiveFilesChunkRequest": {
+        "description": "Whole per-record files of one category.",
+        "properties": {
+          "category": {
+            "pattern": "^[A-Za-z0-9_.]{1,128}$",
+            "title": "Category",
+            "type": "string"
+          },
+          "export_id": {
+            "title": "Export Id",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/HealthArchiveFile"
+            },
+            "maxItems": 1000,
+            "title": "Files",
+            "type": "array"
+          },
+          "kind": {
+            "const": "files",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "export_id",
+          "category",
+          "files"
+        ],
+        "title": "HealthArchiveFilesChunkRequest",
+        "type": "object"
+      },
+      "HealthArchiveFilesChunkResponse": {
+        "description": "Outcome of one files chunk.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "files_added": {
+            "title": "Files Added",
+            "type": "integer"
+          },
+          "files_unchanged": {
+            "title": "Files Unchanged",
+            "type": "integer"
+          },
+          "files_updated": {
+            "title": "Files Updated",
+            "type": "integer"
+          },
+          "kind": {
+            "const": "files",
+            "default": "files",
+            "title": "Kind",
+            "type": "string"
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/HealthArchiveFilesSkipped"
+          }
+        },
+        "required": [
+          "category",
+          "files_added",
+          "files_updated",
+          "files_unchanged",
+          "skipped"
+        ],
+        "title": "HealthArchiveFilesChunkResponse",
+        "type": "object"
+      },
+      "HealthArchiveFilesSkipped": {
+        "description": "Files skipped, counted per reason code.",
+        "properties": {
+          "invalid_json": {
+            "title": "Invalid Json",
+            "type": "integer"
+          },
+          "no_record": {
+            "title": "No Record",
+            "type": "integer"
+          },
+          "older_export": {
+            "title": "Older Export",
+            "type": "integer"
+          },
+          "record_too_large": {
+            "title": "Record Too Large",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "no_record",
+          "invalid_json",
+          "older_export",
+          "record_too_large"
+        ],
+        "title": "HealthArchiveFilesSkipped",
+        "type": "object"
+      },
+      "HealthArchiveImportCompleteResponse": {
+        "description": "Time the archive import was recorded as completed.",
+        "properties": {
+          "last_completed_at": {
+            "format": "date-time",
+            "title": "Last Completed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "last_completed_at"
+        ],
+        "title": "HealthArchiveImportCompleteResponse",
+        "type": "object"
+      },
+      "HealthArchiveImportStartResponse": {
+        "description": "Generation of the import just started; every later chunk must carry it.",
+        "properties": {
+          "generation": {
+            "format": "uuid",
+            "title": "Generation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation"
+        ],
+        "title": "HealthArchiveImportStartResponse",
+        "type": "object"
+      },
       "HealthConsentResponse": {
         "description": "Time of the caller's first health data consent.",
         "properties": {
@@ -808,6 +1062,10 @@
       "SamsungHealthIntegrationResponse": {
         "description": "Caller's Samsung Health consent, last import time, and imported count.",
         "properties": {
+          "archived_record_count": {
+            "title": "Archived Record Count",
+            "type": "integer"
+          },
           "consented_at": {
             "anyOf": [
               {
@@ -840,7 +1098,8 @@
         "required": [
           "consented_at",
           "last_import_at",
-          "external_activity_count"
+          "external_activity_count",
+          "archived_record_count"
         ],
         "title": "SamsungHealthIntegrationResponse",
         "type": "object"
@@ -3058,6 +3317,302 @@
           }
         },
         "summary": "Get Samsung Health Integration",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/health/samsung-health/archive-imports": {
+      "post": {
+        "operationId": "startHealthArchiveImport",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthArchiveImportStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Start Health Archive Import",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/health/samsung-health/archive-imports/{generation}/chunks": {
+      "post": {
+        "operationId": "importHealthArchiveChunk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "generation",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Generation",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "csv": "#/components/schemas/HealthArchiveCsvChunkRequest",
+                    "files": "#/components/schemas/HealthArchiveFilesChunkRequest"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HealthArchiveCsvChunkRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/HealthArchiveFilesChunkRequest"
+                  }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "csv": "#/components/schemas/HealthArchiveCsvChunkResponse",
+                      "files": "#/components/schemas/HealthArchiveFilesChunkResponse"
+                    },
+                    "propertyName": "kind"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HealthArchiveCsvChunkResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HealthArchiveFilesChunkResponse"
+                    }
+                  ],
+                  "title": "Response Importhealtharchivechunk"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Import Health Archive Chunk",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/v1/health/samsung-health/archive-imports/{generation}/complete": {
+      "post": {
+        "operationId": "completeHealthArchiveImport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "generation",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Generation",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthArchiveImportCompleteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Complete Health Archive Import",
         "tags": [
           "health"
         ]

@@ -136,6 +136,7 @@ async def test_health_consent_is_idempotent_and_status_reflects_each_stage(
         "consented_at": None,
         "last_import_at": None,
         "external_activity_count": 0,
+        "archived_record_count": 0,
     }
 
     first = await api.client.put(_CONSENT_PATH, headers=api.headers[0])
@@ -150,6 +151,7 @@ async def test_health_consent_is_idempotent_and_status_reflects_each_stage(
         "consented_at": consented_at,
         "last_import_at": None,
         "external_activity_count": 0,
+        "archived_record_count": 0,
     }
     # Consent is per user.
     assert (await _status(api, 1))["consented_at"] is None
@@ -205,6 +207,7 @@ async def test_delete_health_data_keeps_consent_workouts_and_other_users_data(
         "consented_at": consents[0],
         "last_import_at": None,
         "external_activity_count": 0,
+        "archived_record_count": 0,
     }
     assert await _count_rows(api, other) == other_before
     other_status = await _status(api, 1)

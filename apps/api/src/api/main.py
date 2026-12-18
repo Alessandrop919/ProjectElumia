@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -14,6 +15,7 @@ from api.config import CorsSettings, Settings
 from api.db.session import create_db_pool
 from api.routers.activity_history import router as activity_history_router
 from api.routers.exercises import router as exercises_router
+from api.routers.health import ARCHIVE_CHUNK_REQUEST_COMPONENTS
 from api.routers.health import router as health_router
 from api.routers.me import router as me_router
 from api.routers.workout_templates import router as workout_templates_router
@@ -140,6 +142,18 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     application.include_router(workout_templates_router)
     application.include_router(health_router)
     application.include_router(activity_history_router)
+
+    default_openapi = application.openapi
+
+    def openapi_with_archive_chunk_models() -> dict[str, Any]:
+        # The archive chunk body is read raw, so its models are not auto-registered.
+        if application.openapi_schema is None:
+            schema = default_openapi()
+            schemas = schema.setdefault("components", {}).setdefault("schemas", {})
+            schemas.update(ARCHIVE_CHUNK_REQUEST_COMPONENTS)
+        return application.openapi_schema or {}
+
+    application.openapi = openapi_with_archive_chunk_models  # type: ignore[method-assign]
     return application
 
 

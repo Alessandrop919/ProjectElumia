@@ -209,6 +209,204 @@ export type ExternalActivityResponse = {
 };
 
 /**
+ * HealthArchiveCsvChunkRequest
+ *
+ * One CSV chunk: metadata line, header, and a range of whole data rows.
+ */
+export type HealthArchiveCsvChunkRequest = {
+    /**
+     * Csv
+     */
+    csv: string;
+    /**
+     * Export Id
+     */
+    export_id: string;
+    /**
+     * Kind
+     */
+    kind: 'csv';
+};
+
+/**
+ * HealthArchiveCsvChunkResponse
+ *
+ * Outcome of one CSV chunk.
+ */
+export type HealthArchiveCsvChunkResponse = {
+    /**
+     * Added
+     */
+    added: number;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Kind
+     */
+    kind?: 'csv';
+    skipped: HealthArchiveCsvSkipped;
+    /**
+     * Unchanged
+     */
+    unchanged: number;
+    /**
+     * Updated
+     */
+    updated: number;
+};
+
+/**
+ * HealthArchiveCsvSkipped
+ *
+ * CSV rows skipped, counted per reason code.
+ */
+export type HealthArchiveCsvSkipped = {
+    /**
+     * Excluded Category
+     */
+    excluded_category: number;
+    /**
+     * Invalid Id
+     */
+    invalid_id: number;
+    /**
+     * Invalid Offset
+     */
+    invalid_offset: number;
+    /**
+     * Invalid Row
+     */
+    invalid_row: number;
+    /**
+     * Invalid Time
+     */
+    invalid_time: number;
+    /**
+     * Other Source
+     */
+    other_source: number;
+};
+
+/**
+ * HealthArchiveFile
+ *
+ * One per-record JSON file, already parsed.
+ */
+export type HealthArchiveFile = {
+    /**
+     * Content
+     */
+    content: unknown;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * HealthArchiveFilesChunkRequest
+ *
+ * Whole per-record files of one category.
+ */
+export type HealthArchiveFilesChunkRequest = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Export Id
+     */
+    export_id: string;
+    /**
+     * Files
+     */
+    files: Array<HealthArchiveFile>;
+    /**
+     * Kind
+     */
+    kind: 'files';
+};
+
+/**
+ * HealthArchiveFilesChunkResponse
+ *
+ * Outcome of one files chunk.
+ */
+export type HealthArchiveFilesChunkResponse = {
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Files Added
+     */
+    files_added: number;
+    /**
+     * Files Unchanged
+     */
+    files_unchanged: number;
+    /**
+     * Files Updated
+     */
+    files_updated: number;
+    /**
+     * Kind
+     */
+    kind?: 'files';
+    skipped: HealthArchiveFilesSkipped;
+};
+
+/**
+ * HealthArchiveFilesSkipped
+ *
+ * Files skipped, counted per reason code.
+ */
+export type HealthArchiveFilesSkipped = {
+    /**
+     * Invalid Json
+     */
+    invalid_json: number;
+    /**
+     * No Record
+     */
+    no_record: number;
+    /**
+     * Older Export
+     */
+    older_export: number;
+    /**
+     * Record Too Large
+     */
+    record_too_large: number;
+};
+
+/**
+ * HealthArchiveImportCompleteResponse
+ *
+ * Time the archive import was recorded as completed.
+ */
+export type HealthArchiveImportCompleteResponse = {
+    /**
+     * Last Completed At
+     */
+    last_completed_at: string;
+};
+
+/**
+ * HealthArchiveImportStartResponse
+ *
+ * Generation of the import just started; every later chunk must carry it.
+ */
+export type HealthArchiveImportStartResponse = {
+    /**
+     * Generation
+     */
+    generation: string;
+};
+
+/**
  * HealthConsentResponse
  *
  * Time of the caller's first health data consent.
@@ -428,6 +626,10 @@ export type SamsungHealthImportSkipped = {
  * Caller's Samsung Health consent, last import time, and imported count.
  */
 export type SamsungHealthIntegrationResponse = {
+    /**
+     * Archived Record Count
+     */
+    archived_record_count: number;
     /**
      * Consented At
      */
@@ -1575,6 +1777,157 @@ export type GetSamsungHealthIntegrationResponses = {
 };
 
 export type GetSamsungHealthIntegrationResponse = GetSamsungHealthIntegrationResponses[keyof GetSamsungHealthIntegrationResponses];
+
+export type StartHealthArchiveImportData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/health/samsung-health/archive-imports';
+};
+
+export type StartHealthArchiveImportErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type StartHealthArchiveImportError = StartHealthArchiveImportErrors[keyof StartHealthArchiveImportErrors];
+
+export type StartHealthArchiveImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: HealthArchiveImportStartResponse;
+};
+
+export type StartHealthArchiveImportResponse = StartHealthArchiveImportResponses[keyof StartHealthArchiveImportResponses];
+
+export type ImportHealthArchiveChunkData = {
+    body: ({
+        kind: 'csv';
+    } & HealthArchiveCsvChunkRequest) | ({
+        kind: 'files';
+    } & HealthArchiveFilesChunkRequest);
+    path: {
+        /**
+         * Generation
+         */
+        generation: string;
+    };
+    query?: never;
+    url: '/v1/health/samsung-health/archive-imports/{generation}/chunks';
+};
+
+export type ImportHealthArchiveChunkErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ImportHealthArchiveChunkError = ImportHealthArchiveChunkErrors[keyof ImportHealthArchiveChunkErrors];
+
+export type ImportHealthArchiveChunkResponses = {
+    /**
+     * Response Importhealtharchivechunk
+     *
+     * Successful Response
+     */
+    200: ({
+        kind: 'csv';
+    } & HealthArchiveCsvChunkResponse) | ({
+        kind: 'files';
+    } & HealthArchiveFilesChunkResponse);
+};
+
+export type ImportHealthArchiveChunkResponse = ImportHealthArchiveChunkResponses[keyof ImportHealthArchiveChunkResponses];
+
+export type CompleteHealthArchiveImportData = {
+    body?: never;
+    path: {
+        /**
+         * Generation
+         */
+        generation: string;
+    };
+    query?: never;
+    url: '/v1/health/samsung-health/archive-imports/{generation}/complete';
+};
+
+export type CompleteHealthArchiveImportErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Forbidden
+     */
+    403: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CompleteHealthArchiveImportError = CompleteHealthArchiveImportErrors[keyof CompleteHealthArchiveImportErrors];
+
+export type CompleteHealthArchiveImportResponses = {
+    /**
+     * Successful Response
+     */
+    200: HealthArchiveImportCompleteResponse;
+};
+
+export type CompleteHealthArchiveImportResponse = CompleteHealthArchiveImportResponses[keyof CompleteHealthArchiveImportResponses];
 
 export type ImportSamsungHealthExercisesData = {
     body: string;

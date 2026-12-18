@@ -5,7 +5,7 @@
 - **ID:** `TASK-0051`
 - **Tracking Issue:** `#84`
 - **Parent User Story:** `US-0019` (`#82`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -46,5 +46,5 @@ Implement the pure parsing layer of Sections 2 and 3 of [us-0019-full-health-dat
 ## Operational Checklist (DoR / DoD)
 
 - [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` after 3 review rounds: surrogate/NUL handling, file-name and category validation, excluded-category skip, parsed-JSON `plan_file` input, export_id validation fixed; round-3 fixes verified by checks only, not re-reviewed (3-iteration cap).

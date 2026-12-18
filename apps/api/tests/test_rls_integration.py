@@ -3808,3 +3808,88 @@ async def test_health_data_archive_cascades_on_account_deletion() -> None:
                 f"SELECT count(*) FROM {table_name} WHERE user_id = %s", (user_id,)
             )
             assert await cur.fetchone() == (0,)
+
+
+_INSERT_ARCHIVE_IMPORT = (
+    "INSERT INTO app.health_archive_imports (user_id, generation) VALUES (%s, %s)"
+)
+
+
+async def test_health_archive_imports_rls_pk_and_cascade() -> None:
+    """The import generation is owner-only, one per user, and cascades."""
+    owner = uuid4()
+    intruder = uuid4()
+    generation = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=owner)
+        await seed_auth_user(admin_conn, user_id=intruder)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # elumia_api without SET ROLE authenticated has no grants.
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    await conn.execute("SELECT * FROM app.health_archive_imports")
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, owner)
+                    await conn.execute(_INSERT_ARCHIVE_IMPORT, (owner, generation))
+                    cur = await conn.execute(
+                        "SELECT user_id, generation, started_at IS NOT NULL "
+                        "FROM app.health_archive_imports"
+                    )
+                    assert await cur.fetchall() == [(owner, generation, True)]
+
+                    # A second row for the same user is refused by the primary key.
+                    with pytest.raises(pg_errors.UniqueViolation):
+                        async with conn.transaction():
+                            await conn.execute(_INSERT_ARCHIVE_IMPORT, (owner, uuid4()))
+
+                    new_generation = uuid4()
+                    updated = await conn.execute(
+                        "UPDATE app.health_archive_imports SET generation = %s",
+                        (new_generation,),
+                    )
+                    assert updated.rowcount == 1
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, intruder)
+                    cur = await conn.execute(
+                        "SELECT user_id FROM app.health_archive_imports"
+                    )
+                    assert await cur.fetchall() == []
+                    for sql in (
+                        "UPDATE app.health_archive_imports SET generation = gen_random_uuid()",
+                        "DELETE FROM app.health_archive_imports",
+                    ):
+                        changed = await conn.execute(sql)
+                        assert changed.rowcount == 0
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_ARCHIVE_IMPORT, (owner, uuid4())
+                            )
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, owner)
+                    deleted = await conn.execute(
+                        "DELETE FROM app.health_archive_imports WHERE user_id = %s",
+                        (owner,),
+                    )
+                    assert deleted.rowcount == 1
+                    await conn.execute(_INSERT_ARCHIVE_IMPORT, (owner, uuid4()))
+        finally:
+            await delete_auth_user(admin_conn, intruder)
+            await delete_auth_user(admin_conn, owner)
+
+        cur = await admin_conn.execute(
+            "SELECT count(*) FROM app.health_archive_imports WHERE user_id = %s",
+            (owner,),
+        )
+        assert await cur.fetchone() == (0,)

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0053`
 - **Tracking Issue:** `#86`
 - **Parent User Story:** `US-0019` (`#82`)
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0052`
@@ -47,4 +47,8 @@ Re-export the OpenAPI spec and regenerate `@elumia/api-client` so the three arch
 
 - [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
 - [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — second pass; first pass BLOCKED on a missing chunk requestBody in OpenAPI (fixed under TASK-0052 in apps/api/src, then regenerated here) and a stale api-client README (updated)`.
+
+## Review Notes
+
+- The chunk `requestBody` fix (`apps/api/src/api/routers/health.py`, `apps/api/src/api/main.py`, new test in `apps/api/tests/test_health_archive_import.py`) belongs to the reopened `TASK-0052`; this task only regenerated the client from it and updated `packages/api-client/README.md`.

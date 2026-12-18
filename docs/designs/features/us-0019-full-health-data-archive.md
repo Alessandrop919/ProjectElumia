@@ -55,7 +55,19 @@ The measurement uses a fresh bulk load. The real chunked import (Section 5) upda
 | Indexes (primary key and two unique keys) | 31.1 MB |
 | **Total** | **195.8 MB** (186.7 MiB), including 0.9 MB of free-space and visibility maps and the TOAST index |
 
-`app.external_activities` was not part of the bulk load; locally it holds 543 rows. Task 6 measures both tables.
+`app.external_activities` was not part of the bulk load; locally it held 543 rows. Task 6 measures both tables through the API, below.
+
+**Measurement through the API (task 6, 2026-12-18).** The verification export was imported with a throwaway local driver through the three archive import endpoints, with the chunk plan of `apps/mobile/src/features/health/chunk-plan.ts`, for one local test user (deleted afterwards), on an empty local database (0 rows in both tables before). Sizes are `pg_total_relation_size` after `ANALYZE`, in decimal MB as above.
+
+| Measure | Value |
+| :--- | :--- |
+| Rows added to `app.health_records` | **102,962** (8 skipped `other_source`) |
+| JSON files attached | 31,155 (8 skipped `no_record`; 0 `invalid_json`, 0 `file_too_large`) |
+| `app.health_records` total | **213.5 MB** (203.6 MiB): heap 112.5 MB, TOAST with its index 62.9 MB, indexes 38.0 MB |
+| `app.external_activities` total | **7.8 MB** (543 rows, created by the import from the exercise rows) |
+| **Both tables** | **221.3 MB** (211.0 MiB) |
+
+`app.health_records` is 17.7 MB (9%) larger than the bulk-load estimate of 195.8 MB (record updates to attach files, as Section 1.1 anticipated; components are rounded), and `app.external_activities` adds 7.8 MB. The total of 221.3 MB stays within the 250 MB budget with 28.7 MB of margin. `app.external_activities` held 0 rows before the import, so there were no US-0014 rows to leave unchanged; the 543 rows come from the exercise chunks.
 
 Largest categories by stored payload (compressed, MB): `tracker.heart_rate` 27.0 (30,260 rows), `exercise` 24.0 (543 rows with 1,553 files), `sleep_stage` 18.9 (37,951 rows), `movement` 12.7, `hrv` 8.5, `pedometer_step_count` 8.3, `pedometer_day_summary` 7.9, `oxygen_saturation.raw` 5.2. The rest are under 5 MB each.
 
@@ -63,12 +75,12 @@ Observations:
 
 - Per-row overhead dominates: small rows (under the 2 kB TOAST threshold) are stored uncompressed, so 85,000 short rows of heart rate, sleep stages, steps, and movement make half of the heap.
 - Large files compress well: the workout files are 196 MB as JSON and about 24 MB stored.
-- The local `app.health_records` already holds 46.5 MB of indexes for 543 rows, and `app.external_activities` 19.3 MB, left by repeated local test runs. Deleting and re-importing in production leaves the same kind of index bloat, which PostgreSQL reuses but does not return.
+- Before this measurement (2026-12-17), the local `app.health_records` held 46.5 MB of indexes for 543 rows, and `app.external_activities` 19.3 MB, left by repeated local test runs. Deleting and re-importing in production leaves the same kind of index bloat, which PostgreSQL reuses but does not return.
 
 ### 1.3 Budget
 
 - **Budget:** `app.health_records` plus `app.external_activities` at most **250 MB** after importing the verification export, half of the Supabase free plan's 500 MB database quota. The rest covers the schema, Auth, the other app tables (about 32 MB locally today), dead rows left by imports, and growth.
-- **Measured:** 195.8 MB, within budget. The export covers about two years, so one user adds roughly 100 MB a year.
+- **Measured:** 221.3 MB through the API (Section 1.2; 195.8 MB in the bulk-load estimate), within budget. The export covers about two years, so one user adds roughly 100 MB a year.
 - **Blocked rule:** if the task 6 measurement exceeds 250 MB, the story becomes `Blocked` and the overrun is reported (`AC-10`).
 - **Re-evaluation trigger (ADR-0003):** the database exceeds 400 MB. Levers then, each needing approval: `lz4` compression on `payload`, dropping the duplicate `*_internal` workout files (`live_data_internal` alone is 117 MB of JSON in the export), or a paid plan.
 
@@ -160,8 +172,8 @@ Columns are matched by header name or by the suffix after the last `.`, as in `U
 | :--- | :--- | :--- |
 | Request body | **5 MiB**, read and capped before taking a connection (`_read_capped_body`, `US-0014`); larger is `422` `too_large` | Largest file 1.6 MB; largest record's files 2.6 MB; largest CSV row 2.4 kB |
 | CSV rows per chunk | **20,000** | `US-0014` `D2`; `sleep_stage` (37,951 rows, 9.3 MB) becomes 2 chunks |
-| Server time per chunk | **10 s** at p95, measured locally in task 6 | Same budget as `US-0014`; the full bulk load took 8.3 s |
-| Chunks for the verification export | about **50 CSV + 87 file chunks** | Greedy packing by record at 5 MiB of raw file bytes; the real count is recorded in task 6 |
+| Server time per chunk | **10 s** at p95, measured locally in task 6 | Same budget as `US-0014`; the full bulk load took 8.3 s. **Measured (2026-12-18, task 6): p95 1.09 s over all 153 chunks** (CSV p95 1.42 s, file p95 1.08 s; slowest chunk 2.13 s; median 0.42 s; 153 of 153 returned `200`). Timed from request send to response body on the same machine, so it includes the local transfer; total import time 64.6 s |
+| Chunks for the verification export | about **50 CSV + 87 file chunks** | Greedy packing by record at 5 MiB of raw file bytes. **Real count (task 6): 153 chunks, 42 CSV + 111 file** (planned about 137), with the packing above (largest body 4.97 MB, under the 5.24 MB cap of 5 MiB; 0 `file_too_large`, 0 oversized rows) |
 
 - The client packs by the size of the **serialized request body**, not raw file bytes, with a 5% margin under the cap. File `content` is sent as a JSON value, not a string, so it is not re-escaped; the CSV text is a JSON string, which adds about one byte per row.
 
