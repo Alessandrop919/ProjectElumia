@@ -17,8 +17,7 @@ This skill implements Phase 1–3 of [AGENT_WORKFLOW.md](../../../docs/delivery/
 
 1. **No invented scope:** Product stories (`US-NNNN`) must trace to approved requirements in `docs/product/PRODUCT_BRIEF.md`. Technical/governance/chore prompts without a User Story must derive strictly from explicit user instructions (set `Parent User Story: N/A (direct user request)` in the task file).
 2. **Human Gate before persistence:** Always present the proposed User Story (if applicable) and atomic Task breakdown (IDs, areas, file scopes, dependencies, verification commands, and readiness status) to the user **before** writing permanent files under `docs/` or creating GitHub Issues.
-3. **Working branch check:** Before writing repository files, run `git status --short --branch`. If on `main`, ask the user for confirmation before creating/switching to a working branch (`feat/<slug>`, `fix/<slug>`, `docs/<slug>`, or `chore/<slug>`).
-4. **Clean working tree:** Never write temporary Issue body files inside the repository working tree; pass body strings directly or place temporary body files in the harness scratch/artifact directory outside the repo.
+3. **Repository Gates:** the gates in [AGENTS.md](../../../AGENTS.md) apply; Git mutations follow its PR-based delivery rule.
 
 ## Step-by-Step Procedure
 
@@ -32,7 +31,9 @@ This skill implements Phase 1–3 of [AGENT_WORKFLOW.md](../../../docs/delivery/
 
 Present a concise breakdown table to the user showing:
 - Story ID & title (if applicable)
-- Each `TASK-NNNN`: title, target area, exact files to create/modify, dependencies (`none` or `TASK-XXXX`), initial status (`Ready` if all [DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md) items pass; otherwise `Draft` or `Blocked`), and any human approvals required (new dependencies, DB schema/RLS changes, or ADRs).
+- Each `TASK-NNNN`: title, target area, exact files to create/modify, `Size` (`<files> files / ~<lines> lines`), dependencies (`none` or `TASK-XXXX`), initial status (`Ready` if all [DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md) items pass; otherwise `Draft` or `Blocked`), and any human approvals required (new dependencies, DB schema/RLS changes, or ADRs).
+
+Split any task whose `Size` exceeds a limit of [DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md) item `11` before presenting it; never present an over-limit task.
 
 **Stop and wait for explicit user approval** if the breakdown has not been approved yet.
 
@@ -40,7 +41,7 @@ Present a concise breakdown table to the user showing:
 
 Once approved by the user:
 1. If creating or updating a User Story, write `docs/requirements/user-stories/US-NNNN-<slug>.md` using [USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md).
-2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (whose relative links already target `docs/delivery/tasks/`). Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style under `docs/delivery/tasks/archive/US-0003/`): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` (heading or line range, also in the task's `Files to read before starting`) and record only task-specific execution constraints, `File Scope`, and verification commands.
+2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (whose relative links already target `docs/delivery/tasks/`), recording the approved `Size estimate`. Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style under `docs/delivery/tasks/archive/US-0003/`): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` (heading or line range, also in the task's `Files to read before starting`) and record only task-specific execution constraints, `File Scope`, and verification commands.
 3. Ensure tasks scheduled for parallel execution have **strictly disjoint** `Files to create / modify` sets; otherwise add explicit `Dependencies: TASK-XXXX` to sequence them.
 4. In `Verification and Test Plan`, require at least one targeted test that fails if risky logic breaks (complex branches, parsers, auth/RLS, data writes, bug fixes, and boundary values such as empty, zero, and just below/above limits) rather than generic coverage targets; omit artificial tests for trivial changes.
 
@@ -61,7 +62,7 @@ Issue creation applies the `status:*` label; the Project `Status` field is set a
    $storyUrl = gh issue create `
      --title "US-NNNN: <Short Story Title>" `
      --label "type:story,<area-labels>,status:<draft|ready|blocked>" `
-     --body "<English summary + canonical path docs/requirements/user-stories/US-NNNN-slug.md + Acceptance Criteria + Out of Scope>"
+     --body "<Canonical path docs/requirements/user-stories/US-NNNN-slug.md + one-line summary>"
    gh project item-add 1 --owner Alessandrop919 --url $storyUrl
    ```
 
@@ -71,7 +72,7 @@ Issue creation applies the `status:*` label; the Project `Status` field is set a
    $taskUrl = gh issue create `
      --title "TASK-NNNN: <Technical Task Title>" `
      --label "type:task,area:<area>,status:<draft|ready|blocked>" `
-     --body "<English task mirror: Canonical file path, Parent Story #M, Dependencies, Technical Objective, File Scope, Execution Plan, Verification Commands>"
+     --body "<Canonical file path + Parent Story #M + Dependencies + one-line summary>"
    gh project item-add 1 --owner Alessandrop919 --url $taskUrl
    ```
 
@@ -92,4 +93,5 @@ Issue creation applies the `status:*` label; the Project `Status` field is set a
 1. Update `` - **Tracking Issue:** `#N` `` (backticks required by `task-sync`; same for parent `#M`) in `docs/requirements/user-stories/US-NNNN-<slug>.md` and `docs/delivery/tasks/TASK-NNNN-<slug>.md`.
 2. For each new Story and Task run `node scripts/task-sync.mjs <US-NNNN|TASK-NNNN> <draft|ready|blocked>` to set the Project `Status` field (it also syncs the file line and label).
 3. Register the newly created permanent User Story document in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1; task files are not indexed.
-4. Do **not** run `git commit` or `git push` unless explicitly instructed by the user. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
+4. After approval, the planner may branch from an up-to-date `origin/main`, commit the planning files, and push without force, as [AGENTS.md](../../../AGENTS.md) allows. It never opens a PR (the runner opens it with the first implemented task) and never merges.
+5. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
