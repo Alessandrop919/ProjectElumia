@@ -3,4 +3,4 @@ paths:
   - "supabase/**"
 ---
 
-Before creating or editing files here, read `supabase/AGENTS.md` in full and follow it.
+If `supabase/AGENTS.md` is not already in your context, read it in full before creating or editing files here, and follow it.

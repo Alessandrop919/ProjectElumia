@@ -15,8 +15,7 @@ All human approval gates in `AGENTS.md` still apply.
 
 | In the canonical skill | In Claude Code |
 | :--- | :--- |
-| `self` implementer subagent | the `area-implementer` agent (never a fork) |
-| `egm-codebase-details` / `research` / `self` reviewer | the `independent-reviewer` agent; include the diff and check output in its prompt, since it has no terminal |
-| `workspace="inherit"` | the current working directory, without worktree isolation |
-| `Model` parameter | the `model` and `effort` parameters of the `Agent` tool, always set explicitly per `docs/operations/harness/claude-code.md` |
-| `transcript.jsonl`, `delegation-report.mjs` | for Claude transcripts run the script with `--claude-dir <project dir>`; report `model=unknown \| source=UNAVAILABLE` unless the observed model was actually read from the subagent transcript |
+| isolated implementer | the `area-implementer` agent (never a fork); skip it for Economy single-file tasks, per the Delegation Threshold in `docs/operations/harness/claude-code.md` |
+| isolated reviewer | the `independent-reviewer` agent; pass the task path, changed-file list and check-output summary, not the diff: it reads Git itself through a read-only hook |
+| model | the `model` and `effort` parameters of the `Agent` tool, always set explicitly per `docs/operations/harness/claude-code.md` |
+| `.dev/logs/delegations.md` | written by the `SubagentStop` hook; read its last rows once per wave. If a row is missing, report `model=unknown \| source=UNAVAILABLE` |

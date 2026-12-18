@@ -4,8 +4,8 @@ This document describes the tools specific to the current agentic environment an
 
 ## Current Context and Portability Goal
 
-- **Current environment:** developed in **Antigravity** using Google models.
-- **Portability horizon:** structured so the project can switch to or run in parallel with **Claude Code** or **Codex** without rewriting repository governance.
+- **Current environment:** developed in parallel in **Antigravity** (Google models) and **Claude Code**; neither is the primary harness, and both follow the same repository governance.
+- **Portability horizon:** structured so the project can add or switch to another harness such as **Codex** without rewriting repository governance.
 
 ## Installed EGM Plugin
 

@@ -37,16 +37,16 @@ Select the model in the Antigravity UI selector:
 
 > **Observational note:** This table records values observed in runtime `transcript.jsonl` logs on `2026-12-13`, not a backend guarantee. It is **not** proven whether `flash` and `pro` map to different model weights or to the same underlying model with different reasoning budgets.
 
-## Local Delegation Log Format (`.dev/logs/delegations.md`)
+## On-Demand Delegation Report Format (`.dev/logs/delegation-report.md`)
 
-`.dev/logs/delegations.md` is a local operational log excluded from Git via [`.gitignore`](../../../.gitignore). Generate it automatically from Antigravity `transcript.jsonl` files with [`scripts/agent-audit/delegation-report.mjs`](../../../scripts/agent-audit/delegation-report.mjs) (which joins parent transcripts for requested model, subagent type, task ID, task category, requested-vs-observed mismatch detection, optional `--flag-mismatch` signaling, and optional per-model USD pricing from a local Git-ignored JSON file such as `.dev/logs/model-prices.json`):
+`.dev/logs/delegation-report.md` is a local operational report excluded from Git via [`.gitignore`](../../../.gitignore). Keep it separate from `.dev/logs/delegations.md`, which the Claude Code `SubagentStop` hook upserts rows into ([harness/claude-code.md](claude-code.md#model-precedence-and-traceability)) and which `--out` would overwrite. Generate it automatically from Antigravity `transcript.jsonl` files with [`scripts/agent-audit/delegation-report.mjs`](../../../scripts/agent-audit/delegation-report.mjs) (which joins parent transcripts for requested model, subagent type, task ID, task category, requested-vs-observed mismatch detection, optional `--flag-mismatch` signaling, and optional per-model USD pricing from a local Git-ignored JSON file such as `.dev/logs/model-prices.json`):
 
 ```markdown
 | Timestamp (UTC) | Observed model | Source | Tokens (in/cache/out) | Duration | Conversation ID | Requested model | Subagent | Task ID | Task category | Model mismatch |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ```
 
-The Elephant writes **only** the traceability footer; the subagent delegation log (verified `model`, summed `input_tokens`/`cache_read_tokens`/`output_tokens`, duration, conversation ID, and start timestamp) can be generated on demand from runtime `transcript.jsonl` files using [`scripts/agent-audit/delegation-report.mjs`](../../../scripts/agent-audit/delegation-report.mjs) (e.g., `node scripts/agent-audit/delegation-report.mjs --brain <brain-dir> --since <ISO> --out .dev/logs/delegations.md`).
+The Elephant writes **only** the traceability footer; the subagent delegation log (verified `model`, summed `input_tokens`/`cache_read_tokens`/`output_tokens`, duration, conversation ID, and start timestamp) can be generated on demand from runtime `transcript.jsonl` files using [`scripts/agent-audit/delegation-report.mjs`](../../../scripts/agent-audit/delegation-report.mjs) (e.g., `node scripts/agent-audit/delegation-report.mjs --brain <brain-dir> --since <ISO> --out .dev/logs/delegation-report.md`).
 
 ## Delegation Audit Hooks (Proposal — NOT Active)
 
