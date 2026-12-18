@@ -50,6 +50,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Multi-Agent Workflow | [AGENT_WORKFLOW.md](delivery/AGENT_WORKFLOW.md) | Roles, phases, handoffs, approval gates |
 | Definition of Ready | [DEFINITION_OF_READY.md](delivery/DEFINITION_OF_READY.md) | Criteria before starting a story or task |
 | Definition of Done | [DEFINITION_OF_DONE.md](delivery/DEFINITION_OF_DONE.md) | Criteria before closing a story or task |
+| Independent Review Rubric | [REVIEW_RUBRIC.md](delivery/REVIEW_RUBRIC.md) | Fixed audit order, finding format, and grouping for isolated reviewers |
 | Active Tasks | [delivery/tasks/](delivery/tasks/) | One file per atomic task (`TASK-NNNN-*.md`); not listed individually here |
 | Archived Tasks | [delivery/tasks/archive/](delivery/tasks/archive/) | Completed tasks, grouped by story (`US-NNNN/`) |
 
