@@ -660,21 +660,26 @@ function evaluateClaudeModelMismatch(requestedModelRaw, observedModel) {
  * Parses one Claude subagent transcript (+ sibling .meta.json).
  * Only metadata is read: timestamps, message.model, message.id, usage counters.
  */
+export function readClaudeSubagentMeta(transcriptPath) {
+  const metaPath = transcriptPath.replace(/\.jsonl$/, ".meta.json");
+  if (fs.existsSync(metaPath)) {
+    try {
+      const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
+      return meta && typeof meta === "object" ? meta : {};
+    } catch (err) {
+      process.stderr.write(`Warning: malformed meta file ${metaPath}: ${err.name}\n`);
+    }
+  }
+  return {};
+}
+
 export function parseClaudeSubagent(sessionId, transcriptPath) {
   const entries = readJsonLines(transcriptPath);
   if (entries.length === 0) {
     return null;
   }
 
-  let meta = {};
-  const metaPath = transcriptPath.replace(/\.jsonl$/, ".meta.json");
-  if (fs.existsSync(metaPath)) {
-    try {
-      meta = JSON.parse(fs.readFileSync(metaPath, "utf8")) ?? {};
-    } catch (err) {
-      process.stderr.write(`Warning: malformed meta file ${metaPath}: ${err.message}\n`);
-    }
-  }
+  const meta = readClaudeSubagentMeta(transcriptPath);
 
   const modelsSeen = [];
   const seenMessageIds = new Set();

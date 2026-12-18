@@ -44,24 +44,11 @@ body:
       placeholder: "none"
     validations:
       required: true
-  - type: textarea
-    id: objective
+  - type: input
+    id: summary
     attributes:
-      label: Technical Objective
-      description: Tightly scoped description of the change to implement.
-    validations:
-      required: true
-  - type: textarea
-    id: file_scope
-    attributes:
-      label: File Scope
-      description: Files to read, files to create/modify, and files NOT to touch.
-    validations:
-      required: true
-  - type: textarea
-    id: verification
-    attributes:
-      label: Verification and Test Plan
-      description: Exact commands to run and expected verification outcomes.
+      label: Summary
+      description: One-line summary of the change; the canonical file holds the full specification.
+      placeholder: "Add quantitative task size thresholds to the Definition of Ready"
     validations:
       required: true

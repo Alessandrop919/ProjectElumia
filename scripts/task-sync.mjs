@@ -5,6 +5,7 @@
  * Usage:
  *   node scripts/task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run]
  *   node scripts/task-sync.mjs archive <TASK-NNNN> <US-NNNN|misc> [--dry-run]
+ *   node scripts/task-sync.mjs sweep [--dry-run]
  *
  * Status sync updates, in one run: the `- **Status:**` line of the canonical
  * Markdown file, the `status:*` label on the mirrored Issue, the Project `Status`
@@ -16,11 +17,18 @@
  *
  * archive moves the task file into docs/delivery/tasks/archive/<US-NNNN|misc>/
  * (`git mv` if the file is tracked, plain rename otherwise) and rewrites its
- * non-sibling relative links for the two extra directory levels.
+ * non-sibling relative links for the two extra directory levels, and rewrites links to
+ * the task inside docs/requirements/user-stories/US-*.md (`Derived Tasks`) to the new path.
+ *
+ * sweep finds tasks whose Status is `In Review` and whose Tracking Issue is CLOSED (closed
+ * by a merged PR's `Closes #N`), then runs the `done` sync and `archive` for each (into the parent
+ * US-NNNN folder, or misc when the parent is N/A). It prints one line per task and a
+ * count; a per-task failure is logged, skipped, and makes the run exit non-zero. Parent stories whose derived tasks are all Done are
+ * reported, never auto-closed. --dry-run only reads Issue state and changes nothing.
  *
  * Uses the local `gh` authentication; no tokens are read or printed.
  * Not handled (shortcut: manual, upgrade when it hurts): reopening an Issue when
- * leaving `done`, and updating `Derived Tasks` links in user stories on archive.
+ * leaving `done`.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -118,6 +126,17 @@ function isTracked(root, file) {
   }
 }
 
+const STORIES_DIR = ['docs', 'requirements', 'user-stories'];
+
+/** Inserts `archive/<dirName>/` into link targets pointing at `delivery/tasks/<fileName>` (outside code fences). */
+export function rewriteStoryLinks(text, fileName, dirName) {
+  const esc = fileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(\\]\\([^)\\s]*delivery/tasks/)(${esc}(?=[#)\\s]))`, 'g');
+  return mapOutsideFences(text.split('\n'), (line) =>
+    line.replace(re, (_m, p1, p2) => `${p1}archive/${dirName}/${p2}`),
+  ).join('\n');
+}
+
 export function archiveTask(root, taskId, dirName, { dryRun }) {
   if (!/^TASK-\d{4}$/.test(taskId)) throw new Error(`invalid task id "${taskId}"`);
   if (!/^US-\d{4}$/.test(dirName) && dirName !== 'misc') {
@@ -137,7 +156,19 @@ export function archiveTask(root, taskId, dirName, { dryRun }) {
     const next = rewriteArchiveLinks(body);
     if (next !== body) writeFileSync(dest, next);
   }
-  return { src, dest, method, hasLinks: /\]\(\.\.\//.test(readFileSync(dryRun ? src : dest, 'utf8')) };
+  const storiesUpdated = [];
+  const storiesDir = join(root, ...STORIES_DIR);
+  if (existsSync(storiesDir)) {
+    for (const f of readdirSync(storiesDir).filter((n) => /^US-\d{4}-.*\.md$/.test(n))) {
+      const file = join(storiesDir, f);
+      const body = readFileSync(file, 'utf8');
+      const next = rewriteStoryLinks(body, basename(src), dirName);
+      if (next === body) continue;
+      storiesUpdated.push(file);
+      if (!dryRun) writeFileSync(file, next);
+    }
+  }
+  return { src, dest, method, storiesUpdated, hasLinks: /\]\(\.\.\//.test(readFileSync(dryRun ? src : dest, 'utf8')) };
 }
 
 function gh(args) {
@@ -160,16 +191,20 @@ function fail(msg) {
   process.exit(1);
 }
 
+function die(msg) {
+  throw new Error(msg);
+}
+
 function syncStatus(root, id, status, dryRun) {
   const st = STATUSES[status];
   const file = findCanonicalFile(root, id);
-  if (!file) fail(`file for ${id} not found`);
+  if (!file) die(`file for ${id} not found`);
   const rel = relative(root, file).replaceAll('\\', '/');
   const text = readFileSync(file, 'utf8');
   const issue = parseTrackingIssue(text);
-  if (issue === null) fail(`no Tracking Issue number in ${rel}`);
+  if (issue === null) die(`no Tracking Issue number in ${rel}`);
   const edit = rewriteStatusLine(text, st.display);
-  if (!edit.found) fail(`no "- **Status:**" line in ${rel}`);
+  if (!edit.found) die(`no "- **Status:**" line in ${rel}`);
 
   const done = [];
   if (dryRun) {
@@ -193,10 +228,10 @@ function syncStatus(root, id, status, dryRun) {
     const field = JSON.parse(gh(['api', 'graphql', '-f', `query=${OPTION_QUERY}`, '-f', `p=${PROJECT_ID}`]));
     optionId = field.data.node.field.options.find((o) => o.name === st.option)?.id;
   } catch (e) {
-    fail(`lookup failed for issue #${issue} (${firstLine(e)}); nothing changed`);
+    die(`lookup failed for issue #${issue} (${firstLine(e)}); nothing changed`);
   }
-  if (!itemId) fail(`issue #${issue} has no item on Project #1; nothing changed`);
-  if (!optionId) fail(`Project Status option "${st.option}" not found; nothing changed`);
+  if (!itemId) die(`issue #${issue} has no item on Project #1; nothing changed`);
+  if (!optionId) die(`Project Status option "${st.option}" not found; nothing changed`);
 
   try {
     if (edit.changed) writeFileSync(file, edit.text);
@@ -214,9 +249,81 @@ function syncStatus(root, id, status, dryRun) {
     if (status === 'done' && view.state !== 'CLOSED') gh(['issue', 'close', String(issue)]);
     if (status === 'done') done.push('issue-closed');
   } catch (e) {
-    fail(`failed after updating [${done.join(', ') || 'nothing'}] for ${id}/#${issue}: ${firstLine(e)}`);
+    die(`failed after updating [${done.join(', ') || 'nothing'}] for ${id}/#${issue}: ${firstLine(e)}`);
   }
   console.log(`task-sync: ${id} -> ${st.display} (issue #${issue}); updated ${done.join(', ')}`);
+}
+
+function taskStatus(text) {
+  return rewriteStatusLine(text, '').previous;
+}
+
+/** Status of a task file in the tasks dir or any archive folder; null if not found. */
+function findTaskStatus(root, id) {
+  const tasks = join(root, 'docs', 'delivery', 'tasks');
+  const live = findCanonicalFile(root, id);
+  if (live) return taskStatus(readFileSync(live, 'utf8'));
+  const archive = join(tasks, 'archive');
+  if (!existsSync(archive)) return null;
+  for (const d of readdirSync(archive)) {
+    const hit = existsSync(join(archive, d)) && readdirSync(join(archive, d)).find((f) => f.startsWith(`${id}-`) && f.endsWith('.md'));
+    if (hit) return taskStatus(readFileSync(join(archive, d, hit), 'utf8'));
+  }
+  return null;
+}
+
+/** Task ids listed under the `## Derived Tasks` heading of a story. */
+function derivedTaskIds(text) {
+  const m = /^## Derived Tasks\s*$([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(text);
+  return m ? [...new Set(m[1].match(/TASK-\d{4}/g) ?? [])] : [];
+}
+
+/**
+ * Sweeps In Review tasks whose Tracking Issue is CLOSED: done sync, then archive.
+ * Injectable: issueState(n) -> 'OPEN'|'CLOSED', syncDone(id), log(line).
+ */
+export function sweepTasks(root, { dryRun, issueState, syncDone, log = console.log }) {
+  const tasksDir = join(root, 'docs', 'delivery', 'tasks');
+  const swept = [];
+  const failed = [];
+  const files = existsSync(tasksDir) ? readdirSync(tasksDir).filter((f) => /^TASK-\d{4}-.*\.md$/.test(f)).sort() : [];
+  for (const f of files) {
+    const id = f.slice(0, 9);
+    try {
+      const text = readFileSync(join(tasksDir, f), 'utf8');
+      const status = taskStatus(text);
+      if (status !== 'In Review') continue;
+      const issue = parseTrackingIssue(text);
+      if (issue === null || issueState(issue) !== 'CLOSED') continue;
+      const parent = /^- \*\*Parent User Story:\*\* `(US-\d{4})`/m.exec(text)?.[1];
+      const dirName = parent ?? 'misc';
+      // Validate the archive target first so a failure cannot leave a half-synced task behind.
+      archiveTask(root, id, dirName, { dryRun: true });
+      if (!dryRun) {
+        syncDone(id);
+        archiveTask(root, id, dirName, { dryRun });
+      }
+      swept.push({ id, issue, dirName });
+      log(`task-sync${dryRun ? ' [dry-run]' : ''}: sweep ${id} (issue #${issue} CLOSED) -> done + archive/${dirName}${dryRun ? ' (not executed)' : ''}`);
+    } catch (e) {
+      failed.push({ id, error: firstLine(e) });
+      log(`task-sync: sweep skip ${id}: ${firstLine(e)}`);
+    }
+  }
+  const storiesAllDone = [];
+  const storiesDir = join(root, ...STORIES_DIR);
+  for (const us of [...new Set(swept.map((s) => s.dirName).filter((d) => d !== 'misc'))]) {
+    const f = existsSync(storiesDir) && readdirSync(storiesDir).find((n) => n.startsWith(`${us}-`) && n.endsWith('.md'));
+    if (!f) continue;
+    const ids = derivedTaskIds(readFileSync(join(storiesDir, f), 'utf8'));
+    const done = ids.length > 0 && ids.every((id) => swept.some((s) => s.id === id) || findTaskStatus(root, id) === 'Done');
+    if (done) {
+      storiesAllDone.push(us);
+      log(`task-sync: ${us} has all derived tasks Done; close it manually (not auto-closed)`);
+    }
+  }
+  log(`task-sync${dryRun ? ' [dry-run]' : ''}: sweep ${swept.length} task(s)`);
+  return { swept, failed, storiesAllDone };
 }
 
 function firstLine(e) {
@@ -227,7 +334,21 @@ function main(argv) {
   const dryRun = argv.includes('--dry-run');
   const args = argv.filter((a) => a !== '--dry-run');
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const usage = 'usage: task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run] | archive <TASK-NNNN> <US-NNNN|misc> [--dry-run]';
+  const usage = 'usage: task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run] | archive <TASK-NNNN> <US-NNNN|misc> [--dry-run] | sweep [--dry-run]';
+  if (args[0] === 'sweep') {
+    if (args.length !== 1) fail(usage);
+    try {
+      const r = sweepTasks(root, {
+        dryRun,
+        issueState: (n) => JSON.parse(gh(['issue', 'view', String(n), '--json', 'state'])).state,
+        syncDone: (id) => syncStatus(root, id, 'done', false),
+      });
+      if (r.failed.length) fail(`sweep: ${r.failed.length} task(s) failed: ${r.failed.map((x) => x.id).join(', ')}`);
+    } catch (e) {
+      fail(e.message);
+    }
+    return;
+  }
   if (args[0] === 'archive') {
     if (args.length !== 3) fail(usage);
     try {
@@ -240,7 +361,11 @@ function main(argv) {
     return;
   }
   if (args.length !== 2 || !/^(TASK|US)-\d{4}$/.test(args[0]) || !STATUSES[args[1]]) fail(usage);
-  syncStatus(root, args[0], args[1], dryRun);
+  try {
+    syncStatus(root, args[0], args[1], dryRun);
+  } catch (e) {
+    fail(e.message);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

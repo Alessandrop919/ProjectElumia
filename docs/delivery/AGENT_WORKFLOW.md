@@ -10,10 +10,10 @@ This document defines how multiple AI agents collaborate with the human user on 
 | **Architecture / Design Author** | Authors technical briefs/designs and drafts ADRs for significant architectural choices. | Files in `docs/designs/`, `docs/designs/features/`, `docs/architecture/adr/` |
 | **Area Implementer** | Implements scoped changes within its assigned area (`apps/mobile`, `apps/api`, `supabase`, `packages/api-client`). | Source code, migrations, local tests |
 | **Independent Reviewer** | Performs critical review in an isolated context separate from the author, checking simplicity, security, requirement alignment, and completeness. | Structured review report |
-| **Verification / QA Agent** | Executes tests, typechecks, linters, and reference checks; reports only observed outcomes after the final edit. | Verification report |
-| **Orchestrator** | Coordinates parallel tasks across non-overlapping areas, validates handoffs, and consolidates outcomes for the user. | Coordination plan and summary |
+| **Verification / QA Agent** *(logical role; no dedicated agent needed)* | Executes tests, typechecks, linters, and reference checks; reports only observed outcomes after the final edit. | Verification report |
+| **Orchestrator** *(logical role; no dedicated agent needed)* | Coordinates parallel tasks across non-overlapping areas, validates handoffs, performs the Git operations allowed by [AGENTS.md](../../AGENTS.md), and consolidates outcomes for the user. | Coordination plan and summary |
 
-**Final Authority:** the human user is the sole decision-maker on product goals, ADR acceptance, new dependencies or external services, database/security changes, and Git operations (`commit`, `push`, branching).
+**Final Authority:** the human user is the sole decision-maker on product goals, ADR acceptance, new dependencies or external services, database/security changes, merging Pull Requests, and the other Git operations reserved to the human in [AGENTS.md](../../AGENTS.md) Human Approvals item 5 (pushing to `main`/`master`, force-pushing, history rewriting, branch deletion).
 
 ## Work Lifecycle
 
@@ -33,12 +33,12 @@ This document defines how multiple AI agents collaborate with the human user on 
 3. **Dual-mirror tracking:** canonical Markdown files in `docs/requirements/user-stories/` and `docs/delivery/tasks/` remain the versioned source of truth in Git and are mirrored 1:1 to repository GitHub Issues (using [`.github/ISSUE_TEMPLATE/`](../../.github/ISSUE_TEMPLATE/)) and the repository Kanban board (`Draft`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Done`), recording the Issue number back in each Markdown file.
 
 ### Phase 4 — Scoped Area Implementation
-1. The assigned agent checks `git status` and the active branch (confirming with the user before creating a working branch `feat/*`, `fix/*`, `docs/*`, or `chore/*` if currently on `main`), and reads [AGENTS.md](../../AGENTS.md), the target area `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md), [apps/api/AGENTS.md](../../apps/api/AGENTS.md), or [supabase/AGENTS.md](../../supabase/AGENTS.md)), and the `README.md` contracts of the target area.
-2. Applies strictly the changes required by the task, using the mandated package managers (`pnpm` at root, `npx expo install` in `apps/mobile/`, `uv` in `apps/api/`).
+1. The assigned agent follows the branch and `git status` rules in [AGENTS.md](../../AGENTS.md) and reads the target area `AGENTS.md` and the `README.md` contracts of the target area.
+2. Applies strictly the changes required by the task, using the package managers mandated in [AGENTS.md](../../AGENTS.md).
 3. An *Area Implementer* **must not autonomously modify** approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`: if an instruction conflict, missing requirement, or need to update approved docs arises, it stops, reports the issue, and awaits human approval.
 
 ### Phase 5 — Technical Verification
-1. The *Area Implementer* or *Verification / QA Agent* runs every verification check mandated by the touched area's `AGENTS.md` ([apps/mobile/AGENTS.md](../../apps/mobile/AGENTS.md) including `npx jest`, [apps/api/AGENTS.md](../../apps/api/AGENTS.md), [supabase/AGENTS.md](../../supabase/AGENTS.md)) and [packages/api-client/README.md](../../packages/api-client/README.md) (`@elumia/api-client` build/typecheck when OpenAPI changes) after the final edit, without triggering or accepting unapproved automatic package downloads.
+1. The *Area Implementer* or *Verification / QA Agent* runs every check mandated by the touched area's `AGENTS.md` (see [AGENTS.md](../../AGENTS.md) routing) after the final edit, without triggering or accepting unapproved automatic package downloads.
 2. Reports exclusively commands actually executed and their observed outcomes; if a test suite is not yet configured for an area, states that explicitly.
 
 ### Phase 6 — Independent Review
@@ -47,9 +47,10 @@ This document defines how multiple AI agents collaborate with the human user on 
 
 ### Phase 7 — Closure (DoD) and Final Human Gate
 1. Full check against [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) and update of [docs/INDEX.md](../INDEX.md) if permanent documents were added, moved, or removed.
-2. Synchronization of the local task file, mirrored GitHub Issue (with a structured handoff comment), and Kanban board item to `In Review`, leaving all verified edits in the local working tree.
-3. Delivery of a concise summary to the user listing modified files, verification results, Issue links, and any open items.
-4. **Human Gate:** final review, Git operations (`git add`, `git commit`, `git push`), Pull Request creation/merge into `main` (using [`.github/pull_request_template.md`](../../.github/pull_request_template.md)), and final Issue closure (`Done`) remain under human control or explicit user instruction. Direct commits or pushes to `main` are prohibited.
+2. Synchronization of the local task file, mirrored GitHub Issue (with a structured handoff comment), and Kanban board item to `In Review`.
+3. **PR flow** (Git operations as allowed by [AGENTS.md](../../AGENTS.md)): the orchestrating agent commits once per task after its independent review passes, pushes the working branch, opens a draft Pull Request ([`.github/pull_request_template.md`](../../.github/pull_request_template.md); one per User Story, at most 4 story-less tasks per PR), and marks it ready when the batch is complete.
+4. Delivery of a concise summary to the user listing modified files, verification results, Issue and PR links, and any open items.
+5. **Human Gate:** final review and merge of the Pull Request into `main` remain with the human. The merge closes the task Issues via `Closes #N`; then `task-sync sweep` moves merged tasks to `Done` and archives them. Direct commits or pushes to `main` are prohibited.
 
 ## Handoff Rules
 

@@ -16,4 +16,4 @@ A Task or User Story may be marked `Done` only when all applicable criteria belo
 6. **Security and data hygiene:** no `.env` file, secret, token, or scratch artifact was added or exposed; input validation and least-privilege authorization rules are respected.
 7. **Independent review completed:** substantive design, code, or documentation changes underwent independent review in an isolated context, and all blocking findings were resolved.
 8. **Documentation aligned:** [docs/INDEX.md](../INDEX.md) lists any new, moved, or deprecated permanent document (tasks excluded); impacted EGM `README.md` contracts are updated; User Story/Task/ADR statuses are updated in their own files.
-9. **Git state verified:** `git status` shows only expected changes; no autonomous `git commit`, `git push`, or history mutation was executed without explicit user instruction.
+9. **Git state verified:** `git status` shows only expected changes; Git mutations were limited to those allowed by [AGENTS.md](../../AGENTS.md).
