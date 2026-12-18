@@ -15,7 +15,7 @@ All human approval gates in `AGENTS.md` still apply.
 
 | In the canonical skill | In Claude Code |
 | :--- | :--- |
-| isolated implementer | the `area-implementer` agent (never a fork); skip it for Economy single-file tasks, per the Delegation Threshold in `docs/operations/harness/claude-code.md` |
+| isolated implementer | the `area-implementer` agent (never a fork); skip it for Economy single-file tasks, per `Task Size and Context Budget` in `docs/operations/harness/claude-code.md` |
 | isolated reviewer | the `independent-reviewer` agent; pass the task path, changed-file list and check-output summary, not the diff: it reads Git itself through a read-only hook |
 | reviewer reuse (rounds 2+) | `SendMessage` to the same `independent-reviewer` agent with the fix delta and `Decisions already made` |
 | session budget numbers | `Task Size and Context Budget` in `docs/operations/harness/claude-code.md` |
