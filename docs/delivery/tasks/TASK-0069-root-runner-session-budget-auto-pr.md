@@ -5,7 +5,7 @@
 - **ID:** `TASK-0069`
 - **Tracking Issue:** `#106`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0066`, `TASK-0068`
@@ -15,7 +15,7 @@
 Apply to the canonical runner the delivery policy of `TASK-0068` (decisions D1–D2) and the context budget from the agent setup audit (`2026-12-18`, items 1, 2, 7, 12):
 
 1. **Guardrails:** replace guardrails `1`, `2` and `5` with one line ("Repository gates in `AGENTS.md` apply; Git mutations follow its PR-based delivery rule.") and keep `3`, `4`, `6`. Guardrail `4`: the first review round uses a fresh isolated reviewer; later rounds continue the same reviewer.
-2. **§0 Post-merge sweep (new):** at start, run `node scripts/task-sync.mjs sweep` (`TASK-0066`), then fetch and branch from `origin/main` per `AGENTS.md` when not already on a working branch.
+2. **§0 Start (new):** fetch and branch from `origin/main` per `AGENTS.md` when not already on a working branch. The runner never runs `task-sync sweep`: decision `D6` (`2026-12-18`) assigns it to a post-merge GitHub Action (a separate task, not yet implemented); until it exists the human runs `node scripts/task-sync.mjs sweep` after merge, and the runner only mentions this in its final report.
 3. **§1 Waves:** max 3 tasks per wave (was 5), one per area.
 4. **§4 Review rounds 2+:** send only the fix delta and `Decisions already made` to the same reviewer; spawn a new one only if the change scope changed. Max 3 rounds, unchanged.
 5. **§5–§6 Delivery and session budget:** after a task's `in-review` sync, commit it alone (`<type>(<area>): <summary> (TASK-NNNN)`) and push; open a draft PR on the first push of the batch using `.github/pull_request_template.md` (one `Closes #N` per task), mark it ready when the batch (one User Story, or at most 4 tasks) is complete. Never merge. One orchestrator session handles at most one User Story, 4 tasks or 2 waves; then it stops and returns the handoff defined in the harness file, instead of starting the next wave. Remove the manual `Derived Tasks` link step (now in `task-sync`).
@@ -54,6 +54,6 @@ Update the Claude Code term mapping in the wrapper: reviewer reuse = `SendMessag
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS — no Must fix or Should fix findings; nice-to-have: harness section `Task Size and Context Budget` lands with TASK-0072`.
