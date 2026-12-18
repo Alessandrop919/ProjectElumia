@@ -34,10 +34,11 @@ Ordinary RLS, Auth, and permission changes stay at `medium`. The reviewer floor 
 | Agent | Role | Defaults |
 | :--- | :--- | :--- |
 | [`area-implementer`](../../../.claude/agents/area-implementer.md) | Area Implementer | `sonnet` / `medium` |
-| [`independent-reviewer`](../../../.claude/agents/independent-reviewer.md) | Independent Reviewer (read-only, no terminal) | `opus` / `medium` |
+| [`independent-reviewer`](../../../.claude/agents/independent-reviewer.md) | Independent Reviewer (read-only; Git inspection only) | `opus` / `medium` |
 
 - The defaults are a safety net, not a substitute for explicit values: launch `area-implementer` with `opus` for Mandatory Deep tasks, and `independent-reviewer` with `sonnet` for Standard changes.
-- The reviewer cannot run commands: the caller provides the diff and the check output.
+- The reviewer reads the diff itself: its `Bash` tool is restricted by a `PreToolUse` hook in its frontmatter ([`hook-reviewer-readonly-bash.mjs`](../../../scripts/agent-audit/hook-reviewer-readonly-bash.mjs)) to `git diff`, `git show`, `git status` and `git log` with allowlisted options; anything else is denied, and the hook fails closed (`onFailure: block`). The caller passes the task file and the check output, not the diff, and points to [REVIEW_RUBRIC.md](../../delivery/REVIEW_RUBRIC.md) instead of restating it.
+- Frontmatter hooks run only after the workspace trust dialog is accepted for this folder; in an untrusted folder the hook is skipped and its `Bash` falls back to ordinary permission prompts, so launch the reviewer only in a trusted workspace.
 
 ## Delegation Threshold
 
