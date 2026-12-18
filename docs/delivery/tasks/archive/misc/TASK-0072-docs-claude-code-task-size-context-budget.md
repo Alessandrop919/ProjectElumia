@@ -5,17 +5,17 @@
 - **ID:** `TASK-0072`
 - **Tracking Issue:** `#111`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0067`, `TASK-0069`, `TASK-0071`
 
 ## Technical Objective
 
-Give Claude Code sessions concrete context limits and document the new mechanisms in [harness/claude-code.md](../../operations/harness/claude-code.md) (agent setup audit, `2026-12-18`, items 1, 4, 6, 12; audit section 4):
+Give Claude Code sessions concrete context limits and document the new mechanisms in [harness/claude-code.md](../../../../operations/harness/claude-code.md) (agent setup audit, `2026-12-18`, items 1, 4, 6, 12; audit section 4):
 
 1. **New section `Task Size and Context Budget`**, merging the current `Delegation Threshold` section into it:
-   - **Size thresholds:** one line pointing to [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) item `11` (no copy).
+   - **Size thresholds:** one line pointing to [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) item `11` (no copy).
    - **Delegation limits:** depth 1 (orchestrator -> subagent; only EGM coordination workers spawn children); wave max 3, one per area; review max 3 rounds, round 2+ continues the same `independent-reviewer` via `SendMessage` with only the fix delta; never delegate work under ~5 tool calls (keep the measured 34,010 / 47,723 startup figures).
    - **Session budget:** one orchestrator chat handles at most one User Story, 4 tasks or 2 waves; at that point, or past ~60% of the context window (~120k tokens), the orchestrator finishes the current task's delivery (commit, push, PR per `AGENTS.md`), then stops and proposes a new chat with the handoff below, or `/compact` when the next step needs unsaved state.
    - **Proactive isolation triggers** (propose, do not ask whether to propose): ≥2 independent `Ready` tasks in different areas -> one session each; exploration over 10 files or 3 searches -> read-only `Explore` subagent at Economy; refactor/rename over 5 files -> stop and re-plan; full-suite loop over 3 runs -> Economy check-runner subagent; task reaches `In Review` and the next is independent -> new chat; 2 failed fix attempts -> stop and report.
@@ -54,6 +54,6 @@ Give Claude Code sessions concrete context limits and document the new mechanism
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS — no Must fix or Should fix findings`.

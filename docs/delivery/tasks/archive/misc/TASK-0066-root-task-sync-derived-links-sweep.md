@@ -5,7 +5,7 @@
 - **ID:** `TASK-0066`
 - **Tracking Issue:** `#103`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none` (requires `scripts/task-sync.mjs` from `TASK-0058`, PR #101, on the working branch)
@@ -48,6 +48,6 @@ Remove the two manual closure steps that the PR-based delivery flow (`TASK-0068`
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [ ] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [ ] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS (round 2) — round 1 Should fix (archive-before-sync validation, per-task failure isolation) resolved`.

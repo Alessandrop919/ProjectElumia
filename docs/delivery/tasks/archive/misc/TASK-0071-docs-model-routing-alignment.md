@@ -5,14 +5,14 @@
 - **ID:** `TASK-0071`
 - **Tracking Issue:** `#108`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
 
 ## Technical Objective
 
-Remove the contradictions and dead weight found in [MODEL_ROUTING.md](../../operations/MODEL_ROUTING.md) (agent setup audit, `2026-12-18`, items 6, 12, 13). Single-file mechanical edit: Economy tier, implemented inline by the orchestrator.
+Remove the contradictions and dead weight found in [MODEL_ROUTING.md](../../../../operations/MODEL_ROUTING.md) (agent setup audit, `2026-12-18`, items 6, 12, 13). Single-file mechanical edit: Economy tier, implemented inline by the orchestrator.
 
 1. **Economy role:** in `Tier Criteria`, single-file mechanical edits are done inline by the orchestrator, not by a spawned implementer; Economy subagents are used only for lookups, directory scouting and check runs that report verbatim (matches runner §3).
 2. **Mandatory Deep (decision D4, user, `2026-12-18`):** replace "API trust boundaries" with "API authentication, authorization and validation of user-owned data"; replace "dependency manifests and lockfiles" with "adding or upgrading dependencies". Other entries unchanged.
@@ -49,6 +49,6 @@ Remove the contradictions and dead weight found in [MODEL_ROUTING.md](../../oper
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS — no Must fix or Should fix findings`.

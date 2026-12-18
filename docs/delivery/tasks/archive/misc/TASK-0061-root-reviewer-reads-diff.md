@@ -5,7 +5,7 @@
 - **ID:** `TASK-0061`
 - **Tracking Issue:** `#97`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0059`
@@ -13,11 +13,11 @@
 
 ## Technical Objective
 
-Today `independent-reviewer` has only `Read, Grep, Glob`, so the orchestrator must load the full diff into its own context and paste it into the reviewer prompt. Give the reviewer `Bash`, restricted by a `PreToolUse` hook declared in the agent's frontmatter that allows only read-only Git inspection (`git diff`, `git show`, `git status`, `git log`) and denies everything else. Point the agent body to [REVIEW_RUBRIC.md](../REVIEW_RUBRIC.md) for priority order and finding format instead of "given by the caller". The reviewer stays read-only: it never edits files.
+Today `independent-reviewer` has only `Read, Grep, Glob`, so the orchestrator must load the full diff into its own context and paste it into the reviewer prompt. Give the reviewer `Bash`, restricted by a `PreToolUse` hook declared in the agent's frontmatter that allows only read-only Git inspection (`git diff`, `git show`, `git status`, `git log`) and denies everything else. Point the agent body to [REVIEW_RUBRIC.md](../../../REVIEW_RUBRIC.md) for priority order and finding format instead of "given by the caller". The reviewer stays read-only: it never edits files.
 
 ## File Scope
 
-- **Files to read before starting:** `.claude/agents/independent-reviewer.md`; `scripts/agent-audit/hook-pre-invoke-subagent.mjs` (existing fail-safe hook style); [harness/claude-code.md](../../operations/harness/claude-code.md) sections `Project Agents` and `Adapter Layer`; Claude Code docs on subagent `hooks` frontmatter and `PreToolUse` input/decision format (https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/en/hooks) — verify field names there, do not rely on memory
+- **Files to read before starting:** `.claude/agents/independent-reviewer.md`; `scripts/agent-audit/hook-pre-invoke-subagent.mjs` (existing fail-safe hook style); [harness/claude-code.md](../../../../operations/harness/claude-code.md) sections `Project Agents` and `Adapter Layer`; Claude Code docs on subagent `hooks` frontmatter and `PreToolUse` input/decision format (https://code.claude.com/docs/en/sub-agents, https://code.claude.com/docs/en/hooks) — verify field names there, do not rely on memory
 - **Files to create / modify:**
   - Modify `.claude/agents/independent-reviewer.md`
   - Create `scripts/agent-audit/hook-reviewer-readonly-bash.mjs`
@@ -48,6 +48,6 @@ Today `independent-reviewer` has only `Read, Grep, Glob`, so the orchestrator mu
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Deep, round 4). Resolved: implicit `git diff` no-index reads outside the repo (absolute, `..`, any `X:` drive prefix, `.env` names) denied; `%G`, `%+G`, `%-G` format placeholders (gpg) denied. Smoke run: `git diff --stat` allowed, `git diff --stat; echo smoke` denied by the hook.
