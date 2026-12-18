@@ -39,18 +39,14 @@ Subagents must not implicitly inherit the parent conversation's model. For each 
 
 | Tier | Use for | Typical roles |
 | :--- | :--- | :--- |
-| **Economy** | Mechanical, low-ambiguity work: a single file, a narrow `File Scope`, small code/config/doc edits, no new logic branches. | Small-task implementers (single-file mechanical edits); `research` lookups and directory scouting; running checks/linters and reporting results verbatim. |
-| **Standard** | Multi-file changes or non-trivial logic within a single area; rubric-driven reviews; synthesis and browser UI flows. | `Area Implementer` (single-area multi-file tasks); `Independent Reviewer` (for Standard-tier changes, per Reviewer floor); `egm-structural`, `egm-style`, `egm-comprehension`, `egm-codebase-details`, `egm-synthesizer`, `egm-bootstrap-orchestrator`; `browser` UI tasks. |
-| **Deep** | Open-ended reasoning, trade-offs, cross-area design, or anything security-sensitive. | `egm-design`, `egm-zoom-out`, `egm-implementation-readiness`, `egm-inventive-catalyst`; `Independent Reviewer` for Deep / Mandatory Deep changes; ADR/design authoring; threat modeling. |
+| **Economy** | Mechanical, low-ambiguity work: a single file, a narrow `File Scope`, small code/config/doc edits, no new logic branches. | `research` lookups and directory scouting; running checks/linters and reporting results verbatim. Single-file mechanical edits are done inline by the orchestrator, not by a spawned implementer. |
+| **Standard** | Multi-file changes or non-trivial logic within a single area; rubric-driven reviews; synthesis and browser UI flows. | `Area Implementer` (single-area multi-file tasks); `Independent Reviewer` (for Standard-tier changes, per Reviewer floor: a Standard change is reviewed at Standard); `egm-structural`, `egm-style`, `egm-comprehension`, `egm-codebase-details`, `egm-synthesizer`, `egm-bootstrap-orchestrator`; `browser` UI tasks. |
+| **Deep** | Open-ended reasoning, trade-offs, cross-area design, or anything security-sensitive. | `egm-design`, `egm-zoom-out`, `egm-implementation-readiness`, `egm-inventive-catalyst`; `Independent Reviewer` for Deep / Mandatory Deep changes only; ADR/design authoring; threat modeling. |
 
-**Mandatory Deep (regardless of size):** changes to `supabase/` migrations (especially irreversible data migrations), RLS policies, RBAC/permissions, Auth/Storage configuration, secrets handling, CI/CD workflows with secrets (`.github/workflows/`), API trust boundaries, or dependency manifests and lockfiles.
+**Mandatory Deep (regardless of size):** changes to `supabase/` migrations (especially irreversible data migrations), RLS policies, RBAC/permissions, Auth/Storage configuration, secrets handling, CI/CD workflows with secrets (`.github/workflows/`), API authentication, authorization and validation of user-owned data, or adding or upgrading dependencies.
 
 When in doubt between two tiers, pick the lower one and rely on escalation (Rule 2), except for Mandatory Deep scopes.
 
 ## Model Routing
 
-> **Note:** This table is intentionally left empty and **must be populated only after collecting real delegation data** by the means described in the harness files (see also the inactive hook proposal in [harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks-proposal--not-active)). Do not fill in speculative values before empirical data is reviewed. When calibrating after the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost — and merge tiers if empirical results show no meaningful difference.
-
-| Task category | Examples | Tier |
-| :--- | :--- | :--- |
-| _TBD_ | _TBD_ | _TBD_ |
+Calibrate tiers only from real delegation data collected by the means described in the harness files (see also the inactive hook proposal in [harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks-proposal--not-active)); do not add speculative per-category values. After the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost, and merge tiers if results show no meaningful difference.

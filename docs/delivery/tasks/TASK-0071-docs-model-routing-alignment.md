@@ -5,7 +5,7 @@
 - **ID:** `TASK-0071`
 - **Tracking Issue:** `#108`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -49,6 +49,6 @@ Remove the contradictions and dead weight found in [MODEL_ROUTING.md](../../oper
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS — no Must fix or Should fix findings`.
