@@ -4,8 +4,11 @@
  * subagent to `<project>/.dev/logs/delegations.md` (Git-ignored).
  *
  * Reads the hook JSON from stdin (`agent_type`, `agent_id`, `session_id`,
- * `agent_transcript_path`, `cwd`) and reuses `parseClaudeSubagent` from
- * `delegation-report.mjs`. Only identifiers, the observed `message.model`,
+ * `agent_transcript_path`, `transcript_path`, `cwd`) and reuses
+ * `parseClaudeSubagent` from `delegation-report.mjs`. When
+ * `agent_transcript_path` is absent, the subagent transcript path is derived
+ * from `transcript_path`; when no record can be parsed, the agent type and
+ * requested model fall back to the sibling `.meta.json`. Only identifiers, the observed `message.model`,
  * token counters and duration are written; prompt, response, tool content and
  * `last_assistant_message` are never read into the log.
  *
@@ -13,7 +16,8 @@
  * - Zero external dependencies (Node built-ins only).
  * - Fail-safe: catches everything, prints nothing to stdout and always exits 0
  *   (exit code 2 or stdout JSON would change how the subagent stops).
- * - A missing or unreadable transcript is logged as `unknown` / `UNAVAILABLE`.
+ * - A missing or unreadable transcript is logged as `unknown` / `UNAVAILABLE`;
+ *   an agent type that cannot be attributed is logged as `unknown`.
  */
 
 import fs from "node:fs";
@@ -36,17 +40,46 @@ function cell(value, fallback = "") {
   return clean ? `\`${clean}\`` : fallback;
 }
 
-function buildRow(input, { formatDuration, parseClaudeSubagent }) {
-  const transcriptPath =
-    typeof input.agent_transcript_path === "string" ? input.agent_transcript_path : "";
+/**
+ * Resolves the subagent transcript: the payload path when given, else derived from the main
+ * transcript (`<dir>/<session>/subagents/agent-<id>.jsonl`).
+ */
+function resolveTranscriptPath(input) {
+  if (typeof input.agent_transcript_path === "string" && input.agent_transcript_path) {
+    return input.agent_transcript_path;
+  }
+  if (
+    typeof input.transcript_path === "string" && input.transcript_path &&
+    typeof input.session_id === "string" && /^[\w-]+$/.test(input.session_id) &&
+    typeof input.agent_id === "string" && /^[\w-]+$/.test(input.agent_id)
+  ) {
+    return path.join(
+      path.dirname(input.transcript_path), input.session_id, "subagents", `agent-${input.agent_id}.jsonl`,
+    );
+  }
+  return "";
+}
+
+function buildRow(input, { formatDuration, parseClaudeSubagent, readClaudeSubagentMeta }) {
+  const transcriptPath = resolveTranscriptPath(input);
   let record = null;
+  let meta = {};
   if (transcriptPath) {
     try {
       record = parseClaudeSubagent(input.session_id, transcriptPath);
     } catch {
       record = null;
     }
+    if (!record) {
+      // Transcript missing or not flushed yet: meta.json may still name the agent type and model.
+      try {
+        meta = readClaudeSubagentMeta(transcriptPath);
+      } catch {
+        meta = {};
+      }
+    }
   }
+  const requested = record?.requestedModel ?? (typeof meta.model === "string" ? meta.model : undefined);
 
   const timestamp = record?.timestamp && record.timestamp !== "unknown"
     ? record.timestamp
@@ -62,8 +95,11 @@ function buildRow(input, { formatDuration, parseClaudeSubagent }) {
     cell(timestamp),
     "",
     cell(input.session_id),
-    cell(input.agent_type) || cell(record?.subagentType),
-    record?.requestedModel === "omitted (inherit)" ? "`omitted (inherit)`" : cell(record?.requestedModel),
+    // shortcut: stop events with neither agent_type nor a readable transcript/meta (observed, cause
+    // unconfirmed) are logged as `unknown`; upgrade trigger: Claude Code adds the type to the payload
+    // or the cause is confirmed.
+    cell(input.agent_type) || cell(record?.subagentType) || cell(meta.agentType) || "`unknown`",
+    requested === "omitted (inherit)" ? "`omitted (inherit)`" : cell(requested),
     cell(model),
     verified ? "`VERIFIED`" : "`UNAVAILABLE`",
     `\`${tokens}\``,

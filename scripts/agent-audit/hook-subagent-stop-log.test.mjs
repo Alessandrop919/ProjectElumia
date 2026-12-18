@@ -149,6 +149,42 @@ describe("hook-subagent-stop-log", () => {
     assert.match(readLog(proj), /`UNAVAILABLE`/);
   });
 
+  it("recovers agent type and requested model from meta.json when the transcript is not flushed yet", () => {
+    const proj = newProject();
+    const transcript = writeTranscript(proj);
+    fs.writeFileSync(transcript, "");
+    fs.writeFileSync(
+      transcript.replace(/\.jsonl$/, ".meta.json"),
+      JSON.stringify({ agentType: "independent-reviewer", model: "sonnet" }),
+    );
+    const res = runHook(payload({ agent_transcript_path: transcript, agent_type: undefined }), proj);
+    assert.equal(res.status, 0);
+    const row = readLog(proj).split("\n").find((l) => l.includes("`abc123`"));
+    assert.match(row, /`independent-reviewer`/);
+    assert.match(row, /`sonnet`/);
+    assert.match(row, /`UNAVAILABLE`/);
+  });
+
+  it("derives the transcript from the main transcript_path when agent_transcript_path is absent", () => {
+    const proj = newProject();
+    writeTranscript(proj);
+    const mainTranscript = path.join(proj, "sess-1.jsonl");
+    const res = runHook(payload({ transcript_path: mainTranscript, agent_type: undefined }), proj);
+    assert.equal(res.status, 0);
+    const row = readLog(proj).split("\n").find((l) => l.includes("`abc123`"));
+    assert.match(row, /`VERIFIED`/);
+    assert.match(row, /`claude-test-model`/);
+  });
+
+  it("marks an unattributable agent type as unknown instead of leaving the cell empty", () => {
+    const proj = newProject();
+    const res = runHook(payload({ agent_type: undefined }), proj);
+    assert.equal(res.status, 0);
+    const row = readLog(proj).split("\n").find((l) => l.includes("`abc123`"));
+    assert.equal(row.split(" | ")[3], "`unknown`");
+    assert.match(row, /`UNAVAILABLE`/);
+  });
+
   it("never writes message content or last_assistant_message", () => {
     const proj = newProject();
     const transcript = writeTranscript(proj);
