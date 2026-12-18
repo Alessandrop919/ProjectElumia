@@ -5,14 +5,14 @@
 - **ID:** `TASK-0064`
 - **Tracking Issue:** `#100`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
 
 ## Technical Objective
 
-[AGENT_TOOLING.md](../../operations/AGENT_TOOLING.md) section `Current Context and Portability Goal` still says the project is developed in Antigravity, while delivery now also runs in Claude Code. Update that section to the user's answer. **Open question for the user (blocks `Ready`):** is Claude Code now the primary harness, or do Antigravity and Claude Code run in parallel?
+[AGENT_TOOLING.md](../../operations/AGENT_TOOLING.md) section `Current Context and Portability Goal` still says the project is developed in Antigravity, while delivery now also runs in Claude Code. Update that section: the user confirmed Antigravity and Claude Code run in parallel, with neither primary.
 
 ## File Scope
 
@@ -42,6 +42,6 @@
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS — no Must/Should fix findings`.
