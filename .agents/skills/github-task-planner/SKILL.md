@@ -54,6 +54,8 @@ Map area and status labels strictly from the repository taxonomy:
   - `Ready` -> `status:ready`
   - `Blocked` -> `status:blocked`
 
+Issue creation applies the `status:*` label; the Project `Status` field is set afterwards by `task-sync` in step 5, once the Tracking Issue number is backfilled.
+
 1. **Create Parent Story Issue (when a `US-NNNN` exists):**
    ```powershell
    $storyUrl = gh issue create `
@@ -61,7 +63,6 @@ Map area and status labels strictly from the repository taxonomy:
      --label "type:story,<area-labels>,status:<draft|ready|blocked>" `
      --body "<English summary + canonical path docs/requirements/user-stories/US-NNNN-slug.md + Acceptance Criteria + Out of Scope>"
    gh project item-add 1 --owner Alessandrop919 --url $storyUrl
-   gh project item-edit 1 --owner Alessandrop919 --url $storyUrl --field "Status" --value "<Draft|Ready|Blocked>"
    ```
 
 2. **Create Child Task Issues (`TASK-NNNN`):**
@@ -72,7 +73,6 @@ Map area and status labels strictly from the repository taxonomy:
      --label "type:task,area:<area>,status:<draft|ready|blocked>" `
      --body "<English task mirror: Canonical file path, Parent Story #M, Dependencies, Technical Objective, File Scope, Execution Plan, Verification Commands>"
    gh project item-add 1 --owner Alessandrop919 --url $taskUrl
-   gh project item-edit 1 --owner Alessandrop919 --url $taskUrl --field "Status" --value "<Draft|Ready|Blocked>"
    ```
 
 3. **Link Sub-Issues to Parent Story Issue (when a Parent Story Issue exists):**
@@ -89,6 +89,7 @@ Map area and status labels strictly from the repository taxonomy:
 
 ### 5. Backfill Issue Numbers and Update `docs/INDEX.md`
 
-1. Update `- **Tracking Issue:** #N` (and parent `#M`) in `docs/requirements/user-stories/US-NNNN-<slug>.md` and `docs/delivery/tasks/TASK-NNNN-<slug>.md`.
-2. Register the newly created permanent User Story document in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1; task files are not indexed.
-3. Do **not** run `git commit` or `git push` unless explicitly instructed by the user. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
+1. Update `` - **Tracking Issue:** `#N` `` (backticks required by `task-sync`; same for parent `#M`) in `docs/requirements/user-stories/US-NNNN-<slug>.md` and `docs/delivery/tasks/TASK-NNNN-<slug>.md`.
+2. For each new Story and Task run `node scripts/task-sync.mjs <US-NNNN|TASK-NNNN> <draft|ready|blocked>` to set the Project `Status` field (it also syncs the file line and label).
+3. Register the newly created permanent User Story document in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1; task files are not indexed.
+4. Do **not** run `git commit` or `git push` unless explicitly instructed by the user. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
