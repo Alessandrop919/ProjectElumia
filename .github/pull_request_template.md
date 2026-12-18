@@ -7,6 +7,13 @@
 <!-- Link the approved User Story (`US-NNNN`), Task (`TASK-NNNN`), or ADR if applicable. -->
 - User Story / Task:
 - ADR (if applicable):
+<!-- One line per task Issue so merge closes it. -->
+- Closes #N
+
+## Tasks
+
+<!-- One line per task: `TASK-NNNN` — review verdict. -->
+- `TASK-NNNN` — PASS / BLOCKED (summary)
 
 ## Areas Touched
 

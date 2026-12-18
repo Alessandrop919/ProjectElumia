@@ -10,14 +10,14 @@ Stop and wait for explicit user confirmation before:
 2. Marking an ADR as `Accepted` or introducing components outside the initial stack (Redis, dedicated asynchronous workers, microservices).
 3. Adding or upgrading production/dev dependencies or infrastructure tooling.
 4. Modifying PostgreSQL schemas, RLS policies, Supabase Auth/Storage configurations, or security rules.
-5. Running `git commit`, `git push`, branching operations, PR creation/merge, or any destructive Git command (`rebase`, `reset --hard`, destructive `checkout`/`switch`).
+5. Merging a PR, pushing to `main`/`master`, force-pushing, deleting branches, or any history-rewriting or destructive Git command (`rebase`, `reset --hard`, destructive `checkout`/`switch`); the allowed Git operations are listed under Branch/PR workflow.
 
 ## Hard Prohibitions (Security & Git)
 
 - **Secrets:** never create, read to expose, print in logs, or commit `.env` / `.env.*` (except `.env.example`), API keys, tokens, passwords, or `supabase/.temp/` contents; never expose Supabase `service_role` keys in client apps; never bypass security controls or `.gitignore`.
 - **Trust boundaries & least privilege:** validate all inputs/payloads at API (FastAPI/Pydantic) and DB boundaries; enforce Supabase Auth, PostgreSQL RLS, and Supabase Storage policies on all user data.
 - **Protected `main` branch:** never commit or push directly to `main`/`master` (blocked locally by [`.githooks/pre-commit`](.githooks/pre-commit) and [`.githooks/pre-push`](.githooks/pre-push)); never use `--no-verify`.
-- **Branch/PR workflow & clean tree:** before editing, check `git status` and `.gitignore`; develop on `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, or `chore/<slug>` and integrate via PR ([`.github/pull_request_template.md`](.github/pull_request_template.md)); never leave temporary or scratch files in the working tree.
+- **Branch/PR workflow & clean tree:** before editing, check `git status` and `.gitignore`; develop on `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, or `chore/<slug>` and integrate via PR ([`.github/pull_request_template.md`](.github/pull_request_template.md)); only the orchestrating agent (never subagents) may, without asking, branch from an up-to-date `origin/main`, commit once per task after its independent review passes and it is synced to `In Review`, push its working branch without force, and open a draft PR (one per User Story; at most 4 story-less tasks per PR) and mark it ready when the batch is complete; merge stays human; never leave temporary or scratch files in the working tree.
 
 ## Scope, Hierarchy, Language & Sources of Truth
 
