@@ -1,0 +1,139 @@
+# Minimal PR verification (TASK-0073). Each job runs only the checks its area
+# AGENTS.md / README.md mandates, from the committed lockfiles (frozen).
+# shortcut: no Supabase CI (needs Docker + local stack), add when RLS regressions reach main
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mobile: ${{ steps.filter.outputs.mobile }}
+      api: ${{ steps.filter.outputs.api }}
+      api_client: ${{ steps.filter.outputs.api_client }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: filter
+        name: Detect changed areas
+        shell: bash
+        run: |
+          # HEAD is the PR merge commit; HEAD^1 is the current tip of main.
+          changed="$(git diff --name-only HEAD^1 HEAD)"
+          printf '%s\n' "$changed"
+          match() {
+            if grep -qE "$1" <<<"$changed"; then echo true; else echo false; fi
+          }
+          wf='^\.github/workflows/ci\.yml$'
+          js_root='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$'
+          {
+            echo "mobile=$(match "$wf|$js_root|^apps/mobile/|^packages/api-client/")"
+            echo "api=$(match "$wf|^apps/api/|^packages/api-client/openapi\.json$")"
+            echo "api_client=$(match "$wf|$js_root|^packages/api-client/")"
+            echo "scripts=$(match "$wf|^scripts/")"
+          } >> "$GITHUB_OUTPUT"
+
+  mobile:
+    name: mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # no Node version is pinned in the repo; matches local development
+      - run: pnpm install --frozen-lockfile
+      # Fresh-clone prerequisite (apps/mobile/AGENTS.md): dist/ is gitignored.
+      - run: pnpm --filter @elumia/api-client run build
+      - name: Typecheck
+        working-directory: apps/mobile
+        run: npx tsc --noEmit
+      - name: Lint
+        working-directory: apps/mobile
+        run: npx expo lint
+      - name: Unit and component tests
+        working-directory: apps/mobile
+        run: npx jest
+
+  api:
+    name: api
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: apps/api
+      # Python 3.13 comes from apps/api/.python-version; --locked fails on uv.lock drift.
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run --frozen ruff check
+      # tests/test_rls_integration.py skips without local Supabase PostgreSQL (see the
+      # Supabase shortcut above); -rs lists those skips in the job log.
+      - name: Tests
+        run: uv run --frozen pytest -rs
+      - name: OpenAPI drift check
+        run: uv run --frozen python scripts/export_openapi.py --check
+
+  api-client:
+    name: api-client
+    needs: changes
+    if: needs.changes.outputs.api_client == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # no Node version is pinned in the repo; matches local development
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm --filter @elumia/api-client run build
+      - name: Typecheck
+        run: pnpm --filter @elumia/api-client run typecheck
+
+  scripts:
+    name: scripts
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # no Node version is pinned in the repo; matches local development
+      # task-sync and agent-audit hook tests; built-in runner, no dependencies.
+      - run: node --test scripts/
