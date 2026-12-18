@@ -5,7 +5,7 @@
 - **ID:** `TASK-0075`
 - **Tracking Issue:** `#113`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0066` (`sweep` command), `TASK-0073` (CI workflow conventions); start only after both are merged into `main`
