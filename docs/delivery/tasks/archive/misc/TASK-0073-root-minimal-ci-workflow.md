@@ -5,7 +5,7 @@
 - **ID:** `TASK-0073`
 - **Tracking Issue:** `#109`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -59,6 +59,6 @@ Update `docs/operations/AGENT_TOOLING.md` Portability principle `5`: `.github/wo
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS — round 2; resolved: openapi.json path filter for the api job`.

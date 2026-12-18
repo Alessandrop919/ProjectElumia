@@ -5,14 +5,14 @@
 - **ID:** `TASK-0068`
 - **Tracking Issue:** `#105`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
 
 ## Technical Objective
 
-Let the orchestrating agent commit, push and open Pull Requests on its own during task execution, while merge stays human, and remove the lifecycle text that repeats [AGENTS.md](../../../AGENTS.md) and the runner skill (agent setup audit, `2026-12-18`, items 2, 7, 8, 15).
+Let the orchestrating agent commit, push and open Pull Requests on its own during task execution, while merge stays human, and remove the lifecycle text that repeats [AGENTS.md](../../../../../AGENTS.md) and the runner skill (agent setup audit, `2026-12-18`, items 2, 7, 8, 15).
 
 **Approved decisions (user, `2026-12-18`):**
 
@@ -60,6 +60,6 @@ Let the orchestrating agent commit, push and open Pull Requests on its own durin
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [ ] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [ ] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS (Deep, round 2) — round 1 Must fix (push limited to working branch) and Should fix (In Review sync condition, Final Authority scope, post-merge order) resolved`.

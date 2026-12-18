@@ -5,7 +5,7 @@
 - **ID:** `TASK-0076`
 - **Tracking Issue:** `#114`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none` (verification uses `.github/workflows/ci.yml` from `TASK-0073`, on the working branch)

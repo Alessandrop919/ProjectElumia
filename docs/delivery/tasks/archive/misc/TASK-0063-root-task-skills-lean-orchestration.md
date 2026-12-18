@@ -5,7 +5,7 @@
 - **ID:** `TASK-0063`
 - **Tracking Issue:** `#99`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0058`, `TASK-0059`, `TASK-0061`, `TASK-0062`
@@ -17,14 +17,14 @@ Apply the remaining orchestration changes in the canonical skills and the Claude
 1. **One implementer per area per wave:** in runner section `1`, parallel waves are allowed only across different areas, because whole-project checks (`npx tsc --noEmit`, `npx jest`, `uv run pytest`) see other implementers' half-finished edits in the shared working tree.
 2. **Economy tasks inline:** single-file mechanical tasks (Economy tier, e.g. README/INDEX sync tasks) are implemented by the orchestrator itself, not by a spawned implementer; the isolated independent review still runs.
 3. **`task-sync`:** replace every manual status/label/Project command block in both skills with `node scripts/task-sync.mjs ...` (from `TASK-0058`), including the archive step in runner section `6`.
-4. **Rubric by reference:** replace the inline rubric in runner section `4`, item 1 with a pointer to [REVIEW_RUBRIC.md](../REVIEW_RUBRIC.md) (from `TASK-0059`); the reviewer prompt then carries only task path, changed-file list, check output summary and `Decisions already made`.
+4. **Rubric by reference:** replace the inline rubric in runner section `4`, item 1 with a pointer to [REVIEW_RUBRIC.md](../../../REVIEW_RUBRIC.md) (from `TASK-0059`); the reviewer prompt then carries only task path, changed-file list, check output summary and `Decisions already made`.
 5. **No pasted diff:** the reviewer inspects Git itself (`TASK-0061`); update the Claude Code term mapping in the wrapper.
 6. **Traceability from the log:** guardrail `6` reads the footer data from `.dev/logs/delegations.md` once per wave where the harness writes it (`TASK-0062`), instead of reading each transcript.
-7. **Implementer handoff:** `.claude/agents/area-implementer.md` points to the `Handoff Rules` section of [AGENT_WORKFLOW.md](../AGENT_WORKFLOW.md) only, not the whole file.
+7. **Implementer handoff:** `.claude/agents/area-implementer.md` points to the `Handoff Rules` section of [AGENT_WORKFLOW.md](../../../AGENT_WORKFLOW.md) only, not the whole file.
 
 ## File Scope
 
-- **Files to read before starting:** `.agents/skills/github-task-runner/SKILL.md`, `.agents/skills/github-task-planner/SKILL.md`, `.claude/skills/github-task-runner/SKILL.md`, `.claude/agents/area-implementer.md`; outputs of `TASK-0058`, `TASK-0059`, `TASK-0061`, `TASK-0062`; [harness/claude-code.md](../../operations/harness/claude-code.md) sections `Delegation Threshold` and `Adapter Layer`
+- **Files to read before starting:** `.agents/skills/github-task-runner/SKILL.md`, `.agents/skills/github-task-planner/SKILL.md`, `.claude/skills/github-task-runner/SKILL.md`, `.claude/agents/area-implementer.md`; outputs of `TASK-0058`, `TASK-0059`, `TASK-0061`, `TASK-0062`; [harness/claude-code.md](../../../../operations/harness/claude-code.md) sections `Delegation Threshold` and `Adapter Layer`
 - **Files to create / modify:**
   - Modify `.agents/skills/github-task-runner/SKILL.md`
   - Modify `.agents/skills/github-task-planner/SKILL.md`
@@ -55,6 +55,6 @@ Apply the remaining orchestration changes in the canonical skills and the Claude
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS — 1 Should fix (Tracking Issue backtick format in planner step 5.1) and 1 Nice to have (footer scope) resolved`.

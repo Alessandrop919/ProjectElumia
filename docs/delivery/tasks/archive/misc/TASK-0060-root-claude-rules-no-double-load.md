@@ -5,7 +5,7 @@
 - **ID:** `TASK-0060`
 - **Tracking Issue:** `#96`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none`
@@ -16,7 +16,7 @@ Claude Code already loads a subdirectory `AGENTS.md` when a file there is opened
 
 ## File Scope
 
-- **Files to read before starting:** `.claude/rules/api.md`, `.claude/rules/mobile.md`, `.claude/rules/supabase.md`; [harness/claude-code.md](../../operations/harness/claude-code.md) section `Adapter Layer`
+- **Files to read before starting:** `.claude/rules/api.md`, `.claude/rules/mobile.md`, `.claude/rules/supabase.md`; [harness/claude-code.md](../../../../operations/harness/claude-code.md) section `Adapter Layer`
 - **Files to create / modify:**
   - Modify `.claude/rules/api.md`, `.claude/rules/mobile.md`, `.claude/rules/supabase.md` (body only; keep `paths` frontmatter)
 - **Files NOT to touch:** area `AGENTS.md` files, root `AGENTS.md`
@@ -42,6 +42,6 @@ Claude Code already loads a subdirectory `AGENTS.md` when a file there is opened
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (no blocking findings; 2 non-blocking notes on wording).

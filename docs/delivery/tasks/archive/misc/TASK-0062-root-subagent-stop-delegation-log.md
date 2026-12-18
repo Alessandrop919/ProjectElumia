@@ -5,7 +5,7 @@
 - **ID:** `TASK-0062`
 - **Tracking Issue:** `#98`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0061`
@@ -17,7 +17,7 @@ MODEL_ROUTING Rule 7 makes the orchestrator read each subagent transcript (throu
 
 ## File Scope
 
-- **Files to read before starting:** `.claude/settings.json`; `scripts/agent-audit/delegation-report.mjs` (Claude transcript parsing, `--claude-dir`); `scripts/agent-audit/hook-stop-report.mjs` (fail-safe pattern); [MODEL_ROUTING.md](../../operations/MODEL_ROUTING.md) Rule 7; [harness/claude-code.md](../../operations/harness/claude-code.md) section `Model Precedence and Traceability`; Claude Code hooks docs for the `SubagentStop` input fields (https://code.claude.com/docs/en/hooks) — verify field names there
+- **Files to read before starting:** `.claude/settings.json`; `scripts/agent-audit/delegation-report.mjs` (Claude transcript parsing, `--claude-dir`); `scripts/agent-audit/hook-stop-report.mjs` (fail-safe pattern); [MODEL_ROUTING.md](../../../../operations/MODEL_ROUTING.md) Rule 7; [harness/claude-code.md](../../../../operations/harness/claude-code.md) section `Model Precedence and Traceability`; Claude Code hooks docs for the `SubagentStop` input fields (https://code.claude.com/docs/en/hooks) — verify field names there
 - **Files to create / modify:**
   - Modify `.claude/settings.json` (add `hooks.SubagentStop`; keep every existing `deny`/`ask` entry)
   - Create `scripts/agent-audit/hook-subagent-stop-log.mjs`
@@ -50,6 +50,6 @@ MODEL_ROUTING Rule 7 makes the orchestrator read each subagent transcript (throu
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` after 3 rounds (`opus`). Resolved: missing `docs/INDEX.md` row; live smoke findings (duplicate rows per stop -> upsert by agent ID; inherited parent timestamp -> start from first `user` entry in the shared parser); dynamic import, `wx` header, stderr without message text; `antigravity.md` `--out` no longer targets `delegations.md`. Scope extensions approved by the orchestrator: `docs/INDEX.md`, `docs/operations/harness/antigravity.md`, `parseClaudeSubagent` start-time fix. Non-blocking nits left: symlink CLI guard, multi-model cell format, parser `err.message` on stderr.
