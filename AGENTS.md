@@ -10,7 +10,7 @@ Stop and wait for explicit user confirmation before:
 2. Marking an ADR as `Accepted` or introducing components outside the initial stack (Redis, dedicated asynchronous workers, microservices).
 3. Adding or upgrading production/dev dependencies or infrastructure tooling.
 4. Modifying PostgreSQL schemas, RLS policies, Supabase Auth/Storage configurations, or security rules.
-5. Merging a PR, pushing to `main`/`master`, force-pushing, deleting branches, or any history-rewriting or destructive Git command (`rebase`, `reset --hard`, destructive `checkout`/`switch`); the allowed Git operations are listed under Branch/PR workflow.
+5. Merging a PR, pushing to `main`/`master`, force-pushing, deleting branches, or any history-rewriting or destructive Git command (`rebase`, `reset --hard`, destructive `checkout`/`switch`). Any other non-destructive Git/GitHub operation (for example `fetch`, `switch -c`, `commit`, `push` without force, `gh pr create`/`edit`, issue and comment commands) is allowed without asking; ask only for the operations listed above.
 
 ## Hard Prohibitions (Security & Git)
 
