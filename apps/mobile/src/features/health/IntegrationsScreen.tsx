@@ -17,7 +17,7 @@ import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { ConfirmModal } from '@/features/workouts/ConfirmModal';
 import { apiClient } from '@/lib/api';
 
-import { CONSENT_ERROR, useSamsungImport } from './useSamsungImport';
+import { CONSENT_ERROR, SUPERSEDED_MESSAGE, useSamsungImport } from './useSamsungImport';
 
 const LOAD_ERROR = 'Unable to load your integrations. Check your connection and try again.';
 const DELETE_ERROR = 'Unable to delete imported data. Check your connection and try again.';
@@ -134,7 +134,11 @@ export function IntegrationsScreen() {
   const { state } = importer;
   const importing = state.status === 'reading' || state.status === 'uploading';
   const canImport = Platform.OS !== 'ios';
-  const empty = data !== null && data.external_activity_count === 0 && !data.last_import_at;
+  const empty =
+    data !== null &&
+    data.external_activity_count === 0 &&
+    data.archived_record_count === 0 &&
+    !data.last_import_at;
 
   return (
     <ScreenContainer
@@ -184,6 +188,9 @@ export function IntegrationsScreen() {
           <Text style={[styles.meta, { color: colors.inkPrimary }]} testID="integrations-count">
             Imported activities: {data.external_activity_count}
           </Text>
+          <Text style={[styles.meta, { color: colors.inkPrimary }]} testID="integrations-archived-count">
+            Archived records: {data.archived_record_count}
+          </Text>
 
           {canImport ? (
             <Button
@@ -202,8 +209,46 @@ export function IntegrationsScreen() {
           {state.status === 'reading' ? (
             <Text style={[styles.body, { color: colors.inkSecondary }]}>Reading the export…</Text>
           ) : null}
-          {state.status === 'uploading' ? (
-            <Text style={[styles.body, { color: colors.inkSecondary }]}>Importing…</Text>
+          {state.status === 'uploading' || state.status === 'cancelled' ? (
+            <View style={styles.result} testID="integrations-progress">
+              <Text
+                style={[styles.meta, { color: colors.inkPrimary }]}
+                accessibilityRole="progressbar"
+                accessibilityLabel={`Import progress: ${state.progress.committed} of ${state.progress.total} chunks`}
+                accessibilityValue={{ min: 0, max: state.progress.total, now: state.progress.committed }}
+                testID="integrations-progress-overall"
+              >
+                {state.status === 'cancelled' ? 'Import cancelled' : 'Importing'}: {state.progress.committed} of{' '}
+                {state.progress.total} chunks
+              </Text>
+              {state.progress.categories.map((row) => (
+                <Text
+                  key={row.category}
+                  style={[styles.meta, { color: colors.inkSecondary }]}
+                  accessibilityLabel={`${row.category}: ${row.committed} of ${row.total} chunks`}
+                  testID={`integrations-progress-${row.category}`}
+                >
+                  {row.category}: {row.committed}/{row.total}
+                </Text>
+              ))}
+              {state.status === 'uploading' ? (
+                <Button
+                  label="Cancel"
+                  variant="ghost"
+                  size="sm"
+                  accessibilityLabel="Cancel import"
+                  testID="integrations-cancel"
+                  onPress={importer.cancel}
+                />
+              ) : (
+                <Text style={[styles.body, { color: colors.inkSecondary }]} testID="integrations-cancelled">
+                  Progress is saved. Press Import to resume from the first missing chunk.
+                </Text>
+              )}
+            </View>
+          ) : null}
+          {state.status === 'superseded' ? (
+            <ErrorBanner message={SUPERSEDED_MESSAGE} testID="integrations-superseded" />
           ) : null}
 
           {state.status === 'error' ? (
@@ -216,18 +261,21 @@ export function IntegrationsScreen() {
 
           {state.status === 'done' ? (
             <View style={styles.result} testID="integrations-import-result">
-              <Text style={[styles.meta, { color: colors.inkPrimary }]}>
-                Added: {state.result.added}
-              </Text>
-              <Text style={[styles.meta, { color: colors.inkPrimary }]}>
-                Updated: {state.result.updated}
-              </Text>
-              <Text style={[styles.meta, { color: colors.inkPrimary }]}>
-                Unchanged: {state.result.unchanged}
-              </Text>
-              <Text style={[styles.meta, { color: colors.inkPrimary }]}>
-                Skipped: {Object.values(state.result.skipped).reduce((sum, n) => sum + n, 0)}
-              </Text>
+              {state.result.categories.map((row) => (
+                <Text
+                  key={row.category}
+                  style={[styles.meta, { color: colors.inkPrimary }]}
+                  testID={`integrations-result-${row.category}`}
+                >
+                  {row.category} · Added: {row.added} · Updated: {row.updated} · Unchanged: {row.unchanged} ·
+                  Skipped: {row.skipped}
+                </Text>
+              ))}
+              {state.result.notSent > 0 ? (
+                <Text style={[styles.meta, { color: colors.inkSecondary }]} testID="integrations-result-not-sent">
+                  Too large to send: {state.result.notSent}
+                </Text>
+              ) : null}
             </View>
           ) : null}
 

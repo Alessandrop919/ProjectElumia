@@ -153,6 +153,23 @@ describe('Integrations and consent', () => {
     expect(screen.getByTestId('integrations-count').props.children.join('')).toContain('42');
   });
 
+  it('shows the archived record count and last import time, and is not empty with only an archive', async () => {
+    mockApi(() =>
+      json(200, {
+        ...IMPORTED,
+        external_activity_count: 0,
+        archived_record_count: 1234,
+        last_import_at: '2026-12-17T10:05:00Z',
+      }),
+    );
+    await renderScreen(<IntegrationsScreen />);
+
+    await waitFor(() => expect(screen.getByTestId('integrations-archived-count')).toBeTruthy());
+    expect(screen.getByTestId('integrations-archived-count').props.children.join('')).toContain('1234');
+    expect(screen.getByTestId('integrations-last-import').props.children.join('')).not.toContain('—');
+    expect(screen.queryByTestId('integrations-empty')).toBeNull();
+  });
+
   it('shows a retryable error', async () => {
     let attempts = 0;
     mockApi(() => {
