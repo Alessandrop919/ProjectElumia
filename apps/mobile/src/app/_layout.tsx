@@ -71,7 +71,7 @@ function RootNavigationGuard() {
     useAuth();
   const { colors } = useTheme();
   const router = useRouter();
-  const segments = useSegments();
+  const segments: string[] = useSegments();
   const pathname = usePathname();
   const incomingUrl = Linking.useURL();
   const lastHandledUrlRef = useRef<string | null>(null);

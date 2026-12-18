@@ -5,7 +5,7 @@
 - **ID:** `TASK-0077`
 - **Tracking Issue:** `#115`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none` (verification uses CI job `mobile` on PR #112)
 - **Size estimate:** `2 files / ~4 lines`
@@ -43,4 +43,4 @@ CI job `mobile` fails at `npx tsc --noEmit` with `TS2493: Tuple type '[string]' 
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (no findings).

@@ -139,7 +139,7 @@ function ProfileForm({
   const { colors, resolvedScheme, activeThemeId, previewAppearance } = useTheme();
   const isDark = resolvedScheme === 'dark';
   const parsedAvatar = parseDiceBearAvatarUrl(savedProfile?.avatar_url);
-  const segments = useSegments();
+  const segments: string[] = useSegments();
   const pathname = usePathname();
   const router = useRouter();
 
