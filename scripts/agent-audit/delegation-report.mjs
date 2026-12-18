@@ -70,6 +70,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { pathToFileURL } from "node:url";
 
 const DEFAULT_PRICES_PATH = path.resolve(process.cwd(), ".dev", "logs", "model-prices.json");
 const SENDER_REGEX = /\bsender=([0-9a-f-]{8,})\b/i;
@@ -212,7 +213,7 @@ function loadPrices(pricesFile, explicit) {
   return parsed;
 }
 
-function formatDuration(durationMs) {
+export function formatDuration(durationMs) {
   const totalSeconds = Math.max(0, Math.round(durationMs / 1000));
   if (totalSeconds < 60) {
     return `${totalSeconds}s`;
@@ -659,7 +660,7 @@ function evaluateClaudeModelMismatch(requestedModelRaw, observedModel) {
  * Parses one Claude subagent transcript (+ sibling .meta.json).
  * Only metadata is read: timestamps, message.model, message.id, usage counters.
  */
-function parseClaudeSubagent(sessionId, transcriptPath) {
+export function parseClaudeSubagent(sessionId, transcriptPath) {
   const entries = readJsonLines(transcriptPath);
   if (entries.length === 0) {
     return null;
@@ -685,13 +686,18 @@ function parseClaudeSubagent(sessionId, transcriptPath) {
   let firstTsIso = null;
   let agentId = null;
 
+  // Subagent transcripts begin with inherited entries (e.g. `attachment`) stamped with the
+  // parent session's start; the real start is the first `user` entry (the prompt).
+  const firstUser = entries.find((e) => e.type === "user" && Number.isFinite(Date.parse(e.timestamp)));
+  const startMs = firstUser ? Date.parse(firstUser.timestamp) : null;
+
   for (const entry of entries) {
     if (agentId === null) {
       agentId = safeId(entry.agentId);
     }
     if (typeof entry.timestamp === "string") {
       const tsMs = Date.parse(entry.timestamp);
-      if (!Number.isNaN(tsMs)) {
+      if (!Number.isNaN(tsMs) && (startMs === null || tsMs >= startMs)) {
         if (tsMs < minTsMs) {
           minTsMs = tsMs;
           firstTsIso = entry.timestamp;
@@ -1144,4 +1150,7 @@ function main() {
   }
 }
 
-main();
+// Run the CLI only when executed directly, so other scripts can import the parser.
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main();
+}

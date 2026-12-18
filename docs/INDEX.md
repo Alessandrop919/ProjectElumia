@@ -66,6 +66,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Stop Hook Report Helper | [hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Inactive `Stop` hook helper (proposal) |
 | PreToolUse Audit Helper | [hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Inactive `PreToolUse` subagent audit helper (proposal) |
 | Reviewer Read-only Git Hook | [hook-reviewer-readonly-bash.mjs](../scripts/agent-audit/hook-reviewer-readonly-bash.mjs) | Active `PreToolUse` guard limiting `independent-reviewer` Bash to read-only Git |
+| SubagentStop Delegation Log Hook | [hook-subagent-stop-log.mjs](../scripts/agent-audit/hook-subagent-stop-log.mjs) | Active `SubagentStop` hook upserting one metadata row per subagent into the Git-ignored `.dev/logs/delegations.md` |
 | GitHub Task Planner Skill | [SKILL.md](../.agents/skills/github-task-planner/SKILL.md) | Decomposes approved stories into tasks, Issues, and Project items |
 | GitHub Task Runner Skill | [SKILL.md](../.agents/skills/github-task-runner/SKILL.md) | Runs `Ready` tasks with isolated implementation and review subagents |
 | Claude Code Adapter Layer | [.claude/skills/](../.claude/skills/) · [.claude/rules/](../.claude/rules/) · [.claude/agents/](../.claude/agents/) | Skill wrappers, per-area rule pointers, implementer/reviewer agents |
