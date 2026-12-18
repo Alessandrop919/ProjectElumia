@@ -50,7 +50,7 @@ This document defines how multiple AI agents collaborate with the human user on 
 2. Synchronization of the local task file, mirrored GitHub Issue (with a structured handoff comment), and Kanban board item to `In Review`.
 3. **PR flow** (Git operations as allowed by [AGENTS.md](../../AGENTS.md)): the orchestrating agent commits once per task after its independent review passes, pushes the working branch, opens a draft Pull Request ([`.github/pull_request_template.md`](../../.github/pull_request_template.md); one per User Story, at most 4 story-less tasks per PR), and marks it ready when the batch is complete.
 4. Delivery of a concise summary to the user listing modified files, verification results, Issue and PR links, and any open items.
-5. **Human Gate:** final review and merge of the Pull Request into `main` remain with the human. The merge closes the task Issues via `Closes #N`; then `task-sync sweep` moves merged tasks to `Done` and archives them. Direct commits or pushes to `main` are prohibited.
+5. **Human Gate:** final review and merge of the Pull Request into `main` remain with the human. The merge closes the task Issues via `Closes #N`; then the `post-merge-sweep` workflow runs `task-sync sweep` and opens a PR that moves merged tasks to `Done` and archives them (manual fallback: `node scripts/task-sync.mjs sweep`). Direct commits or pushes to `main` are prohibited.
 
 ## Handoff Rules
 

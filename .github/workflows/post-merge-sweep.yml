@@ -1,0 +1,70 @@
+# Post-merge sweep (TASK-0075): runs `task-sync sweep` after every push to main and opens a PR with the result.
+# shortcut: classic PAT in TASK_SYNC_TOKEN (GITHUB_TOKEN cannot reach the user-owned Project v2), move to a GitHub App or fine-grained token when it supports user-owned Projects v2
+name: Post-merge sweep
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list sweep candidates, change nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # push of the sweep branch only
+
+concurrency:
+  group: task-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true # GITHUB_TOKEN pushes the sweep branch
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # same as ci.yml
+      - name: Run sweep
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TASK_SYNC_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/task-sync.mjs sweep --dry-run
+          else
+            node scripts/task-sync.mjs sweep
+          fi
+      - name: Open sweep PR
+        if: ${{ inputs.dry_run != true }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.TASK_SYNC_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No sweep changes."
+            exit 0
+          fi
+          branch="chore/task-sweep-${RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A
+          git commit -m "docs(delivery): archive merged tasks via post-merge sweep"
+          git push origin "$branch"
+          new_pr=$(gh pr create --base main --head "$branch" \
+            --title "docs(delivery): archive merged tasks (task-sync sweep)" \
+            --body "Automatic task-sync sweep after merge (run ${RUN_ID}). Moves merged In Review tasks to Done and archives them. Merge stays human.")
+          echo "Opened $new_pr"
+          # An older open sweep PR is fully contained in this one: close it (branch kept; deletion is human).
+          gh pr list --state open --base main --json number,headRefName \
+            --jq ".[] | select(.headRefName | startswith(\"chore/task-sweep-\")) | select(.headRefName != \"$branch\") | .number" |
+            while read -r n; do gh pr close "$n" --comment "Superseded by $new_pr"; done

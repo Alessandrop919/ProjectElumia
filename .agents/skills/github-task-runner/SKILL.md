@@ -22,7 +22,7 @@ This skill executes Phases 4–7 of [AGENT_WORKFLOW.md](../../../docs/delivery/A
 
 ### 0. Start
 
-If not already on a working branch, fetch and branch from `origin/main` per [AGENTS.md](../../../AGENTS.md). The runner never runs `task-sync sweep`; the final report notes that the human runs `node scripts/task-sync.mjs sweep` after merge.
+If not already on a working branch, fetch and branch from `origin/main` per [AGENTS.md](../../../AGENTS.md). The runner never runs `task-sync sweep`; the `post-merge-sweep` workflow does it after merge (manual fallback: `node scripts/task-sync.mjs sweep`), and the final report says so.
 
 ### 1. Discover and Schedule Eligible Tasks
 
