@@ -5,7 +5,7 @@
 - **ID:** `TASK-0067`
 - **Tracking Issue:** `#104`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `none` (the `SubagentStop` block in `.claude/settings.json` comes from `TASK-0062`, PR #101)
@@ -53,4 +53,4 @@ The Antigravity helper `hook-pre-invoke-subagent.mjs` stays as is (different pay
 
 - [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
 - [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — no Must fix or Should fix; live smoke test pending (needs a session started after the settings change)`.
