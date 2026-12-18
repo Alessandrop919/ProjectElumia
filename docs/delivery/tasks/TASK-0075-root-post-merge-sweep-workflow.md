@@ -5,7 +5,7 @@
 - **ID:** `TASK-0075`
 - **Tracking Issue:** `#113`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Blocked` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0066` (`sweep` command), `TASK-0073` (CI workflow conventions); start only after both are merged into `main`
@@ -57,4 +57,4 @@ Update the two places that describe the manual sweep so they describe the automa
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (round 2). Round 1 findings resolved: PAT scoped to the two steps that need it; older open sweep PRs closed as superseded.
