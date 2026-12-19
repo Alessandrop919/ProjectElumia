@@ -7,6 +7,5 @@ description: >-
   Delivery GitHub Project v2 Kanban board.
 ---
 
-Read `.agents/skills/github-task-planner/SKILL.md` in full and follow it exactly.
-That file is the single source of truth; resolve its relative links from its own directory.
+Read [.agents/skills/github-task-planner/SKILL.md](../../../.agents/skills/github-task-planner/SKILL.md) in full and follow it exactly (repository-root paths apply directly; relative links resolve from `.agents/skills/github-task-planner/`).
 All human approval gates in `AGENTS.md` still apply.

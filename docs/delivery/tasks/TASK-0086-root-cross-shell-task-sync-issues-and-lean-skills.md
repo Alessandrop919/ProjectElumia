@@ -5,7 +5,7 @@
 - **ID:** `TASK-0086`
 - **Tracking Issue:** `#128`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `TASK-0084, TASK-0085`
 - **Size estimate:** `5 files / ~180 lines`
@@ -63,4 +63,4 @@ Eliminate PowerShell-only syntax in the canonical planner skill, remove duplicat
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — Round 2 (resolved Round 1 findings: template-style Derived Tasks link regex, Tracking Issue backfill regex alignment, US-NNNN/archive unit tests, multi-backtick parsing, archive dir filtering).`
