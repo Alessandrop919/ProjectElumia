@@ -5,7 +5,7 @@
 - **ID:** `TASK-0083`
 - **Tracking Issue:** `#125`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~55 lines`
@@ -53,4 +53,4 @@ Reduce per-turn always-on token consumption in root [AGENTS.md](../../../AGENTS.
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Round 1; zero findings; verified `6,070` bytes LF / `6,128` bytes CRLF, all 18 relative links, 1:1 governance invariant preservation, `REVIEW_RUBRIC.md`/`MODEL_ROUTING.md` routing, zero proprietary tool/model names, and verbatim `EGM artifact directory: .dev/docs`).
