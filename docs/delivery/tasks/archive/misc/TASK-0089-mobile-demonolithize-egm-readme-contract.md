@@ -5,7 +5,7 @@
 - **ID:** `TASK-0089`
 - **Tracking Issue:** `#131`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0057`
 - **Size estimate:** `1 file / ~140 lines`
