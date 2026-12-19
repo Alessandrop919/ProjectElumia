@@ -7,7 +7,7 @@ Claude Code resolution of the tiers defined in [MODEL_ROUTING.md](../MODEL_ROUTI
 | Workflow Phase | Model | Effort |
 | :--- | :--- | :--- |
 | **Phases 1–2** | Opus 5.5 | `medium` |
-| **Phase 3** | Opus 5.5 | `medium` |
+| **Phase 3** | Sonnet 5.5 *(or Opus 5.5 only when architectural choices remain open)* | `medium` |
 | **Phases 4–6** | Sonnet 5.5 | `medium` |
 
 ## Subagents
@@ -34,33 +34,22 @@ Ordinary RLS, Auth, and permission changes stay at `medium`. The reviewer floor 
 | Agent | Role | Defaults |
 | :--- | :--- | :--- |
 | [`area-implementer`](../../../.claude/agents/area-implementer.md) | Area Implementer | `sonnet` / `medium` |
-| [`independent-reviewer`](../../../.claude/agents/independent-reviewer.md) | Independent Reviewer (read-only; Git inspection only) | `opus` / `medium` |
+| [`independent-reviewer`](../../../.claude/agents/independent-reviewer.md) | Independent Reviewer (read-only; Git inspection only) | `sonnet` / `medium` |
 
-- The defaults are a safety net, not a substitute for explicit values: launch `area-implementer` with `opus` for Mandatory Deep tasks, and `independent-reviewer` with `sonnet` for Standard changes.
+- The defaults are a safety net, not a substitute for explicit values: launch `area-implementer` with `opus` / `medium` for Mandatory Deep tasks, and `independent-reviewer` with `opus` / `medium` for Deep / Mandatory Deep changes (and `sonnet` / `medium` explicitly for Standard changes).
+- `area-implementer` is guarded by a frontmatter `PreToolUse` hook (`matcher: "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|Read"`, [`hook-implementer-scope-guard.mjs`](../../../scripts/agent-audit/hook-implementer-scope-guard.mjs), `onFailure: block`) that denies reading or writing `.env`/`.env.*` (except `.env.example`), `supabase/signing_keys.json`, `supabase/.temp/**`, and `..` root escapes; denies editing approved docs (`docs/product/**`, `docs/requirements/**`, `docs/designs/**`, `docs/architecture/**`), `CLAUDE.md`, or `.claude/CLAUDE.md`; and denies Git/GitHub mutations (`git commit`, `push`, `switch`, `checkout`, `merge`, `rebase`, `reset`, `branch -d/-D/-m/-M`, `tag`, `gh pr|issue|project *`), failing closed (`exit 2`).
 - The reviewer reads the diff itself: its `Bash` tool is restricted by a `PreToolUse` hook in its frontmatter ([`hook-reviewer-readonly-bash.mjs`](../../../scripts/agent-audit/hook-reviewer-readonly-bash.mjs)) to `git diff`, `git show`, `git status` and `git log` with allowlisted options; anything else is denied, and the hook fails closed (`onFailure: block`). The caller passes the task file and the check output, not the diff, and points to [REVIEW_RUBRIC.md](../../delivery/REVIEW_RUBRIC.md) instead of restating it.
-- Frontmatter hooks run only after the workspace trust dialog is accepted for this folder; in an untrusted folder the hook is skipped and its `Bash` falls back to ordinary permission prompts, so launch the reviewer only in a trusted workspace.
-- A project `PreToolUse` hook on `Agent` ([`hook-agent-require-model.mjs`](../../../scripts/agent-audit/hook-agent-require-model.mjs), registered in `.claude/settings.json`) denies any `Agent` call without a non-blank `model`, enforcing MODEL_ROUTING.md Rule 8; the caller retries with a model. `subagent_type: "fork"` is exempt (a fork always inherits the parent's model). It fails open: an unreadable payload is allowed with a stderr warning, so a hook bug never blocks all delegation.
-- **Git permissions:** the PR-based delivery rule in `AGENTS.md` is fully automatic only after the user removes `git commit`, `git push`, `gh pr create` and `git switch -c` from the `ask` list in `.claude/settings.json`; agents never edit those rules. The `deny` rules (force-push, `--no-verify`, `core.hooksPath`) and `ask` on merge, reset and rebase stay.
+- Frontmatter hooks run only after the workspace trust dialog is accepted for this folder; in an untrusted folder the hooks are skipped and tools fall back to ordinary permission prompts, so launch these agents only in a trusted workspace.
+- A project `PreToolUse` hook on `Agent` ([`hook-agent-require-model.mjs`](../../../scripts/agent-audit/hook-agent-require-model.mjs), registered in `.claude/settings.json`) denies any non-`fork` `Agent` call without both a non-blank `model` and an explicit `effort` in `{"low", "medium", "high"}` (enforcing [MODEL_ROUTING.md](../MODEL_ROUTING.md) Rule 8 and blocking unapproved efforts such as `max`), and emits `permissionDecision: "ask"` when `model` is `opus` / `claude-opus*` with `effort: "high"` so the human confirms `high` Effort Exceptions. `subagent_type: "fork"` is exempt, and an unreadable payload fails open with a `stderr` warning.
+- **Git permissions:** routine PR delivery commands (`git switch -c`, `git commit`, non-force `git push`, `gh pr create`) are no longer in `.claude/settings.json`'s `ask` list and run automatically for the orchestrator, while subagents remain blocked from Git mutations by their frontmatter hooks. The `deny` rules (`.env*` secrets except `.env.example`, `supabase/signing_keys.json`, `supabase/.temp/**`, force-push, `--no-verify`, `core.hooksPath=`) and `ask` rules (merge, `reset --hard`, `rebase`, `checkout`, `clean`, `restore`, branch/tag deletes) remain enforced.
 
 ## Task Size and Context Budget
 
-Routing and approval rules stay in [MODEL_ROUTING.md](../MODEL_ROUTING.md) and the root [AGENTS.md](../../../AGENTS.md); this section only gives the Claude Code numbers.
+Size thresholds ([DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) item `11`), delegation limits, session caps, proactive isolation triggers, and the 15-line handoff micro-template are defined in [MODEL_ROUTING.md](../MODEL_ROUTING.md#task-size-and-context-budget). Claude Code-specific numbers and mappings:
 
-- **Size thresholds:** see [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) item `11`.
-- **Delegation limits:**
-  - Depth 1 (orchestrator -> subagent); only EGM coordination workers spawn children.
-  - Wave max 3, one task per area.
-  - Review max 3 rounds; round 2+ continues the same `independent-reviewer` via `SendMessage` with only the fix delta.
-  - Never delegate work under ~5 tool calls: startup alone cost 34,010 tokens (`Explore`) and 47,723 tokens (`general-purpose`) when measured on `2026-12-16`. The mandatory independent review is never skipped to save tokens.
-- **Session budget:** one orchestrator chat handles at most one User Story, 4 tasks or 2 waves. At that point, or past ~60% of the context window (~120k tokens, an estimate), the orchestrator finishes the current task's delivery (commit, push, PR per `AGENTS.md`), then stops and proposes a new chat with the handoff below, or `/compact` when the next step needs unsaved state.
-- **Proactive isolation triggers** (propose; do not ask whether to propose):
-  - 2 or more independent `Ready` tasks in different areas -> one session each.
-  - Exploration over 10 files or 3 searches -> read-only `Explore` subagent at Economy.
-  - Refactor or rename over 5 files -> stop and re-plan.
-  - Full-suite loop over 3 runs -> Economy check-runner subagent.
-  - Task reaches `In Review` and the next one is independent -> new chat.
-  - 2 failed fix attempts -> stop and report.
-- **Handoff micro-template** (max ~15 lines): branch @ hash and tree state; task and status; PR link; approved gates; objective; read-only paths; done-when; stop-if.
+- **Startup token cost (measured `2026-12-16`):** `34,010` tokens (`Explore`) and `47,723` tokens (`general-purpose`), backing the ~5-tool-call minimum delegation rule (never skip the mandatory `independent-reviewer`).
+- **Context-window budget:** stop and hand off (or `/compact` when the next step relies on unsaved state) past `~60%` of the context window (`~120k` tokens, estimate), in addition to the 1 User Story / 4 tasks / 2 waves session cap.
+- **Trigger mappings:** read-only scouting uses `Explore` at `haiku` / `medium`; check-runner loops use `haiku` / `medium`; round 2+ reviewer reuse continues the same `independent-reviewer` via `SendMessage` with only the fix delta and `Decisions already made`.
 
 ## Model Precedence and Traceability
 
@@ -71,7 +60,7 @@ Routing and approval rules stay in [MODEL_ROUTING.md](../MODEL_ROUTING.md) and t
 
 ## EGM Plugin (Claude Code)
 
-- **Installed version:** `0.2.0` (commit `9e9b717`), user scope, in `~/.claude/plugins/cache/egm/egm/<version>/`. Requires Claude Code `2.1.271` or later. The skills, agents, and `resources/` folders referenced in [AGENT_TOOLING.md](../AGENT_TOOLING.md) live there.
+- **Installed version:** `0.2.0` (commit `9e9b717`), user scope, in `~/.claude/plugins/cache/egm/egm/<version>/`. Requires Claude Code `2.1.271` or later. The skills, agents, and `resources/` folders referenced in [EGM_REFERENCE.md](../EGM_REFERENCE.md) live there.
 - **Installation:** `claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install egm@egm`.
 - **Invocation:** `/egm:egm-<name>` (e.g., `/egm:egm-draft`, `/egm:egm-review`). The `egm` entry-point skill exists only in `0.2.0`.
 - **Nesting:** coordination workers may spawn children via the `Agent` tool within runtime limits.
@@ -92,4 +81,4 @@ Not verified: `/egm:*` slash invocation, the `egm-bootstrap-orchestrator`, multi
 
 ## Adapter Layer
 
-`.claude/skills/` (wrappers pointing to the canonical `.agents/skills/`), `.claude/rules/` (per-area pointers to `AGENTS.md`), and `.claude/agents/` (`area-implementer`, `independent-reviewer`) are the Claude Code adapter layer and must not duplicate procedures or rules. A wrapper's `description` must match the canonical one. A wrapper may add a harness term mapping.
+`.claude/skills/` (wrappers pointing to the canonical `.agents/skills/`), `.claude/rules/` (per-area pointers such as `api-client.md` -> `packages/api-client/README.md`, alongside `api.md`, `mobile.md`, and `supabase.md`), and `.claude/agents/` (`area-implementer`, `independent-reviewer`) are the Claude Code adapter layer and must not duplicate procedures or rules. A wrapper's `description` must match the canonical one. A wrapper may add a harness term mapping.
