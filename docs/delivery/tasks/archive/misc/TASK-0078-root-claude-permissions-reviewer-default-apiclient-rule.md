@@ -5,7 +5,7 @@
 - **ID:** `TASK-0078`
 - **Tracking Issue:** `#120`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~45 lines`
@@ -15,9 +15,9 @@
 Eliminate the permission and adapter asymmetries between Claude Code and repository governance (multi-harness audit, `2026-12-19`; approved by the user on `2026-12-19`):
 
 1. **`.claude/settings.json` permissions:**
-   - Remove non-destructive PR-delivery commands (`git commit *`, `git -* commit *`, `git push *`, `git -* push *`, `gh pr create *`, and `git switch -c *` / allow branch creation while keeping destructive `git switch`/`git checkout`/`git restore` gated, or remove `git switch *` from `ask` while keeping `git checkout *`, `git restore *`, `git reset --hard*`, `git rebase *`, `git merge *`, `git clean *`, `git branch -*d *`, `git branch -*m *`, `gh pr merge *` in `ask`) across both `Bash(...)` and `PowerShell(...)` so the orchestrator can execute the PR-based delivery rule of [AGENTS.md](../../../AGENTS.md) without per-task interruptions. Keep every `deny` rule (`--force`, `-f`, `+`, `--no-verify`, `commit -n`, `core.hooksPath`) intact.
+   - Remove non-destructive PR-delivery commands (`git commit *`, `git -* commit *`, `git push *`, `git -* push *`, `gh pr create *`, and `git switch -c *` / allow branch creation while keeping destructive `git switch`/`git checkout`/`git restore` gated, or remove `git switch *` from `ask` while keeping `git checkout *`, `git restore *`, `git reset --hard*`, `git rebase *`, `git merge *`, `git clean *`, `git branch -*d *`, `git branch -*m *`, `gh pr merge *` in `ask`) across both `Bash(...)` and `PowerShell(...)` so the orchestrator can execute the PR-based delivery rule of [AGENTS.md](../../../../../AGENTS.md) without per-task interruptions. Keep every `deny` rule (`--force`, `-f`, `+`, `--no-verify`, `commit -n`, `core.hooksPath`) intact.
    - Close the `.env.*` secret-read gap: add `"Read(/**/.env.*)"` to `permissions.deny` and `"Read(/**/.env.example)"` to `permissions.allow` so `.env.production`, `.env.test`, and any other `.env.*` variant are blocked while `.env.example` stays readable.
-2. **`.claude/agents/independent-reviewer.md` default model:** change frontmatter `model: opus` to `model: sonnet` so the fallback safety net matches the `Standard` reviewer floor in [MODEL_ROUTING.md](../../operations/MODEL_ROUTING.md) (`opus` remains passed explicitly for `Deep` / `Mandatory Deep` scopes).
+2. **`.claude/agents/independent-reviewer.md` default model:** change frontmatter `model: opus` to `model: sonnet` so the fallback safety net matches the `Standard` reviewer floor in [MODEL_ROUTING.md](../../../../operations/MODEL_ROUTING.md) (`opus` remains passed explicitly for `Deep` / `Mandatory Deep` scopes).
 3. **`.claude/rules/api-client.md`:** create a 6-line path-scoped rule (`paths: ["packages/api-client/**"]`) matching `.claude/rules/{api,mobile,supabase}.md`, instructing Claude Code to read `packages/api-client/README.md` if not already in context and never hand-edit `src/generated/`.
 
 ## File Scope

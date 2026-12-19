@@ -5,14 +5,14 @@
 - **ID:** `TASK-0083`
 - **Tracking Issue:** `#125`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~55 lines`
 
 ## Technical Objective
 
-Reduce per-turn always-on token consumption in root [AGENTS.md](../../../AGENTS.md) by ~25–30% (~8.0 KB -> ~5.6–6.0 KB) and eliminate context-routing pollution toward `AGENT_TOOLING.md` during code reviews, without weakening any approval gate, security rule, or operational invariant (multi-harness audit, `2026-12-19`):
+Reduce per-turn always-on token consumption in root [AGENTS.md](../../../../../AGENTS.md) by ~25–30% (~8.0 KB -> ~5.6–6.0 KB) and eliminate context-routing pollution toward `AGENT_TOOLING.md` during code reviews, without weakening any approval gate, security rule, or operational invariant (multi-harness audit, `2026-12-19`):
 
 1. **Eliminate internal duplications:**
    - Stack exclusions requiring an `Accepted` ADR and canonical product scope in `docs/product/PRODUCT_BRIEF.md` are stated across `Human Approvals` (items 1–2), `Target Stack & Routing`, and `Implementation`: state each once in its authoritative section and cross-reference cleanly.
@@ -20,7 +20,7 @@ Reduce per-turn always-on token consumption in root [AGENTS.md](../../../AGENTS.
    - Tighten the `Branch/PR workflow & clean tree` bullet to concise declarative invariants (branch prefixes `feat|fix|docs|chore/<slug>`, orchestrator-only branch/per-task-commit/push/draft-PR after independent review + `In Review` sync, batch cap 1 User Story or 4 story-less tasks, human-only merge, zero scratch files).
 2. **Positive deterministic CLI guidance:** in `Verification & truthfulness`, note `pnpm` workspace scripts / `npx --no-install` alongside the ban on automatic/interactive package downloads (`expo-doctor`, `eas-cli`, unconfigured runners).
 3. **Fix review context routing (`Documentation & Independent Review`):**
-   - Link code, schema, and task independent reviews directly to [docs/delivery/REVIEW_RUBRIC.md](../REVIEW_RUBRIC.md) and [docs/operations/MODEL_ROUTING.md](../../operations/MODEL_ROUTING.md) instead of `AGENT_TOOLING.md` (keep `AGENT_TOOLING.md` referenced only on line 3 for environment tooling and for `docs/designs/` EGM authoring/reviews), so code reviewers are never routed into 3,000+ tokens of EGM/portability prose.
+   - Link code, schema, and task independent reviews directly to [docs/delivery/REVIEW_RUBRIC.md](../../../REVIEW_RUBRIC.md) and [docs/operations/MODEL_ROUTING.md](../../../../operations/MODEL_ROUTING.md) instead of `AGENT_TOOLING.md` (keep `AGENT_TOOLING.md` referenced only on line 3 for environment tooling and for `docs/designs/` EGM authoring/reviews), so code reviewers are never routed into 3,000+ tokens of EGM/portability prose.
    - Keep `EGM artifact directory: .dev/docs` verbatim at the bottom of `AGENTS.md` (verified required by the EGM plugin synthesizer).
 
 ## File Scope

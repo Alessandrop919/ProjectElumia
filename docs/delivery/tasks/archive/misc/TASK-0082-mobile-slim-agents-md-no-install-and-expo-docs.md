@@ -5,7 +5,7 @@
 - **ID:** `TASK-0082`
 - **Tracking Issue:** `#124`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~45 lines`
@@ -18,7 +18,7 @@ Cut `apps/mobile/AGENTS.md` token overhead by ~50–55% (~1,470 -> ~650 tokens) 
 2. **Deterministic no-download commands (`Commands`):** prefer `pnpm` scripts or `npx --no-install` (`npx --no-install tsc --noEmit`, `npx --no-install expo lint`, `npx --no-install jest`) for verification so missing binaries fail deterministically without interactive npm downloads; retain the fresh-clone `@elumia/api-client` `build` prerequisite and human-approval requirement for `npx expo install <package>`, `expo-doctor`, and `eas-cli`.
 3. **Compress `Building with EAS` and `Design System & Visual Identity`:**
    - Reduce `Building with EAS` to one declarative rule: EAS is unconfigured (`eas.json` absent); never create `eas.json` or invoke `eas-cli` without explicit human approval.
-   - Reduce `Design System & Visual Identity` to concise enforceable invariants pointing to [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (10 Space Themes — 5 Dark default `umbra`, 5 Light default `aphelion`; `brandAmber` accent; `IBM Plex Sans` + `JetBrains Mono` `tabular-nums`; zero ad-hoc hex colors or unapproved themes/features outside `PRODUCT_BRIEF.md` and `DESIGN_SYSTEM.md`), dropping the verbose enumeration of already-documented or *Future / Deferred* chart styles.
+   - Reduce `Design System & Visual Identity` to concise enforceable invariants pointing to [DESIGN_SYSTEM.md](../../../../designs/DESIGN_SYSTEM.md) (10 Space Themes — 5 Dark default `umbra`, 5 Light default `aphelion`; `brandAmber` accent; `IBM Plex Sans` + `JetBrains Mono` `tabular-nums`; zero ad-hoc hex colors or unapproved themes/features outside `PRODUCT_BRIEF.md` and `DESIGN_SYSTEM.md`), dropping the verbose enumeration of already-documented or *Future / Deferred* chart styles.
 4. **Keep `Navigation & Routing` (`src/app/` Expo Router boundary) and `Rules` (CNG `ios/`/`android/` prohibition, dev build note for native modules) intact and concise.**
 
 ## File Scope
