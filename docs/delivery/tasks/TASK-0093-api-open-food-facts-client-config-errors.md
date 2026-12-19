@@ -5,7 +5,7 @@
 - **ID:** `TASK-0093`
 - **Tracking Issue:** `#147`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `4 files / ~290 lines`
@@ -56,4 +56,4 @@ Implement `ExternalServiceUnavailableError` (`503 external_service_unavailable`)
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; resolved Should fix: RecursionError on nested JSON now mapped to 503 with regression test).
