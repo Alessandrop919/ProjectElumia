@@ -2,7 +2,7 @@
 name: independent-reviewer
 description: Reviews a finished change with no author history. Read-only; inspects the diff itself with read-only Git. The caller passes model and effort for the change's tier, plus the task file and check output.
 tools: Read, Grep, Glob, Bash
-model: opus
+model: sonnet
 effort: medium
 hooks:
   PreToolUse:

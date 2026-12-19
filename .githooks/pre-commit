@@ -3,10 +3,66 @@ set -eu
 
 branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
 
-case "$branch" in
-  main|master)
-    echo "Blocked: direct commits to '$branch' are disabled." >&2
-    echo "Create or switch to a working branch first (e.g., git switch -c feat/<short-name>)." >&2
-    exit 1
-    ;;
-esac
+if [ -n "$branch" ]; then
+  case "$branch" in
+    main|master)
+      echo "Blocked: direct commits to '$branch' are disabled." >&2
+      echo "Create or switch to a working branch first (e.g., git switch -c feat/<short-name>)." >&2
+      exit 1
+      ;;
+    feat/?*|fix/?*|docs/?*|chore/?*)
+      ;;
+    *)
+      echo "Blocked: branch '$branch' must start with feat/, fix/, docs/, or chore/." >&2
+      echo "Rename it first (e.g., git branch -m feat/<short-name>)." >&2
+      exit 1
+      ;;
+  esac
+fi
+
+staged="$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)"
+blocked=0
+
+if [ -n "$staged" ]; then
+  old_ifs="$IFS"
+  IFS='
+'
+  set -f
+  for file in $staged; do
+    base="${file##*/}"
+    lower_file="$(printf '%s' "$file" | LC_ALL=C tr 'A-Z' 'a-z')"
+    lower_base="${lower_file##*/}"
+    reason=""
+    case "$lower_base" in
+      .env|.env.*)
+        if [ "$base" != ".env.example" ]; then
+          reason="environment/secret file (only .env.example is allowed)"
+        fi
+        ;;
+      package-lock.json|yarn.lock)
+        reason="non-pnpm lockfile (use pnpm)"
+        ;;
+    esac
+    if [ -z "$reason" ]; then
+      case "$lower_file" in
+        supabase/signing_keys.json|supabase/.temp/*)
+          reason="Supabase local or signing key file"
+          ;;
+        claude.md|claude.local.md|.claude/claude.md)
+          reason="would silently disable AGENTS.md loading in Claude Code"
+          ;;
+      esac
+    fi
+    if [ -n "$reason" ]; then
+      printf "Blocked: staged file '%s': %s.\n" "$file" "$reason" >&2
+      blocked=1
+    fi
+  done
+  set +f
+  IFS="$old_ifs"
+fi
+
+if [ "$blocked" -ne 0 ]; then
+  echo "Unstage the blocked file(s) with: git restore --staged <path>" >&2
+  exit 1
+fi
