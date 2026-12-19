@@ -65,6 +65,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Antigravity Model Mapping | [harness/antigravity.md](operations/harness/antigravity.md) | Antigravity models per tier, subagent roles, delegation report, and active audit hooks |
 | Claude Code Model Mapping | [harness/claude-code.md](operations/harness/claude-code.md) | Claude models per tier, project agents, task size and context budget |
 | Task Sync & Archive CLI | [task-sync.mjs](../scripts/task-sync.mjs) | Syncs task statuses to GitHub Issues/Project v2, archives done tasks, and sweeps merged PRs |
+| Governance Validator CLI | [verify-governance.mjs](../scripts/verify-governance.mjs) | Validates forbidden files, `docs/INDEX.md` coverage, relative Markdown links, active task DoR limits, and skill wrappers |
 | Delegation Report Script | [delegation-report.mjs](../scripts/agent-audit/delegation-report.mjs) | Reports subagent delegations from Antigravity and Claude Code transcripts (metadata only) |
 | Stop Hook Report Helper | [hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Active Antigravity `Stop` hook generating per-session delegation reports to `.dev/logs/session-delegation-report.md` |
 | PreToolUse Audit Helper | [hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Active Antigravity `PreToolUse` hook auditing and enforcing `Model` on `invoke_subagent` calls |
@@ -85,7 +86,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Claude Code Settings | [settings.json](../.claude/settings.json) | Project permission rules (`deny`/`ask`) and hooks for Claude Code |
 | GitHub Story Issue Template | [user_story.yml](../.github/ISSUE_TEMPLATE/user_story.yml) | Issue form mirroring the story template |
 | GitHub Task Issue Template | [task.yml](../.github/ISSUE_TEMPLATE/task.yml) | Issue form mirroring the task template |
-| GitHub CI Workflow | [ci.yml](../.github/workflows/ci.yml) | Path-filtered PR CI running mobile, api, api-client, and agent-audit script checks |
+| GitHub CI Workflow | [ci.yml](../.github/workflows/ci.yml) | Path-filtered PR CI running mobile, api, api-client, scripts, and governance checks |
 | GitHub Post-Merge Sweep Workflow | [post-merge-sweep.yml](../.github/workflows/post-merge-sweep.yml) | Post-merge workflow running `task-sync sweep` on pushes to `main` and opening cleanup PRs |
 
 ## Maintenance Rules

@@ -24,6 +24,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       api_client: ${{ steps.filter.outputs.api_client }}
       scripts: ${{ steps.filter.outputs.scripts }}
+      governance: ${{ steps.filter.outputs.governance }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,11 +42,13 @@ jobs:
           }
           wf='^\.github/workflows/ci\.yml$'
           js_root='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$'
+          gov='(^|/)(AGENTS\.md|README\.md|CLAUDE[^/]*|package-lock\.json|yarn\.lock)$|^(docs|\.agents|\.claude|\.githooks|\.github|scripts)/'
           {
             echo "mobile=$(match "$wf|$js_root|^apps/mobile/|^packages/api-client/")"
             echo "api=$(match "$wf|^apps/api/|^packages/api-client/openapi\.json$")"
             echo "api_client=$(match "$wf|$js_root|^packages/api-client/")"
             echo "scripts=$(match "$wf|^scripts/")"
+            echo "governance=$(match "$wf|$gov")"
           } >> "$GITHUB_OUTPUT"
 
   mobile:
@@ -135,5 +138,20 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26 # no Node version is pinned in the repo; matches local development
-      # task-sync and agent-audit hook tests; built-in runner, no dependencies.
+      # task-sync, governance, and agent-audit hook tests; built-in runner, no dependencies.
       - run: node --test scripts/
+
+  governance:
+    name: governance
+    needs: changes
+    if: needs.changes.outputs.governance == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # no Node version is pinned in the repo; matches local development
+      - run: node scripts/verify-governance.mjs
