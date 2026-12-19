@@ -5,7 +5,7 @@
 - **ID:** `TASK-0084`
 - **Tracking Issue:** `#126`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~140 lines`
@@ -55,4 +55,4 @@ Separate on-demand EGM plugin reference material from operational agent tooling 
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (0 blocking findings; 1 Nice to have for `TASK-0085` to update `harness/*.md` EGM plugin folder references to `EGM_REFERENCE.md`).
