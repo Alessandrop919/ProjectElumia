@@ -5,7 +5,7 @@
 - **ID:** `TASK-0090`
 - **Tracking Issue:** `#132`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `TASK-0087`
 - **Size estimate:** `3 files / ~190 lines`
@@ -18,7 +18,7 @@ Prevent future documentation drift, broken Markdown links, SSOT-breaking files, 
    - **Forbidden files check:** fail if any tracked or untracked workspace file (ignoring `node_modules/`, `.git/`) matches `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `package-lock.json`, or `yarn.lock`.
    - **`docs/INDEX.md` completeness check:** fail if any permanent `.md` file under `docs/` (excluding `docs/delivery/tasks/**`) or any tracked `**/README.md` is not linked in `docs/INDEX.md`.
    - **Relative Markdown link check:** parse links outside fenced code blocks across `AGENTS.md`, `**/AGENTS.md`, `docs/**/*.md` (resolving `docs/templates/*.md` from their declared destination folders per their leading HTML comment!), `.agents/**/*.md`, `.claude/**/*.md`, and tracked `**/README.md`, and fail on any target path (stripping `#anchor`) that does not exist on disk.
-   - **Active task DoR size & metadata check:** for every `docs/delivery/tasks/TASK-*.md` (top-level active tasks only, not `archive/`), verify required `task-sync` headers (`ID`, `Tracking Issue`, `Status`, `Area / Workspace`, `Size estimate`) and verify `Size estimate` (`<N> files / ~<M> lines`) satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) item `11` (`N <= 5`, `M <= 300`).
+   - **Active task DoR size & metadata check:** for every `docs/delivery/tasks/TASK-*.md` (top-level active tasks only, not `archive/`), verify required `task-sync` headers (`ID`, `Tracking Issue`, `Status`, `Area / Workspace`, `Size estimate`) and verify `Size estimate` (`<N> files / ~<M> lines`) satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) item `11` (`N <= 5`, `M <= 300`).
    - **Wrapper description parity check:** verify `.claude/skills/<name>/SKILL.md` frontmatter `description` matches `.agents/skills/<name>/SKILL.md`.
 2. **Wire into `.github/workflows/ci.yml` and register in `docs/INDEX.md`:**
    - In `.github/workflows/ci.yml`, add a `governance` output in `changes` (matching `ci.yml`, `AGENTS.md`, `**/AGENTS.md`, `**/README.md`, `docs/`, `.agents/`, `.claude/`, `.githooks/`, `.github/`, `scripts/`, `CLAUDE*`, `package-lock.json`, `yarn.lock`) and a fast `governance` job (`ubuntu-latest`, `timeout-minutes: 5`, `persist-credentials: false`, SHA-pinned `checkout` + `setup-node` matching `scripts` job, zero secrets) running `node scripts/verify-governance.mjs`.
