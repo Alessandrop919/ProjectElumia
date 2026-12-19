@@ -12,7 +12,7 @@
 
 ## Technical Objective
 
-Wire the engine into the import flow per Sections 6.1 and 6.3 of [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md): start the import, send chunks in plan order, show committed over total chunks by category and overall, keep `Cancel` responsive by aborting the in-flight request, resume from the first missing chunk, stop and clear state on `409`, call complete, show per-category added, updated, unchanged and skipped, and show the archived record count and last import time in `Integrations`. Covers `AC-5`, `AC-6`, `AC-8`, `AC-11`.
+Wire the engine into the import flow per Sections 6.1 and 6.3 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md): start the import, send chunks in plan order, show committed over total chunks by category and overall, keep `Cancel` responsive by aborting the in-flight request, resume from the first missing chunk, stop and clear state on `409`, call complete, show per-category added, updated, unchanged and skipped, and show the archived record count and last import time in `Integrations`. Covers `AC-5`, `AC-6`, `AC-8`, `AC-11`.
 
 ## File Scope
 

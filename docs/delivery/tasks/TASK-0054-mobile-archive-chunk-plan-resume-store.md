@@ -12,11 +12,11 @@
 
 ## Technical Objective
 
-Implement the client engine of Sections 4, 5 and 6.3 of [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md): the deterministic chunk plan (CSV ranges, then file chunks, packed by serialized body size with a 5% margin under the cap, `file_too_large` counted), quote-aware row splitting, filtered `unzipSync` per chunk, and the resume store (`localStorage` on Web, JSON file through `expo-file-system` on Android; keyed by ZIP size, entry count and export stamp; no health values). Covers `AC-4`, `AC-6`.
+Implement the client engine of Sections 4, 5 and 6.3 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md): the deterministic chunk plan (CSV ranges, then file chunks, packed by serialized body size with a 5% margin under the cap, `file_too_large` counted), quote-aware row splitting, filtered `unzipSync` per chunk, and the resume store (`localStorage` on Web, JSON file through `expo-file-system` on Android; keyed by ZIP size, entry count and export stamp; no health values). Covers `AC-4`, `AC-6`.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/README.md`, `apps/mobile/src/features/health/export-zip.ts`, `apps/mobile/src/features/health/__tests__/export-zip.test.ts`, [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md) (Sections 4, 5, 6.3, 7)
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, `apps/mobile/README.md`, `apps/mobile/src/features/health/export-zip.ts`, `apps/mobile/src/features/health/__tests__/export-zip.test.ts`, [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) (Sections 4, 5, 6.3, 7)
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/health/chunk-plan.ts`
   - Create `apps/mobile/src/features/health/resume-store.ts`

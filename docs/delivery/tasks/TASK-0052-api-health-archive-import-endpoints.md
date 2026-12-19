@@ -12,11 +12,11 @@
 
 ## Technical Objective
 
-Implement `startHealthArchiveImport`, `importHealthArchiveChunk` (`kind` `csv` or `files`) and `completeHealthArchiveImport` per Sections 4, 6.1 and 6.2 of [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md): 5 MiB body cap before a connection, consent `403`, per-user lock then generation check (`409 import_superseded`), batched upsert and file attach, per-category results, `last_completed_at`, `archived_record_count` in `getSamsungHealthIntegration`, and `deleteHealthData` removing the generation row. The US-0014 endpoint stays unchanged. Covers `AC-4`, `AC-7` to `AC-9`, `AC-11`, `AC-12`. Stays `Draft` until `TASK-0050` is applied.
+Implement `startHealthArchiveImport`, `importHealthArchiveChunk` (`kind` `csv` or `files`) and `completeHealthArchiveImport` per Sections 4, 6.1 and 6.2 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md): 5 MiB body cap before a connection, consent `403`, per-user lock then generation check (`409 import_superseded`), batched upsert and file attach, per-category results, `last_completed_at`, `archived_record_count` in `getSamsungHealthIntegration`, and `deleteHealthData` removing the generation row. The US-0014 endpoint stays unchanged. Covers `AC-4`, `AC-7` to `AC-9`, `AC-11`, `AC-12`. Stays `Draft` until `TASK-0050` is applied.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/routers/health.py`, `apps/api/src/api/schemas/health.py`, `apps/api/src/api/health/archive_parser.py`, `apps/api/tests/test_health_import.py`, [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md) (Sections 3.4, 4, 5, 6)
+- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/routers/health.py`, `apps/api/src/api/schemas/health.py`, `apps/api/src/api/health/archive_parser.py`, `apps/api/tests/test_health_import.py`, [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) (Sections 3.4, 4, 5, 6)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/routers/health.py`
   - Modify `apps/api/src/api/schemas/health.py`

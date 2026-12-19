@@ -12,13 +12,13 @@
 
 ## Technical Objective
 
-Create the additive table `app.health_archive_imports` exactly as specified in Section 6.2 of [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md) (decision `S1`, approved by the user on 2026-12-17), with owner-only `FORCE` RLS and grants to `authenticated` as for `app.health_data_imports`. Covers `AC-11`.
+Create the additive table `app.health_archive_imports` exactly as specified in Section 6.2 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) (decision `S1`, approved by the user on 2026-12-17), with owner-only `FORCE` RLS and grants to `authenticated` as for `app.health_data_imports`. Covers `AC-11`.
 
 **Execution hold:** the user asked to stop before the migration is written. Do not start this task without an explicit go-ahead.
 
 ## File Scope
 
-- **Files to read before starting:** `supabase/AGENTS.md`, `supabase/README.md`, `supabase/migrations/20261217000001_create_health_data_archive.sql` (RLS, grants, `app.health_data_imports` pattern), `apps/api/tests/test_rls_integration.py`, [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md) (Section 6.2)
+- **Files to read before starting:** `supabase/AGENTS.md`, `supabase/README.md`, `supabase/migrations/20261217000001_create_health_data_archive.sql` (RLS, grants, `app.health_data_imports` pattern), `apps/api/tests/test_rls_integration.py`, [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) (Section 6.2)
 - **Files to create / modify:**
   - Create `supabase/migrations/<timestamp>_create_health_archive_imports.sql`
   - Create or extend an RLS integration test under `apps/api/tests/` (same pattern as the US-0014 tests)
