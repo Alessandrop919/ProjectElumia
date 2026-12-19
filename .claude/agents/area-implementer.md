@@ -3,6 +3,15 @@ name: area-implementer
 description: Implements one approved TASK-NNNN inside a single area and its declared File Scope. The caller passes model and effort for the task's tier.
 model: sonnet
 effort: medium
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit|Read"
+      hooks:
+        - type: command
+          command: "node"
+          args: ["${CLAUDE_PROJECT_DIR}/scripts/agent-audit/hook-implementer-scope-guard.mjs"]
+          timeout: 10
+          onFailure: block
 ---
 
 Read the task file and the target area's `AGENTS.md` before editing.

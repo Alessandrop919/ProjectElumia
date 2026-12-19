@@ -5,7 +5,7 @@
 - **ID:** `TASK-0080`
 - **Tracking Issue:** `#122`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~150 lines`
@@ -57,4 +57,4 @@ Prevent `area-implementer` subagents in Claude Code from executing Git mutations
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Round 2 — resolved 5 Round 1 findings: shell line continuations, multi-token/combined-flag shell wrappers, relative paths with `cwd` outside `CLAUDE_PROJECT_DIR`, `env -S`/`exec -a` wrappers, and Windows trailing dots/spaces normalization; 1 Nice to have on `$'...'` ANSI-C quoting left non-blocking).
