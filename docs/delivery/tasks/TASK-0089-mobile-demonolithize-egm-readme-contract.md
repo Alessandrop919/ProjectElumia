@@ -5,7 +5,7 @@
 - **ID:** `TASK-0089`
 - **Tracking Issue:** `#131`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0057`
 - **Size estimate:** `1 file / ~140 lines`
@@ -51,4 +51,4 @@ Reduce the mandatory pre-edit context load of `apps/mobile/README.md` by ~60–6
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — isolated review verified apps/mobile/README.md (15,218 -> 5,749 bytes, -62.2%), canonical EGM sections, 100% invariant preservation, and 5/5 links + 54/54 referenced paths on disk; 0 findings.`
