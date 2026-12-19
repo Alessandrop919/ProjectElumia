@@ -5,7 +5,7 @@
 - **ID:** `TASK-0094`
 - **Tracking Issue:** `#148`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~260 lines`
@@ -50,4 +50,4 @@ Create `apps/api/src/api/schemas/nutrition.py` defining all validated Pydantic r
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (Should fix on BARCODE_RE import judged intended per AGENTS.md reuse rule; no cycle today).
