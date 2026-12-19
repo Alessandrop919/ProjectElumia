@@ -5,7 +5,7 @@
 - **ID:** `TASK-0092`
 - **Tracking Issue:** `#146`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0091`
 - **Size estimate:** `1 file / ~160 lines`
@@ -50,4 +50,4 @@ Create the additive, passwordless PostgreSQL 17 migration for `app.saved_meals` 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (0 Must/Should fix).
