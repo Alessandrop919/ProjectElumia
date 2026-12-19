@@ -5,7 +5,7 @@
 - **ID:** `TASK-0095`
 - **Tracking Issue:** `#149`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0091`, `TASK-0093`, `TASK-0094`
 - **Size estimate:** `1 file / ~270 lines`
@@ -51,4 +51,4 @@ Implement `apps/api/src/api/routers/nutrition_foods.py` providing Custom Foods C
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (Should fix on router-level 503 judged false positive: matches existing routers, auth JWKS outage returns 503).
