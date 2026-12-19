@@ -5,7 +5,7 @@
 - **ID:** `TASK-0105`
 - **Tracking Issue:** `#159`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~30 lines`
@@ -53,4 +53,4 @@ Install the pre-approved `expo-camera` dependency in `apps/mobile/` using `npx e
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (0 Must fix; `microphonePermission: false` added beyond design §4.1 snippet to honor its iOS camera-only intent; jest flaky once under parallel load).
