@@ -26,6 +26,7 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..", "..");
 const REPORT_SCRIPT = path.join(SCRIPT_DIR, "delegation-report.mjs");
 const DEFAULT_OUT_FILE = path.join(REPO_ROOT, ".dev", "logs", "session-delegation-report.md");
+const DEFAULT_AUDIT_LOG_PATH = path.join(REPO_ROOT, ".dev", "logs", "pre-invoke-subagent.jsonl");
 
 function allowStop() {
   process.stdout.write(`${JSON.stringify({ decision: "allow" })}\n`);
@@ -37,6 +38,31 @@ function readStdinUtf8() {
   } catch {
     return "";
   }
+}
+
+export function hasLoggedDelegation(conversationId, auditLogPath = DEFAULT_AUDIT_LOG_PATH) {
+  if (typeof conversationId !== "string" || conversationId.trim() === "") {
+    return false;
+  }
+  if (!fs.existsSync(auditLogPath)) {
+    return false;
+  }
+  const content = fs.readFileSync(auditLogPath, "utf8");
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      continue;
+    }
+    try {
+      const entry = JSON.parse(trimmed);
+      if (entry && entry.conversationId === conversationId) {
+        return true;
+      }
+    } catch {
+      // Ignore malformed log line.
+    }
+  }
+  return false;
 }
 
 function deriveBrainDir(transcriptPath) {
@@ -81,32 +107,49 @@ function deriveSessionStartIso(transcriptPath) {
   return null;
 }
 
+export function runStopReport(payload, options = {}) {
+  const auditLogPath =
+    options.auditLogPath ?? (process.env.ANTIGRAVITY_AUDIT_LOG || DEFAULT_AUDIT_LOG_PATH);
+  const outFile = options.outFile ?? (process.env.ANTIGRAVITY_REPORT_OUT || DEFAULT_OUT_FILE);
+  const execFileSyncFn = options.execFileSyncFn ?? execFileSync;
+  const stderr = options.stderr ?? process.stderr;
+
+  const conversationId =
+    typeof payload?.conversationId === "string" ? payload.conversationId.trim() : "";
+  if (conversationId !== "" && !hasLoggedDelegation(conversationId, auditLogPath)) {
+    return { ran: false, skippedReason: "no-delegations" };
+  }
+
+  const transcriptPath = typeof payload?.transcriptPath === "string" ? payload.transcriptPath : "";
+  const brainDir = deriveBrainDir(transcriptPath);
+
+  if (!brainDir) {
+    stderr.write(
+      "hook-stop-report: warning: could not resolve brain directory from transcriptPath or ANTIGRAVITY_BRAIN_DIR.\n",
+    );
+    return { ran: false, skippedReason: "no-brain-dir" };
+  }
+
+  const sinceIso = deriveSessionStartIso(transcriptPath);
+  const args = [REPORT_SCRIPT, "--brain", brainDir, "--flag-mismatch", "--out", outFile];
+  if (sinceIso) {
+    args.push("--since", sinceIso);
+  }
+
+  execFileSyncFn(process.execPath, args, {
+    cwd: REPO_ROOT,
+    stdio: ["ignore", "ignore", "pipe"],
+    timeout: 15_000,
+  });
+
+  return { ran: true, brainDir, outFile, sinceIso };
+}
+
 function main() {
   try {
     const raw = readStdinUtf8().trim();
     const payload = raw ? JSON.parse(raw) : {};
-    const transcriptPath = typeof payload.transcriptPath === "string" ? payload.transcriptPath : "";
-    const brainDir = deriveBrainDir(transcriptPath);
-
-    if (!brainDir) {
-      process.stderr.write(
-        "hook-stop-report: warning: could not resolve brain directory from transcriptPath or ANTIGRAVITY_BRAIN_DIR.\n",
-      );
-      allowStop();
-      return;
-    }
-
-    const sinceIso = deriveSessionStartIso(transcriptPath);
-    const args = [REPORT_SCRIPT, "--brain", brainDir, "--flag-mismatch", "--out", DEFAULT_OUT_FILE];
-    if (sinceIso) {
-      args.push("--since", sinceIso);
-    }
-
-    execFileSync(process.execPath, args, {
-      cwd: REPO_ROOT,
-      stdio: ["ignore", "ignore", "pipe"],
-      timeout: 15_000,
-    });
+    runStopReport(payload);
   } catch (err) {
     process.stderr.write(`hook-stop-report: warning: ${err?.message ?? String(err)}\n`);
   }
@@ -114,5 +157,8 @@ function main() {
   allowStop();
 }
 
-main();
-process.exit(0);
+const SCRIPT_NAME = path.basename(fileURLToPath(import.meta.url)).toLowerCase();
+if (path.basename(process.argv[1] ?? "").toLowerCase() === SCRIPT_NAME) {
+  main();
+  process.exit(0);
+}

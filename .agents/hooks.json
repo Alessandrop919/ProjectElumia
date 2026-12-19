@@ -1,0 +1,42 @@
+{
+  "subagent-model-audit": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/agent-audit/hook-pre-invoke-subagent.mjs --enforce",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "workspace-safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "read_file|write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/agent-audit/hook-antigravity-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "delegation-session-report": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/agent-audit/hook-stop-report.mjs",
+        "timeout": 20
+      }
+    ]
+  }
+}

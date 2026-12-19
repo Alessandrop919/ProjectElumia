@@ -11,12 +11,12 @@ Harness-neutral model-tiering and delegation traceability policy for `ProjectElu
 5. **Precedence:** explicit user instruction > skill- or harness-mandated model > this document and its harness mappings.
 6. **Portability:** concrete model identifiers live only in the `harness/` files and harness configuration (e.g., `.claude/agents/`); never in this document, `AGENTS.md`, `docs/delivery/*`, or `docs/templates/*`. Abstract tier names may be referenced elsewhere.
 7. **Delegation traceability:**
-   - The Elephant's final output **must** end with the traceability footer:
+   - Subagents have no access to their own verified model ID and **never** emit traceability footers (nor guess their model).
+   - Only the Elephant (orchestrator) emits verified delegation footers:
      `[agent=<name> | model=<id> | source=<VERIFIED|DECLARED|SELF-REPORTED|UNAVAILABLE> | task=<id>]`
-     where `VERIFIED` = observed in the runtime transcript, `DECLARED` = declared from explicit harness/UI selection when no transcript exists, `SELF-REPORTED` = unverified self-claim (never authoritative), and `UNAVAILABLE` = transcript missing or unreadable.
-   - Subagents have no access to their own verified model ID and **must not** guess it. They emit `model=unknown | source=UNAVAILABLE`, or omit the footer when the Elephant writes it.
-   - The Elephant writes **only** the traceability footer. Where the harness file documents a delegation log, generate it on demand; never edit it by hand. Where the harness writes the delegation log automatically, read it instead of the transcript.
-   - If a transcript is missing or unreadable, report `model=unknown | source=UNAVAILABLE`. Never fill the field from memory, from the tier table, or from the subagent's self-report.
+     in GitHub Issue handoff comments and wave completion reports whenever delegations occurred (`VERIFIED` = observed in the runtime transcript or harness-written delegation log; `DECLARED` = declared from explicit harness/UI selection when no transcript exists; `SELF-REPORTED` = unverified self-claim, never authoritative; `UNAVAILABLE` = transcript/log missing or unreadable). When no delegations occurred, no subagent footer is emitted.
+   - Where the harness writes a delegation log automatically, read it instead of parsing transcripts manually; never edit any delegation log by hand. Where the harness documents an on-demand delegation report, generate it via the documented script instead of guessing.
+   - If a transcript or delegation log is missing or unreadable, report `model=unknown | source=UNAVAILABLE`. Never fill the field from memory, from the tier table, or from a subagent's self-report.
 8. **Explicit model on every delegation:**
    - Every delegation **must** pass an explicit model, resolved from its tier through the active harness file. Never omit it to fall back silently, even when the parent already runs at the intended tier.
    - Any delegation with an omitted model is a policy violation and **must** be flagged in the handoff report.
@@ -47,6 +47,26 @@ Subagents must not implicitly inherit the parent conversation's model. For each 
 
 When in doubt between two tiers, pick the lower one and rely on escalation (Rule 2), except for Mandatory Deep scopes.
 
+## Task Size and Context Budget
+
+Harness-specific context thresholds, startup token measurements, and tool-name mappings live in the active `harness/` file ([harness/antigravity.md](harness/antigravity.md), [harness/claude-code.md](harness/claude-code.md)).
+
+- **Size thresholds:** see [DEFINITION_OF_READY.md](../delivery/DEFINITION_OF_READY.md) item `11`.
+- **Delegation limits:**
+  - Depth 1 (orchestrator -> subagent); only coordination workers in harnesses that support nesting spawn children.
+  - Wave max 3, one task per area.
+  - Review max 3 rounds; round 2+ continues the same `Independent Reviewer` with only the fix delta and `Decisions already made`.
+  - Never delegate work under ~5 tool calls (except the mandatory independent review, which is never skipped to save tokens); single-file mechanical edits at `Economy` are done inline by the orchestrator.
+- **Session budget:** one orchestrator session handles at most 1 User Story, 4 tasks, or 2 waves (or stops earlier upon reaching the context-window threshold in the active `harness/` file). At that point, the orchestrator finishes the current task's delivery per [AGENTS.md](../../AGENTS.md), then stops and proposes a new session with the handoff below, or context compaction when the next step relies on unsaved state.
+- **Proactive isolation triggers** (propose; do not ask whether to propose):
+  - 2 or more independent `Ready` tasks in different areas -> one session each.
+  - Exploration over 10 files or 3 searches -> read-only scout subagent at `Economy`.
+  - Refactor or rename over 5 files -> stop and re-plan.
+  - Full-suite loop over 3 runs -> `Economy` check-runner subagent.
+  - Task reaches `In Review` and the next one is independent -> new session.
+  - 2 failed fix attempts -> stop and report.
+- **Handoff micro-template** (max ~15 lines): branch @ hash and tree state; task and status; PR link; approved gates; objective; read-only paths; done-when; stop-if.
+
 ## Model Routing
 
-Calibrate tiers only from real delegation data collected by the means described in the harness files (see also the inactive hook proposal in [harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks-proposal--not-active)); do not add speculative per-category values. After the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost, and merge tiers if results show no meaningful difference.
+Calibrate tiers only from real delegation data collected by the hooks and reporting scripts described in the harness files ([harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks), [harness/claude-code.md](harness/claude-code.md#model-precedence-and-traceability)); do not add speculative per-category values. After the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost, and merge tiers if results show no meaningful difference.

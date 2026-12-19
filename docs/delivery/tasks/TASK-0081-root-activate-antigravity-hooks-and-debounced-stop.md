@@ -5,7 +5,7 @@
 - **ID:** `TASK-0081`
 - **Tracking Issue:** `#123`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~210 lines`
@@ -66,4 +66,4 @@ Bring Antigravity up to deterministic guardrail parity with Claude Code by activ
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Round 2 — resolved 3 blocking findings + 1 hardening item from Round 1: `git config` `core.hooksPath` value-flag/set/unset bypasses, `npx -c`/`--call` shell-wrapper bypass, Windows NTFS `::$DATA` ADS bypass, and relative `payloadCwd` guard; 1 Nice to have on deduplicating shared path/shell helpers deferred out of scope).

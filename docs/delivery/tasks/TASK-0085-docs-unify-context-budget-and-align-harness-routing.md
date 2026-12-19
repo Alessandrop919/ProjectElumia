@@ -5,7 +5,7 @@
 - **ID:** `TASK-0085`
 - **Tracking Issue:** `#127`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0078, TASK-0079, TASK-0080, TASK-0081`
 - **Size estimate:** `3 files / ~160 lines`
@@ -61,4 +61,4 @@ Align model tiering, context budgets, active hooks, and reviewer protocols acros
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (0 findings; 169 cross-file relative links and anchors verified, 0 Portability Rule 6 violations).
