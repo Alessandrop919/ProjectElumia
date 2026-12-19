@@ -5,7 +5,7 @@
 - **ID:** `TASK-0079`
 - **Tracking Issue:** `#121`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~110 lines`
@@ -58,4 +58,4 @@ Convert two probabilistic text rules into deterministic local hooks (multi-harne
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Round 2; Round 1 `BLOCKED` resolved `Should fix #1` — case-insensitive filename folding via `LC_ALL=C tr 'A-Z' 'a-z'` in `.githooks/pre-commit` so `claude.md`/`.ENV`/`Package-Lock.json`/`Supabase/...` cannot bypass guards on Windows/macOS while keeping exact lowercase `.env.example` as the sole `.env.*` exception — plus `Nice to have #2` removing `MODEL_ROUTING.md Rule 8` misattribution from `DENY_EFFORT_REASON`; 14/14 unit tests and 22/22 temp-repo pre-commit cases passed).

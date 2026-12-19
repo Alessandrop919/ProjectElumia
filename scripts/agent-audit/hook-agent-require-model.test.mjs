@@ -21,7 +21,11 @@ test('denies an Agent call with no model', () => {
 
 test('denies an Agent call with a blank or non-string model', () => {
   for (const model of ['', '   ', null, 42]) {
-    assert.equal(decide(agent({ subagent_type: 'general-purpose', model })).decision, 'deny', JSON.stringify(model));
+    assert.equal(
+      decide(agent({ subagent_type: 'general-purpose', model, effort: 'medium' })).decision,
+      'deny',
+      JSON.stringify(model),
+    );
   }
 });
 
@@ -30,12 +34,43 @@ test('denies an Agent call with no subagent_type and no model', () => {
   assert.equal(decide(agent(undefined)).decision, 'deny');
 });
 
-test('allows fork without model', () => {
+test('allows fork without model or effort', () => {
   assert.equal(decide(agent({ subagent_type: 'fork', prompt: 'x' })).decision, 'allow');
 });
 
-test('allows an Agent call with a model', () => {
-  assert.equal(decide(agent({ subagent_type: 'independent-reviewer', model: 'sonnet' })).decision, 'allow');
+test('denies an Agent call with missing, blank, or invalid effort', () => {
+  for (const effort of [undefined, '', '   ', 'max', 'HIGH', ' high ', null, 42]) {
+    const d = decide(agent({ subagent_type: 'independent-reviewer', model: 'sonnet', effort }));
+    assert.equal(d.decision, 'deny', JSON.stringify(effort) ?? 'undefined');
+    assert.match(d.reason, /effort/i);
+    assert.match(d.reason, /docs\/operations\/harness\/claude-code\.md/);
+  }
+});
+
+test('allows standard and opus Agent calls with low or medium effort', () => {
+  for (const [model, effort] of [
+    ['sonnet', 'medium'],
+    ['haiku', 'low'],
+    ['opus', 'medium'],
+    ['opus', 'low'],
+    ['claude-opus-5-5', 'medium'],
+    ['sonnet', 'high'],
+  ]) {
+    assert.equal(
+      decide(agent({ subagent_type: 'independent-reviewer', model, effort })).decision,
+      'allow',
+      `${model}/${effort}`,
+    );
+  }
+});
+
+test('asks confirmation for opus or claude-opus* (case-insensitive) with high effort', () => {
+  for (const model of ['opus', 'Opus', ' opus ', 'claude-opus-5-5', 'CLAUDE-OPUS-4-7', 'claude-opus']) {
+    const d = decide(agent({ subagent_type: 'area-implementer', model, effort: 'high' }));
+    assert.equal(d.decision, 'ask', model);
+    assert.match(d.reason, /high.*Effort Exceptions/i);
+    assert.match(d.reason, /docs\/operations\/harness\/claude-code\.md/);
+  }
 });
 
 test('allows any other tool', () => {
@@ -53,9 +88,37 @@ test('script: missing model prints a deny decision on stdout, exit 0', () => {
   assert.ok(!r.stdout.includes('secret prompt') && !r.stderr.includes('secret prompt'));
 });
 
+test('script: invalid effort prints a deny decision on stdout without leaking prompt', () => {
+  const r = runHook(
+    JSON.stringify(agent({ subagent_type: 'area-implementer', model: 'opus', effort: 'max', prompt: 'secret prompt' })),
+  );
+  assert.equal(r.status, 0);
+  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.equal(out.hookEventName, 'PreToolUse');
+  assert.equal(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /docs\/operations\/harness\/claude-code\.md/);
+  assert.ok(!r.stdout.includes('secret prompt') && !r.stderr.includes('secret prompt'));
+});
+
+test('script: opus + high prints an ask decision on stdout without leaking prompt', () => {
+  for (const model of ['opus', 'claude-opus-5-5']) {
+    const r = runHook(
+      JSON.stringify(agent({ subagent_type: 'area-implementer', model, effort: 'high', prompt: 'secret prompt' })),
+    );
+    assert.equal(r.status, 0, model);
+    const out = JSON.parse(r.stdout).hookSpecificOutput;
+    assert.equal(out.hookEventName, 'PreToolUse');
+    assert.equal(out.permissionDecision, 'ask');
+    assert.match(out.permissionDecisionReason, /high.*Effort Exceptions/i);
+    assert.match(out.permissionDecisionReason, /docs\/operations\/harness\/claude-code\.md/);
+    assert.ok(!r.stdout.includes('secret prompt') && !r.stderr.includes('secret prompt'));
+  }
+});
+
 test('script: allowed calls are silent (no stdout, exit 0)', () => {
   for (const payload of [
-    agent({ subagent_type: 'general-purpose', model: 'opus' }),
+    agent({ subagent_type: 'general-purpose', model: 'opus', effort: 'medium' }),
+    agent({ subagent_type: 'general-purpose', model: 'sonnet', effort: 'medium' }),
     agent({ subagent_type: 'fork' }),
     { tool_name: 'Read', tool_input: { file_path: 'x' } },
   ]) {
