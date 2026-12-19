@@ -5,14 +5,14 @@
 - **ID:** `TASK-0081`
 - **Tracking Issue:** `#123`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~210 lines`
 
 ## Technical Objective
 
-Bring Antigravity up to deterministic guardrail parity with Claude Code by activating `.agents/hooks.json` (multi-harness audit, `2026-12-19`; explicit human approval granted on `2026-12-19` per [harness/antigravity.md](../../operations/harness/antigravity.md)):
+Bring Antigravity up to deterministic guardrail parity with Claude Code by activating `.agents/hooks.json` (multi-harness audit, `2026-12-19`; explicit human approval granted on `2026-12-19` per [harness/antigravity.md](../../../../operations/harness/antigravity.md)):
 
 1. **New `scripts/agent-audit/hook-antigravity-guard.mjs` (+ `.test.mjs`):**
    - Consumes Antigravity `PreToolUse` camelCase JSON on `stdin` (`toolCall.name`, `toolCall.args`, `cwd`) and emits strict Antigravity `PreToolUse` JSON on `stdout` (`{"decision": "allow" | "deny" | "force_ask", "reason"?: "..."}`, `exit 0` so Antigravity honors the decision instead of failing open on non-zero exit!).

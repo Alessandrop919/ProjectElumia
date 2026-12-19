@@ -5,7 +5,7 @@
 - **ID:** `TASK-0085`
 - **Tracking Issue:** `#127`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0078, TASK-0079, TASK-0080, TASK-0081`
 - **Size estimate:** `3 files / ~160 lines`
@@ -15,7 +15,7 @@
 Align model tiering, context budgets, active hooks, and reviewer protocols across `MODEL_ROUTING.md`, `harness/claude-code.md`, and `harness/antigravity.md` (multi-harness audit, `2026-12-19`):
 
 1. **`docs/operations/MODEL_ROUTING.md`:**
-   - Move the harness-neutral `Task Size and Context Budget` rules out of `claude-code.md` into `MODEL_ROUTING.md` (pointer to [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) item `11`; delegation depth 1, wave max 3 across distinct areas, review max 3 rounds reusing the reviewer on round 2+, no delegation below ~5 tool calls except mandatory independent review; session cap of 1 User Story, 4 tasks, or 2 waves; proactive isolation triggers; compact 15-line handoff micro-template), keeping zero concrete model IDs or proprietary tool names.
+   - Move the harness-neutral `Task Size and Context Budget` rules out of `claude-code.md` into `MODEL_ROUTING.md` (pointer to [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) item `11`; delegation depth 1, wave max 3 across distinct areas, review max 3 rounds reusing the reviewer on round 2+, no delegation below ~5 tool calls except mandatory independent review; session cap of 1 User Story, 4 tasks, or 2 waves; proactive isolation triggers; compact 15-line handoff micro-template), keeping zero concrete model IDs or proprietary tool names.
    - Make Rule 7 (`Delegation traceability`) unambiguous: subagents **never** emit traceability footers; only the orchestrator emits verified delegation footers (`[agent=... | model=... | source=... | task=...]`) in Issue handoff comments and wave completion reports when delegations occurred.
    - Drop the stale link to `#delegation-audit-hooks-proposal--not-active`.
 2. **`docs/operations/harness/claude-code.md`:**

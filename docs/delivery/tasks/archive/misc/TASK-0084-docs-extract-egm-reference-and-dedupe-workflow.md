@@ -5,7 +5,7 @@
 - **ID:** `TASK-0084`
 - **Tracking Issue:** `#126`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~140 lines`
@@ -15,7 +15,7 @@
 Separate on-demand EGM plugin reference material from operational agent tooling rules and deduplicate workflow prose across `AGENT_TOOLING.md` and `AGENT_WORKFLOW.md` (multi-harness audit, `2026-12-19`):
 
 1. **Create `docs/operations/EGM_REFERENCE.md`:**
-   - Move the detailed EGM plugin reference out of [AGENT_TOOLING.md](../../operations/AGENT_TOOLING.md) (`Available EGM Skills` table, `Explicit Invocation Modes` including Codex/ChatGPT notes, `Mapping Between AGENT_WORKFLOW.md, Native Templates, and EGM Review Rubrics`, and `EGM Agents` persona/Codex filename mapping) into `docs/operations/EGM_REFERENCE.md`, clearly marked as on-demand reference for Phases 1–2 design/review and `egm-bootstrap` / `egm-drift-report` sessions.
+   - Move the detailed EGM plugin reference out of [AGENT_TOOLING.md](../../../../operations/AGENT_TOOLING.md) (`Available EGM Skills` table, `Explicit Invocation Modes` including Codex/ChatGPT notes, `Mapping Between AGENT_WORKFLOW.md, Native Templates, and EGM Review Rubrics`, and `EGM Agents` persona/Codex filename mapping) into `docs/operations/EGM_REFERENCE.md`, clearly marked as on-demand reference for Phases 1–2 design/review and `egm-bootstrap` / `egm-drift-report` sessions.
 2. **Slim `docs/operations/AGENT_TOOLING.md` (~50% reduction):**
    - Keep `Current Context and Portability Goal`, a concise 4-line `Installed EGM Plugin` overview (Elephant vs Goldfish summary + pointer to `docs/operations/EGM_REFERENCE.md` and the two `harness/` files), `Subagent Usage Rules`, `GitHub Delivery Mirror & Workspace Task Skills` (preserving the canonical Project v2 node/field IDs and the `ci.yml` + `post-merge-sweep.yml` workflow list), and `Portability Principles`.
    - In `Portability Principles` item 2 ("No Proprietary Tool Names in Governance Docs"), pair the negative ban with the **positive canonical vocabulary** to use instead: `orchestrator`, `isolated subagent`, `Area Implementer`, `Independent Reviewer`, and abstract tiers `Economy` / `Standard` / `Deep`.
