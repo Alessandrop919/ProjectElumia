@@ -9,14 +9,14 @@ description: >-
 
 # GitHub Task Runner (Isolated Subagent Orchestration)
 
-This skill executes Phases 4–7 of [AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md) across `Ready` tasks while keeping local task specifications (`docs/delivery/tasks/TASK-NNNN-<slug>.md`), GitHub Issues, and the **ProjectElumia Delivery** Project v2 board (`https://github.com/users/Alessandrop919/projects/1`) synchronized. Every status change uses `node scripts/task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run]`, which updates the task file, the Issue label, and the board in one run.
+This skill executes Phases 4–7 of [docs/delivery/AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md) across `Ready` tasks while keeping local task specifications (`docs/delivery/tasks/TASK-NNNN-<slug>.md`), GitHub Issues, and the **ProjectElumia Delivery** Project v2 board (`https://github.com/users/Alessandrop919/projects/1`) synchronized. Every status change uses `node scripts/task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run]`, which updates the task file, the Issue label, and the board in one run.
 
 ## Non-Negotiable Guardrails
 
 1. **Repository Gates:** the gates in [AGENTS.md](../../../AGENTS.md) apply; Git mutations follow its PR-based delivery rule.
 2. **Definition of Ready Enforcement:** Never start a task whose status is `Draft` or `Blocked`, whose `Dependencies` are not yet `In Review`/`Done`, or that requires unapproved dependencies, DB migrations/RLS changes, or ADRs without prior human approval.
-3. **Strict Context Isolation for Review:** The first review round of every completed implementation uses a fresh isolated reviewer with zero author conversation history ([AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md)), even when the orchestrator implemented the task itself; later rounds continue the same reviewer.
-4. **Subagent Model Selection & Traceability:** Before spawning any implementer or reviewer, resolve its tier and concrete model per [MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) (tiers, Mandatory Deep scopes, reviewer floor, escalation, Rules 7–8) and always pass the model explicitly. Once per wave, take the observed model for the footer (handoff comment and final report) `[agent=... | model=... | source=VERIFIED | task=TASK-NNNN]` from `.dev/logs/delegations.md` where the harness writes it; otherwise from the subagent transcript; report `model=unknown | source=UNAVAILABLE` if neither is readable. Never edit that log by hand.
+3. **Strict Context Isolation for Review:** The first review round of every completed implementation uses a fresh isolated reviewer with zero author conversation history ([docs/operations/AGENT_TOOLING.md](../../../docs/operations/AGENT_TOOLING.md)), even when the orchestrator implemented the task itself; later rounds continue the same reviewer.
+4. **Subagent Model Selection & Traceability:** Resolve each subagent's tier and explicit model per [docs/operations/MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) and the active `docs/operations/harness/` file. Subagents **never** emit traceability footers; only the orchestrator emits `[agent=... | model=... | source=... | task=TASK-NNNN]` per Rule 7 from the harness delegation log/report (never edit logs by hand).
 
 ## Orchestration Procedure
 
@@ -27,7 +27,7 @@ If not already on a working branch, fetch and branch from `origin/main` per [AGE
 ### 1. Discover and Schedule Eligible Tasks
 
 1. List candidates: `gh issue list --label "type:task" --label "status:ready" --json number,title,labels,url`.
-2. Read each `docs/delivery/tasks/TASK-NNNN-<slug>.md` and verify [DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md).
+2. Read each `docs/delivery/tasks/TASK-NNNN-<slug>.md` and verify [docs/delivery/DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md).
 3. Partition into waves. A parallel wave (max 3) is allowed only when tasks have no mutual `Dependencies`, completely disjoint `Files to create / modify` (including manifests/lockfiles), **and belong to different areas**: whole-project checks (`npx tsc --noEmit`, `npx jest`, `uv run pytest`) see other implementers' half-finished edits in the shared working tree, so never run two implementers in the same area at once. Otherwise run sequentially.
 
 ### 2. Mark Wave Tasks `In Progress`
@@ -36,15 +36,17 @@ For each task in the wave: `node scripts/task-sync.mjs TASK-NNNN in-progress`.
 
 ### 3. Implement and Verify
 
-Single-file mechanical tasks (Economy tier, e.g., README/INDEX sync) are implemented by the orchestrator itself, with no spawned implementer; the independent review in step 4 still runs. For all other tasks, spawn one isolated implementer per task with the model resolved from its tier, and a self-contained prompt containing:
-- Path to the task file, root [AGENTS.md](../../../AGENTS.md), the area `AGENTS.md`, and relevant EGM `README.md` contracts; point to design/story documents only by the heading or line range cited in `File Scope`.
-- Instructions to: edit **only** files in `File Scope` (updating impacted `README.md` contracts); follow the minimal-diff, systematic-debugging, and `shortcut:` rules of [AGENTS.md](../../../AGENTS.md), stopping as `Blocked` after 2 failed fix attempts; never modify approved docs in `docs/product/`, `docs/requirements/`, `docs/designs/`, `docs/architecture/`, nor run `git commit` / `git push` (only the orchestrator does); run every check mandated by the area's `AGENTS.md` (and [packages/api-client/README.md](../../../packages/api-client/README.md) when OpenAPI changes) after the final edit without automatic package downloads; return the handoff report defined in the `Handoff Rules` section of [AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md).
+Single-file mechanical tasks (`Economy` tier, e.g., README/INDEX sync) are implemented by the orchestrator itself, with no spawned implementer; the independent review in step 4 still runs. For all other tasks, spawn one isolated implementer per task with the model resolved from its tier and a self-contained prompt passing only:
+- Task-specific inputs: the task file path, target area `AGENTS.md`, impacted `README.md` contracts, cited design/story heading or line ranges, and exact `File Scope`.
+- Instructions to follow [AGENTS.md](../../../AGENTS.md) (scope, minimal-diff, debugging, verification, and Git rules), omit any traceability footer ([docs/operations/MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) Rule 7), and return the [docs/delivery/AGENT_WORKFLOW.md#handoff-rules](../../../docs/delivery/AGENT_WORKFLOW.md#handoff-rules) report.
 
 **On a blocker** (instruction conflict, missing requirement, unapproved dependency, schema/security gate): run `node scripts/task-sync.mjs TASK-NNNN blocked`, post an Issue comment stating the required human decision, and halt dependent tasks.
 
 ### 4. Run Isolated Independent Review
 
-When checks pass, spawn a **fresh** isolated reviewer with a model at a tier **at least equal to the implementer's** (`Deep` for Mandatory Deep scopes). Its prompt carries only: the task file path (and parent `US-NNNN` if any), the list of changed files, a short summary of the check output, and on round 2+ a compact `Decisions already made` list of findings rejected as proven *false positive* or *intended* (backed by code, ADR, or spec). The reviewer follows [REVIEW_RUBRIC.md](../../../docs/delivery/REVIEW_RUBRIC.md) and [DEFINITION_OF_DONE.md](../../../docs/delivery/DEFINITION_OF_DONE.md) and inspects the diff itself with read-only Git; do not paste the diff.
+When checks pass, spawn a **fresh** isolated `Independent Reviewer` with an explicit model at a tier **at least equal to the implementer's** (`Deep` for Mandatory Deep scopes). Its prompt carries only: the task file path (and parent `US-NNNN` if any), the list of changed files, a short summary of the check output, and on round 2+ a compact `Decisions already made` list of findings rejected as proven *false positive* or *intended* (backed by code, ADR, or spec). The reviewer follows [docs/delivery/REVIEW_RUBRIC.md](../../../docs/delivery/REVIEW_RUBRIC.md) and [docs/delivery/DEFINITION_OF_DONE.md](../../../docs/delivery/DEFINITION_OF_DONE.md), inspects the diff itself with read-only Git (do not paste the diff), and omits any traceability footer ([docs/operations/MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md) Rule 7):
+- **Claude Code:** `independent-reviewer` agent (read-only Git hook; see [docs/operations/harness/claude-code.md](../../../docs/operations/harness/claude-code.md)).
+- **Antigravity:** `self` subagent under the strict read-only reviewer protocol in [docs/operations/harness/antigravity.md](../../../docs/operations/harness/antigravity.md#antigravity-subagent-roles--context-budget).
 
 If it reports blocking findings (`Must fix` or in-scope `Should fix`): judge each (*real*, *false positive*, or *intended*), record rejected ones in `Decisions already made`, route real ones to an implementer within scope, and re-run all area checks. Round 2+: send the **same** reviewer only the fix delta and `Decisions already made`; spawn a new one only if the change scope changed. Max 3 rounds, then escalate as `Blocked`.
 
@@ -58,7 +60,7 @@ If it reports blocking findings (`Must fix` or in-scope `Should fix`): judge eac
 
 ### 6. Deliver and Report
 
-1. Commit the task alone (`<type>(<area>): <summary> (TASK-NNNN)`) and push the working branch. On the first push of the batch open a draft PR with [`.github/pull_request_template.md`](../../../.github/pull_request_template.md) (one `Closes #N` per task); mark it ready when the batch (one User Story, or at most 4 tasks) is complete. Never merge.
+1. Commit the task alone (`<type>(<area>): <summary> (TASK-NNNN)`) and push the working branch. On the first push of the batch open a draft PR with [.github/pull_request_template.md](../../../.github/pull_request_template.md) (one `Closes #N` per task); mark it ready when the batch (one User Story, or at most 4 tasks) is complete. Never merge.
 2. Run `git status --short --branch` to confirm no scratch artifacts and only expected files changed.
 3. Report to the user with links to modified files, Issues, PR, and board. `Done`, archive, and `Derived Tasks` links are handled after merge by `task-sync`.
-4. Session budget: one orchestrator session handles at most one User Story, 4 tasks, or 2 waves (numbers per the active harness file under `docs/operations/harness/`); then stop and return the `Handoff Rules` handoff of [AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md) instead of starting the next wave.
+4. Session budget: one orchestrator session handles at most one User Story, 4 tasks, or 2 waves (numbers per [docs/operations/MODEL_ROUTING.md](../../../docs/operations/MODEL_ROUTING.md#task-size-and-context-budget) and the active `docs/operations/harness/` file); then stop and return the `Handoff Rules` handoff of [docs/delivery/AGENT_WORKFLOW.md](../../../docs/delivery/AGENT_WORKFLOW.md#handoff-rules) instead of starting the next wave.

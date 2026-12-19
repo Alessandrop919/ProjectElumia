@@ -7,8 +7,7 @@ description: >-
   ProjectElumia Delivery Project v2 board synchronized.
 ---
 
-Read `.agents/skills/github-task-runner/SKILL.md` in full and follow it exactly.
-That file is the single source of truth; resolve its relative links from its own directory.
+Read [.agents/skills/github-task-runner/SKILL.md](../../../.agents/skills/github-task-runner/SKILL.md) in full and follow it exactly (repository-root paths apply directly; relative links resolve from `.agents/skills/github-task-runner/`).
 All human approval gates in `AGENTS.md` still apply.
 
 ## Claude Code term mapping
@@ -20,4 +19,4 @@ All human approval gates in `AGENTS.md` still apply.
 | reviewer reuse (rounds 2+) | `SendMessage` to the same `independent-reviewer` agent with the fix delta and `Decisions already made` |
 | session budget numbers | `Task Size and Context Budget` in `docs/operations/harness/claude-code.md` |
 | model | the `model` and `effort` parameters of the `Agent` tool, always set explicitly per `docs/operations/harness/claude-code.md` |
-| `.dev/logs/delegations.md` | written by the `SubagentStop` hook; read its last rows once per wave. If a row is missing, report `model=unknown \| source=UNAVAILABLE` |
+| harness delegation log/report | `.dev/logs/delegations.md`, written by the `SubagentStop` hook; read its last rows once per wave. If a row is missing, report `model=unknown \| source=UNAVAILABLE` |

@@ -4,6 +4,7 @@
  *
  * Usage:
  *   node scripts/task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run]
+ *   node scripts/task-sync.mjs create-issue <TASK-NNNN|US-NNNN> <draft|ready|blocked> --summary "<one-line summary>" [--dry-run]
  *   node scripts/task-sync.mjs archive <TASK-NNNN> <US-NNNN|misc> [--dry-run]
  *   node scripts/task-sync.mjs sweep [--dry-run]
  *
@@ -37,6 +38,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const PROJECT_ID = 'PVT_kwHOBdqvi84Bt-ji';
 export const STATUS_FIELD_ID = 'PVTSSF_lAHOBdqvi84Bt-jizhsFRrE';
+export const PROJECT_NUMBER = '1';
+export const PROJECT_OWNER = 'Alessandrop919';
+
+export const AREA_LABELS = {
+  'apps/mobile': 'area:mobile',
+  mobile: 'area:mobile',
+  'apps/api': 'area:api',
+  api: 'area:api',
+  supabase: 'area:supabase',
+  'packages/api-client': 'area:api-client',
+  'api-client': 'area:api-client',
+  docs: 'area:docs',
+  root: 'area:root',
+};
+
+export const CREATE_STATUSES = ['draft', 'ready', 'blocked'];
 
 export const STATUSES = {
   draft: { label: 'status:draft', option: 'Draft', display: 'Draft' },
@@ -99,6 +116,221 @@ export function parseTrackingIssue(text) {
     return line;
   });
   return n;
+}
+
+const TRACKING_LINE_RE = /^(- \*\*Tracking Issue:\*\*\s*)(`[^`]*`|[^ \r\n]*)/;
+
+/** Rewrites the first `- **Tracking Issue:** ...` line outside code fences with `` `#N` ``. */
+export function rewriteTrackingIssueLine(text, issueNumber) {
+  const lines = text.split('\n');
+  let found = false;
+  let previous = null;
+  const out = mapOutsideFences(lines, (line) => {
+    if (found) return line;
+    const m = TRACKING_LINE_RE.exec(line);
+    if (!m) return line;
+    found = true;
+    previous = m[2].replace(/^`|`$/g, '');
+    return `- **Tracking Issue:** \`#${issueNumber}\`${line.slice(m[0].length)}`;
+  });
+  const next = out.join('\n');
+  return { text: next, found, previous, changed: found && next !== text };
+}
+
+/** Maps a comma-separated area string (`apps/mobile`, `packages/api-client`, etc.) to `area:*` labels. */
+export function mapAreaLabels(raw) {
+  const tokens = String(raw ?? '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (!tokens.length) throw new Error('no area labels found');
+  const mapped = tokens.map((t) => {
+    const label = AREA_LABELS[t.toLowerCase()];
+    if (!label) throw new Error(`unknown area "${t}"`);
+    return label;
+  });
+  return [...new Set(mapped)];
+}
+
+/** Parses title, area labels, parent story (`US-NNNN` / `#M`), and dependencies outside code fences. */
+export function parseCreateIssueMeta(text, id) {
+  let title = null;
+  let areaRaw = null;
+  let parentStoryId = null;
+  let parentIssue = null;
+  let parentRaw = null;
+  let dependencies = 'none';
+  let hasStatusLine = false;
+  let hasTrackingLine = false;
+
+  mapOutsideFences(text.split('\n'), (line) => {
+    const clean = line.replace(/\r$/, '');
+    if (title === null) {
+      const h1 = /^#\s+(.+)$/.exec(clean);
+      if (h1) {
+        const raw = h1[1].trim();
+        title = raw.startsWith(`${id}:`) ? raw : `${id}: ${raw}`;
+      }
+    }
+    if (areaRaw === null) {
+      const area = /^- \*\*(?:Area \/ Workspace|Impacted Areas):\*\*\s*(.+)$/.exec(clean);
+      if (area) {
+        areaRaw = area[1]
+          .replace(/<!--.*?-->/g, '')
+          .replace(/\s*\([^)]*\)\s*$/, '')
+          .replace(/`/g, '')
+          .trim();
+      }
+    }
+    if (parentRaw === null) {
+      const parent = /^- \*\*Parent User Story:\*\*\s*(.+)$/.exec(clean);
+      if (parent) {
+        parentRaw = parent[1].trim();
+        const us = /(US-\d{4})/.exec(parentRaw);
+        if (us) parentStoryId = us[1];
+        const iss = /#(\d+)/.exec(parentRaw);
+        if (iss) parentIssue = Number(iss[1]);
+      }
+    }
+    const deps = /^- \*\*Dependencies:\*\*\s*(.+)$/.exec(clean);
+    if (deps) dependencies = deps[1].replace(/<!--.*?-->/g, '').replace(/`/g, '').trim() || 'none';
+    if (/^- \*\*Status:\*\* `([^`]*)`/.test(clean)) hasStatusLine = true;
+    if (TRACKING_LINE_RE.test(clean)) hasTrackingLine = true;
+    return line;
+  });
+
+  if (!title) throw new Error(`no "# <Title>" heading in ${id}`);
+  if (areaRaw === null) throw new Error(`no "- **Area / Workspace:**" or "- **Impacted Areas:**" line in ${id}`);
+  const areaLabels = mapAreaLabels(areaRaw);
+  return { title, areaLabels, parentStoryId, parentIssue, parentRaw, dependencies, hasStatusLine, hasTrackingLine };
+}
+
+/** Inserts or updates `- [ ] #<issue> — <title>` in a GitHub Parent Story Issue body's Derived Tasks list. */
+export function upsertIssueDerivedTask(body, { id, issue, title }) {
+  const eol = body.includes('\r\n') ? '\r\n' : '\n';
+  const entry = `- [ ] #${issue} — ${title}`;
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((l) => /^(?:##\s+Derived Tasks|Derived Tasks:)/.test(l.trim()));
+  if (start === -1) {
+    const trimmed = body.replace(/[\r\n]+$/, '');
+    const next = `${trimmed}${trimmed ? eol + eol : ''}## Derived Tasks${eol}${eol}${entry}${eol}`;
+    return { text: next, changed: next !== body };
+  }
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^##\s+/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const hasIssue = new RegExp(`#${issue}\\b`);
+  const hasId = new RegExp(`\\b${id}\\b`);
+  for (let i = start + 1; i < end; i++) {
+    if (hasIssue.test(lines[i])) return { text: body, changed: false };
+    if (hasId.test(lines[i])) {
+      lines[i] = entry;
+      return { text: lines.join(eol), changed: true };
+    }
+  }
+  let insertAt = end;
+  while (insertAt > start + 1 && lines[insertAt - 1].trim() === '') insertAt--;
+  if (insertAt === start + 1 && !/^Derived Tasks:\s*-\s*\[/.test(lines[start])) {
+    lines.splice(insertAt, 0, '', entry);
+  } else {
+    lines.splice(insertAt, 0, entry);
+  }
+  return { text: lines.join(eol), changed: true };
+}
+
+/** Ensures a local US-NNNN file's `## Derived Tasks` links `taskFileName` with `` (`#<issue>`) `` outside code fences. */
+export function upsertStoryDerivedTask(storyText, { id, issue, taskFileName }) {
+  const eol = storyText.includes('\r\n') ? '\r\n' : '\n';
+  const lines = storyText.split(/\r?\n/);
+  let inDerived = false;
+  let fence = null;
+  let start = -1;
+  let end = lines.length;
+
+  for (let i = 0; i < lines.length; i++) {
+    const m = FENCE.exec(lines[i]);
+    if (m) {
+      fence = !fence ? m[1] : m[1] === fence ? null : fence;
+      continue;
+    }
+    if (fence) continue;
+    if (!inDerived && /^## Derived Tasks\s*$/.test(lines[i])) {
+      inDerived = true;
+      start = i;
+      continue;
+    }
+    if (inDerived && /^##\s+/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  if (start === -1) return { text: storyText, changed: false };
+
+  const idRe = new RegExp(`\\b${id}\\b`);
+  const issueRe = new RegExp(`#${issue}\\b`);
+  fence = null;
+  for (let i = start + 1; i < end; i++) {
+    const m = FENCE.exec(lines[i]);
+    if (m) {
+      fence = !fence ? m[1] : m[1] === fence ? null : fence;
+      continue;
+    }
+    if (fence || !idRe.test(lines[i])) continue;
+    const esc = taskFileName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const linkRe = new RegExp(`(\\[` + '`?' + id + '`?' + `(?::[^\\]]*)?\\]\\([^)]*${esc}[^)]*\\))`);
+    const targetRe = new RegExp(`\\]\\([^)]*${esc}[^)]*\\)`);
+    const hasLink = linkRe.test(lines[i]);
+    const hasTarget = targetRe.test(lines[i]);
+    const hasIssue = issueRe.test(lines[i]);
+    if ((hasLink || hasTarget) && hasIssue) return { text: storyText, changed: false };
+    if (hasLink && !hasIssue) {
+      lines[i] = lines[i].replace(linkRe, `$1 (\`#${issue}\`)`);
+      return { text: lines.join(eol), changed: true };
+    }
+    if (hasTarget) {
+      lines[i] = `${lines[i]} (\`#${issue}\`)`;
+      return { text: lines.join(eol), changed: true };
+    }
+    const replacement = `[\`${id}\`](../../delivery/tasks/${taskFileName})${hasIssue ? '' : ` (\`#${issue}\`)`}`;
+    lines[i] = lines[i].replace(idRe, replacement);
+    return { text: lines.join(eol), changed: true };
+  }
+
+  let insertAt = end;
+  while (insertAt > start + 1 && lines[insertAt - 1].trim() === '') insertAt--;
+  const entry = `- [ ] [\`${id}\`](../../delivery/tasks/${taskFileName}) (\`#${issue}\`)`;
+  lines.splice(insertAt, 0, ...(insertAt === start + 1 ? ['', entry] : [entry]));
+  return { text: lines.join(eol), changed: true };
+}
+
+function buildIssueBody(id, relPath, meta, summary) {
+  if (id.startsWith('US-')) {
+    return `Canonical file: ${relPath}\n\nSummary: ${summary}\n\n## Derived Tasks\n`;
+  }
+  return [
+    `Canonical file: ${relPath}`,
+    `Parent User Story: ${meta.parentRaw ?? 'N/A'}`,
+    `Dependencies: ${meta.dependencies ?? 'none'}`,
+    '',
+    `Summary: ${summary}`,
+    '',
+  ].join('\n');
+}
+
+function findArchivedTaskFile(root, id) {
+  const archive = join(root, 'docs', 'delivery', 'tasks', 'archive');
+  if (!existsSync(archive)) return null;
+  for (const d of readdirSync(archive, { withFileTypes: true })) {
+    if (!d.isDirectory()) continue;
+    const sub = join(archive, d.name);
+    const hit = readdirSync(sub).find((f) => f.startsWith(`${id}-`) && f.endsWith('.md'));
+    if (hit) return join(sub, hit);
+  }
+  return null;
 }
 
 /** Prepends two directory levels to links starting with `../` (outside code fences). */
@@ -171,8 +403,12 @@ export function archiveTask(root, taskId, dirName, { dryRun }) {
   return { src, dest, method, storiesUpdated, hasLinks: /\]\(\.\.\//.test(readFileSync(dryRun ? src : dest, 'utf8')) };
 }
 
-function gh(args) {
-  return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+function gh(args, input) {
+  return execFileSync('gh', args, {
+    encoding: 'utf8',
+    input,
+    stdio: [input !== undefined ? 'pipe' : 'ignore', 'pipe', 'pipe'],
+  }).trim();
 }
 
 function fmt(args) {
@@ -185,6 +421,8 @@ const OPTION_QUERY =
   'query($p:ID!){node(id:$p){... on ProjectV2{field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name}}}}}}';
 const SET_MUTATION =
   'mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}}';
+export const ADD_SUB_ISSUE_MUTATION =
+  'mutation($p:ID!,$c:ID!){addSubIssue(input:{issueId:$p,subIssueId:$c}){issue{number}subIssue{number}}}';
 
 function fail(msg) {
   console.error(`task-sync: ${msg}`);
@@ -252,6 +490,134 @@ function syncStatus(root, id, status, dryRun) {
     die(`failed after updating [${done.join(', ') || 'nothing'}] for ${id}/#${issue}: ${firstLine(e)}`);
   }
   console.log(`task-sync: ${id} -> ${st.display} (issue #${issue}); updated ${done.join(', ')}`);
+}
+
+/**
+ * Creates a mirrored GitHub Issue, adds it to Project #1, backfills `- **Tracking Issue:**`,
+ * sets the Project Status field, and attaches a native sub-issue + parent Derived Tasks entry.
+ */
+export function createIssue(root, id, status, { summary, dryRun = false, runGh = gh, log = console.log }) {
+  if (!/^(TASK|US)-\d{4}$/.test(id)) throw new Error(`invalid id "${id}"`);
+  if (!CREATE_STATUSES.includes(status)) {
+    throw new Error(`create-issue status must be draft|ready|blocked, got "${status}"`);
+  }
+  const cleanSummary = String(summary ?? '').trim();
+  if (!cleanSummary) throw new Error('create-issue requires a non-empty --summary');
+
+  const file = findCanonicalFile(root, id);
+  if (!file) {
+    const archived = id.startsWith('TASK-') ? findArchivedTaskFile(root, id) : null;
+    if (archived) {
+      const relArch = relative(root, archived).replaceAll('\\', '/');
+      die(`file for ${id} is already archived at ${relArch}; refusing to create issue`);
+    }
+    die(`file for ${id} not found`);
+  }
+  const rel = relative(root, file).replaceAll('\\', '/');
+  const text = readFileSync(file, 'utf8');
+  const existingIssue = parseTrackingIssue(text);
+  if (existingIssue !== null) {
+    die(`${id} already has Tracking Issue #${existingIssue} in ${rel}; refusing to create duplicate`);
+  }
+
+  const meta = parseCreateIssueMeta(text, id);
+  if (!meta.hasTrackingLine) die(`no "- **Tracking Issue:**" line in ${rel}`);
+  if (!meta.hasStatusLine) die(`no "- **Status:**" line in ${rel}`);
+
+  const parentStoryFile = meta.parentStoryId ? findCanonicalFile(root, meta.parentStoryId) : null;
+  let parentIssue = meta.parentIssue;
+  if (parentIssue === null && parentStoryFile) {
+    parentIssue = parseTrackingIssue(readFileSync(parentStoryFile, 'utf8'));
+  }
+
+  const st = STATUSES[status];
+  const typeLabel = id.startsWith('US-') ? 'type:story' : 'type:task';
+  const labels = [typeLabel, ...meta.areaLabels, st.label];
+  const body = buildIssueBody(id, rel, meta, cleanSummary);
+
+  if (dryRun) {
+    log(fmt(['issue', 'create', '--title', meta.title, '--label', labels.join(','), '--body', body]));
+    log(fmt(['project', 'item-add', PROJECT_NUMBER, '--owner', PROJECT_OWNER, '--url', '<issue url>', '--format', 'json']));
+    log(`file edit: ${rel}: Tracking Issue -> \`#<new>\`, Status -> \`${st.display}\``);
+    log(fmt(['api', 'graphql', '-f', `query=${OPTION_QUERY}`, '-f', `p=${PROJECT_ID}`]) + `   # resolve option id for "${st.option}"`);
+    log(fmt(['api', 'graphql', '-f', `query=${SET_MUTATION}`, '-f', `p=${PROJECT_ID}`, '-f', 'i=<item id>', '-f', `f=${STATUS_FIELD_ID}`, '-f', `o=<option id: ${st.option}>`]));
+    if (parentIssue !== null) {
+      log(fmt(['issue', 'view', String(parentIssue), '--json', 'id']));
+      log(fmt(['issue', 'view', '<new>', '--json', 'id']));
+      log(`gh api graphql --input -   # addSubIssue(issueId=<#${parentIssue} node>, subIssueId=<new node>)`);
+      log(fmt(['issue', 'view', String(parentIssue), '--json', 'body']) + '   # check/update Derived Tasks');
+      log(fmt(['issue', 'edit', String(parentIssue), '--body', '<updated Derived Tasks>']));
+      if (parentStoryFile) {
+        const relStory = relative(root, parentStoryFile).replaceAll('\\', '/');
+        log(`file edit: ${relStory}: ensure Derived Tasks links ${basename(file)} (\`#<new>\`)`);
+      }
+    } else if (meta.parentStoryId) {
+      log(`note: ${meta.parentStoryId} has no Tracking Issue yet; sub-issue link skipped`);
+    }
+    log(`task-sync [dry-run]: create-issue ${id} (${st.display}); nothing changed`);
+    return { dryRun: true, id, status, title: meta.title, labels, body, parentIssue };
+  }
+
+  const issueUrl = runGh(['issue', 'create', '--title', meta.title, '--label', labels.join(','), '--body', body]);
+  const urlMatch = /\/issues\/(\d+)$/.exec(issueUrl);
+  if (!urlMatch) die(`unexpected gh issue create output: ${issueUrl}`);
+  const issueNum = Number(urlMatch[1]);
+
+  // Backfill Tracking Issue and Status immediately so a downstream failure never leaves an orphan on retry.
+  const tracked = rewriteTrackingIssueLine(text, issueNum);
+  const statusEdited = rewriteStatusLine(tracked.text, st.display);
+  writeFileSync(file, statusEdited.text);
+
+  const done = ['issue', 'file'];
+  try {
+    const itemOut = runGh(['project', 'item-add', PROJECT_NUMBER, '--owner', PROJECT_OWNER, '--url', issueUrl, '--format', 'json']);
+    let itemId = JSON.parse(itemOut || '{}')?.id;
+    let childNodeId = null;
+    if (!itemId) {
+      childNodeId = JSON.parse(runGh(['issue', 'view', String(issueNum), '--json', 'id'])).id;
+      const items = JSON.parse(runGh(['api', 'graphql', '-f', `query=${ITEM_QUERY}`, '-f', `id=${childNodeId}`]));
+      itemId = items.data.node.projectItems.nodes.find((n) => n.project.id === PROJECT_ID)?.id;
+    }
+    if (!itemId) die(`failed to add issue #${issueNum} to Project #1`);
+    done.push('project-item');
+
+    const field = JSON.parse(runGh(['api', 'graphql', '-f', `query=${OPTION_QUERY}`, '-f', `p=${PROJECT_ID}`]));
+    const optionId = field.data.node.field.options.find((o) => o.name === st.option)?.id;
+    if (!optionId) die(`Project Status option "${st.option}" not found`);
+    runGh(['api', 'graphql', '-f', `query=${SET_MUTATION}`, '-f', `p=${PROJECT_ID}`, '-f', `i=${itemId}`, '-f', `f=${STATUS_FIELD_ID}`, '-f', `o=${optionId}`]);
+    done.push('board');
+
+    if (parentIssue !== null) {
+      const parentNodeId = JSON.parse(runGh(['issue', 'view', String(parentIssue), '--json', 'id'])).id;
+      if (!childNodeId) childNodeId = JSON.parse(runGh(['issue', 'view', String(issueNum), '--json', 'id'])).id;
+      const payload = JSON.stringify({
+        query: ADD_SUB_ISSUE_MUTATION,
+        variables: { p: parentNodeId, c: childNodeId },
+      });
+      runGh(['api', 'graphql', '--input', '-'], payload);
+      done.push('sub-issue');
+
+      const parentBody = JSON.parse(runGh(['issue', 'view', String(parentIssue), '--json', 'body'])).body ?? '';
+      const nextParentBody = upsertIssueDerivedTask(parentBody, { id, issue: issueNum, title: meta.title });
+      if (nextParentBody.changed) {
+        runGh(['issue', 'edit', String(parentIssue), '--body', nextParentBody.text]);
+        done.push('parent-issue-body');
+      }
+      if (parentStoryFile) {
+        const storyText = readFileSync(parentStoryFile, 'utf8');
+        const nextStory = upsertStoryDerivedTask(storyText, { id, issue: issueNum, taskFileName: basename(file) });
+        if (nextStory.changed) {
+          writeFileSync(parentStoryFile, nextStory.text);
+          done.push('parent-story-file');
+        }
+      }
+    }
+  } catch (e) {
+    die(`failed after updating [${done.join(', ')}] for ${id}/#${issueNum}: ${firstLine(e)}`);
+  }
+
+  log(`task-sync: create-issue ${id} -> #${issueNum} (${st.display}); updated ${done.join(', ')}`);
+  return { dryRun: false, id, issue: issueNum, url: issueUrl, parentIssue, done };
 }
 
 function taskStatus(text) {
@@ -330,11 +696,48 @@ function firstLine(e) {
   return String(e?.stderr || e?.message || e).trim().split('\n')[0];
 }
 
+/** Parses CLI arguments for `create-issue`. */
+export function parseCreateIssueArgs(argv) {
+  let dryRun = false;
+  let summary = null;
+  const positional = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--dry-run') {
+      dryRun = true;
+    } else if (a === '--summary') {
+      if (i + 1 >= argv.length) throw new Error('--summary requires a value');
+      summary = argv[++i];
+    } else if (a.startsWith('--summary=')) {
+      summary = a.slice('--summary='.length);
+    } else {
+      positional.push(a);
+    }
+  }
+  if (positional.length !== 3 || positional[0] !== 'create-issue') {
+    throw new Error('invalid create-issue arguments');
+  }
+  const [, id, status] = positional;
+  if (!/^(TASK|US)-\d{4}$/.test(id) || !CREATE_STATUSES.includes(status) || !summary?.trim()) {
+    throw new Error('invalid create-issue arguments');
+  }
+  return { id, status, summary: summary.trim(), dryRun };
+}
+
 function main(argv) {
   const dryRun = argv.includes('--dry-run');
   const args = argv.filter((a) => a !== '--dry-run');
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  const usage = 'usage: task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run] | archive <TASK-NNNN> <US-NNNN|misc> [--dry-run] | sweep [--dry-run]';
+  const usage = 'usage: task-sync.mjs <TASK-NNNN|US-NNNN> <draft|ready|in-progress|in-review|blocked|done> [--dry-run] | create-issue <TASK-NNNN|US-NNNN> <draft|ready|blocked> --summary "<text>" [--dry-run] | archive <TASK-NNNN> <US-NNNN|misc> [--dry-run] | sweep [--dry-run]';
+  if (args[0] === 'create-issue') {
+    try {
+      const parsed = parseCreateIssueArgs(argv);
+      createIssue(root, parsed.id, parsed.status, { summary: parsed.summary, dryRun: parsed.dryRun });
+    } catch (e) {
+      fail(e.message === 'invalid create-issue arguments' ? usage : e.message);
+    }
+    return;
+  }
   if (args[0] === 'sweep') {
     if (args.length !== 1) fail(usage);
     try {
