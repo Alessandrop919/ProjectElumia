@@ -5,7 +5,7 @@
 - **ID:** `TASK-0080`
 - **Tracking Issue:** `#122`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~150 lines`
@@ -18,7 +18,7 @@ Prevent `area-implementer` subagents in Claude Code from executing Git mutations
    - Inspects Claude Code `PreToolUse` payloads (`tool_name`, `tool_input`).
    - **File write/read guards (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `Read`):**
      - Deny reading or writing `.env` / `.env.*` (except `.env.example`), `supabase/signing_keys.json`, and `supabase/.temp/**` (path-normalized across `/` and `\`, rejecting `..` traversal outside repo root if resolvable).
-     - Deny writing (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) to approved specification directories that `Area Implementer` must never autonomously edit per [AGENTS.md](../../../AGENTS.md): `docs/product/**`, `docs/requirements/**`, `docs/designs/**`, `docs/architecture/**`, as well as `CLAUDE.md` / `.claude/CLAUDE.md`.
+     - Deny writing (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`) to approved specification directories that `Area Implementer` must never autonomously edit per [AGENTS.md](../../../../../AGENTS.md): `docs/product/**`, `docs/requirements/**`, `docs/designs/**`, `docs/architecture/**`, as well as `CLAUDE.md` / `.claude/CLAUDE.md`.
    - **Shell command guards (`Bash`, `PowerShell`):**
      - Deny Git history/branch/remote/PR mutations reserved strictly to the orchestrator or human: `git commit`, `git push`, `git switch`, `git checkout`, `git merge`, `git rebase`, `git reset`, `git branch -d/-D/-m/-M`, `git tag`, and `gh pr *` / `gh issue *` / `gh project *` (matching subcommands even after global flags like `git -C <dir> commit` or chained via `;`, `&&`, `||`, `|`, newlines). Allow read-only Git (`status`, `diff`, `log`, `show`) and area verification commands (`uv`, `pnpm`, `npx`, `node`).
    - Fails closed (`exit 2` + `permissionDecision: "deny"`) on malformed JSON or missing `tool_input`.
