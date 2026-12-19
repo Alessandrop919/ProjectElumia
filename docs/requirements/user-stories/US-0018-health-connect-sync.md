@@ -5,7 +5,7 @@
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs` (`supabase` only if the technical design requires a schema change)
-- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 8) and Section 3.7 (*Health Data Integration*)
+- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 9) and Section 3.7 (*Health Data Integration*)
 - **Related Designs / ADRs:** [US-0014](US-0014-samsung-health-export-import.md), ADR-0003 (pending), a US-0018 technical design (pending); [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Statement

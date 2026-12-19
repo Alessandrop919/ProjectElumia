@@ -33,16 +33,19 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0014: Samsung Health Export Import | [US-0014-samsung-health-export-import.md](requirements/user-stories/US-0014-samsung-health-export-import.md) | Story: health data archive, consent, workout import, External Activities |
 | US-0018: Health Connect Continuous Sync | [US-0018-health-connect-sync.md](requirements/user-stories/US-0018-health-connect-sync.md) | Story: Android read-only sync of Samsung Health data via Health Connect |
 | US-0019: Full Health Data Archive | [US-0019-full-health-data-archive.md](requirements/user-stories/US-0019-full-health-data-archive.md) | Story: import of every export category, chunked and resumable |
+| US-0020: Nutrition Core & Saved Meals | [US-0020-nutrition-core.md](requirements/user-stories/US-0020-nutrition-core.md) | Story: daily calorie/macro diary, Open Food Facts proxy & snapshots, custom foods, barcode, Saved Meals |
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
 | US-0005 Workout Templates Design | [us-0005-workout-templates.md](designs/features/us-0005-workout-templates.md) | Technical design of private reusable workout templates and weight suggestions |
 | US-0014 Samsung Health Import Design | [us-0014-samsung-health-export-import.md](designs/features/us-0014-samsung-health-export-import.md) | Technical design of the health data archive, export import, and External Activities |
 | US-0019 Full Health Data Archive Design | [us-0019-full-health-data-archive.md](designs/features/us-0019-full-health-data-archive.md) | Design addendum: storage measurement, category and record rules, chunked upload |
+| US-0020 Nutrition Core & Saved Meals Design | [us-0020-nutrition-core.md](designs/features/us-0020-nutrition-core.md) | Technical design of Nutrition Core, Open Food Facts proxy, inline snapshots, barcode scan, and Saved Meals |
 | Frontend Design System & Space Themes | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, space themes, typography, component specs |
 | ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Auth boundary, JWKS verification, RLS role |
 | ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
 | ADR-0003: Health Data Archive, Source Rules, Consent & Upload | [ADR-0003-health-data-archive-source-rules-consent-upload.md](architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) | Per-user JSONB archive, source and overlap rules, consent, client-driven upload |
+| ADR-0004: Open Food Facts Proxy, In-Process Cache & Snapshots | [ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md](architecture/adr/ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) | Application-plane Open Food Facts proxy, bounded in-process LRU/TTL cache, and immutable per-user snapshots |
 
 ## Delivery & Tasks
 

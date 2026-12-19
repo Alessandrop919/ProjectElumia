@@ -5,7 +5,7 @@
 - **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, supabase, docs` (`supabase`: table `app.health_archive_imports`, decision `S1`)
-- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 7) and Section 3.7 (*Health Data Integration*)
+- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 8) and Section 3.7 (*Health Data Integration*)
 - **Related Designs / ADRs:** [US-0014](US-0014-samsung-health-export-import.md) (`Done`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`), [US-0014 technical design](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), [US-0019 technical design addendum](../../designs/features/us-0019-full-health-data-archive.md) (`Approved`)
 
 ## Statement
