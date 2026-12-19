@@ -5,10 +5,11 @@
 - **ID:** `TASK-0057`
 - **Tracking Issue:** `#90`
 - **Parent User Story:** `US-0019` (`#82`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Assigned Role:** `Area Implementer`
 - **Dependencies:** `TASK-0050, TASK-0051, TASK-0052, TASK-0053, TASK-0054, TASK-0055, TASK-0056`
+- **Size estimate:** `5 files / ~50 lines`
 
 ## Technical Objective
 
@@ -45,6 +46,6 @@ Update the impacted README contracts (`Interface`, `Invariants`, `Side Effects`,
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Independent review verdict: `PASS` (no blocking findings; verified against delivered `US-0019` code and `node scripts/verify-governance.mjs`).

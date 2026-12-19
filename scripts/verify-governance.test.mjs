@@ -185,7 +185,7 @@ test('checkMarkdownLinks resolves docs/templates/*.md links from declared destin
   });
 });
 
-test('checkMarkdownLinks enforces links in non-Done active tasks and archived tasks, skipping only top-level Done legacy tasks', () => {
+test('checkMarkdownLinks enforces links across all active tasks (including Status: Done) and archived tasks', () => {
   withFixture(seedCleanFixture, (root) => {
     writeRel(
       root,
@@ -205,16 +205,16 @@ test('checkMarkdownLinks enforces links in non-Done active tasks and archived ta
     );
     writeRel(
       root,
-      'docs/delivery/tasks/TASK-0050-legacy-done.md',
+      'docs/delivery/tasks/TASK-0050-done-broken.md',
       [
-        '# TASK-0050: Legacy Done Task',
+        '# TASK-0050: Done Task Broken Link',
         '',
         '- **ID:** `TASK-0050`',
         '- **Tracking Issue:** `#83`',
         '- **Status:** `Done`',
         '- **Area / Workspace:** `supabase`',
         '',
-        'Legacy broken link: [typo](../designs/missing.md).',
+        'Broken link: [typo](../designs/missing.md).',
         '',
       ].join('\n'),
     );
@@ -232,8 +232,9 @@ test('checkMarkdownLinks enforces links in non-Done active tasks and archived ta
     );
 
     const violations = checkMarkdownLinks(root);
-    assert.equal(violations.length, 2, JSON.stringify(violations));
+    assert.equal(violations.length, 3, JSON.stringify(violations));
     assert.ok(violations.some((v) => v.file === 'docs/delivery/tasks/TASK-0094-active-broken.md' && v.line === 9));
+    assert.ok(violations.some((v) => v.file === 'docs/delivery/tasks/TASK-0050-done-broken.md' && v.line === 8));
     assert.ok(
       violations.some(
         (v) => v.file === 'docs/delivery/tasks/archive/US-0001/TASK-0001-archived-broken.md' && v.line === 5,

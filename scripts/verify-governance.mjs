@@ -43,8 +43,8 @@ const VALID_TASK_AREAS = new Set([
   'root',
 ]);
 
-// shortcut: pre-TASK-0065 active tasks lack `- **Size estimate:**`, remove once TASK-0029 and TASK-0057 are sized or archived
-const LEGACY_UNSIZED_TASK_IDS = new Set(['TASK-0029', 'TASK-0057']);
+// shortcut: pre-TASK-0065 active task lacks `- **Size estimate:**`, remove once TASK-0029 is sized or archived
+const LEGACY_UNSIZED_TASK_IDS = new Set(['TASK-0029']);
 
 const MAX_TASK_FILES = 5;
 const MAX_TASK_LINES = 300;
@@ -371,21 +371,6 @@ export function checkDocsIndex(rootDir, { trackedFiles } = {}) {
   return violations;
 }
 
-function isTopLevelDoneTask(relFile, rawText) {
-  if (!/^docs\/delivery\/tasks\/TASK-\d{4}[^/]*\.md$/.test(relFile)) return false;
-  let done = false;
-  let found = false;
-  forEachLineOutsideFences(rawText, (line) => {
-    if (found) return;
-    const m = /^- \*\*Status:\*\* `([^`]*)`/.exec(line.replace(/\r$/, ''));
-    if (m) {
-      found = true;
-      done = m[1].trim() === 'Done';
-    }
-  });
-  return done;
-}
-
 /** 3. Relative Markdown link check across governance, docs, skills/adapters, and tracked READMEs. */
 export function checkMarkdownLinks(rootDir, { trackedFiles } = {}) {
   const candidates = new Set();
@@ -410,9 +395,6 @@ export function checkMarkdownLinks(rootDir, { trackedFiles } = {}) {
     const rawText = readFileSync(join(rootDir, relFile), 'utf8');
     const baseDir = resolveTemplateBaseDir(absRoot, relFile, rawText);
     const isTemplate = relFile.startsWith('docs/templates/');
-
-    // shortcut: skip unarchived legacy Status: Done tasks under docs/delivery/tasks/ (TASK-0050..TASK-0056 have pre-existing ../designs/ typos), remove once legacy Done tasks are fixed or archived
-    if (isTopLevelDoneTask(relFile, rawText)) continue;
 
     forEachLineOutsideFences(rawText, (line, lineNo) => {
       for (const rawTarget of extractLineMarkdownLinks(line)) {

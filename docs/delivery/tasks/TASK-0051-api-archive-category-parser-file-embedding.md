@@ -12,11 +12,11 @@
 
 ## Technical Objective
 
-Implement the pure parsing layer of Sections 2 and 3 of [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md): archived and excluded categories, time rules T1–T3, `NULL` offset (`D3`), `datauuid` and `row-sha256:` identifiers (`D4`), source rule (`D5`, `D6`), payload envelope with `export_id` validation, file-name validation and `files.<field>` merge rules, record caps. No database access. `com.samsung.shealth.exercise` delegates to the existing US-0014 parser and projection. Covers `AC-1`, `AC-2`, `AC-3` and the `AC-7` rules.
+Implement the pure parsing layer of Sections 2 and 3 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md): archived and excluded categories, time rules T1–T3, `NULL` offset (`D3`), `datauuid` and `row-sha256:` identifiers (`D4`), source rule (`D5`, `D6`), payload envelope with `export_id` validation, file-name validation and `files.<field>` merge rules, record caps. No database access. `com.samsung.shealth.exercise` delegates to the existing US-0014 parser and projection. Covers `AC-1`, `AC-2`, `AC-3` and the `AC-7` rules.
 
 ## File Scope
 
-- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/health/samsung_exercise_csv.py`, `apps/api/tests/test_samsung_exercise_csv.py`, [us-0019-full-health-data-archive.md](../designs/features/us-0019-full-health-data-archive.md) (Sections 2, 3, 7)
+- **Files to read before starting:** `apps/api/AGENTS.md`, `apps/api/README.md`, `apps/api/src/api/health/samsung_exercise_csv.py`, `apps/api/tests/test_samsung_exercise_csv.py`, [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) (Sections 2, 3, 7)
 - **Files to create / modify:**
   - Create `apps/api/src/api/health/archive_parser.py`
   - Create `apps/api/tests/test_archive_parser.py`

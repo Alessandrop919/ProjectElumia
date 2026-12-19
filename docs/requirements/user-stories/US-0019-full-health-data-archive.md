@@ -2,7 +2,7 @@
 
 - **ID:** `US-0019`
 - **Tracking Issue:** `#82`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, supabase, docs` (`supabase`: table `app.health_archive_imports`, decision `S1`)
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 7) and Section 3.7 (*Health Data Integration*)
