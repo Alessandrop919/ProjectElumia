@@ -2,8 +2,20 @@
 
 ## Overview
 
-Source layout container (`src/`) packaged by `uv_build` for the `ProjectElumia` backend workspace (`apps/api/`). Houses the installable `api` Python package exposing the ProjectElumia FastAPI ASGI service.
+`uv_build` `src/` container for `apps/api/`, housing the installable `api` FastAPI package.
 
-## Subdirectories & Boundaries
+## Interface
 
-- `api`: [./api/README.md](./api/README.md) — Core FastAPI ASGI package (`api.main:app`) exposing `GET /health`, `/v1/me`, `/v1/exercises`, `/v1/workouts`, and `/v1/workout-templates` with `config.py`, `auth/`, `db/`, `routers/`, and `schemas/`.
+- `api`: [./api/README.md](./api/README.md) — ASGI package (`api.main:app`) containing `config.py`, `auth/`, `db/`, `routers/`, `health/`, and `schemas/`.
+
+## Invariants
+
+- `uv_build` package boundary; runtime contracts live in [./api/README.md](./api/README.md).
+
+## Side Effects
+
+- None at container level; see [./api/README.md](./api/README.md).
+
+## Verification
+
+Run from `apps/api/`: `uv run ruff check`, `uv run pytest -rs`.

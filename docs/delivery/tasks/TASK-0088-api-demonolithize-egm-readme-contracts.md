@@ -5,7 +5,7 @@
 - **ID:** `TASK-0088`
 - **Tracking Issue:** `#130`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0057`
 - **Size estimate:** `4 files / ~180 lines`
@@ -55,4 +55,4 @@ Reduce the mandatory pre-edit context load of `apps/api` EGM `README.md` contrac
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS — isolated review verified all 4 apps/api README.md contracts (aggregate 33,099 -> 13,134 bytes, -60.3%; src/api/README.md 20,646 -> 5,778 bytes), canonical EGM sections, 100% module/invariant coverage, zero broken links/references, and ruff/pytest/openapi checks; 0 findings.`
