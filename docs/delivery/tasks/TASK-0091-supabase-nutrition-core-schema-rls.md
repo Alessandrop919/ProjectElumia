@@ -5,7 +5,7 @@
 - **ID:** `TASK-0091`
 - **Tracking Issue:** `#145`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~230 lines`
@@ -50,4 +50,4 @@ Create the additive, passwordless PostgreSQL 17 migration for the core nutrition
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (0 Must/Should fix; Nice to have: codify manual RLS/FK smoke checks in TASK-0098).
