@@ -36,6 +36,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
+| US-0005 Workout Templates Design | [us-0005-workout-templates.md](designs/features/us-0005-workout-templates.md) | Technical design of private reusable workout templates and weight suggestions |
 | US-0014 Samsung Health Import Design | [us-0014-samsung-health-export-import.md](designs/features/us-0014-samsung-health-export-import.md) | Technical design of the health data archive, export import, and External Activities |
 | US-0019 Full Health Data Archive Design | [us-0019-full-health-data-archive.md](designs/features/us-0019-full-health-data-archive.md) | Design addendum: storage measurement, category and record rules, chunked upload |
 | Frontend Design System & Space Themes | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, space themes, typography, component specs |
@@ -59,25 +60,33 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Document | Path | Purpose |
 | :--- | :--- | :--- |
 | Agent Tooling & Portability | [AGENT_TOOLING.md](operations/AGENT_TOOLING.md) | EGM review, subagent rules, GitHub Project, harness portability |
+| EGM Plugin Reference | [EGM_REFERENCE.md](operations/EGM_REFERENCE.md) | On-demand reference for EGM plugin skills, invocation modes, and review rubrics |
 | Model Selection & Delegation Routing | [MODEL_ROUTING.md](operations/MODEL_ROUTING.md) | Harness-neutral routing rules and tiers |
-| Antigravity Model Mapping | [harness/antigravity.md](operations/harness/antigravity.md) | Antigravity models per tier, delegation log, inactive audit hooks proposal |
+| Antigravity Model Mapping | [harness/antigravity.md](operations/harness/antigravity.md) | Antigravity models per tier, subagent roles, delegation report, and active audit hooks |
 | Claude Code Model Mapping | [harness/claude-code.md](operations/harness/claude-code.md) | Claude models per tier, project agents, task size and context budget |
+| Task Sync & Archive CLI | [task-sync.mjs](../scripts/task-sync.mjs) | Syncs task statuses to GitHub Issues/Project v2, archives done tasks, and sweeps merged PRs |
 | Delegation Report Script | [delegation-report.mjs](../scripts/agent-audit/delegation-report.mjs) | Reports subagent delegations from Antigravity and Claude Code transcripts (metadata only) |
-| Stop Hook Report Helper | [hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Inactive `Stop` hook helper (proposal) |
-| PreToolUse Audit Helper | [hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Inactive `PreToolUse` subagent audit helper (proposal) |
+| Stop Hook Report Helper | [hook-stop-report.mjs](../scripts/agent-audit/hook-stop-report.mjs) | Active Antigravity `Stop` hook generating per-session delegation reports to `.dev/logs/session-delegation-report.md` |
+| PreToolUse Audit Helper | [hook-pre-invoke-subagent.mjs](../scripts/agent-audit/hook-pre-invoke-subagent.mjs) | Active Antigravity `PreToolUse` hook auditing and enforcing `Model` on `invoke_subagent` calls |
+| Antigravity Safety Guard Hook | [hook-antigravity-guard.mjs](../scripts/agent-audit/hook-antigravity-guard.mjs) | Active Antigravity `PreToolUse` guard blocking secret reads, force pushes, and unapproved doc edits |
+| Agent Require Model & Effort Hook | [hook-agent-require-model.mjs](../scripts/agent-audit/hook-agent-require-model.mjs) | Active Claude Code `PreToolUse` hook requiring explicit `model` and `effort` on `Agent` delegations |
+| Implementer Scope & Git Guard Hook | [hook-implementer-scope-guard.mjs](../scripts/agent-audit/hook-implementer-scope-guard.mjs) | Active Claude Code `PreToolUse` hook enforcing `area-implementer` secret, doc, and Git guardrails |
 | Reviewer Read-only Git Hook | [hook-reviewer-readonly-bash.mjs](../scripts/agent-audit/hook-reviewer-readonly-bash.mjs) | Active `PreToolUse` guard limiting `independent-reviewer` Bash to read-only Git |
 | SubagentStop Delegation Log Hook | [hook-subagent-stop-log.mjs](../scripts/agent-audit/hook-subagent-stop-log.mjs) | Active `SubagentStop` hook upserting one metadata row per subagent into the Git-ignored `.dev/logs/delegations.md` |
+| Antigravity Hooks Config | [hooks.json](../.agents/hooks.json) | Workspace `PreToolUse` and `Stop` hook wiring for Antigravity |
 | GitHub Task Planner Skill | [SKILL.md](../.agents/skills/github-task-planner/SKILL.md) | Decomposes approved stories into tasks, Issues, and Project items |
 | GitHub Task Runner Skill | [SKILL.md](../.agents/skills/github-task-runner/SKILL.md) | Runs `Ready` tasks with isolated implementation and review subagents |
-| Claude Code Adapter Layer | [.claude/skills/](../.claude/skills/) · [.claude/rules/](../.claude/rules/) · [.claude/agents/](../.claude/agents/) | Skill wrappers, per-area rule pointers, implementer/reviewer agents |
+| Claude Code Adapter Layer | [.claude/skills/](../.claude/skills/) · [.claude/rules/](../.claude/rules/) · [.claude/agents/](../.claude/agents/) | Skill wrappers, per-area rule pointers (`api`, `api-client`, `mobile`, `supabase`), implementer/reviewer agents |
 | ADR Template | [ADR_TEMPLATE.md](templates/ADR_TEMPLATE.md) | Template for ADRs |
 | User Story Template | [USER_STORY_TEMPLATE.md](templates/USER_STORY_TEMPLATE.md) | Template for user stories |
 | Task Template | [TASK_TEMPLATE.md](templates/TASK_TEMPLATE.md) | Template for atomic tasks |
 | Pull Request Template | [pull_request_template.md](../.github/pull_request_template.md) | Checklist for every pull request |
 | Git Hooks | [.githooks/](../.githooks/) | `pre-commit` and `pre-push` hooks protecting `main` |
-| Claude Code Settings | [settings.json](../.claude/settings.json) | Project permission rules (`deny`/`ask`) for Claude Code |
+| Claude Code Settings | [settings.json](../.claude/settings.json) | Project permission rules (`deny`/`ask`) and hooks for Claude Code |
 | GitHub Story Issue Template | [user_story.yml](../.github/ISSUE_TEMPLATE/user_story.yml) | Issue form mirroring the story template |
 | GitHub Task Issue Template | [task.yml](../.github/ISSUE_TEMPLATE/task.yml) | Issue form mirroring the task template |
+| GitHub CI Workflow | [ci.yml](../.github/workflows/ci.yml) | Path-filtered PR CI running mobile, api, api-client, and agent-audit script checks |
+| GitHub Post-Merge Sweep Workflow | [post-merge-sweep.yml](../.github/workflows/post-merge-sweep.yml) | Post-merge workflow running `task-sync sweep` on pushes to `main` and opening cleanup PRs |
 
 ## Maintenance Rules
 
