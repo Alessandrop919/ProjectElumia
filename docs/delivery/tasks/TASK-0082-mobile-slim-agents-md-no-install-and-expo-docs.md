@@ -5,7 +5,7 @@
 - **ID:** `TASK-0082`
 - **Tracking Issue:** `#124`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~45 lines`
@@ -51,4 +51,4 @@ Cut `apps/mobile/AGENTS.md` token overhead by ~50–55% (~1,470 -> ~650 tokens) 
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Round 1; zero findings; verified `2,655` bytes, all 5 relative links, mobile governance preservation, and `npx --no-install tsc --noEmit`, `expo lint`, `jest` 25/25 suites / 253/253 tests).
