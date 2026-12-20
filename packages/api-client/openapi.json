@@ -52,6 +52,406 @@
         "title": "ActivityHistoryListResponse",
         "type": "object"
       },
+      "ApplySavedMealRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entry_date": {
+            "format": "date",
+            "title": "Entry Date",
+            "type": "string"
+          },
+          "meal_slot": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snacks"
+            ],
+            "title": "Meal Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_date",
+          "meal_slot"
+        ],
+        "title": "ApplySavedMealRequest",
+        "type": "object"
+      },
+      "BarcodeLookupResponse": {
+        "properties": {
+          "barcode": {
+            "title": "Barcode",
+            "type": "string"
+          },
+          "food": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FoodCandidateResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "found": {
+            "title": "Found",
+            "type": "boolean"
+          },
+          "prefill_brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefill Brand"
+          },
+          "prefill_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefill Name"
+          }
+        },
+        "required": [
+          "barcode",
+          "found",
+          "food",
+          "prefill_name",
+          "prefill_brand"
+        ],
+        "title": "BarcodeLookupResponse",
+        "type": "object"
+      },
+      "CreateNutritionDiaryEntryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entry_date": {
+            "format": "date",
+            "title": "Entry Date",
+            "type": "string"
+          },
+          "item": {
+            "discriminator": {
+              "mapping": {
+                "custom": "#/components/schemas/DiaryCustomFoodItemInput",
+                "open_food_facts": "#/components/schemas/DiaryOffFoodItemInput"
+              },
+              "propertyName": "source_type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiaryCustomFoodItemInput"
+              },
+              {
+                "$ref": "#/components/schemas/DiaryOffFoodItemInput"
+              }
+            ],
+            "title": "Item"
+          },
+          "meal_slot": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snacks"
+            ],
+            "title": "Meal Slot",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entry_date",
+          "meal_slot",
+          "item"
+        ],
+        "title": "CreateNutritionDiaryEntryRequest",
+        "type": "object"
+      },
+      "CreateSavedMealFromSlotRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "entry_date": {
+            "format": "date",
+            "title": "Entry Date",
+            "type": "string"
+          },
+          "meal_slot": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snacks"
+            ],
+            "title": "Meal Slot",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "entry_date",
+          "meal_slot"
+        ],
+        "title": "CreateSavedMealFromSlotRequest",
+        "type": "object"
+      },
+      "CustomFoodListResponse": {
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomFoodResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "CustomFoodListResponse",
+        "type": "object"
+      },
+      "CustomFoodResponse": {
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "calories_kcal_100g": {
+            "title": "Calories Kcal 100G",
+            "type": "number"
+          },
+          "carbs_g_100g": {
+            "title": "Carbs G 100G",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fat_g_100g": {
+            "title": "Fat G 100G",
+            "type": "number"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "protein_g_100g": {
+            "title": "Protein G 100G",
+            "type": "number"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "brand",
+          "barcode",
+          "calories_kcal_100g",
+          "protein_g_100g",
+          "carbs_g_100g",
+          "fat_g_100g",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CustomFoodResponse",
+        "type": "object"
+      },
+      "CustomFoodWriteRequest": {
+        "additionalProperties": false,
+        "description": "Create or replace a private Custom Food.",
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "calories_kcal_100g": {
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Calories Kcal 100G",
+            "type": "number"
+          },
+          "carbs_g_100g": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Carbs G 100G",
+            "type": "number"
+          },
+          "fat_g_100g": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fat G 100G",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "protein_g_100g": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Protein G 100G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "calories_kcal_100g",
+          "protein_g_100g",
+          "carbs_g_100g",
+          "fat_g_100g"
+        ],
+        "title": "CustomFoodWriteRequest",
+        "type": "object"
+      },
+      "DiaryCustomFoodItemInput": {
+        "additionalProperties": false,
+        "description": "Log a Custom Food; the server snapshots its authoritative per 100g columns.",
+        "properties": {
+          "custom_food_id": {
+            "format": "uuid",
+            "title": "Custom Food Id",
+            "type": "string"
+          },
+          "quantity_g": {
+            "maximum": 5000.0,
+            "minimum": 0.1,
+            "title": "Quantity G",
+            "type": "number"
+          },
+          "source_type": {
+            "const": "custom",
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "custom_food_id",
+          "quantity_g"
+        ],
+        "title": "DiaryCustomFoodItemInput",
+        "type": "object"
+      },
+      "DiaryOffFoodItemInput": {
+        "additionalProperties": false,
+        "description": "Log an Open Food Facts product with its validated per 100g snapshot.",
+        "properties": {
+          "off_code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Off Code",
+            "type": "string"
+          },
+          "quantity_g": {
+            "maximum": 5000.0,
+            "minimum": 0.1,
+            "title": "Quantity G",
+            "type": "number"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/NutritionSnapshotFields"
+          },
+          "source_type": {
+            "const": "open_food_facts",
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "off_code",
+          "snapshot",
+          "quantity_g"
+        ],
+        "title": "DiaryOffFoodItemInput",
+        "type": "object"
+      },
       "ErrorDetail": {
         "properties": {
           "code": {
@@ -409,6 +809,114 @@
           "heart_rate_max"
         ],
         "title": "ExternalActivityResponse",
+        "type": "object"
+      },
+      "FoodCandidateResponse": {
+        "description": "A loggable food from the user's Custom Foods or Open Food Facts.",
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "calories_kcal_100g": {
+            "title": "Calories Kcal 100G",
+            "type": "number"
+          },
+          "carbs_g_100g": {
+            "title": "Carbs G 100G",
+            "type": "number"
+          },
+          "custom_food_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Food Id"
+          },
+          "fat_g_100g": {
+            "title": "Fat G 100G",
+            "type": "number"
+          },
+          "food_name": {
+            "title": "Food Name",
+            "type": "string"
+          },
+          "off_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Code"
+          },
+          "protein_g_100g": {
+            "title": "Protein G 100G",
+            "type": "number"
+          },
+          "source_type": {
+            "enum": [
+              "open_food_facts",
+              "custom"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "custom_food_id",
+          "off_code",
+          "food_name",
+          "brand",
+          "barcode",
+          "calories_kcal_100g",
+          "protein_g_100g",
+          "carbs_g_100g",
+          "fat_g_100g"
+        ],
+        "title": "FoodCandidateResponse",
+        "type": "object"
+      },
+      "FoodSearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FoodCandidateResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FoodSearchResponse",
         "type": "object"
       },
       "HealthArchiveCsvChunkRequest": {
@@ -790,6 +1298,472 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "NutritionDailySummaryResponse": {
+        "description": "Home SEC.01 daily nutrition telemetry for \"today\" in profiles.timezone.",
+        "properties": {
+          "consumed": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NutritionTargetsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets_configured": {
+            "title": "Targets Configured",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "date",
+          "targets_configured",
+          "targets",
+          "consumed",
+          "entry_count"
+        ],
+        "title": "NutritionDailySummaryResponse",
+        "type": "object"
+      },
+      "NutritionDiaryDayResponse": {
+        "description": "One calendar day: targets, consumed totals and the 4 canonical meal slots.",
+        "properties": {
+          "consumed": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/NutritionMealSlotResponse"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NutritionTargetsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "targets_configured": {
+            "title": "Targets Configured",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "today_date": {
+            "format": "date",
+            "title": "Today Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "today_date",
+          "date",
+          "targets_configured",
+          "targets",
+          "consumed",
+          "slots"
+        ],
+        "title": "NutritionDiaryDayResponse",
+        "type": "object"
+      },
+      "NutritionDiaryEntryResponse": {
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "calories_kcal_100g": {
+            "title": "Calories Kcal 100G",
+            "type": "number"
+          },
+          "carbs_g_100g": {
+            "title": "Carbs G 100G",
+            "type": "number"
+          },
+          "consumed": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "custom_food_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Food Id"
+          },
+          "entry_date": {
+            "format": "date",
+            "title": "Entry Date",
+            "type": "string"
+          },
+          "fat_g_100g": {
+            "title": "Fat G 100G",
+            "type": "number"
+          },
+          "food_name": {
+            "title": "Food Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "meal_slot": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snacks"
+            ],
+            "title": "Meal Slot",
+            "type": "string"
+          },
+          "off_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Code"
+          },
+          "protein_g_100g": {
+            "title": "Protein G 100G",
+            "type": "number"
+          },
+          "quantity_g": {
+            "title": "Quantity G",
+            "type": "number"
+          },
+          "source_type": {
+            "enum": [
+              "open_food_facts",
+              "custom"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entry_date",
+          "meal_slot",
+          "source_type",
+          "custom_food_id",
+          "off_code",
+          "food_name",
+          "brand",
+          "barcode",
+          "calories_kcal_100g",
+          "protein_g_100g",
+          "carbs_g_100g",
+          "fat_g_100g",
+          "quantity_g",
+          "consumed",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "NutritionDiaryEntryResponse",
+        "type": "object"
+      },
+      "NutritionMealSlotResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/NutritionDiaryEntryResponse"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "meal_slot": {
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snacks"
+            ],
+            "title": "Meal Slot",
+            "type": "string"
+          },
+          "subtotal": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          }
+        },
+        "required": [
+          "meal_slot",
+          "subtotal",
+          "entries"
+        ],
+        "title": "NutritionMealSlotResponse",
+        "type": "object"
+      },
+      "NutritionSnapshotFields": {
+        "additionalProperties": false,
+        "description": "Immutable per 100g snapshot persisted inline on diary entries and meal items.",
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "calories_kcal_100g": {
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Calories Kcal 100G",
+            "type": "number"
+          },
+          "carbs_g_100g": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Carbs G 100G",
+            "type": "number"
+          },
+          "fat_g_100g": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Fat G 100G",
+            "type": "number"
+          },
+          "food_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Food Name",
+            "type": "string"
+          },
+          "protein_g_100g": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Protein G 100G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "food_name",
+          "calories_kcal_100g",
+          "protein_g_100g",
+          "carbs_g_100g",
+          "fat_g_100g"
+        ],
+        "title": "NutritionSnapshotFields",
+        "type": "object"
+      },
+      "NutritionTargetsEnvelopeResponse": {
+        "description": "Explicit unconfigured state (`targets: null`) instead of a 404.",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NutritionTargetsResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "configured",
+          "targets"
+        ],
+        "title": "NutritionTargetsEnvelopeResponse",
+        "type": "object"
+      },
+      "NutritionTargetsResponse": {
+        "properties": {
+          "calories_kcal": {
+            "title": "Calories Kcal",
+            "type": "integer"
+          },
+          "carbs_g": {
+            "title": "Carbs G",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fat_g": {
+            "title": "Fat G",
+            "type": "number"
+          },
+          "protein_g": {
+            "title": "Protein G",
+            "type": "number"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "calories_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "NutritionTargetsResponse",
+        "type": "object"
+      },
+      "NutritionTargetsWriteRequest": {
+        "additionalProperties": false,
+        "description": "Manual fixed daily calorie and macro targets.",
+        "properties": {
+          "calories_kcal": {
+            "maximum": 15000.0,
+            "minimum": 500.0,
+            "title": "Calories Kcal",
+            "type": "integer"
+          },
+          "carbs_g": {
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Carbs G",
+            "type": "number"
+          },
+          "fat_g": {
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Fat G",
+            "type": "number"
+          },
+          "protein_g": {
+            "maximum": 2000.0,
+            "minimum": 0.0,
+            "title": "Protein G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "calories_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "title": "NutritionTargetsWriteRequest",
+        "type": "object"
+      },
+      "NutritionTotalsResponse": {
+        "description": "Derived consumed metrics rounded to 1 decimal (ROUND_HALF_UP).",
+        "properties": {
+          "calories_kcal": {
+            "title": "Calories Kcal",
+            "type": "number"
+          },
+          "carbs_g": {
+            "title": "Carbs G",
+            "type": "number"
+          },
+          "fat_g": {
+            "title": "Fat G",
+            "type": "number"
+          },
+          "protein_g": {
+            "title": "Protein G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "calories_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ],
+        "title": "NutritionTotalsResponse",
+        "type": "object"
+      },
       "ProfileResponse": {
         "description": "Account profile fields persisted in app.profiles.",
         "properties": {
@@ -1102,6 +2076,329 @@
           "archived_record_count"
         ],
         "title": "SamsungHealthIntegrationResponse",
+        "type": "object"
+      },
+      "SavedMealDetailResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedMealItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "item_count",
+          "totals",
+          "items",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SavedMealDetailResponse",
+        "type": "object"
+      },
+      "SavedMealItemInput": {
+        "additionalProperties": false,
+        "description": "Saved Meal item: live custom food, preserved custom snapshot, or OFF snapshot.",
+        "properties": {
+          "custom_food_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Food Id"
+          },
+          "off_code": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Code"
+          },
+          "quantity_g": {
+            "maximum": 5000.0,
+            "minimum": 0.1,
+            "title": "Quantity G",
+            "type": "number"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NutritionSnapshotFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_type": {
+            "enum": [
+              "open_food_facts",
+              "custom"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_type",
+          "quantity_g"
+        ],
+        "title": "SavedMealItemInput",
+        "type": "object"
+      },
+      "SavedMealItemResponse": {
+        "properties": {
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
+          },
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "calories_kcal_100g": {
+            "title": "Calories Kcal 100G",
+            "type": "number"
+          },
+          "carbs_g_100g": {
+            "title": "Carbs G 100G",
+            "type": "number"
+          },
+          "custom_food_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Food Id"
+          },
+          "fat_g_100g": {
+            "title": "Fat G 100G",
+            "type": "number"
+          },
+          "food_name": {
+            "title": "Food Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_order": {
+            "title": "Item Order",
+            "type": "integer"
+          },
+          "off_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Off Code"
+          },
+          "protein_g_100g": {
+            "title": "Protein G 100G",
+            "type": "number"
+          },
+          "quantity_g": {
+            "title": "Quantity G",
+            "type": "number"
+          },
+          "source_type": {
+            "enum": [
+              "open_food_facts",
+              "custom"
+            ],
+            "title": "Source Type",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          }
+        },
+        "required": [
+          "id",
+          "item_order",
+          "source_type",
+          "custom_food_id",
+          "off_code",
+          "food_name",
+          "brand",
+          "barcode",
+          "calories_kcal_100g",
+          "protein_g_100g",
+          "carbs_g_100g",
+          "fat_g_100g",
+          "quantity_g",
+          "totals"
+        ],
+        "title": "SavedMealItemResponse",
+        "type": "object"
+      },
+      "SavedMealSummaryResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_count": {
+            "title": "Item Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "item_count",
+          "totals",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "SavedMealSummaryResponse",
+        "type": "object"
+      },
+      "SavedMealWriteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SavedMealItemInput"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "title": "SavedMealWriteRequest",
+        "type": "object"
+      },
+      "UpdateNutritionDiaryEntryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "meal_slot": {
+            "anyOf": [
+              {
+                "enum": [
+                  "breakfast",
+                  "lunch",
+                  "dinner",
+                  "snacks"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meal Slot"
+          },
+          "quantity_g": {
+            "anyOf": [
+              {
+                "maximum": 5000.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity G"
+          }
+        },
+        "title": "UpdateNutritionDiaryEntryRequest",
         "type": "object"
       },
       "WorkoutActivityHistoryItem": {
@@ -3828,6 +5125,1627 @@
         "summary": "Upsert My Profile",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/nutrition/custom-foods": {
+      "get": {
+        "operationId": "listCustomFoods",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFoodListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Custom Foods",
+        "tags": [
+          "nutrition-foods"
+        ]
+      },
+      "post": {
+        "operationId": "createCustomFood",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFoodWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFoodResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Custom Food",
+        "tags": [
+          "nutrition-foods"
+        ]
+      }
+    },
+    "/v1/nutrition/custom-foods/{food_id}": {
+      "delete": {
+        "operationId": "deleteCustomFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "food_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Food Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Delete Custom Food",
+        "tags": [
+          "nutrition-foods"
+        ]
+      },
+      "put": {
+        "operationId": "updateCustomFood",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "food_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Food Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomFoodWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomFoodResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Update Custom Food",
+        "tags": [
+          "nutrition-foods"
+        ]
+      }
+    },
+    "/v1/nutrition/diary": {
+      "get": {
+        "operationId": "getNutritionDiaryDay",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionDiaryDayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Nutrition Diary Day",
+        "tags": [
+          "nutrition-diary"
+        ]
+      }
+    },
+    "/v1/nutrition/diary/entries": {
+      "post": {
+        "operationId": "createNutritionDiaryEntry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNutritionDiaryEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionDiaryEntryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Nutrition Diary Entry",
+        "tags": [
+          "nutrition-diary"
+        ]
+      }
+    },
+    "/v1/nutrition/diary/entries/{entry_id}": {
+      "delete": {
+        "operationId": "deleteNutritionDiaryEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Delete Nutrition Diary Entry",
+        "tags": [
+          "nutrition-diary"
+        ]
+      },
+      "put": {
+        "operationId": "updateNutritionDiaryEntry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNutritionDiaryEntryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionDiaryEntryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Update Nutrition Diary Entry",
+        "tags": [
+          "nutrition-diary"
+        ]
+      }
+    },
+    "/v1/nutrition/foods/barcode/{barcode}": {
+      "get": {
+        "operationId": "lookupFoodByBarcode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "barcode",
+            "required": true,
+            "schema": {
+              "title": "Barcode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BarcodeLookupResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Lookup Food By Barcode",
+        "tags": [
+          "nutrition-foods"
+        ]
+      }
+    },
+    "/v1/nutrition/foods/search": {
+      "get": {
+        "operationId": "searchOpenFoodFacts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 25,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Search Open Food Facts",
+        "tags": [
+          "nutrition-foods"
+        ]
+      }
+    },
+    "/v1/nutrition/saved-meals": {
+      "get": {
+        "operationId": "listSavedMeals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedMealSummaryResponse"
+                  },
+                  "title": "Response Listsavedmeals",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Saved Meals",
+        "tags": [
+          "saved-meals"
+        ]
+      },
+      "post": {
+        "operationId": "createSavedMeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedMealWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedMealDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Saved Meal",
+        "tags": [
+          "saved-meals"
+        ]
+      }
+    },
+    "/v1/nutrition/saved-meals/from-slot": {
+      "post": {
+        "operationId": "createSavedMealFromSlot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSavedMealFromSlotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedMealDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Create Saved Meal From Slot",
+        "tags": [
+          "saved-meals"
+        ]
+      }
+    },
+    "/v1/nutrition/saved-meals/{meal_id}": {
+      "delete": {
+        "operationId": "deleteSavedMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Delete Saved Meal",
+        "tags": [
+          "saved-meals"
+        ]
+      },
+      "get": {
+        "operationId": "getSavedMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedMealDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Saved Meal",
+        "tags": [
+          "saved-meals"
+        ]
+      },
+      "put": {
+        "operationId": "updateSavedMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedMealWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedMealDetailResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Update Saved Meal",
+        "tags": [
+          "saved-meals"
+        ]
+      }
+    },
+    "/v1/nutrition/saved-meals/{meal_id}/apply": {
+      "post": {
+        "operationId": "applySavedMeal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Meal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplySavedMealRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionDiaryDayResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Apply Saved Meal",
+        "tags": [
+          "saved-meals"
+        ]
+      }
+    },
+    "/v1/nutrition/summary": {
+      "get": {
+        "operationId": "getNutritionDailySummary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionDailySummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Nutrition Daily Summary",
+        "tags": [
+          "nutrition-diary"
+        ]
+      }
+    },
+    "/v1/nutrition/targets": {
+      "get": {
+        "operationId": "getNutritionTargets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionTargetsEnvelopeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Nutrition Targets",
+        "tags": [
+          "nutrition-diary"
+        ]
+      },
+      "put": {
+        "operationId": "upsertNutritionTargets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionTargetsWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionTargetsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Upsert Nutrition Targets",
+        "tags": [
+          "nutrition-diary"
         ]
       }
     },

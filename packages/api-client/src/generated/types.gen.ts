@@ -33,6 +33,232 @@ export type ActivityHistoryListResponse = {
 };
 
 /**
+ * ApplySavedMealRequest
+ */
+export type ApplySavedMealRequest = {
+    /**
+     * Entry Date
+     */
+    entry_date: string;
+    /**
+     * Meal Slot
+     */
+    meal_slot: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+};
+
+/**
+ * BarcodeLookupResponse
+ */
+export type BarcodeLookupResponse = {
+    /**
+     * Barcode
+     */
+    barcode: string;
+    food: FoodCandidateResponse | null;
+    /**
+     * Found
+     */
+    found: boolean;
+    /**
+     * Prefill Brand
+     */
+    prefill_brand: string | null;
+    /**
+     * Prefill Name
+     */
+    prefill_name: string | null;
+};
+
+/**
+ * CreateNutritionDiaryEntryRequest
+ */
+export type CreateNutritionDiaryEntryRequest = {
+    /**
+     * Entry Date
+     */
+    entry_date: string;
+    /**
+     * Item
+     */
+    item: ({
+        source_type: 'custom';
+    } & DiaryCustomFoodItemInput) | ({
+        source_type: 'open_food_facts';
+    } & DiaryOffFoodItemInput);
+    /**
+     * Meal Slot
+     */
+    meal_slot: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+};
+
+/**
+ * CreateSavedMealFromSlotRequest
+ */
+export type CreateSavedMealFromSlotRequest = {
+    /**
+     * Entry Date
+     */
+    entry_date: string;
+    /**
+     * Meal Slot
+     */
+    meal_slot: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * CustomFoodListResponse
+ */
+export type CustomFoodListResponse = {
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Items
+     */
+    items: Array<CustomFoodResponse>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * CustomFoodResponse
+ */
+export type CustomFoodResponse = {
+    /**
+     * Barcode
+     */
+    barcode: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * CustomFoodWriteRequest
+ *
+ * Create or replace a private Custom Food.
+ */
+export type CustomFoodWriteRequest = {
+    /**
+     * Barcode
+     */
+    barcode?: string | null;
+    /**
+     * Brand
+     */
+    brand?: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+};
+
+/**
+ * DiaryCustomFoodItemInput
+ *
+ * Log a Custom Food; the server snapshots its authoritative per 100g columns.
+ */
+export type DiaryCustomFoodItemInput = {
+    /**
+     * Custom Food Id
+     */
+    custom_food_id: string;
+    /**
+     * Quantity G
+     */
+    quantity_g: number;
+    /**
+     * Source Type
+     */
+    source_type: 'custom';
+};
+
+/**
+ * DiaryOffFoodItemInput
+ *
+ * Log an Open Food Facts product with its validated per 100g snapshot.
+ */
+export type DiaryOffFoodItemInput = {
+    /**
+     * Off Code
+     */
+    off_code: string;
+    /**
+     * Quantity G
+     */
+    quantity_g: number;
+    snapshot: NutritionSnapshotFields;
+    /**
+     * Source Type
+     */
+    source_type: 'open_food_facts';
+};
+
+/**
  * ErrorDetail
  */
 export type ErrorDetail = {
@@ -206,6 +432,64 @@ export type ExternalActivityResponse = {
      * Utc Offset Minutes
      */
     utc_offset_minutes: number;
+};
+
+/**
+ * FoodCandidateResponse
+ *
+ * A loggable food from the user's Custom Foods or Open Food Facts.
+ */
+export type FoodCandidateResponse = {
+    /**
+     * Barcode
+     */
+    barcode: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    /**
+     * Custom Food Id
+     */
+    custom_food_id: string | null;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Food Name
+     */
+    food_name: string;
+    /**
+     * Off Code
+     */
+    off_code: string | null;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+    /**
+     * Source Type
+     */
+    source_type: 'open_food_facts' | 'custom';
+};
+
+/**
+ * FoodSearchResponse
+ */
+export type FoodSearchResponse = {
+    /**
+     * Items
+     */
+    items: Array<FoodCandidateResponse>;
 };
 
 /**
@@ -484,6 +768,275 @@ export type MeResponse = {
 };
 
 /**
+ * NutritionDailySummaryResponse
+ *
+ * Home SEC.01 daily nutrition telemetry for "today" in profiles.timezone.
+ */
+export type NutritionDailySummaryResponse = {
+    consumed: NutritionTotalsResponse;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Entry Count
+     */
+    entry_count: number;
+    targets: NutritionTargetsResponse | null;
+    /**
+     * Targets Configured
+     */
+    targets_configured: boolean;
+    /**
+     * Timezone
+     */
+    timezone: string;
+};
+
+/**
+ * NutritionDiaryDayResponse
+ *
+ * One calendar day: targets, consumed totals and the 4 canonical meal slots.
+ */
+export type NutritionDiaryDayResponse = {
+    consumed: NutritionTotalsResponse;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Slots
+     */
+    slots: Array<NutritionMealSlotResponse>;
+    targets: NutritionTargetsResponse | null;
+    /**
+     * Targets Configured
+     */
+    targets_configured: boolean;
+    /**
+     * Timezone
+     */
+    timezone: string;
+    /**
+     * Today Date
+     */
+    today_date: string;
+};
+
+/**
+ * NutritionDiaryEntryResponse
+ */
+export type NutritionDiaryEntryResponse = {
+    /**
+     * Barcode
+     */
+    barcode: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    consumed: NutritionTotalsResponse;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Custom Food Id
+     */
+    custom_food_id: string | null;
+    /**
+     * Entry Date
+     */
+    entry_date: string;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Food Name
+     */
+    food_name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Meal Slot
+     */
+    meal_slot: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+    /**
+     * Off Code
+     */
+    off_code: string | null;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+    /**
+     * Quantity G
+     */
+    quantity_g: number;
+    /**
+     * Source Type
+     */
+    source_type: 'open_food_facts' | 'custom';
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * NutritionMealSlotResponse
+ */
+export type NutritionMealSlotResponse = {
+    /**
+     * Entries
+     */
+    entries: Array<NutritionDiaryEntryResponse>;
+    /**
+     * Meal Slot
+     */
+    meal_slot: 'breakfast' | 'lunch' | 'dinner' | 'snacks';
+    subtotal: NutritionTotalsResponse;
+};
+
+/**
+ * NutritionSnapshotFields
+ *
+ * Immutable per 100g snapshot persisted inline on diary entries and meal items.
+ */
+export type NutritionSnapshotFields = {
+    /**
+     * Barcode
+     */
+    barcode?: string | null;
+    /**
+     * Brand
+     */
+    brand?: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Food Name
+     */
+    food_name: string;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+};
+
+/**
+ * NutritionTargetsEnvelopeResponse
+ *
+ * Explicit unconfigured state (`targets: null`) instead of a 404.
+ */
+export type NutritionTargetsEnvelopeResponse = {
+    /**
+     * Configured
+     */
+    configured: boolean;
+    targets: NutritionTargetsResponse | null;
+};
+
+/**
+ * NutritionTargetsResponse
+ */
+export type NutritionTargetsResponse = {
+    /**
+     * Calories Kcal
+     */
+    calories_kcal: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * NutritionTargetsWriteRequest
+ *
+ * Manual fixed daily calorie and macro targets.
+ */
+export type NutritionTargetsWriteRequest = {
+    /**
+     * Calories Kcal
+     */
+    calories_kcal: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+};
+
+/**
+ * NutritionTotalsResponse
+ *
+ * Derived consumed metrics rounded to 1 decimal (ROUND_HALF_UP).
+ */
+export type NutritionTotalsResponse = {
+    /**
+     * Calories Kcal
+     */
+    calories_kcal: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+};
+
+/**
  * ProfileResponse
  *
  * Account profile fields persisted in app.profiles.
@@ -642,6 +1195,176 @@ export type SamsungHealthIntegrationResponse = {
      * Last Import At
      */
     last_import_at: string | null;
+};
+
+/**
+ * SavedMealDetailResponse
+ */
+export type SavedMealDetailResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Count
+     */
+    item_count: number;
+    /**
+     * Items
+     */
+    items: Array<SavedMealItemResponse>;
+    /**
+     * Name
+     */
+    name: string;
+    totals: NutritionTotalsResponse;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * SavedMealItemInput
+ *
+ * Saved Meal item: live custom food, preserved custom snapshot, or OFF snapshot.
+ */
+export type SavedMealItemInput = {
+    /**
+     * Custom Food Id
+     */
+    custom_food_id?: string | null;
+    /**
+     * Off Code
+     */
+    off_code?: string | null;
+    /**
+     * Quantity G
+     */
+    quantity_g: number;
+    snapshot?: NutritionSnapshotFields | null;
+    /**
+     * Source Type
+     */
+    source_type: 'open_food_facts' | 'custom';
+};
+
+/**
+ * SavedMealItemResponse
+ */
+export type SavedMealItemResponse = {
+    /**
+     * Barcode
+     */
+    barcode: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    /**
+     * Custom Food Id
+     */
+    custom_food_id: string | null;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Food Name
+     */
+    food_name: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Order
+     */
+    item_order: number;
+    /**
+     * Off Code
+     */
+    off_code: string | null;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+    /**
+     * Quantity G
+     */
+    quantity_g: number;
+    /**
+     * Source Type
+     */
+    source_type: 'open_food_facts' | 'custom';
+    totals: NutritionTotalsResponse;
+};
+
+/**
+ * SavedMealSummaryResponse
+ */
+export type SavedMealSummaryResponse = {
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Item Count
+     */
+    item_count: number;
+    /**
+     * Name
+     */
+    name: string;
+    totals: NutritionTotalsResponse;
+    /**
+     * Updated At
+     */
+    updated_at: string;
+};
+
+/**
+ * SavedMealWriteRequest
+ */
+export type SavedMealWriteRequest = {
+    /**
+     * Items
+     */
+    items: Array<SavedMealItemInput>;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * UpdateNutritionDiaryEntryRequest
+ */
+export type UpdateNutritionDiaryEntryRequest = {
+    /**
+     * Meal Slot
+     */
+    meal_slot?: 'breakfast' | 'lunch' | 'dinner' | 'snacks' | null;
+    /**
+     * Quantity G
+     */
+    quantity_g?: number | null;
 };
 
 /**
@@ -2043,6 +2766,880 @@ export type UpsertMyProfileResponses = {
 };
 
 export type UpsertMyProfileResponse = UpsertMyProfileResponses[keyof UpsertMyProfileResponses];
+
+export type ListCustomFoodsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/nutrition/custom-foods';
+};
+
+export type ListCustomFoodsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListCustomFoodsError = ListCustomFoodsErrors[keyof ListCustomFoodsErrors];
+
+export type ListCustomFoodsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CustomFoodListResponse;
+};
+
+export type ListCustomFoodsResponse = ListCustomFoodsResponses[keyof ListCustomFoodsResponses];
+
+export type CreateCustomFoodData = {
+    body: CustomFoodWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/custom-foods';
+};
+
+export type CreateCustomFoodErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateCustomFoodError = CreateCustomFoodErrors[keyof CreateCustomFoodErrors];
+
+export type CreateCustomFoodResponses = {
+    /**
+     * Successful Response
+     */
+    201: CustomFoodResponse;
+};
+
+export type CreateCustomFoodResponse = CreateCustomFoodResponses[keyof CreateCustomFoodResponses];
+
+export type DeleteCustomFoodData = {
+    body?: never;
+    path: {
+        /**
+         * Food Id
+         */
+        food_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/custom-foods/{food_id}';
+};
+
+export type DeleteCustomFoodErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteCustomFoodError = DeleteCustomFoodErrors[keyof DeleteCustomFoodErrors];
+
+export type DeleteCustomFoodResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteCustomFoodResponse = DeleteCustomFoodResponses[keyof DeleteCustomFoodResponses];
+
+export type UpdateCustomFoodData = {
+    body: CustomFoodWriteRequest;
+    path: {
+        /**
+         * Food Id
+         */
+        food_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/custom-foods/{food_id}';
+};
+
+export type UpdateCustomFoodErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdateCustomFoodError = UpdateCustomFoodErrors[keyof UpdateCustomFoodErrors];
+
+export type UpdateCustomFoodResponses = {
+    /**
+     * Successful Response
+     */
+    200: CustomFoodResponse;
+};
+
+export type UpdateCustomFoodResponse = UpdateCustomFoodResponses[keyof UpdateCustomFoodResponses];
+
+export type GetNutritionDiaryDayData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Date
+         */
+        date?: string | null;
+    };
+    url: '/v1/nutrition/diary';
+};
+
+export type GetNutritionDiaryDayErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetNutritionDiaryDayError = GetNutritionDiaryDayErrors[keyof GetNutritionDiaryDayErrors];
+
+export type GetNutritionDiaryDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionDiaryDayResponse;
+};
+
+export type GetNutritionDiaryDayResponse = GetNutritionDiaryDayResponses[keyof GetNutritionDiaryDayResponses];
+
+export type CreateNutritionDiaryEntryData = {
+    body: CreateNutritionDiaryEntryRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/diary/entries';
+};
+
+export type CreateNutritionDiaryEntryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateNutritionDiaryEntryError = CreateNutritionDiaryEntryErrors[keyof CreateNutritionDiaryEntryErrors];
+
+export type CreateNutritionDiaryEntryResponses = {
+    /**
+     * Successful Response
+     */
+    201: NutritionDiaryEntryResponse;
+};
+
+export type CreateNutritionDiaryEntryResponse = CreateNutritionDiaryEntryResponses[keyof CreateNutritionDiaryEntryResponses];
+
+export type DeleteNutritionDiaryEntryData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/diary/entries/{entry_id}';
+};
+
+export type DeleteNutritionDiaryEntryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteNutritionDiaryEntryError = DeleteNutritionDiaryEntryErrors[keyof DeleteNutritionDiaryEntryErrors];
+
+export type DeleteNutritionDiaryEntryResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteNutritionDiaryEntryResponse = DeleteNutritionDiaryEntryResponses[keyof DeleteNutritionDiaryEntryResponses];
+
+export type UpdateNutritionDiaryEntryData = {
+    body: UpdateNutritionDiaryEntryRequest;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/diary/entries/{entry_id}';
+};
+
+export type UpdateNutritionDiaryEntryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdateNutritionDiaryEntryError = UpdateNutritionDiaryEntryErrors[keyof UpdateNutritionDiaryEntryErrors];
+
+export type UpdateNutritionDiaryEntryResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionDiaryEntryResponse;
+};
+
+export type UpdateNutritionDiaryEntryResponse = UpdateNutritionDiaryEntryResponses[keyof UpdateNutritionDiaryEntryResponses];
+
+export type LookupFoodByBarcodeData = {
+    body?: never;
+    path: {
+        /**
+         * Barcode
+         */
+        barcode: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/foods/barcode/{barcode}';
+};
+
+export type LookupFoodByBarcodeErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type LookupFoodByBarcodeError = LookupFoodByBarcodeErrors[keyof LookupFoodByBarcodeErrors];
+
+export type LookupFoodByBarcodeResponses = {
+    /**
+     * Successful Response
+     */
+    200: BarcodeLookupResponse;
+};
+
+export type LookupFoodByBarcodeResponse = LookupFoodByBarcodeResponses[keyof LookupFoodByBarcodeResponses];
+
+export type SearchOpenFoodFactsData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Q
+         */
+        q: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/v1/nutrition/foods/search';
+};
+
+export type SearchOpenFoodFactsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type SearchOpenFoodFactsError = SearchOpenFoodFactsErrors[keyof SearchOpenFoodFactsErrors];
+
+export type SearchOpenFoodFactsResponses = {
+    /**
+     * Successful Response
+     */
+    200: FoodSearchResponse;
+};
+
+export type SearchOpenFoodFactsResponse = SearchOpenFoodFactsResponses[keyof SearchOpenFoodFactsResponses];
+
+export type ListSavedMealsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/saved-meals';
+};
+
+export type ListSavedMealsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListSavedMealsError = ListSavedMealsErrors[keyof ListSavedMealsErrors];
+
+export type ListSavedMealsResponses = {
+    /**
+     * Response Listsavedmeals
+     *
+     * Successful Response
+     */
+    200: Array<SavedMealSummaryResponse>;
+};
+
+export type ListSavedMealsResponse = ListSavedMealsResponses[keyof ListSavedMealsResponses];
+
+export type CreateSavedMealData = {
+    body: SavedMealWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/saved-meals';
+};
+
+export type CreateSavedMealErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateSavedMealError = CreateSavedMealErrors[keyof CreateSavedMealErrors];
+
+export type CreateSavedMealResponses = {
+    /**
+     * Successful Response
+     */
+    201: SavedMealDetailResponse;
+};
+
+export type CreateSavedMealResponse = CreateSavedMealResponses[keyof CreateSavedMealResponses];
+
+export type CreateSavedMealFromSlotData = {
+    body: CreateSavedMealFromSlotRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/saved-meals/from-slot';
+};
+
+export type CreateSavedMealFromSlotErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type CreateSavedMealFromSlotError = CreateSavedMealFromSlotErrors[keyof CreateSavedMealFromSlotErrors];
+
+export type CreateSavedMealFromSlotResponses = {
+    /**
+     * Successful Response
+     */
+    201: SavedMealDetailResponse;
+};
+
+export type CreateSavedMealFromSlotResponse = CreateSavedMealFromSlotResponses[keyof CreateSavedMealFromSlotResponses];
+
+export type DeleteSavedMealData = {
+    body?: never;
+    path: {
+        /**
+         * Meal Id
+         */
+        meal_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/saved-meals/{meal_id}';
+};
+
+export type DeleteSavedMealErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteSavedMealError = DeleteSavedMealErrors[keyof DeleteSavedMealErrors];
+
+export type DeleteSavedMealResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteSavedMealResponse = DeleteSavedMealResponses[keyof DeleteSavedMealResponses];
+
+export type GetSavedMealData = {
+    body?: never;
+    path: {
+        /**
+         * Meal Id
+         */
+        meal_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/saved-meals/{meal_id}';
+};
+
+export type GetSavedMealErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetSavedMealError = GetSavedMealErrors[keyof GetSavedMealErrors];
+
+export type GetSavedMealResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedMealDetailResponse;
+};
+
+export type GetSavedMealResponse = GetSavedMealResponses[keyof GetSavedMealResponses];
+
+export type UpdateSavedMealData = {
+    body: SavedMealWriteRequest;
+    path: {
+        /**
+         * Meal Id
+         */
+        meal_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/saved-meals/{meal_id}';
+};
+
+export type UpdateSavedMealErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpdateSavedMealError = UpdateSavedMealErrors[keyof UpdateSavedMealErrors];
+
+export type UpdateSavedMealResponses = {
+    /**
+     * Successful Response
+     */
+    200: SavedMealDetailResponse;
+};
+
+export type UpdateSavedMealResponse = UpdateSavedMealResponses[keyof UpdateSavedMealResponses];
+
+export type ApplySavedMealData = {
+    body: ApplySavedMealRequest;
+    path: {
+        /**
+         * Meal Id
+         */
+        meal_id: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/saved-meals/{meal_id}/apply';
+};
+
+export type ApplySavedMealErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ApplySavedMealError = ApplySavedMealErrors[keyof ApplySavedMealErrors];
+
+export type ApplySavedMealResponses = {
+    /**
+     * Successful Response
+     */
+    201: NutritionDiaryDayResponse;
+};
+
+export type ApplySavedMealResponse = ApplySavedMealResponses[keyof ApplySavedMealResponses];
+
+export type GetNutritionDailySummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/summary';
+};
+
+export type GetNutritionDailySummaryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetNutritionDailySummaryError = GetNutritionDailySummaryErrors[keyof GetNutritionDailySummaryErrors];
+
+export type GetNutritionDailySummaryResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionDailySummaryResponse;
+};
+
+export type GetNutritionDailySummaryResponse = GetNutritionDailySummaryResponses[keyof GetNutritionDailySummaryResponses];
+
+export type GetNutritionTargetsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/targets';
+};
+
+export type GetNutritionTargetsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetNutritionTargetsError = GetNutritionTargetsErrors[keyof GetNutritionTargetsErrors];
+
+export type GetNutritionTargetsResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionTargetsEnvelopeResponse;
+};
+
+export type GetNutritionTargetsResponse = GetNutritionTargetsResponses[keyof GetNutritionTargetsResponses];
+
+export type UpsertNutritionTargetsData = {
+    body: NutritionTargetsWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/targets';
+};
+
+export type UpsertNutritionTargetsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpsertNutritionTargetsError = UpsertNutritionTargetsErrors[keyof UpsertNutritionTargetsErrors];
+
+export type UpsertNutritionTargetsResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionTargetsResponse;
+};
+
+export type UpsertNutritionTargetsResponse = UpsertNutritionTargetsResponses[keyof UpsertNutritionTargetsResponses];
 
 export type ListWorkoutTemplatesData = {
     body?: never;

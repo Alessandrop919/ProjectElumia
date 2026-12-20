@@ -5,7 +5,7 @@
 - **ID:** `TASK-0099`
 - **Tracking Issue:** `#153`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Dependencies:** `TASK-0098`
 - **Size estimate:** `3 files / ~0 lines`
@@ -52,4 +52,4 @@ Export the updated FastAPI OpenAPI 3.1 specification (zero hand-written lines; g
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (README Interface sync judged intended: planned in TASK-0109; generated `index.ts` also regenerated).
