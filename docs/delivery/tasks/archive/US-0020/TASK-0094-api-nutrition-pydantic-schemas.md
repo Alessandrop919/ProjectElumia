@@ -5,7 +5,7 @@
 - **ID:** `TASK-0094`
 - **Tracking Issue:** `#148`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~260 lines`
@@ -17,9 +17,9 @@ Create `apps/api/src/api/schemas/nutrition.py` defining all validated Pydantic r
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.4 (lines 540–583)
-  - [apps/api/src/api/schemas/workouts.py](../../../apps/api/src/api/schemas/workouts.py) *(existing Pydantic style reference)*
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.4 (lines 540–583)
+  - [apps/api/src/api/schemas/workouts.py](../../../../../apps/api/src/api/schemas/workouts.py) *(existing Pydantic style reference)*
 - **Files to create / modify:**
   - Create `apps/api/src/api/schemas/nutrition.py`
   - Create `apps/api/tests/test_nutrition_schemas.py` *(test)*

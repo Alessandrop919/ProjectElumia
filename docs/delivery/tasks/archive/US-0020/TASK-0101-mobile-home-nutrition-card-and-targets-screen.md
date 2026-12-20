@@ -5,7 +5,7 @@
 - **ID:** `TASK-0101`
 - **Tracking Issue:** `#155`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0100`
 - **Size estimate:** `3 files / ~280 lines`
@@ -17,9 +17,9 @@ Build `DailyNutritionCard` (`SEC.01 // DAILY NUTRITION`) on `Home` (bumping Week
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.3 (`Home` card order & `DailyNutritionCard`; lines 632–651)
-  - [apps/mobile/src/app/(app)/home.tsx](../../../apps/mobile/src/app/(app)/home.tsx)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.3 (`Home` card order & `DailyNutritionCard`; lines 632–651)
+  - [apps/mobile/src/app/(app)/home.tsx](../../../../../apps/mobile/src/app/(app)/home.tsx)
   - `apps/mobile/src/features/nutrition/formatting.ts` and `apps/mobile/src/features/nutrition/open-nutrition-diary.ts` *(created in `TASK-0100`)*
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/nutrition/DailyNutritionCard.tsx`
