@@ -1,4 +1,4 @@
-import type { ExerciseHistorySet, ExerciseInsightsResponse } from '@elumia/api-client';
+import type { ExerciseInsightsResponse } from '@elumia/api-client';
 import { getExerciseInsights } from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
@@ -13,6 +13,12 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { ExerciseArtworkThumbnail } from '@/features/workouts/exercise-artwork';
 import {
+  EMPTY_METRIC,
+  ExerciseHistoryList,
+  formatSetValue,
+  formatShortDate,
+} from '@/features/workouts/ExerciseHistoryList';
+import {
   formatEquipmentLabel,
   formatMuscleGroupLabel,
   getMuscleGroupColor,
@@ -22,53 +28,10 @@ import {
   formatDuration,
   formatPace,
   formatWeight,
-  type UnitSystem,
 } from '@/features/workouts/units';
 import { apiClient } from '@/lib/api';
 
 const LOAD_ERROR = 'Unable to load exercise insights. Check your connection and try again.';
-const EMPTY_METRIC = '—';
-
-function formatShortDate(isoString: string | null): string {
-  if (!isoString) {
-    return EMPTY_METRIC;
-  }
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    return isoString;
-  }
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-function formatRecordValue(
-  recordSet: ExerciseHistorySet,
-  modality: 'strength' | 'cardio',
-  unitSystem: UnitSystem,
-): string {
-  if (modality === 'strength') {
-    const hasWeight = recordSet.weight_kg != null && recordSet.weight_kg > 0;
-    if (hasWeight && recordSet.reps != null) {
-      return `${formatWeight(recordSet.weight_kg, unitSystem)} × ${recordSet.reps}`;
-    }
-    if (hasWeight) {
-      return formatWeight(recordSet.weight_kg, unitSystem);
-    }
-    if (recordSet.reps != null) {
-      return `${recordSet.reps} ${recordSet.reps === 1 ? 'rep' : 'reps'}`;
-    }
-    return EMPTY_METRIC;
-  }
-
-  const parts: string[] = [];
-  if (recordSet.distance_km != null && recordSet.distance_km > 0) {
-    parts.push(formatDistance(recordSet.distance_km, unitSystem));
-  }
-  if (recordSet.duration_seconds != null) {
-    parts.push(formatDuration(recordSet.duration_seconds));
-  }
-  return parts.length > 0 ? parts.join(' · ') : EMPTY_METRIC;
-}
 
 interface SummaryTileProps {
   label: string;
@@ -111,6 +74,7 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
   const [insights, setInsights] = useState<ExerciseInsightsResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
 
   // Only the newest insights request may write state (refocus, retry).
   const requestRef = useRef(0);
@@ -152,15 +116,20 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
     }
   }, [exerciseId]);
 
+  const refreshAll = useCallback(() => {
+    setHistoryRefreshToken((token) => token + 1);
+    return load();
+  }, [load]);
+
   useFocusEffect(
     useCallback(() => {
-      void Promise.resolve().then(load);
-    }, [load]),
+      void Promise.resolve().then(refreshAll);
+    }, [refreshAll]),
   );
 
   const retry = () => {
     setLoadError(null);
-    void load();
+    void refreshAll();
   };
 
   const goBack = () => {
@@ -334,7 +303,7 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
                 >
                   {insights.record_events.map((event, index) => {
                     const dateLabel = formatShortDate(event.performed_at);
-                    const valueLabel = formatRecordValue(
+                    const valueLabel = formatSetValue(
                       event.record_set,
                       exercise.modality,
                       unitSystem,
@@ -378,7 +347,12 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
                 </ObservatoryCard>
               ) : null}
 
-              {/* SEC.03 // SESSION HISTORY wired in TASK-0115 */}
+              <ExerciseHistoryList
+                exerciseId={exerciseId}
+                modality={exercise.modality}
+                unitSystem={unitSystem}
+                refreshToken={historyRefreshToken}
+              />
             </>
           )}
         </>

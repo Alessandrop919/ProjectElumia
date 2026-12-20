@@ -5,7 +5,7 @@
 - **ID:** `TASK-0115`
 - **Tracking Issue:** `#174`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0114`
 - **Size estimate:** `2 files / ~180 lines`
@@ -49,4 +49,4 @@ Add `ExerciseHistoryList`, rendering `listExerciseHistory` pages in `ExerciseIns
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, isolated reviewer; 0 findings).
