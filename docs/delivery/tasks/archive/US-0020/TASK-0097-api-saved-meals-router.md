@@ -5,7 +5,7 @@
 - **ID:** `TASK-0097`
 - **Tracking Issue:** `#151`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0092`, `TASK-0094`
 - **Size estimate:** `1 file / ~280 lines`
@@ -17,9 +17,9 @@ Implement `apps/api/src/api/routers/saved_meals.py` covering Saved Meals CRUD (`
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.3 (`saved_meals.py` rows) & 2.4 (`SavedMealItemInput` & advisory locks; lines 532–538, 569–583)
-  - [apps/api/src/api/routers/workout_templates.py](../../../apps/api/src/api/routers/workout_templates.py) *(existing template CRUD and lock patterns)*
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.3 (`saved_meals.py` rows) & 2.4 (`SavedMealItemInput` & advisory locks; lines 532–538, 569–583)
+  - [apps/api/src/api/routers/workout_templates.py](../../../../../apps/api/src/api/routers/workout_templates.py) *(existing template CRUD and lock patterns)*
 - **Files to create / modify:**
   - Create `apps/api/src/api/routers/saved_meals.py`
   - Create `apps/api/tests/test_saved_meals.py` *(test)*

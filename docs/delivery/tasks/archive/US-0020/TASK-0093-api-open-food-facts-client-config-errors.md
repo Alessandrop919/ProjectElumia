@@ -5,7 +5,7 @@
 - **ID:** `TASK-0093`
 - **Tracking Issue:** `#147`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `4 files / ~290 lines`
@@ -17,10 +17,10 @@ Implement `ExternalServiceUnavailableError` (`503 external_service_unavailable`)
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.1 & 2.2 (lines 462–512)
-  - [ADR-0004](../../architecture/adr/ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) — Decision & Consequences (lines 62–95)
-  - [apps/api/src/api/config.py](../../../apps/api/src/api/config.py) and [apps/api/src/api/schemas/errors.py](../../../apps/api/src/api/schemas/errors.py)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.1 & 2.2 (lines 462–512)
+  - [ADR-0004](../../../../architecture/adr/ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) — Decision & Consequences (lines 62–95)
+  - [apps/api/src/api/config.py](../../../../../apps/api/src/api/config.py) and [apps/api/src/api/schemas/errors.py](../../../../../apps/api/src/api/schemas/errors.py)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/schemas/errors.py`
   - Modify `apps/api/src/api/config.py`

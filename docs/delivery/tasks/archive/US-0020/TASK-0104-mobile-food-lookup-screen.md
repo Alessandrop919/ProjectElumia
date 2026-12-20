@@ -5,7 +5,7 @@
 - **ID:** `TASK-0104`
 - **Tracking Issue:** `#158`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0100`
 - **Size estimate:** `1 file / ~290 lines`
@@ -17,8 +17,8 @@ Implement `apps/mobile/src/app/(app)/nutrition/lookup.tsx` providing dual-resili
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.2 (`lookup` route) & Section 4.4 (`Food Lookup & Barcode Flow`; lines 625, 661–667)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.2 (`lookup` route) & Section 4.4 (`Food Lookup & Barcode Flow`; lines 625, 661–667)
   - `apps/mobile/src/features/nutrition/formatting.ts` *(created in `TASK-0100`)*
 - **Files to create / modify:**
   - Create `apps/mobile/src/app/(app)/nutrition/lookup.tsx`

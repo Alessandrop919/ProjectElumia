@@ -5,7 +5,7 @@
 - **ID:** `TASK-0099`
 - **Tracking Issue:** `#153`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Dependencies:** `TASK-0098`
 - **Size estimate:** `3 files / ~0 lines`
@@ -17,8 +17,8 @@ Export the updated FastAPI OpenAPI 3.1 specification (zero hand-written lines; g
 ## File Scope
 
 - **Files to read before starting:**
-  - [packages/api-client/README.md](../../../packages/api-client/README.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.3 (operation IDs; lines 513–539) & Section 3 (lines 586–591)
+  - [packages/api-client/README.md](../../../../../packages/api-client/README.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.3 (operation IDs; lines 513–539) & Section 3 (lines 586–591)
 - **Files to create / modify:**
   - Regenerate `packages/api-client/openapi.json`
   - Regenerate `packages/api-client/src/generated/sdk.gen.ts`

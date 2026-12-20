@@ -5,7 +5,7 @@
 - **ID:** `TASK-0095`
 - **Tracking Issue:** `#149`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0091`, `TASK-0093`, `TASK-0094`
 - **Size estimate:** `1 file / ~270 lines`
@@ -17,9 +17,9 @@ Implement `apps/api/src/api/routers/nutrition_foods.py` providing Custom Foods C
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.1 (`get_off_client`), 2.3 (`nutrition_foods.py` table), and 2.4 (lines 475–480, 526–531, 579–583)
-  - [apps/api/src/api/routers/exercises.py](../../../apps/api/src/api/routers/exercises.py) *(existing router, advisory lock, and `409`/`404` mapping patterns)*
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.1 (`get_off_client`), 2.3 (`nutrition_foods.py` table), and 2.4 (lines 475–480, 526–531, 579–583)
+  - [apps/api/src/api/routers/exercises.py](../../../../../apps/api/src/api/routers/exercises.py) *(existing router, advisory lock, and `409`/`404` mapping patterns)*
 - **Files to create / modify:**
   - Create `apps/api/src/api/routers/nutrition_foods.py`
   - Create `apps/api/tests/test_nutrition_foods.py` *(test)*

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0102`
 - **Tracking Issue:** `#156`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0100`
 - **Size estimate:** `3 files / ~290 lines`
@@ -17,8 +17,8 @@ Implement the `DiaryPanel` (timezone-aware date navigator driven by server `toda
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.4 (`Diary Panel`; lines 652–660)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.4 (`Diary Panel`; lines 652–660)
   - `apps/mobile/src/app/(app)/nutrition/index.tsx` *(created in `TASK-0100`)*
   - `apps/mobile/src/features/nutrition/formatting.ts` *(created in `TASK-0100`)*
 - **Files to create / modify:**

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0096`
 - **Tracking Issue:** `#150`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0091`, `TASK-0094`
 - **Size estimate:** `1 file / ~280 lines`
@@ -17,9 +17,9 @@ Implement `apps/api/src/api/routers/nutrition_diary.py` covering daily nutrition
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.3 (`nutrition_diary.py` rows) & 2.4 (lines 517–525, 547–583)
-  - [apps/api/src/api/routers/workouts.py](../../../apps/api/src/api/routers/workouts.py) *(timezone resolution and `AuthenticatedDb` patterns)*
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.3 (`nutrition_diary.py` rows) & 2.4 (lines 517–525, 547–583)
+  - [apps/api/src/api/routers/workouts.py](../../../../../apps/api/src/api/routers/workouts.py) *(timezone resolution and `AuthenticatedDb` patterns)*
 - **Files to create / modify:**
   - Create `apps/api/src/api/routers/nutrition_diary.py`
   - Create `apps/api/tests/test_nutrition_diary.py` *(test)*

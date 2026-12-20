@@ -5,7 +5,7 @@
 - **ID:** `TASK-0110`
 - **Tracking Issue:** `#164`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0106`, `TASK-0108`, `TASK-0109`
 - **Size estimate:** `2 files / ~80 lines`
@@ -17,9 +17,9 @@ Synchronize `apps/mobile/README.md` with the implemented `US-0020` `Nutrition` P
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/README.md](../../../apps/mobile/README.md)
-  - [docs/INDEX.md](../../INDEX.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4 (lines 594–673)
+  - [apps/mobile/README.md](../../../../../apps/mobile/README.md)
+  - [docs/INDEX.md](../../../../INDEX.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4 (lines 594–673)
 - **Files to create / modify:**
   - Modify `apps/mobile/README.md`
   - Modify `docs/INDEX.md` *(only if any new permanent contract doc was added)*

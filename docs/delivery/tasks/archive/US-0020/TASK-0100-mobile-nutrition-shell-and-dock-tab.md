@@ -5,7 +5,7 @@
 - **ID:** `TASK-0100`
 - **Tracking Issue:** `#154`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0099`
 - **Size estimate:** `5 files / ~240 lines`
@@ -17,10 +17,10 @@ Add shared nutrition formatting/parsing helpers, cross-tab diary navigation (`op
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.2 (lines 611–631)
-  - [apps/mobile/src/app/(app)/_layout.tsx](../../../apps/mobile/src/app/(app)/_layout.tsx)
-  - [apps/mobile/src/app/(app)/workouts/_layout.tsx](../../../apps/mobile/src/app/(app)/workouts/_layout.tsx) and [apps/mobile/src/features/workouts/open-history.ts](../../../apps/mobile/src/features/workouts/open-history.ts)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.2 (lines 611–631)
+  - [apps/mobile/src/app/(app)/_layout.tsx](../../../../../apps/mobile/src/app/(app)/_layout.tsx)
+  - [apps/mobile/src/app/(app)/workouts/_layout.tsx](../../../../../apps/mobile/src/app/(app)/workouts/_layout.tsx) and [apps/mobile/src/features/workouts/open-history.ts](../../../../../apps/mobile/src/features/workouts/open-history.ts)
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/nutrition/formatting.ts`
   - Create `apps/mobile/src/features/nutrition/open-nutrition-diary.ts`

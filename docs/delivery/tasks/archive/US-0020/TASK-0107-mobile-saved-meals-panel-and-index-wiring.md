@@ -5,7 +5,7 @@
 - **ID:** `TASK-0107`
 - **Tracking Issue:** `#161`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0102`, `TASK-0103`
 - **Size estimate:** `2 files / ~220 lines`
@@ -17,8 +17,8 @@ Implement `SavedMealsPanel.tsx` (listing Saved Meals with derived macro totals, 
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.4 (`Saved Meals Panel` & `Custom Foods Panel`; lines 668–673)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.4 (`Saved Meals Panel` & `Custom Foods Panel`; lines 668–673)
   - `apps/mobile/src/app/(app)/nutrition/index.tsx` *(created in `TASK-0100` / updated in `TASK-0102`)*
   - `apps/mobile/src/features/nutrition/CustomFoodsPanel.tsx` *(created in `TASK-0103`)*
 - **Files to create / modify:**
