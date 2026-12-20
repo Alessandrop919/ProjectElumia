@@ -2,13 +2,13 @@
 
 ## Overview
 
-FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) serving `/health` and `/v1/*` (`me`, `exercises`, `workouts`, `workout-templates`, `health`, `external-activities`, `activity-history`).
+FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) serving `/health` and `/v1/*` (`me`, `exercises`, `workouts`, `workout-templates`, `health`, `external-activities`, `activity-history`, `nutrition`).
 
 ## Interface
 
-- `[__init__.py]` — Package marker (`auth/`, `db/`, `routers/`, `health/`, `schemas/` too).
-- `[main.py:app]` (`create_app`, `lifespan`) — CORS, `ErrorResponse` handlers, `/health`, routers, lazy lifespan, `openapi_with_archive_chunk_models`.
-- `[config.py:Settings]` (`CorsSettings`) — `pydantic-settings`: startup CORS; runtime DB/JWKS/pool (`jwks_url`).
+- `[__init__.py]` — Package marker (`auth/`, `db/`, `routers/`, `health/`, `services/`, `schemas/` too).
+- `[main.py:app]` (`create_app`, `lifespan`) — CORS, `ErrorResponse` handlers, `/health`, routers (including `nutrition_foods_router`, `nutrition_diary_router`, `saved_meals_router`), lazy lifespan (`app.state.off_client` too), `openapi_with_archive_chunk_models`.
+- `[config.py:Settings]` (`CorsSettings`, `OffSettings`, `validate_off_origin`) — `pydantic-settings`: startup CORS; standalone OFF settings with safe defaults; runtime DB/JWKS/pool (`jwks_url`).
 - `[auth/jwks.py:JWKSClient]` (`AuthenticatedUser`) — `ES256` verifier (`httpx`, `PyJWKSet`, singleflight, TTL/`kid` cooldown, `leeway=30`).
 - `[auth/dependencies.py:get_current_user]` — Bearer JWT dependency before DB checkout.
 - `[db/session.py:get_authenticated_db]` (`create_db_pool`, `AuthenticatedDb`) — `AsyncConnectionPool` (`statement_timeout=5000`) transaction RLS.
@@ -19,14 +19,19 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[routers/workout_templates.py:router]` — `/v1/workout-templates` CRUD (`last_used_at`, 50-cap, unique name, `suggested_weight_kg`).
 - `[routers/health.py:router]` — `/v1/health`: status, `/consent`, `text/csv` `exercise-imports`, `archive-imports` (`start`/`chunks`/`complete`), `DELETE /data`.
 - `[routers/activity_history.py:router]` — `/v1/external-activities/{record_id}`, `/v1/activity-history` merged feed.
+- `[routers/nutrition_foods.py:router]` (`get_off_client`) — `/v1/nutrition/custom-foods*` CRUD (500-cap, escaped search, canonical barcode + name/brand `409`), `/v1/nutrition/foods/search`, `/v1/nutrition/foods/barcode/{barcode}`.
+- `[routers/nutrition_diary.py:router]` — `/v1/nutrition/targets`, `/v1/nutrition/summary`, `/v1/nutrition/diary`, `/v1/nutrition/diary/entries*` (`profiles.timezone` today, 100/day cap, inline snapshots).
+- `[routers/saved_meals.py:router]` — `/v1/nutrition/saved-meals*`, `/from-slot`, `/{meal_id}/apply` (100-cap, 30-item cap, `FOR KEY SHARE` provenance degradation, independent diary copies).
+- `[services/open_food_facts.py:OpenFoodFactsClient]` (`NormalizedOffFood`, `BarcodeLookupCacheEntry`, `validate_barcode`, `canonical_barcode_key`, `normalize_off_product`) — Bounded async OFF proxy client (512 KiB cap, LRU/TTL caches, singleflight, 90/9 rate guards, kJ->kcal, stub prefill).
 - `[health/samsung_exercise_csv.py:parse_exercise_csv]` (`project_exercise`, `ExerciseCsvError`) — Pure exercise CSV parser/projector.
 - `[health/archive_parser.py:parse_category_csv]` (`plan_file`, `ArchiveParseError`) — Pure archive CSV/JSON merger (`EXCLUDED_CATEGORIES`, `SOURCE_SKIPPED_CATEGORIES`, T1–T3, `row-sha256:`).
-- `[schemas/errors.py:ErrorResponse]` (`ErrorDetail`, `ApiError`) — `401`/`403`/`404`/`409`/`503` errors.
+- `[schemas/errors.py:ErrorResponse]` (`ErrorDetail`, `ApiError`, `ExternalServiceUnavailableError`) — `401`/`403`/`404`/`409`/`503` errors.
 - `[schemas/profile.py:ProfileUpsertRequest]` (`MeResponse`, `APPROVED_DICEBEAR_STYLES`) — Profile/DiceBear.
 - `[schemas/exercises.py:ExerciseWriteRequest]` — Exercise models.
 - `[schemas/workouts.py:WorkoutSessionCreateRequest]` — Workout models.
 - `[schemas/workout_templates.py:WorkoutTemplateWriteRequest]` — Template models.
 - `[schemas/health.py:ActivityHistoryListResponse]` — Health/history models.
+- `[schemas/nutrition.py:NutritionDiaryDayResponse]` (`CustomFoodWriteRequest`, `CreateNutritionDiaryEntryRequest`, `SavedMealWriteRequest`, `compute_entry_totals`, `sum_nutrition_totals`) — Nutrition DTOs, CHECK-aligned validators, exact `Decimal` math.
 
 ## Invariants
 
@@ -40,11 +45,13 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - **Idempotent, non-downgrading upserts:** Key `(user, source, channel, data_type, source_record_id)`; equal `row` -> `unchanged`; older `update_time` never overwrites newer; extra keys (`files`) survive. `files` cap `MAX_FILES_BYTES` (16 MiB/record), skip changed older-`export_id` files (`older_export`), enforce `_MAX_FILES_LOADED_BYTES` (128 MiB) / `_MAX_FILES_WORK_BYTES` (512 MiB) via `asyncio.to_thread`; chunks/complete require active `generation` (`409` `import_superseded`).
 - **Delete vs import lock:** Shared per-user `pg_advisory_xact_lock`; `DELETE /v1/health/data` clears `app.health_records` (cascading projections), `app.health_data_imports`, `app.health_archive_imports`, keeping consent.
 - **History & log redaction:** `list_activity_history` snapshot-pages both kinds (External Activities for `session_type=all` only; ignored by summary/streaks/PRs). Unhandled exceptions scrub `authorization`, `cookie`, `proxy-authorization` headers, omitting traces/secrets.
+- **Open Food Facts proxy (`ADR-0004`):** `OffSettings` restricts `off_base_url` to HTTPS `world.openfoodfacts.org`/`.net`; `OpenFoodFactsClient` disables redirects, caps responses at 512 KiB, caches barcodes (`1024` LRU, 24h positive / 15m negative) and searches (`512` LRU, 15m) with singleflight and 90/min product & 9/min search guards, raising `ExternalServiceUnavailableError` (`503` `external_service_unavailable`) on unsafe failures. `/foods/search` checks out zero DB connections; `/foods/barcode/{barcode}` closes its RLS transaction before calling OFF.
+- **Nutrition snapshots, caps & math:** Diary entries and Saved Meals store immutable per-100g snapshots inline (`compute_entry_totals` unrounded `Decimal`, `sum_nutrition_totals` rounded once via `ROUND_HALF_UP` to 1 dec); `"today"` resolves in `app.profiles.timezone` (`"UTC"` fallback). Advisory locks guard per-user caps (500 custom foods, 100 diary entries/day, 100 saved meals, 30 items/meal); deleted `custom_food_id` provenance degrades to `NULL` without failing writes or mutating snapshots.
 
 ## Side Effects
 
-- Outbound `GET` `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` on cold cache, TTL expiry, or cooled-down unknown `kid`.
-- Parameterized SQL via `AsyncConnectionPool` across `app.*`; health imports/deletes take `pg_advisory_xact_lock` and plan files in `asyncio.to_thread`.
+- Outbound `GET` `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` on cold cache, TTL expiry, or cooled-down unknown `kid`, plus `${OFF_BASE_URL}` (`/api/v2/product/{candidate}`, `/cgi/search.pl`) via `OpenFoodFactsClient`.
+- Parameterized SQL via `AsyncConnectionPool` across `app.*`; health imports/deletes and nutrition user caps take `pg_advisory_xact_lock`, and health archive files are planned in `asyncio.to_thread`.
 - `api.main` logs unhandled exceptions with redacted auth headers.
 
 ## Verification

@@ -19,17 +19,22 @@
 - `[test_health_import.py]` — In-memory auth/cap/CSV-`422` + `_requires_local_supabase` `exercise-imports`, non-downgrade, `500`, 20k-row perf, concurrent delete-all.
 - `[test_health_archive_import.py]` — In-memory auth/5 MiB/budget/OpenAPI `oneOf` + `_requires_local_supabase` `start`/`chunks`/`complete`, `409` `import_superseded`, merges, `500`.
 - `[test_activity_history.py]` — In-memory auth/`422`/OpenAPI + `_requires_local_supabase` merged paging, `session_type`, External Activity detail, summary/PR isolation.
-- `[test_rls_integration.py]` — Local Supabase integration (`skipif` `127.0.0.1:54322` unreachable): `elumia_api` RLS, `FORCE ROW LEVEL SECURITY`, triggers/cascades, pool claim reset, constraints, concurrency races, health archive RLS.
+- `[test_nutrition_schemas.py]` — Pure `schemas/nutrition.py` validators, bounds, strict types, and `Decimal` macro math (`compute_entry_totals`, `sum_nutrition_totals`).
+- `[test_open_food_facts.py]` — Pure `OffSettings` origin validation, barcode helpers, `normalize_off_product` (kJ->kcal, stubs, bounds), and `OpenFoodFactsClient` (`MockTransport`: LRU/TTL caches, alias retry, 512 KiB cap, 90/9 rate guards, singleflight, `503`).
+- `[test_nutrition_foods.py]` — In-memory `/v1/nutrition/custom-foods*`, `/foods/search`, `/foods/barcode/{barcode}` (auth-before-DB, DB-before-OFF, `409`, `503`, OpenAPI) + `_requires_local_db` FORCE RLS/canonical barcode CRUD.
+- `[test_nutrition_diary.py]` — In-memory `/v1/nutrition/targets`, `/summary`, `/diary`, `/diary/entries*` (timezone `today`, 4-slot order, unrounded sum, 100/day `409`, auth-before-DB, OpenAPI) + `_requires_local_db` FORCE RLS.
+- `[test_saved_meals.py]` — In-memory `/v1/nutrition/saved-meals*`, `/from-slot`, `/{meal_id}/apply` (3 item modes, provenance degradation, 100-meal/30-item/100-day caps, auth-before-DB, OpenAPI) + `_requires_local_db` FORCE RLS.
+- `[test_rls_integration.py]` — Local Supabase integration (`skipif` `127.0.0.1:54322` unreachable): `elumia_api` RLS, `FORCE ROW LEVEL SECURITY`, triggers/cascades, pool claim reset, constraints, concurrency races, health archive RLS, and nutrition RLS/composite FKs/canonical barcodes/`ON DELETE SET NULL`/cap races.
 
 ## Invariants
 
-- Unit modules (`test_health.py`, `test_auth_jwks.py`, `test_me_endpoints.py`, `test_exercises.py`, `test_workouts.py`, `test_workout_templates.py`, `test_samsung_exercise_csv.py`, `test_archive_parser.py`) run in-memory with zero network or DB dependencies.
-- `test_health_consent.py`, `test_health_import.py`, `test_health_archive_import.py`, and `test_activity_history.py` mix in-memory checks with `_requires_local_supabase` DB tests skipped (reported via `-rs`) when `127.0.0.1:54322` is unreachable.
+- Unit modules (`test_health.py`, `test_auth_jwks.py`, `test_me_endpoints.py`, `test_exercises.py`, `test_workouts.py`, `test_workout_templates.py`, `test_samsung_exercise_csv.py`, `test_archive_parser.py`, `test_nutrition_schemas.py`, `test_open_food_facts.py`) run in-memory with zero network or DB dependencies.
+- `test_health_consent.py`, `test_health_import.py`, `test_health_archive_import.py`, `test_activity_history.py`, `test_nutrition_foods.py`, `test_nutrition_diary.py`, and `test_saved_meals.py` mix in-memory checks with local-Supabase DB tests skipped (reported via `-rs`) when `127.0.0.1:54322` is unreachable.
 - `test_rls_integration.py` seeds ephemeral `auth.users` rows via `TEST_ADMIN_DATABASE_URL` and deletes them in `finally:` blocks; skips are reported explicitly via `-rs`.
 
 ## Side Effects
 
-- DB-backed tests in `test_health_consent.py`, `test_health_import.py`, `test_health_archive_import.py`, `test_activity_history.py`, and `test_rls_integration.py` seed and clean up ephemeral local Supabase users and domain/health rows.
+- DB-backed tests in `test_health_consent.py`, `test_health_import.py`, `test_health_archive_import.py`, `test_activity_history.py`, `test_nutrition_foods.py`, `test_nutrition_diary.py`, `test_saved_meals.py`, and `test_rls_integration.py` seed and clean up ephemeral local Supabase users and domain/health/nutrition rows.
 - `test_me_endpoints.py` runs `scripts/export_openapi.py` in a subprocess targeting `tmp_path`.
 
 ## Verification
