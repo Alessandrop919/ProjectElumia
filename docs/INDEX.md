@@ -45,6 +45,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0014 Samsung Health Import Design | [us-0014-samsung-health-export-import.md](designs/features/us-0014-samsung-health-export-import.md) | Technical design of the health data archive, export import, and External Activities |
 | US-0019 Full Health Data Archive Design | [us-0019-full-health-data-archive.md](designs/features/us-0019-full-health-data-archive.md) | Design addendum: storage measurement, category and record rules, chunked upload |
 | US-0020 Nutrition Core & Saved Meals Design | [us-0020-nutrition-core.md](designs/features/us-0020-nutrition-core.md) | Technical design of Nutrition Core, Open Food Facts proxy, inline snapshots, barcode scan, and Saved Meals |
+| US-0024 Exercise Insights Design | [us-0024-exercise-insights.md](designs/features/us-0024-exercise-insights.md) | Draft technical design: per-exercise insights, record timeline, e1RM, entry points |
 | Frontend Design System & Space Themes | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, space themes, typography, component specs |
 | ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Auth boundary, JWKS verification, RLS role |
 | ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
