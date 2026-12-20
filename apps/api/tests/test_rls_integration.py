@@ -4669,3 +4669,203 @@ async def test_samsung_health_deletion_and_nutrition_deletes_are_isolated(
         (ids["entry"],),
     )
     assert await cur.fetchone() == (ids["food"],)
+
+
+async def test_exercise_insights_rls_isolation_external_activities_and_pr_consistency(
+    templates_api: _TemplatesApi,
+) -> None:
+    """US-0024 AC-1, AC-2, AC-7: RLS isolation, External Activities exclusion, and PR parity."""
+    client, admin_conn = templates_api.client, templates_api.admin_conn
+    user_a, _user_b = templates_api.users
+    headers_a, headers_b = templates_api.headers
+
+    ids = await _get_exercise_ids_by_slug(admin_conn)
+    bench_id = str(ids["barbell-bench-press"])
+    run_id = str(ids["outdoor-run"])
+
+    # User A creates a custom exercise; User B gets 404 on its insights.
+    custom_resp = await client.post(
+        "/v1/exercises",
+        headers=headers_a,
+        json={
+            "name": "Insights Custom Press",
+            "modality": "strength",
+            "muscle_group": "chest",
+            "equipment": "dumbbell",
+        },
+    )
+    assert custom_resp.status_code == 201
+    custom_id = custom_resp.json()["id"]
+
+    assert (
+        await client.get(f"/v1/exercises/{custom_id}/insights", headers=headers_a)
+    ).status_code == 200
+    hidden_resp = await client.get(
+        f"/v1/exercises/{custom_id}/insights", headers=headers_b
+    )
+    assert hidden_resp.status_code == 404
+    assert hidden_resp.json()["error"]["code"] == "not_found"
+
+    # Both users log the same catalog exercise; neither sees the other's sessions.
+    t0 = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
+    shared_time = t0 + timedelta(days=10)
+    a_sess_1 = await client.post(
+        "/v1/workouts",
+        headers=headers_a,
+        json={
+            "title": "A Session 1",
+            "performed_at": t0.isoformat(),
+            "sets": [
+                {
+                    "exercise_id": bench_id,
+                    "entry_order": 0,
+                    "set_number": 1,
+                    "reps": 20,
+                    "weight_kg": 0,
+                },
+                {
+                    "exercise_id": bench_id,
+                    "entry_order": 0,
+                    "set_number": 2,
+                    "reps": 5,
+                    "weight_kg": 80,
+                },
+            ],
+        },
+    )
+    assert a_sess_1.status_code == 201
+
+    a_sess_repeat = await client.post(
+        "/v1/workouts",
+        headers=headers_a,
+        json={
+            "title": "A Equal Repeat",
+            "performed_at": (t0 + timedelta(days=3)).isoformat(),
+            "sets": [
+                {
+                    "exercise_id": bench_id,
+                    "entry_order": 0,
+                    "set_number": 1,
+                    "reps": 5,
+                    "weight_kg": 80,
+                }
+            ],
+        },
+    )
+    assert a_sess_repeat.status_code == 201
+
+    # Two sessions sharing performed_at with interleaved entry_order (0 wins over 1).
+    a_sess_tie_later_block = await client.post(
+        "/v1/workouts",
+        headers=headers_a,
+        json={
+            "title": "A Tie Entry 1",
+            "performed_at": shared_time.isoformat(),
+            "sets": [
+                {
+                    "exercise_id": run_id,
+                    "entry_order": 0,
+                    "set_number": 1,
+                    "duration_seconds": 600,
+                    "distance_km": 2.0,
+                },
+                {
+                    "exercise_id": bench_id,
+                    "entry_order": 1,
+                    "set_number": 1,
+                    "reps": 3,
+                    "weight_kg": 95,
+                },
+            ],
+        },
+    )
+    assert a_sess_tie_later_block.status_code == 201
+
+    a_sess_tie_earlier_block = await client.post(
+        "/v1/workouts",
+        headers=headers_a,
+        json={
+            "title": "A Tie Entry 0",
+            "performed_at": shared_time.isoformat(),
+            "sets": [
+                {
+                    "exercise_id": bench_id,
+                    "entry_order": 0,
+                    "set_number": 1,
+                    "reps": 3,
+                    "weight_kg": 95,
+                }
+            ],
+        },
+    )
+    assert a_sess_tie_earlier_block.status_code == 201
+    winning_session_id = a_sess_tie_earlier_block.json()["id"]
+
+    # User B logs a heavier bench set; User A must not see it.
+    b_sess = await client.post(
+        "/v1/workouts",
+        headers=headers_b,
+        json={
+            "title": "B Heavy Bench",
+            "performed_at": (t0 + timedelta(days=1)).isoformat(),
+            "sets": [
+                {
+                    "exercise_id": bench_id,
+                    "entry_order": 0,
+                    "set_number": 1,
+                    "reps": 1,
+                    "weight_kg": 180,
+                }
+            ],
+        },
+    )
+    assert b_sess.status_code == 201
+
+    # External Activity for User A must not affect cardio or strength insights.
+    record_id = uuid4()
+    async with (
+        await psycopg.AsyncConnection.connect(
+            get_local_database_url(), autocommit=True
+        ) as conn,
+        conn.transaction(),
+    ):
+        await _set_rls_context(conn, user_a)
+        await conn.execute(_INSERT_CONSENT, (user_a,))
+        await conn.execute(
+            _INSERT_HEALTH_RECORD, _health_record_params(record_id, user_a)
+        )
+        await conn.execute(
+            _INSERT_EXTERNAL_ACTIVITY,
+            (record_id, user_a, "export", _HEALTH_START_AT, _HEALTH_END_AT),
+        )
+
+    insights_a_resp = await client.get(
+        f"/v1/exercises/{bench_id}/insights", headers=headers_a
+    )
+    assert insights_a_resp.status_code == 200
+    insights_a = insights_a_resp.json()
+    assert insights_a["session_count"] == 4
+    assert insights_a["strength"]["heaviest_weight_kg"] == 95.0
+    assert insights_a["strength"]["max_reps"] == 20
+    assert insights_a["record_events"][-1]["session_id"] == winning_session_id
+
+    workout_detail = await client.get(
+        f"/v1/workouts/{winning_session_id}", headers=headers_a
+    )
+    assert workout_detail.status_code == 200
+    pr_set_ids = [s["id"] for s in workout_detail.json()["sets"] if s["is_pr"]]
+    assert pr_set_ids == [insights_a["record_events"][-1]["record_set"]["set_id"]]
+
+    insights_b_resp = await client.get(
+        f"/v1/exercises/{bench_id}/insights", headers=headers_b
+    )
+    assert insights_b_resp.status_code == 200
+    assert insights_b_resp.json()["session_count"] == 1
+    assert insights_b_resp.json()["strength"]["heaviest_weight_kg"] == 180.0
+
+    run_insights_a = await client.get(
+        f"/v1/exercises/{run_id}/insights", headers=headers_a
+    )
+    assert run_insights_a.status_code == 200
+    assert run_insights_a.json()["session_count"] == 1
+    assert run_insights_a.json()["cardio"]["longest_distance_km"] == 2.0

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0111`
 - **Tracking Issue:** `#170`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~280 lines`
@@ -57,4 +57,4 @@ Add `GET /v1/exercises/{exercise_id}/insights` (`getExerciseInsights`): the shar
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (Round 2; Round 1 `Should fix` resolved: added cardio `distance_km = 0` boundary and equal-distance `duration_seconds` tie-breaking unit tests in `apps/api/tests/test_exercise_insights.py`).
