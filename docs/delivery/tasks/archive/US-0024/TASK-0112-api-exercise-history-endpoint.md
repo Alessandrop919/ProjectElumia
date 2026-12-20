@@ -5,7 +5,7 @@
 - **ID:** `TASK-0112`
 - **Tracking Issue:** `#171`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0111`
 - **Size estimate:** `2 files / ~120 lines`
@@ -17,8 +17,8 @@ Add `GET /v1/exercises/{exercise_id}/history` (`listExerciseHistory`), reusing t
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) — Sections 2.1–2.3 and 2.5 (lines 94–154, 171–200)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0024-exercise-insights.md](../../../../designs/features/us-0024-exercise-insights.md) — Sections 2.1–2.3 and 2.5 (lines 94–154, 171–200)
   - `apps/api/src/api/routers/exercise_insights.py` and `apps/api/src/api/schemas/exercise_insights.py` (from `TASK-0111`)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/schemas/exercise_insights.py` (`ExerciseHistoryEntry`, `ExerciseHistoryResponse`)
