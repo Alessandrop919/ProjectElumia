@@ -12,6 +12,7 @@ import { ScreenContainer } from '@/components/ScreenContainer';
 import { TelemetryTag } from '@/components/TelemetryTag';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { DailyNutritionCard } from '@/features/nutrition/DailyNutritionCard';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
   FONT_FAMILIES,
@@ -89,7 +90,7 @@ function WeeklySummaryCard({ unitSystem }: { unitSystem: UnitSystem }) {
 
   return (
     <ObservatoryCard
-      code="SEC.01 // WEEKLY TELEMETRY"
+      code="SEC.02 // WEEKLY TELEMETRY"
       telemetry={summary ? `${summary.week_start_date} .. ${summary.week_end_date}` : undefined}
       testID="home-weekly-summary-card"
     >
@@ -242,10 +243,12 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <DailyNutritionCard />
+
       <WeeklySummaryCard unitSystem={profile?.unit_system ?? 'metric'} />
 
       <ObservatoryCard
-        code="SEC.02 // ACCOUNT & THEME"
+        code="SEC.03 // ACCOUNT & THEME"
         telemetry={activeThemeMeta.name.toUpperCase()}
         testID="home-preferences-card"
       >

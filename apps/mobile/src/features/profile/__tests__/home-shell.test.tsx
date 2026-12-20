@@ -1,4 +1,8 @@
-import type { MeResponse, WorkoutSummaryResponse } from '@elumia/api-client';
+import type {
+  MeResponse,
+  NutritionDailySummaryResponse,
+  WorkoutSummaryResponse,
+} from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import {
@@ -99,6 +103,25 @@ function makeSummary(
     weekly_streak_weeks: 0,
     pr_count_this_week: 0,
     last_session: null,
+    ...overrides,
+  };
+}
+
+function makeNutritionSummary(
+  overrides: Partial<NutritionDailySummaryResponse> = {},
+): NutritionDailySummaryResponse {
+  return {
+    date: '2026-12-20',
+    timezone: 'UTC',
+    targets_configured: false,
+    targets: null,
+    consumed: {
+      calories_kcal: 0,
+      protein_g: 0,
+      carbs_g: 0,
+      fat_g: 0,
+    },
+    entry_count: 0,
     ...overrides,
   };
 }
@@ -207,6 +230,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       replace: mockReplace,
       navigate: mockNavigate,
       back: jest.fn(),
+      dismissAll: jest.fn(),
       setParams: mockSetParams,
     });
     (useSegments as jest.Mock).mockReturnValue([]);
@@ -228,10 +252,20 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
     globalThis.fetch = originalFetch;
   });
 
-  function mockHomeApi(me: MeResponse, summary: () => Response) {
+  function mockHomeApi(
+    me: MeResponse,
+    summary: () => Response,
+    nutritionSummary: () => Response = () => makeJsonResponse(200, makeNutritionSummary()),
+  ) {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
-      return url.endsWith('/v1/workouts/summary') ? summary() : makeJsonResponse(200, me);
+      if (url.endsWith('/v1/workouts/summary')) {
+        return summary();
+      }
+      if (url.endsWith('/v1/nutrition/summary')) {
+        return nutritionSummary();
+      }
+      return makeJsonResponse(200, me);
     });
   }
 
@@ -589,8 +623,14 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
       });
 
+      expect(screen.getByTestId('home-daily-nutrition-card-code').props.children).toBe(
+        'SEC.01 // DAILY NUTRITION',
+      );
+      expect(screen.getByTestId('home-weekly-summary-card-code').props.children).toBe(
+        'SEC.02 // WEEKLY TELEMETRY',
+      );
       expect(screen.getByTestId('home-preferences-card-code').props.children).toBe(
-        'SEC.02 // ACCOUNT & THEME',
+        'SEC.03 // ACCOUNT & THEME',
       );
       expect(screen.getByTestId('home-pref-locale').props.children).toBe('en-US');
       expect(screen.getByTestId('home-pref-timezone').props.children).toBe('UTC');
