@@ -79,10 +79,10 @@ Chosen by the user on 2026-12-20 and recorded in [us-0024-exercise-insights.md](
 - [ ] [`TASK-0111`](../../delivery/tasks/archive/US-0024/TASK-0111-api-exercise-insights-summary-endpoint.md) (`#170`)
 - [ ] [`TASK-0112`](../../delivery/tasks/archive/US-0024/TASK-0112-api-exercise-history-endpoint.md) (`#171`)
 - [ ] [`TASK-0113`](../../delivery/tasks/archive/US-0024/TASK-0113-api-client-exercise-insights-openapi-codegen.md) (`#172`)
-- [ ] [`TASK-0114`](../../delivery/tasks/TASK-0114-mobile-exercise-insights-screen.md) (`#173`)
-- [ ] [`TASK-0115`](../../delivery/tasks/TASK-0115-mobile-exercise-history-list.md) (`#174`)
+- [ ] [`TASK-0114`](../../delivery/tasks/archive/US-0024/TASK-0114-mobile-exercise-insights-screen.md) (`#173`)
+- [ ] [`TASK-0115`](../../delivery/tasks/archive/US-0024/TASK-0115-mobile-exercise-history-list.md) (`#174`)
 - [ ] [`TASK-0116`](../../delivery/tasks/archive/US-0024/TASK-0116-mobile-exercise-insights-entry-points.md) (`#175`)
-- [ ] [`TASK-0117`](../../delivery/tasks/TASK-0117-docs-readme-sync-us-0024.md) (`#176`)
+- [ ] [`TASK-0117`](../../delivery/tasks/archive/US-0024/TASK-0117-docs-readme-sync-us-0024.md) (`#176`)
 
 ## Definition of Ready Checklist
 

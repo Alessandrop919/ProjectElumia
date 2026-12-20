@@ -5,7 +5,7 @@
 - **ID:** `TASK-0117`
 - **Tracking Issue:** `#176`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0113`, `TASK-0115`, `TASK-0116`
 - **Size estimate:** `3 files / ~40 lines`
@@ -17,7 +17,7 @@ Update the `Interface`, `Invariants`, `Side Effects`, and `Verification` section
 ## File Scope
 
 - **Files to read before starting:**
-  - [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) — Sections 2.1, 3, and 4.1 (lines 96–108, 208–222)
+  - [us-0024-exercise-insights.md](../../../../designs/features/us-0024-exercise-insights.md) — Sections 2.1, 3, and 4.1 (lines 96–108, 208–222)
   - The merged code of `TASK-0111`–`TASK-0116`
 - **Files to create / modify:**
   - `apps/api/README.md`
