@@ -5,7 +5,7 @@
 - **ID:** `TASK-0115`
 - **Tracking Issue:** `#174`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0114`
 - **Size estimate:** `2 files / ~180 lines`
@@ -17,8 +17,8 @@ Add `ExerciseHistoryList`, rendering `listExerciseHistory` pages in `ExerciseIns
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) — Section 4.2 item 4 and Sections 4.3–4.4 (lines 224–247)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0024-exercise-insights.md](../../../../designs/features/us-0024-exercise-insights.md) — Section 4.2 item 4 and Sections 4.3–4.4 (lines 224–247)
   - `apps/mobile/src/features/workouts/HistoryPanel.tsx` lines 490–510 (`Load more` pattern); `ExerciseInsightsView.tsx` (from `TASK-0114`)
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/workouts/ExerciseHistoryList.tsx`
