@@ -5,7 +5,7 @@
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
-- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — not yet in the brief; proposed extension of Section 3.5 (*Workouts Core*, backend-computed `[pr: ★]` badges). Requires an owner-approved revision of the brief before this story can become `Ready`.
+- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.8 (*Workout Insights*), extending Section 3.5 (*Workouts Core*, backend-computed `[pr: ★]` badges)
 - **Related Designs / ADRs:** [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Statement
@@ -59,7 +59,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Dependencies and Constraints
 
-- **Story / ADR dependencies:** `US-0004` (`Done`), ADR-0001, ADR-0002. Owner approval of a brief revision adding this scope.
+- **Story / ADR dependencies:** `US-0004` (`Done`), ADR-0001, ADR-0002.
 - **Technical and security constraints:**
   - No new table, migration, or RLS policy is expected; if the design finds one necessary, it requires explicit human approval first.
   - Query inputs (exercise identifier, pagination) are validated at the API boundary.
@@ -78,7 +78,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Definition of Ready Checklist
 
-- [ ] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md).
+- [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.8).
 - [ ] Testable acceptance criteria and explicit *Out of Scope* defined.
 - [ ] Technical design approved, with the open points above resolved.
 - [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.

@@ -5,7 +5,7 @@
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
-- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — not yet in the brief; proposed extension of Sections 3.5 (*Workouts Core*, history), 3.6 (*Workout Templates*), and 3.7 (*External Activities*). Requires an owner-approved revision of the brief before this story can become `Ready`.
+- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.8 (*Workout Insights*), extending Sections 3.5 (*Workouts Core*, history), 3.6 (*Workout Templates*), and 3.7 (*External Activities*)
 - **Related Designs / ADRs:** [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md) (`Approved`), [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`)
 
 ## Statement
@@ -54,7 +54,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Dependencies and Constraints
 
-- **Story / ADR dependencies:** `US-0004`, `US-0005`, `US-0014` (`Done`), ADR-0001, ADR-0003. Owner approval of a brief revision adding this scope.
+- **Story / ADR dependencies:** `US-0004`, `US-0005`, `US-0014` (`Done`), ADR-0001, ADR-0003.
 - **Technical and security constraints:**
   - Every filter and the search text are validated at the API boundary and passed to SQL only as bound parameters.
   - A new database index for search or filtering is a schema change and requires explicit human approval before any migration is written.
@@ -74,7 +74,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Definition of Ready Checklist
 
-- [ ] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md).
+- [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.8).
 - [ ] Testable acceptance criteria and explicit *Out of Scope* defined.
 - [ ] Technical design approved, with the open points above resolved.
 - [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
