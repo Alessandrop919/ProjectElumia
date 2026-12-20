@@ -131,6 +131,52 @@
         "title": "BarcodeLookupResponse",
         "type": "object"
       },
+      "CardioInsights": {
+        "additionalProperties": false,
+        "description": "All-time cardio summary metrics for a cardio exercise.",
+        "properties": {
+          "best_pace_seconds_per_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Pace Seconds Per Km"
+          },
+          "longest_distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Distance Km"
+          },
+          "longest_duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longest Duration Seconds"
+          }
+        },
+        "required": [
+          "longest_distance_km",
+          "longest_duration_seconds",
+          "best_pace_seconds_per_km"
+        ],
+        "title": "CardioInsights",
+        "type": "object"
+      },
       "CreateNutritionDiaryEntryRequest": {
         "additionalProperties": false,
         "properties": {
@@ -496,6 +542,360 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "ExerciseHistoryEntry": {
+        "additionalProperties": false,
+        "description": "Single workout session entry in an exercise's history.",
+        "properties": {
+          "is_record_event": {
+            "title": "Is Record Event",
+            "type": "boolean"
+          },
+          "performed_at": {
+            "format": "date-time",
+            "title": "Performed At",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_title": {
+            "title": "Session Title",
+            "type": "string"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseHistorySet"
+            },
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "session_title",
+          "performed_at",
+          "is_record_event",
+          "sets"
+        ],
+        "title": "ExerciseHistoryEntry",
+        "type": "object"
+      },
+      "ExerciseHistoryResponse": {
+        "additionalProperties": false,
+        "description": "Paginated chronological (newest-first) session history for one exercise.",
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseHistoryEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "has_more"
+        ],
+        "title": "ExerciseHistoryResponse",
+        "type": "object"
+      },
+      "ExerciseHistorySet": {
+        "additionalProperties": false,
+        "description": "Logged set of an exercise within a session, with best-set marker.",
+        "properties": {
+          "distance_km": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "entry_order": {
+            "title": "Entry Order",
+            "type": "integer"
+          },
+          "is_best": {
+            "title": "Is Best",
+            "type": "boolean"
+          },
+          "reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reps"
+          },
+          "rpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rpe"
+          },
+          "set_id": {
+            "format": "uuid",
+            "title": "Set Id",
+            "type": "string"
+          },
+          "set_number": {
+            "title": "Set Number",
+            "type": "integer"
+          },
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg"
+          }
+        },
+        "required": [
+          "set_id",
+          "entry_order",
+          "set_number",
+          "reps",
+          "weight_kg",
+          "duration_seconds",
+          "distance_km",
+          "rpe",
+          "is_best"
+        ],
+        "title": "ExerciseHistorySet",
+        "type": "object"
+      },
+      "ExerciseInsightsExercise": {
+        "additionalProperties": false,
+        "description": "Exercise identity metadata returned with exercise insights.",
+        "properties": {
+          "equipment": {
+            "enum": [
+              "barbell",
+              "dumbbell",
+              "machine",
+              "cable",
+              "bodyweight",
+              "kettlebell",
+              "band",
+              "cardio_machine",
+              "none",
+              "other"
+            ],
+            "title": "Equipment",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_custom": {
+            "title": "Is Custom",
+            "type": "boolean"
+          },
+          "modality": {
+            "enum": [
+              "strength",
+              "cardio"
+            ],
+            "title": "Modality",
+            "type": "string"
+          },
+          "muscle_group": {
+            "enum": [
+              "chest",
+              "back",
+              "legs",
+              "shoulders",
+              "arms",
+              "core",
+              "full_body",
+              "cardio"
+            ],
+            "title": "Muscle Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "modality",
+          "muscle_group",
+          "equipment",
+          "is_custom"
+        ],
+        "title": "ExerciseInsightsExercise",
+        "type": "object"
+      },
+      "ExerciseInsightsResponse": {
+        "additionalProperties": false,
+        "description": "Summary metrics and chronological personal record timeline for one exercise.",
+        "properties": {
+          "cardio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardioInsights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exercise": {
+            "$ref": "#/components/schemas/ExerciseInsightsExercise"
+          },
+          "first_performed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Performed At"
+          },
+          "last_performed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Performed At"
+          },
+          "record_events": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseRecordEvent"
+            },
+            "title": "Record Events",
+            "type": "array"
+          },
+          "session_count": {
+            "title": "Session Count",
+            "type": "integer"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StrengthInsights"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "exercise",
+          "session_count",
+          "first_performed_at",
+          "last_performed_at",
+          "strength",
+          "cardio",
+          "record_events"
+        ],
+        "title": "ExerciseInsightsResponse",
+        "type": "object"
+      },
+      "ExerciseRecordEvent": {
+        "additionalProperties": false,
+        "description": "Session in which an exercise established a new all-time personal record.",
+        "properties": {
+          "performed_at": {
+            "format": "date-time",
+            "title": "Performed At",
+            "type": "string"
+          },
+          "record_set": {
+            "$ref": "#/components/schemas/ExerciseHistorySet"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "session_title": {
+            "title": "Session Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "session_title",
+          "performed_at",
+          "record_set"
+        ],
+        "title": "ExerciseRecordEvent",
         "type": "object"
       },
       "ExerciseResponse": {
@@ -2362,6 +2762,52 @@
           "items"
         ],
         "title": "SavedMealWriteRequest",
+        "type": "object"
+      },
+      "StrengthInsights": {
+        "additionalProperties": false,
+        "description": "All-time strength summary metrics for a strength exercise.",
+        "properties": {
+          "best_e1rm_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best E1Rm Kg"
+          },
+          "heaviest_weight_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heaviest Weight Kg"
+          },
+          "max_reps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Reps"
+          }
+        },
+        "required": [
+          "heaviest_weight_kg",
+          "max_reps",
+          "best_e1rm_kg"
+        ],
+        "title": "StrengthInsights",
         "type": "object"
       },
       "UpdateNutritionDiaryEntryRequest": {
@@ -4355,6 +4801,196 @@
           }
         },
         "summary": "Update Exercise",
+        "tags": [
+          "exercises"
+        ]
+      }
+    },
+    "/v1/exercises/{exercise_id}/history": {
+      "get": {
+        "operationId": "listExerciseHistory",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseHistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "List Exercise History",
+        "tags": [
+          "exercises"
+        ]
+      }
+    },
+    "/v1/exercises/{exercise_id}/insights": {
+      "get": {
+        "operationId": "getExerciseInsights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseInsightsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Exercise Insights",
         "tags": [
           "exercises"
         ]

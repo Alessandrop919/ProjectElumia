@@ -79,3 +79,27 @@ class ExerciseInsightsResponse(BaseModel):
     strength: StrengthInsights | None
     cardio: CardioInsights | None
     record_events: list[ExerciseRecordEvent]
+
+
+class ExerciseHistoryEntry(BaseModel):
+    """Single workout session entry in an exercise's history."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_id: UUID
+    session_title: str
+    performed_at: datetime
+    is_record_event: bool
+    sets: list[ExerciseHistorySet]
+
+
+class ExerciseHistoryResponse(BaseModel):
+    """Paginated chronological (newest-first) session history for one exercise."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ExerciseHistoryEntry]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
