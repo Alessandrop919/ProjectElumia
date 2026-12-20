@@ -5,7 +5,7 @@
 - **ID:** `TASK-0106`
 - **Tracking Issue:** `#160`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0104`, `TASK-0105`
 - **Size estimate:** `3 files / ~240 lines`
@@ -17,8 +17,8 @@ Implement platform-isolated `BarcodeScannerView.native.tsx` (`expo-camera` `Came
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.1 (`Platform isolation`; line 609) & Section 4.4 (`Barcode resolution`; lines 664–667)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.1 (`Platform isolation`; line 609) & Section 4.4 (`Barcode resolution`; lines 664–667)
   - `apps/mobile/src/app/(app)/nutrition/lookup.tsx` *(created in `TASK-0104`)*
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/nutrition/BarcodeScannerView.native.tsx`

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0108`
 - **Tracking Issue:** `#162`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0104`, `TASK-0107`
 - **Size estimate:** `3 files / ~290 lines`
@@ -17,8 +17,8 @@ Implement `SavedMealEditor.tsx`, `(app)/nutrition/saved-meals/new.tsx` (create f
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.2 (`saved-meals/*` routes) & Section 4.4 (`Saved Meals Panel & Editor`; lines 629–630, 668–670)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.2 (`saved-meals/*` routes) & Section 4.4 (`Saved Meals Panel & Editor`; lines 629–630, 668–670)
   - `apps/mobile/src/features/nutrition/SavedMealsPanel.tsx` *(created in `TASK-0107`)*
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/nutrition/SavedMealEditor.tsx`
