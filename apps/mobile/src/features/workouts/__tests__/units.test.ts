@@ -7,6 +7,7 @@ import {
   distanceInputToKm,
   formatDistance,
   formatDuration,
+  formatPace,
   formatVolume,
   formatWeight,
   getDistanceUnitLabel,
@@ -128,6 +129,16 @@ describe('workouts/units.ts', () => {
 
       expect(formatDistance(5, 'metric')).toBe('5.00 km');
       expect(formatDistance(5, 'imperial')).toBe('3.11 mi');
+    });
+
+    it('formats pace in metric and imperial including sub-minute values and :59.95 rounding', () => {
+      expect(formatPace(300, 'metric')).toBe('5:00 /km');
+      expect(formatPace(300, 'imperial')).toBe('8:03 /mi');
+      expect(formatPace(45, 'metric')).toBe('0:45 /km');
+      expect(formatPace(30, 'imperial')).toBe('0:48 /mi');
+      expect(formatPace(59.95, 'metric')).toBe('1:00 /km');
+      expect(formatPace(119.95, 'metric')).toBe('2:00 /km');
+      expect(formatPace(59.95 * 0.6213711922, 'imperial')).toBe('1:00 /mi');
     });
   });
 

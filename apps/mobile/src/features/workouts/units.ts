@@ -189,3 +189,13 @@ export function formatDistance(distanceKm: number, unitSystem: UnitSystem): stri
   const km = roundTo(safeDistance, 2);
   return `${km.toFixed(2)} km`;
 }
+
+export function formatPace(secondsPerKm: number, unitSystem: UnitSystem): string {
+  const safeSeconds = Number.isFinite(secondsPerKm) ? Math.max(0, secondsPerKm) : 0;
+  const perUnitSeconds = unitSystem === 'imperial' ? safeSeconds / KM_TO_MI : safeSeconds;
+  const totalSeconds = Math.round(perUnitSeconds);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const unit = unitSystem === 'imperial' ? '/mi' : '/km';
+  return `${minutes}:${String(seconds).padStart(2, '0')} ${unit}`;
+}

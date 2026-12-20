@@ -5,7 +5,7 @@
 - **ID:** `TASK-0114`
 - **Tracking Issue:** `#173`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0113`
 - **Size estimate:** `4 files / ~290 lines`
@@ -57,4 +57,4 @@ Add the route `/(app)/workouts/insights/[exerciseId]` and `ExerciseInsightsView`
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, isolated reviewer; 0 blocking findings, 1 non-blocking `Nice to have`).

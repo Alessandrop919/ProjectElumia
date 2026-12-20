@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import AppGroupLayout from '@/app/(app)/_layout';
 import HomeScreen from '@/app/(app)/home';
 import * as workoutsLayout from '@/app/(app)/workouts/_layout';
 import { AuthProvider } from '@/features/auth/AuthProvider';
@@ -41,6 +42,7 @@ const ROUTES = {
   '(app)/workouts/_layout': workoutsLayout,
   '(app)/workouts/index': Stub,
   '(app)/workouts/exercises': Stub,
+  '(app)/workouts/insights/[exerciseId]': Stub,
   '(app)/workouts/new': Stub,
   '(app)/workouts/[id]': Stub,
   '(app)/workouts/templates/new': Stub,
@@ -118,6 +120,8 @@ describe('Home "History" shortcut', () => {
     it.each([
       ['nothing', []],
       ['the catalog', ['/(app)/workouts/exercises']],
+      ['exercise insights', ['/(app)/workouts/insights/ex-1']],
+      ['insights above a session', ['/(app)/workouts/insights/ex-1', '/(app)/workouts/sess-1']],
       ['a saved session', ['/(app)/workouts/sess-1']],
       ['a template detail', ['/(app)/workouts/templates/tpl-1']],
     ])('returns to the existing History with %s open', async (_label, hrefs) => {
@@ -150,5 +154,30 @@ describe('Home "History" shortcut', () => {
     await step(() => router.navigate('/(app)/workouts/sess-1'));
     await step(() => router.dismissTo('/(app)/workouts?view=history' as never));
     expect(workoutsStack(app.getRouterState() as State)).toEqual(HISTORY_ONLY);
+  });
+
+  it('keeps the Precision Dock visible on exercise insights and hides it on session detail', async () => {
+    await renderRouter(
+      {
+        _layout: ROUTES._layout,
+        '(app)/_layout': AppGroupLayout,
+        '(app)/home': Stub,
+        '(app)/workouts/_layout': workoutsLayout,
+        '(app)/workouts/index': Stub,
+        '(app)/workouts/insights/[exerciseId]': Stub,
+        '(app)/workouts/[id]': Stub,
+        '(app)/nutrition': Stub,
+        '(app)/profile': Stub,
+      },
+      { initialUrl: '/(app)/workouts/insights/ex-1' },
+    );
+
+    expect(screen.getByTestId('precision-dock')).toBeTruthy();
+
+    await step(() => router.push('/(app)/workouts/sess-1' as never));
+    expect(screen.queryByTestId('precision-dock')).toBeNull();
+
+    await step(() => router.back());
+    expect(screen.getByTestId('precision-dock')).toBeTruthy();
   });
 });
