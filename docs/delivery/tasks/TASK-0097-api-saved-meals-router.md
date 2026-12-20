@@ -5,7 +5,7 @@
 - **ID:** `TASK-0097`
 - **Tracking Issue:** `#151`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0092`, `TASK-0094`
 - **Size estimate:** `1 file / ~280 lines`
@@ -51,4 +51,4 @@ Implement `apps/api/src/api/routers/saved_meals.py` covering Saved Meals CRUD (`
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (0 Must/Should fix; provenance re-check and ordered `created_at` on apply accepted as defensive additions).
