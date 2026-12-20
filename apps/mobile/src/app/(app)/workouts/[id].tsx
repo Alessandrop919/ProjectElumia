@@ -16,6 +16,7 @@ import {
   BackHandler,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -707,7 +708,15 @@ function WorkoutDetailContent({
                       ) : undefined
                     }
                   >
-                    <View style={styles.blockMetaRow}>
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={`Open insights for ${group.exerciseName}`}
+                      testID={`workout-detail-block-link-${groupIndex}`}
+                      onPress={() =>
+                        router.push(`/(app)/workouts/insights/${group.exerciseId}` as never)
+                      }
+                      style={styles.blockMetaRow}
+                    >
                       <ExerciseArtworkThumbnail
                         slug={group.exerciseSlug}
                         muscleGroup={group.muscleGroup}
@@ -726,7 +735,7 @@ function WorkoutDetailContent({
                           }`}
                         </Text>
                       </View>
-                    </View>
+                    </Pressable>
 
                     <View style={styles.setList}>
                       {group.sets.map((setRow, setIdx) => {

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0116`
 - **Tracking Issue:** `#175`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~150 lines`
@@ -55,4 +55,4 @@ Make exercises open `/(app)/workouts/insights/<exercise_id>` from the session de
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`.
