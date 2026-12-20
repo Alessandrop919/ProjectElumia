@@ -1,7 +1,7 @@
 # ProjectElumia US-0024 Technical Design: Exercise Insights
 
 - **Author:** Alessandro Petrini
-- **Status:** Draft <!-- Draft | Approved -->
+- **Status:** Approved
 - **Date:** 2026-12-20
 - **Related Story:** [US-0024: Exercise Insights](../../requirements/user-stories/US-0024-exercise-insights.md)
 - **Related Specs & ADRs:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.9), [US-0004 design](us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
@@ -34,7 +34,7 @@ Everything listed as *Out of Scope* in the story. In addition, this design shows
 
 ## Approved Decisions
 
-Pending approval. `D1` to `D3` resolve the open points of the story and were chosen by the user on 2026-12-20.
+Approved by the user on 2026-12-20. `D1` to `D3` resolve the open points of the story.
 
 | # | Question | Decision | Reason and consequence |
 | :--- | :--- | :--- | :--- |

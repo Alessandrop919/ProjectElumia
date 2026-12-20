@@ -6,7 +6,7 @@
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.9 (*Workout Insights*), extending Section 3.5 (*Workouts Core*, backend-computed `[pr: ★]` badges)
-- **Related Designs / ADRs:** [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) (`Draft`), [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Related Designs / ADRs:** [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) (`Approved`), [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Statement
 
@@ -82,5 +82,5 @@ Chosen by the user on 2026-12-20 and recorded in [us-0024-exercise-insights.md](
 
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.9).
 - [x] Testable acceptance criteria and explicit *Out of Scope* defined.
-- [ ] Technical design approved ([us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md), open points resolved; awaiting approval).
+- [x] Technical design approved ([us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md), 2026-12-20).
 - [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
