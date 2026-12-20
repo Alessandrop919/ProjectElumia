@@ -29,6 +29,7 @@ export function openHistory(
     above.every(
       (route) =>
         route.name === 'exercises' ||
+        route.name === 'insights/[exerciseId]' ||
         route.name === 'templates/[id]/index' ||
         (route.name === '[id]' && !isDraft(route.params)),
     );
