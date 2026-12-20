@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { DiaryPanel } from '@/features/nutrition/DiaryPanel';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 
@@ -15,12 +16,7 @@ const VIEW_OPTIONS = [
   { value: 'foods', label: 'Foods' },
 ] as const;
 
-const VIEW_SHELL_COPY: Record<NutritionView, { code: string; title: string; detail: string }> = {
-  diary: {
-    code: 'NUT.01 // DAILY DIARY',
-    title: 'Daily food diary',
-    detail: 'Four-slot meal breakdown and daily macro targets initialize here.',
-  },
+const VIEW_SHELL_COPY: Record<Exclude<NutritionView, 'diary'>, { code: string; title: string; detail: string }> = {
   meals: {
     code: 'NUT.02 // SAVED MEALS',
     title: 'Saved meal templates',
@@ -40,7 +36,6 @@ export default function NutritionScreen() {
   const params = useLocalSearchParams<{ view?: string; date?: string }>();
   const view: NutritionView =
     params.view === 'meals' || params.view === 'foods' ? params.view : 'diary';
-  const shell = VIEW_SHELL_COPY[view];
 
   return (
     <ScreenContainer centered={false} testID="nutrition-screen">
@@ -63,10 +58,24 @@ export default function NutritionScreen() {
         testID="nutrition-view"
       />
 
-      <ObservatoryCard code={shell.code} testID={`nutrition-panel-${view}`}>
-        <Text style={[styles.panelTitle, { color: colors.inkPrimary }]}>{shell.title}</Text>
-        <Text style={[styles.panelDetail, { color: colors.inkSecondary }]}>{shell.detail}</Text>
-      </ObservatoryCard>
+      {view === 'diary' ? (
+        <DiaryPanel
+          initialDate={params.date}
+          onDateChange={(nextDate) => router.setParams({ date: nextDate })}
+          onApplyMeal={(applyDate, applySlot) =>
+            router.setParams({ view: 'meals', apply_date: applyDate, apply_slot: applySlot })
+          }
+        />
+      ) : (
+        <ObservatoryCard code={VIEW_SHELL_COPY[view].code} testID={`nutrition-panel-${view}`}>
+          <Text style={[styles.panelTitle, { color: colors.inkPrimary }]}>
+            {VIEW_SHELL_COPY[view].title}
+          </Text>
+          <Text style={[styles.panelDetail, { color: colors.inkSecondary }]}>
+            {VIEW_SHELL_COPY[view].detail}
+          </Text>
+        </ObservatoryCard>
+      )}
     </ScreenContainer>
   );
 }
