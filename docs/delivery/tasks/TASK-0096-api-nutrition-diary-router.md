@@ -5,7 +5,7 @@
 - **ID:** `TASK-0096`
 - **Tracking Issue:** `#150`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0091`, `TASK-0094`
 - **Size estimate:** `1 file / ~280 lines`
@@ -51,4 +51,4 @@ Implement `apps/api/src/api/routers/nutrition_diary.py` covering daily nutrition
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (0 Must/Should fix; Nice to have: shared timezone helper, real-DB cap test).
