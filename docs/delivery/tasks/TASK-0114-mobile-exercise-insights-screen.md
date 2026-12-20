@@ -57,4 +57,4 @@ Add the route `/(app)/workouts/insights/[exerciseId]` and `ExerciseInsightsView`
 
 ## Review
 
-- [x] Independent review verdict: `PASS` (round 1, isolated reviewer; 0 blocking findings, 1 non-blocking `Nice to have`).
+- [x] Independent review verdict: `PASS` (round 1, isolated reviewer; 0 blocking findings, 1 non-blocking `Nice to have`, fixed after review: `notFound` cleared on later load errors, regression test added).

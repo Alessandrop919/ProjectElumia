@@ -8,7 +8,7 @@
 - **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0114`
-- **Size estimate:** `2 files / ~180 lines`
+- **Size estimate:** `2 files / ~430 lines`
 
 ## Technical Objective
 
