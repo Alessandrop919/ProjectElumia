@@ -5,7 +5,7 @@
 - **ID:** `TASK-0098`
 - **Tracking Issue:** `#152`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0095`, `TASK-0096`, `TASK-0097`
 - **Size estimate:** `1 file / ~60 lines`
@@ -17,10 +17,10 @@ Wire `OpenFoodFactsClient` lifecycle into `apps/api/src/api/main.py` (`lifespan`
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 2.1 (`lifespan` wiring; lines 475–480) & Section 8 item 1 (lines 745–754)
-  - [apps/api/src/api/main.py](../../../apps/api/src/api/main.py)
-  - [apps/api/tests/test_rls_integration.py](../../../apps/api/tests/test_rls_integration.py)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 2.1 (`lifespan` wiring; lines 475–480) & Section 8 item 1 (lines 745–754)
+  - [apps/api/src/api/main.py](../../../../../apps/api/src/api/main.py)
+  - [apps/api/tests/test_rls_integration.py](../../../../../apps/api/tests/test_rls_integration.py)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/main.py`
   - Modify `apps/api/tests/test_rls_integration.py` *(test)*

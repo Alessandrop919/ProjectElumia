@@ -5,7 +5,7 @@
 - **ID:** `TASK-0109`
 - **Tracking Issue:** `#163`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0099`
 - **Size estimate:** `5 files / ~120 lines`
@@ -17,9 +17,9 @@ Synchronize the EGM `README.md` contracts (`Interface`, `Invariants`, `Side Effe
 ## File Scope
 
 - **Files to read before starting:**
-  - [docs/INDEX.md](../../INDEX.md)
-  - [supabase/README.md](../../../supabase/README.md) and [packages/api-client/README.md](../../../packages/api-client/README.md)
-  - [apps/api/README.md](../../../apps/api/README.md), [apps/api/src/api/README.md](../../../apps/api/src/api/README.md), and [apps/api/tests/README.md](../../../apps/api/tests/README.md)
+  - [docs/INDEX.md](../../../../INDEX.md)
+  - [supabase/README.md](../../../../../supabase/README.md) and [packages/api-client/README.md](../../../../../packages/api-client/README.md)
+  - [apps/api/README.md](../../../../../apps/api/README.md), [apps/api/src/api/README.md](../../../../../apps/api/src/api/README.md), and [apps/api/tests/README.md](../../../../../apps/api/tests/README.md)
 - **Files to create / modify:**
   - Modify `supabase/README.md`
   - Modify `apps/api/README.md`

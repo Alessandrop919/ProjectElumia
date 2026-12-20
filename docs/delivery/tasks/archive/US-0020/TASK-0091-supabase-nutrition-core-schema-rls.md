@@ -5,7 +5,7 @@
 - **ID:** `TASK-0091`
 - **Tracking Issue:** `#145`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~230 lines`
@@ -17,9 +17,9 @@ Create the additive, passwordless PostgreSQL 17 migration for the core nutrition
 ## File Scope
 
 - **Files to read before starting:**
-  - [supabase/AGENTS.md](../../../supabase/AGENTS.md)
-  - [supabase/README.md](../../../supabase/README.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 1 (`1.1` core tables, `1.2` FORCE RLS & grants, `1.3` rollback; lines 142–331 and 430–459)
+  - [supabase/AGENTS.md](../../../../../supabase/AGENTS.md)
+  - [supabase/README.md](../../../../../supabase/README.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 1 (`1.1` core tables, `1.2` FORCE RLS & grants, `1.3` rollback; lines 142–331 and 430–459)
 - **Files to create / modify:**
   - Create `supabase/migrations/20261220000001_create_nutrition_core_schema_and_rls.sql`
 - **Files NOT to touch:** `supabase/config.jsonc`, `supabase/seed.sql`, existing migrations, `apps/**`, `packages/**`.

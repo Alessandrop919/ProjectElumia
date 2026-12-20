@@ -5,7 +5,7 @@
 - **ID:** `TASK-0105`
 - **Tracking Issue:** `#159`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~30 lines`
@@ -17,9 +17,9 @@ Install the pre-approved `expo-camera` dependency in `apps/mobile/` using `npx e
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 4.1 (lines 596–610)
-  - [apps/mobile/package.json](../../../apps/mobile/package.json) and [apps/mobile/app.json](../../../apps/mobile/app.json)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.1 (lines 596–610)
+  - [apps/mobile/package.json](../../../../../apps/mobile/package.json) and [apps/mobile/app.json](../../../../../apps/mobile/app.json)
 - **Files to create / modify:**
   - Modify `apps/mobile/package.json` (via `npx expo install expo-camera`)
   - Modify `pnpm-lock.yaml` (via `npx expo install expo-camera`)

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0092`
 - **Tracking Issue:** `#146`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0091`
 - **Size estimate:** `1 file / ~160 lines`
@@ -17,9 +17,9 @@ Create the additive, passwordless PostgreSQL 17 migration for `app.saved_meals` 
 ## File Scope
 
 - **Files to read before starting:**
-  - [supabase/AGENTS.md](../../../supabase/AGENTS.md)
-  - [supabase/README.md](../../../supabase/README.md)
-  - [us-0020-nutrition-core.md](../../designs/features/us-0020-nutrition-core.md) — Section 1 (`1.1` Saved Meals tables, `1.2` FORCE RLS & grants, `1.3` rollback; lines 332–459)
+  - [supabase/AGENTS.md](../../../../../supabase/AGENTS.md)
+  - [supabase/README.md](../../../../../supabase/README.md)
+  - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 1 (`1.1` Saved Meals tables, `1.2` FORCE RLS & grants, `1.3` rollback; lines 332–459)
 - **Files to create / modify:**
   - Create `supabase/migrations/20261220000002_create_saved_meals_schema_and_rls.sql`
 - **Files NOT to touch:** `supabase/migrations/20261220000001_create_nutrition_core_schema_and_rls.sql`, `supabase/config.jsonc`, `supabase/seed.sql`, `apps/**`, `packages/**`.
