@@ -5,7 +5,7 @@
 - **ID:** `TASK-0116`
 - **Tracking Issue:** `#175`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~150 lines`
@@ -17,8 +17,8 @@ Make exercises open `/(app)/workouts/insights/<exercise_id>` from the session de
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) — Section 4.5 (lines 249–259)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0024-exercise-insights.md](../../../../designs/features/us-0024-exercise-insights.md) — Section 4.5 (lines 249–259)
   - `apps/mobile/src/features/workouts/HistoryPanel.tsx` lines 100–130 (`describeSession`) and 400–470 (card)
 - **Files to create / modify:**
   - Modify `apps/mobile/src/app/(app)/workouts/[id].tsx` (block header link in read mode)
