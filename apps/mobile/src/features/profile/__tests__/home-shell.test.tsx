@@ -16,6 +16,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import RootLayout from '@/app/_layout';
 import AppGroupLayout, { PrecisionDock, unstable_settings } from '@/app/(app)/_layout';
 import HomeScreen from '@/app/(app)/home';
+import { unstable_settings as nutritionUnstableSettings } from '@/app/(app)/nutrition/_layout';
+import NutritionScreen from '@/app/(app)/nutrition/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
@@ -146,6 +148,7 @@ function buildMockTabBarProps(
   },
   activeIndex = 0,
   workoutsOptions: object = { title: 'Workouts', tabBarButtonTestID: 'tab-workouts' },
+  nutritionOptions: object = { title: 'Nutrition', tabBarButtonTestID: 'tab-nutrition' },
 ): {
   props: BottomTabBarProps;
   emitMock: jest.Mock;
@@ -160,12 +163,14 @@ function buildMockTabBarProps(
       routes: [
         { key: 'home-key', name: 'home' },
         { key: 'workouts-key', name: 'workouts' },
+        { key: 'nutrition-key', name: 'nutrition' },
         { key: 'profile-key', name: 'profile' },
       ],
     },
     descriptors: {
       'home-key': { options: homeProps.options },
       'workouts-key': { options: workoutsOptions },
+      'nutrition-key': { options: nutritionOptions },
       'profile-key': { options: profileProps.options },
     },
     emitter: { emit: emitMock },
@@ -183,6 +188,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   let mockFetch: jest.Mock;
   let mockReplace: jest.Mock;
   let mockNavigate: jest.Mock;
+  let mockSetParams: jest.Mock;
 
   beforeEach(async () => {
     Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
@@ -195,11 +201,13 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
 
     mockReplace = jest.fn();
     mockNavigate = jest.fn();
+    mockSetParams = jest.fn();
     (useRouter as jest.Mock).mockReturnValue({
       push: jest.fn(),
       replace: mockReplace,
       navigate: mockNavigate,
       back: jest.fn(),
+      setParams: mockSetParams,
     });
     (useSegments as jest.Mock).mockReturnValue([]);
     (usePathname as jest.Mock).mockReturnValue('/');
@@ -306,7 +314,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   });
 
   describe('(app)/_layout.tsx Style A Precision Dock configuration', () => {
-    it('exports unstable_settings with initialRouteName home, registers 3 approved tabs, and renders Precision Dock tokens', async () => {
+    it('exports unstable_settings with initialRouteName home, registers 4 approved tabs, and renders Precision Dock tokens', async () => {
       expect(unstable_settings).toEqual({ initialRouteName: 'home' });
       writeCachedAppearance({
         themeMode: 'dark',
@@ -347,7 +355,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       expect(tabsProps.screenOptions.tabBarInactiveTintColor).toBe(palette.inkSecondary);
       expect(typeof tabsProps.tabBar).toBe('function');
 
-      expect(screenMock).toHaveBeenCalledTimes(3);
+      expect(screenMock).toHaveBeenCalledTimes(4);
       const homeProps = screenMock.mock.calls[0][0] as {
         name: string;
         options: {
@@ -358,12 +366,21 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       };
       const workoutsProps = screenMock.mock.calls[1][0] as {
         name: string;
-        options: { title: string; tabBarButtonTestID: string };
+        options: {
+          title: string;
+          tabBarButtonTestID: string;
+          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
+        };
       };
-      expect(workoutsProps.name).toBe('workouts');
-      expect(workoutsProps.options.title).toBe('Workouts');
-      expect(workoutsProps.options.tabBarButtonTestID).toBe('tab-workouts');
-      const profileProps = screenMock.mock.calls[2][0] as {
+      const nutritionProps = screenMock.mock.calls[2][0] as {
+        name: string;
+        options: {
+          title: string;
+          tabBarButtonTestID: string;
+          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
+        };
+      };
+      const profileProps = screenMock.mock.calls[3][0] as {
         name: string;
         options: {
           title: string;
@@ -376,6 +393,15 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       expect(homeProps.options.title).toBe('Home');
       expect(homeProps.options.tabBarButtonTestID).toBe('tab-home');
 
+      expect(workoutsProps.name).toBe('workouts');
+      expect(workoutsProps.options.title).toBe('Workouts');
+      expect(workoutsProps.options.tabBarButtonTestID).toBe('tab-workouts');
+
+      expect(nutritionProps.name).toBe('nutrition');
+      expect(nutritionProps.options.title).toBe('Nutrition');
+      expect(nutritionProps.options.tabBarButtonTestID).toBe('tab-nutrition');
+      expect(typeof nutritionProps.options.tabBarIcon).toBe('function');
+
       expect(profileProps.name).toBe('profile');
       expect(profileProps.options.title).toBe('Profile');
       expect(profileProps.options.tabBarButtonTestID).toBe('tab-profile');
@@ -384,6 +410,8 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         homeProps,
         profileProps,
         0,
+        workoutsProps.options,
+        nutritionProps.options,
       );
 
       await render(
@@ -402,11 +430,21 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       expect(homeTab.props.accessibilityState).toMatchObject({ selected: true });
       expect(StyleSheet.flatten(homeTab.props.style)).toMatchObject({
         backgroundColor: palette.brandAmberTint,
+        paddingHorizontal: 4,
       });
       const activeIndicator = screen.getByTestId('tab-home-active-indicator');
       expect(StyleSheet.flatten(activeIndicator.props.style)).toMatchObject({
         height: 2,
         backgroundColor: palette.brandAmber,
+      });
+
+      const nutritionTab = screen.getByTestId('tab-nutrition');
+      expect(nutritionTab.props.accessibilityState).toMatchObject({ selected: false });
+      expect(screen.getByTestId('tab-nutrition-label').props.children).toBe('Nutrition');
+      expect(StyleSheet.flatten(nutritionTab.props.style)).toMatchObject({
+        paddingHorizontal: 4,
+        borderLeftWidth: 1,
+        borderLeftColor: palette.hairline,
       });
 
       const profileTab = screen.getByTestId('tab-profile');
@@ -446,8 +484,8 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
 
         const screenMock = Tabs.Screen as unknown as jest.Mock;
         const homeProps = screenMock.mock.calls[0][0];
-        const profileProps = screenMock.mock.calls[2][0];
-        const { props: tabBarProps } = buildMockTabBarProps(homeProps, profileProps, 2);
+        const profileProps = screenMock.mock.calls[3][0];
+        const { props: tabBarProps } = buildMockTabBarProps(homeProps, profileProps, 3);
 
         const wideDockRender = await render(
           <ThemeProvider>
@@ -456,7 +494,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         );
 
         expect(StyleSheet.flatten(screen.getByTestId('precision-dock').props.style)).toMatchObject({
-          maxWidth: 520,
+          maxWidth: 600,
           alignSelf: 'center',
           borderWidth: 1,
           borderRadius: 2,
@@ -491,7 +529,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       }
     });
 
-    it('hides the Precision Dock on the logger and session detail only', async () => {
+    it('hides the Precision Dock on workout detail/logger routes and nested nutrition routes only', async () => {
       const options = {
         title: 'Home',
         tabBarButtonTestID: 'tab-home',
@@ -504,6 +542,12 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         [['(app)', 'workouts', 'exercises'], true],
         [['(app)', 'workouts', 'new'], false],
         [['(app)', 'workouts', '[id]'], false],
+        [['(app)', 'nutrition'], true],
+        [['(app)', 'nutrition', 'lookup'], false],
+        [['(app)', 'nutrition', 'scanner'], false],
+        [['(app)', 'nutrition', 'targets'], false],
+        [['(app)', 'nutrition', 'custom-foods', 'new'], false],
+        [['(app)', 'nutrition', 'saved-meals', '[id]'], false],
       ] as const) {
         (useSegments as jest.Mock).mockReturnValue(segments);
         const view = await render(
@@ -699,6 +743,47 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
       });
       expect(screen.queryByTestId('home-weekly-error')).toBeNull();
+    });
+  });
+
+  describe('(app)/nutrition stack & Diary | Meals | Foods shell', () => {
+    it('exports unstable_settings with initialRouteName index and syncs SegmentedControl with ?view=', async () => {
+      expect(nutritionUnstableSettings).toEqual({ initialRouteName: 'index' });
+
+      (useLocalSearchParams as jest.Mock).mockReturnValue({});
+      const defaultView = await render(
+        <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <NutritionScreen />
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByTestId('nutrition-view-diary').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(screen.getByTestId('nutrition-panel-diary')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId('nutrition-view-meals'));
+      expect(mockSetParams).toHaveBeenCalledWith({ view: 'meals' });
+
+      await fireEvent.press(screen.getByTestId('nutrition-view-foods'));
+      expect(mockSetParams).toHaveBeenCalledWith({ view: 'foods' });
+      await defaultView.unmount();
+
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ view: 'foods' });
+      await render(
+        <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
+          <ThemeProvider>
+            <NutritionScreen />
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+
+      expect(screen.getByTestId('nutrition-view-foods').props.accessibilityState).toMatchObject({
+        selected: true,
+      });
+      expect(screen.getByTestId('nutrition-panel-foods')).toBeTruthy();
     });
   });
 });

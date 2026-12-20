@@ -5,7 +5,7 @@
 - **ID:** `TASK-0100`
 - **Tracking Issue:** `#154`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0099`
 - **Size estimate:** `5 files / ~240 lines`
@@ -57,4 +57,4 @@ Add shared nutrition formatting/parsing helpers, cross-tab diary navigation (`op
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings).
