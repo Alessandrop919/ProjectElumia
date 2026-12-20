@@ -106,14 +106,9 @@ function summarizeExercise(exercise: WorkoutSessionExerciseSummary, unitSystem: 
   };
 }
 
-/** The card body is one pressable, so its label has to carry everything it shows. */
-function describeSession(session: WorkoutSessionSummaryResponse, unitSystem: UnitSystem) {
-  const rows = session.exercises.map((exercise) => {
-    const { detail, top } = summarizeExercise(exercise, unitSystem);
-    const record = exercise.has_pr ? ', personal record' : '';
-    return `${exercise.exercise_name}, ${detail}, top ${top}${record}`;
-  });
-  return [`Open ${session.title}`, formatSessionMeta(session), ...rows].join('. ');
+/** The session pressable keeps the header, meta, and chart; exercise rows have their own links. */
+function describeSession(session: WorkoutSessionSummaryResponse) {
+  return [`Open ${session.title}`, formatSessionMeta(session)].join('. ');
 }
 
 // 'pending': request in flight. 'navigated': clone opened, released on the next focus.
@@ -416,7 +411,7 @@ export function HistoryPanel({ duplicateLockRef }: HistoryPanelProps) {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={describeSession(session, unitSystem)}
+                accessibilityLabel={describeSession(session)}
                 testID={`history-open-${session.id}`}
                 onPress={() => router.push(`/(app)/workouts/${session.id}` as Href)}
                 style={styles.sessionBody}
@@ -430,41 +425,46 @@ export function HistoryPanel({ duplicateLockRef }: HistoryPanelProps) {
                   variant="compact"
                   testID={`history-chart-${session.id}`}
                 />
-
-                {exercises.map((exercise, index) => {
-                  const { detail, top } = summarizeExercise(exercise, unitSystem);
-                  return (
-                    <View
-                      key={`${exercise.entry_order}-${exercise.exercise_id}`}
-                      testID={`history-row-${session.id}-${index}`}
-                      style={styles.exerciseRow}
-                    >
-                      <ExerciseArtworkThumbnail
-                        slug={exercise.exercise_slug}
-                        muscleGroup={exercise.muscle_group}
-                        equipment={exercise.equipment}
-                        accentColor={getSeriesColor(colors, index)}
-                        size={32}
-                      />
-                      <View style={styles.exerciseText}>
-                        <Text
-                          numberOfLines={1}
-                          style={[styles.exerciseName, { color: colors.inkPrimary }]}
-                        >
-                          {exercise.exercise_name}
-                        </Text>
-                        <Text style={[styles.meta, { color: colors.inkMuted }]}>{detail}</Text>
-                      </View>
-                      <Text style={[styles.topValue, { color: colors.inkPrimary }]}>
-                        {top}
-                        {exercise.has_pr ? (
-                          <Text style={{ color: colors.brandAmber }}> ★</Text>
-                        ) : null}
-                      </Text>
-                    </View>
-                  );
-                })}
               </Pressable>
+
+              {exercises.map((exercise, index) => {
+                const { detail, top } = summarizeExercise(exercise, unitSystem);
+                return (
+                  <Pressable
+                    key={`${exercise.entry_order}-${exercise.exercise_id}`}
+                    accessibilityRole="link"
+                    accessibilityLabel={`Open insights for ${exercise.exercise_name}`}
+                    testID={`history-row-${session.id}-${index}`}
+                    onPress={() =>
+                      router.push(`/(app)/workouts/insights/${exercise.exercise_id}` as never)
+                    }
+                    style={styles.exerciseRow}
+                  >
+                    <ExerciseArtworkThumbnail
+                      slug={exercise.exercise_slug}
+                      muscleGroup={exercise.muscle_group}
+                      equipment={exercise.equipment}
+                      accentColor={getSeriesColor(colors, index)}
+                      size={32}
+                    />
+                    <View style={styles.exerciseText}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.exerciseName, { color: colors.inkPrimary }]}
+                      >
+                        {exercise.exercise_name}
+                      </Text>
+                      <Text style={[styles.meta, { color: colors.inkMuted }]}>{detail}</Text>
+                    </View>
+                    <Text style={[styles.topValue, { color: colors.inkPrimary }]}>
+                      {top}
+                      {exercise.has_pr ? (
+                        <Text style={{ color: colors.brandAmber }}> ★</Text>
+                      ) : null}
+                    </Text>
+                  </Pressable>
+                );
+              })}
 
               {duplicateError?.id === session.id ? (
                 <ErrorBanner

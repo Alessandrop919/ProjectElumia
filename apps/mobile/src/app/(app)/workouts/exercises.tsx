@@ -7,7 +7,15 @@ import {
 } from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -418,7 +426,13 @@ export default function ExerciseCatalogScreen() {
                 { backgroundColor: colors.surface, borderColor: colors.hairline },
               ]}
             >
-              <View style={styles.rowMain}>
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`Open insights for ${item.name}`}
+                testID={`catalog-link-${item.slug ?? item.id}`}
+                onPress={() => router.push(`/(app)/workouts/insights/${item.id}` as never)}
+                style={styles.rowMain}
+              >
                 <ExerciseArtworkThumbnail
                   slug={item.slug}
                   muscleGroup={item.muscle_group}
@@ -435,7 +449,7 @@ export default function ExerciseCatalogScreen() {
                     {`${formatMuscleGroupLabel(item.muscle_group)} · ${formatEquipmentLabel(item.equipment)}`}
                   </Text>
                 </View>
-              </View>
+              </Pressable>
 
               {item.is_custom ? (
                 <View style={styles.rowActions}>

@@ -1,12 +1,12 @@
 # US-0024: Exercise Insights — Per-Exercise History, Personal Record Timeline & Estimated One-Rep Max
 
 - **ID:** `US-0024`
-- **Tracking Issue:** `pending`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Tracking Issue:** `#169`
+- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.9 (*Workout Insights*), extending Section 3.5 (*Workouts Core*, backend-computed `[pr: ★]` badges)
-- **Related Designs / ADRs:** [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
+- **Related Designs / ADRs:** [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) (`Approved`), [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
 
 ## Statement
 
@@ -66,19 +66,27 @@ Every criterion must be objectively verifiable through automated tests or inspec
   - No new dependency is approved by this story.
   - The experience must work on iOS, Android, and Web and follow [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md).
 
-## Open Points for Technical Design
+## Resolved Design Points
 
-- One endpoint returning summary and first history page, or separate summary and history endpoints.
-- Whether the history entry lists every set of the exercise or only the best set plus a set count, for long sessions.
-- Whether the catalog entry point is in scope or only session detail and History cards.
+Chosen by the user on 2026-12-20 and recorded in [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) (`D1`–`D3`):
+
+- **Endpoints:** two operations: a summary with the personal record timeline, and a separate paginated history.
+- **History entry content:** every set of the exercise in that session, with the best set flagged.
+- **Entry points:** session detail, History cards, and the exercise catalog, as in `AC-8`; Section 3.9 of the brief is aligned.
 
 ## Derived Tasks
 
-- [ ] Pending decomposition after approval.
+- [ ] [`TASK-0111`](../../delivery/tasks/TASK-0111-api-exercise-insights-summary-endpoint.md) (`#170`)
+- [ ] [`TASK-0112`](../../delivery/tasks/TASK-0112-api-exercise-history-endpoint.md) (`#171`)
+- [ ] [`TASK-0113`](../../delivery/tasks/TASK-0113-api-client-exercise-insights-openapi-codegen.md) (`#172`)
+- [ ] [`TASK-0114`](../../delivery/tasks/TASK-0114-mobile-exercise-insights-screen.md) (`#173`)
+- [ ] [`TASK-0115`](../../delivery/tasks/TASK-0115-mobile-exercise-history-list.md) (`#174`)
+- [ ] [`TASK-0116`](../../delivery/tasks/TASK-0116-mobile-exercise-insights-entry-points.md) (`#175`)
+- [ ] [`TASK-0117`](../../delivery/tasks/TASK-0117-docs-readme-sync-us-0024.md) (`#176`)
 
 ## Definition of Ready Checklist
 
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.9).
-- [ ] Testable acceptance criteria and explicit *Out of Scope* defined.
-- [ ] Technical design approved, with the open points above resolved.
-- [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
+- [x] Testable acceptance criteria and explicit *Out of Scope* defined.
+- [x] Technical design approved ([us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md), 2026-12-20).
+- [x] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
