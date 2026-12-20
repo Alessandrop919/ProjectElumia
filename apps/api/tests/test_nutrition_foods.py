@@ -1,0 +1,832 @@
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from types import SimpleNamespace
+from typing import Any, Self
+from uuid import UUID, uuid4
+
+import httpx
+import psycopg
+import pytest
+from conftest import (
+    ES256KeyPair,
+    FakeClock,
+    delete_auth_user,
+    get_local_admin_database_url,
+    get_local_database_url,
+    is_local_supabase_postgres_reachable,
+    seed_auth_user,
+)
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from psycopg import errors as pg_errors
+from psycopg_pool import AsyncConnectionPool
+from test_workouts import _auth_headers, _make_jwks_client
+
+from api.main import create_app
+from api.schemas.errors import ExternalServiceUnavailableError
+from api.services.open_food_facts import BarcodeLookupCacheEntry, NormalizedOffFood
+
+_NAME_BRAND_UQ = "custom_foods_user_name_brand_uq"
+_BARCODE_UQ = "custom_foods_user_canonical_barcode_uq"
+_BASE_TIME = datetime(2026, 12, 19, 8, 0, 0, tzinfo=UTC)
+
+
+class _FakeUniqueViolation(pg_errors.UniqueViolation):
+    def __init__(self, constraint_name: str) -> None:
+        super().__init__("duplicate key value violates unique constraint")
+        self._constraint_name = constraint_name
+
+    @property
+    def diag(self) -> Any:  # type: ignore[override]
+        return SimpleNamespace(constraint_name=self._constraint_name)
+
+
+@dataclass
+class _StoredFood:
+    id: UUID
+    user_id: UUID
+    name: str
+    brand: str | None
+    barcode: str | None
+    macros: tuple[Decimal, Decimal, Decimal, Decimal]
+    created_at: datetime
+    updated_at: datetime
+
+    def row(self) -> tuple[Any, ...]:
+        return (
+            self.id,
+            self.name,
+            self.brand,
+            self.barcode,
+            *self.macros,
+            self.created_at,
+            self.updated_at,
+        )
+
+
+def _canonical(barcode: str) -> str:
+    return "0" + barcode if len(barcode) == 12 else barcode
+
+
+@dataclass
+class _FakeStore:
+    foods: dict[UUID, _StoredFood] = field(default_factory=dict)
+    count_override: int | None = None
+    tick: int = 0
+
+    def now(self) -> datetime:
+        self.tick += 1
+        return _BASE_TIME + timedelta(seconds=self.tick)
+
+    def owned(self, user_id: UUID | None) -> list[_StoredFood]:
+        return [f for f in self.foods.values() if f.user_id == user_id]
+
+    def check_unique(self, candidate: _StoredFood) -> None:
+        for other in self.owned(candidate.user_id):
+            if other.id == candidate.id:
+                continue
+            if (other.name.strip().lower(), (other.brand or "").strip().lower()) == (
+                candidate.name.strip().lower(),
+                (candidate.brand or "").strip().lower(),
+            ):
+                raise _FakeUniqueViolation(_NAME_BRAND_UQ)
+            if (
+                other.barcode is not None
+                and candidate.barcode is not None
+                and _canonical(other.barcode) == _canonical(candidate.barcode)
+            ):
+                raise _FakeUniqueViolation(_BARCODE_UQ)
+
+
+class _FakeCursor:
+    def __init__(self, conn: "_FakeConnection") -> None:
+        self._conn = conn
+        self._row: tuple[Any, ...] | None = None
+        self._rows: list[tuple[Any, ...]] = []
+
+    async def __aenter__(self) -> Self:
+        return self
+
+    async def __aexit__(self, *_exc: object) -> None:
+        return None
+
+    async def fetchone(self) -> tuple[Any, ...] | None:
+        return self._row
+
+    async def fetchall(self) -> list[tuple[Any, ...]]:
+        return self._rows
+
+    async def execute(self, query: str, params: tuple[Any, ...] = ()) -> None:
+        conn = self._conn
+        assert conn.role_set, "SET LOCAL ROLE authenticated must execute first."
+        normalized = " ".join(query.split()).upper()
+        conn.cursor_statements.append((normalized, params))
+        store = conn.store
+        owned = store.owned(conn.current_user_id)
+        self._row = None
+        self._rows = []
+        if "PG_ADVISORY_XACT_LOCK" in normalized:
+            return
+        if normalized.startswith("SELECT COUNT(*)"):
+            matching = self._filter(owned, params)
+            count = store.count_override
+            self._row = (count if count is not None else len(matching),)
+        elif normalized.startswith("INSERT INTO APP.CUSTOM_FOODS"):
+            user_id, name, brand, barcode, *macros = params
+            assert user_id == conn.current_user_id
+            now = store.now()
+            food = _StoredFood(
+                id=uuid4(),
+                user_id=user_id,
+                name=name,
+                brand=brand,
+                barcode=barcode,
+                macros=tuple(Decimal(str(m)) for m in macros),  # type: ignore[arg-type]
+                created_at=now,
+                updated_at=now,
+            )
+            store.check_unique(food)
+            store.foods[food.id] = food
+            self._row = food.row()
+        elif normalized.startswith("UPDATE APP.CUSTOM_FOODS"):
+            name, brand, barcode, *macros, food_id = params
+            existing = next((f for f in owned if f.id == food_id), None)
+            if existing is None:
+                return
+            updated = _StoredFood(
+                id=existing.id,
+                user_id=existing.user_id,
+                name=name,
+                brand=brand,
+                barcode=barcode,
+                macros=tuple(Decimal(str(m)) for m in macros),  # type: ignore[arg-type]
+                created_at=existing.created_at,
+                updated_at=store.now(),
+            )
+            store.check_unique(updated)
+            store.foods[food_id] = updated
+            self._row = updated.row()
+        elif normalized.startswith("DELETE FROM APP.CUSTOM_FOODS"):
+            food = next((f for f in owned if f.id == params[0]), None)
+            if food is not None:
+                del store.foods[food.id]
+                self._row = (food.id,)
+        elif "CHAR_LENGTH(BARCODE) = 12" in normalized:
+            assert "BARCODE IS NOT NULL" in normalized
+            self._row = next(
+                (
+                    f.row()
+                    for f in owned
+                    if f.barcode is not None and _canonical(f.barcode) == params[0]
+                ),
+                None,
+            )
+        elif normalized.startswith("SELECT"):
+            assert "ORDER BY UPDATED_AT DESC, ID DESC" in normalized
+            *filter_params, limit, offset = params
+            matching = self._filter(owned, tuple(filter_params))
+            matching.sort(key=lambda f: (f.updated_at, f.id.int), reverse=True)
+            self._rows = [f.row() for f in matching[offset : offset + limit]]
+        else:
+            raise AssertionError(f"Unexpected SQL: {normalized}")
+
+    @staticmethod
+    def _filter(foods: list[_StoredFood], params: tuple[Any, ...]) -> list[_StoredFood]:
+        if not params:
+            return list(foods)
+        needle = (
+            params[0][1:-1]
+            .replace("!%", "%")
+            .replace("!_", "_")
+            .replace("!!", "!")
+            .lower()
+        )
+        return [
+            f
+            for f in foods
+            if needle in f.name.lower() or needle in (f.brand or "").lower()
+        ]
+
+
+class _FakeConnection:
+    def __init__(self, store: _FakeStore) -> None:
+        self.store = store
+        self.cursor_statements: list[tuple[str, tuple[Any, ...]]] = []
+        self.current_user_id: UUID | None = None
+        self.role_set = False
+
+    @asynccontextmanager
+    async def transaction(self) -> AsyncIterator[None]:
+        yield
+
+    async def execute(self, query: str, params: tuple[Any, ...] = ()) -> None:
+        if "request.jwt.claim.sub" in query:
+            self.current_user_id = UUID(params[1])
+        if "SET LOCAL ROLE authenticated" in query:
+            self.role_set = True
+
+    def cursor(self) -> _FakeCursor:
+        return _FakeCursor(self)
+
+
+class _FakePool:
+    def __init__(self, store: _FakeStore) -> None:
+        self.store = store
+        self.checkout_count = 0
+        self.active = 0
+        self.last_conn: _FakeConnection | None = None
+
+    @asynccontextmanager
+    async def connection(self) -> AsyncIterator[_FakeConnection]:
+        self.checkout_count += 1
+        self.active += 1
+        conn = _FakeConnection(self.store)
+        self.last_conn = conn
+        try:
+            yield conn
+        finally:
+            self.active -= 1
+
+
+def _off_food(code: str = "3017620422003") -> NormalizedOffFood:
+    return NormalizedOffFood(
+        off_code=code,
+        barcode=code,
+        name="Nutella",
+        brand="Ferrero",
+        kcal_per_100g=Decimal("539.00"),
+        protein_g_per_100g=Decimal("6.30"),
+        carbs_g_per_100g=Decimal("57.50"),
+        fat_g_per_100g=Decimal("30.90"),
+    )
+
+
+class _FakeOffClient:
+    """Records calls and the number of checked-out DB connections at call time."""
+
+    def __init__(self, pool: _FakePool | None = None) -> None:
+        self.pool = pool
+        self.calls: list[tuple[Any, ...]] = []
+        self.active_connections_at_call: list[int] = []
+        self.fail = False
+        self.search_result: tuple[NormalizedOffFood, ...] = (_off_food(),)
+        self.lookup_result = BarcodeLookupCacheEntry(
+            food=None, prefill_name=None, prefill_brand=None, expires_at=0.0
+        )
+
+    def _record(self, *call: Any) -> None:
+        self.calls.append(call)
+        if self.pool is not None:
+            self.active_connections_at_call.append(self.pool.active)
+        if self.fail:
+            raise ExternalServiceUnavailableError()
+
+    async def search(self, q: str, limit: int) -> tuple[NormalizedOffFood, ...]:
+        self._record("search", q, limit)
+        return self.search_result
+
+    async def lookup_barcode(self, barcode: str) -> BarcodeLookupCacheEntry:
+        self._record("barcode", barcode)
+        return self.lookup_result
+
+
+def _build_app(jwks_client: Any, db_pool: Any, off_client: Any | None) -> FastAPI:
+    test_app = create_app(cors_origins=[])
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = db_pool
+    if off_client is not None:
+        test_app.state.off_client = off_client
+    return test_app
+
+
+@pytest.fixture
+def store() -> _FakeStore:
+    return _FakeStore()
+
+
+@pytest.fixture
+def pool(store: _FakeStore) -> _FakePool:
+    return _FakePool(store)
+
+
+@pytest.fixture
+def off_client(pool: _FakePool) -> _FakeOffClient:
+    return _FakeOffClient(pool)
+
+
+@pytest.fixture
+def user_id() -> UUID:
+    return uuid4()
+
+
+@pytest.fixture
+def jwks_client(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> Any:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    return _make_jwks_client(transport, fake_clock)
+
+
+@pytest.fixture
+def client(
+    jwks_client: Any,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+    es256_keypair: ES256KeyPair,
+) -> Iterator[TestClient]:
+    with TestClient(_build_app(jwks_client, pool, off_client)) as test_client:
+        test_client.headers.update(_auth_headers(es256_keypair, user_id))
+        yield test_client
+
+
+def _food_body(**overrides: Any) -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "name": "Overnight Oats",
+        "brand": "Home",
+        "barcode": None,
+        "calories_kcal_100g": 150.5,
+        "protein_g_100g": 6.25,
+        "carbs_g_100g": 24.0,
+        "fat_g_100g": 3.0,
+    }
+    body.update(overrides)
+    return body
+
+
+def _conflict(message: str) -> dict[str, Any]:
+    return {"code": "conflict", "message": message, "details": None}
+
+
+# ------------------------------------------------------------------- custom foods CRUD
+
+
+def test_custom_food_crud_round_trip(
+    client: TestClient, pool: _FakePool, user_id: UUID
+) -> None:
+    created = client.post("/v1/nutrition/custom-foods", json=_food_body(name="  Oats "))
+    assert created.status_code == 201
+    food = created.json()
+    assert food["name"] == "Oats"
+    assert food["calories_kcal_100g"] == 150.5
+    assert food["protein_g_100g"] == 6.25
+    assert pool.last_conn is not None
+    lock_sql, lock_params = pool.last_conn.cursor_statements[0]
+    assert "HASHTEXTEXTENDED('APP.CUSTOM_FOODS:'" in lock_sql
+    assert lock_params == (user_id,)
+    assert pool.last_conn.cursor_statements[1][0].startswith("SELECT COUNT(*)")
+
+    second = client.post("/v1/nutrition/custom-foods", json=_food_body(name="Rice"))
+    assert second.status_code == 201
+
+    listed = client.get("/v1/nutrition/custom-foods", params={"limit": 1})
+    assert listed.status_code == 200
+    page = listed.json()
+    assert [item["name"] for item in page["items"]] == ["Rice"]
+    assert (page["total"], page["limit"], page["offset"], page["has_more"]) == (
+        2,
+        1,
+        0,
+        True,
+    )
+
+    searched = client.get("/v1/nutrition/custom-foods", params={"search": " oat "})
+    assert [item["name"] for item in searched.json()["items"]] == ["Oats"]
+    assert searched.json()["has_more"] is False
+
+    updated = client.put(
+        f"/v1/nutrition/custom-foods/{food['id']}",
+        json=_food_body(name="Oats", barcode="012345678905", fat_g_100g=4.5),
+    )
+    assert updated.status_code == 200
+    assert updated.json()["barcode"] == "012345678905"
+    assert updated.json()["fat_g_100g"] == 4.5
+    assert updated.json()["created_at"] == food["created_at"]
+
+    deleted = client.delete(f"/v1/nutrition/custom-foods/{food['id']}")
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    missing = client.delete(f"/v1/nutrition/custom-foods/{food['id']}")
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "not_found"
+    put_missing = client.put(
+        f"/v1/nutrition/custom-foods/{food['id']}", json=_food_body()
+    )
+    assert put_missing.status_code == 404
+
+
+def test_custom_food_cap_is_counted_under_the_user_lock(
+    client: TestClient, store: _FakeStore, pool: _FakePool
+) -> None:
+    store.count_override = 500
+    resp = client.post("/v1/nutrition/custom-foods", json=_food_body())
+    assert resp.status_code == 409
+    assert resp.json()["error"] == _conflict("Maximum of 500 custom foods reached.")
+    assert store.foods == {}
+    assert pool.last_conn is not None
+    statements = [sql for sql, _ in pool.last_conn.cursor_statements]
+    assert len(statements) == 2
+    assert "PG_ADVISORY_XACT_LOCK" in statements[0]
+
+    store.count_override = 499
+    assert (
+        client.post("/v1/nutrition/custom-foods", json=_food_body()).status_code == 201
+    )
+
+
+def test_duplicate_name_brand_and_canonical_barcode_map_to_409(
+    client: TestClient,
+) -> None:
+    first = client.post(
+        "/v1/nutrition/custom-foods",
+        json=_food_body(name="Granola", brand="Acme", barcode="012345678905"),
+    )
+    assert first.status_code == 201
+    other = client.post("/v1/nutrition/custom-foods", json=_food_body(name="Muesli"))
+    assert other.status_code == 201
+
+    name_dup = client.post(
+        "/v1/nutrition/custom-foods", json=_food_body(name="granola ", brand="ACME")
+    )
+    assert name_dup.status_code == 409
+    assert name_dup.json()["error"] == _conflict(
+        "A custom food with this name and brand already exists."
+    )
+
+    # 12-digit UPC-A and its zero-padded EAN-13 form are the same canonical barcode.
+    barcode_dup = client.post(
+        "/v1/nutrition/custom-foods",
+        json=_food_body(name="Granola 2", barcode="0012345678905"),
+    )
+    assert barcode_dup.status_code == 409
+    assert barcode_dup.json()["error"] == _conflict(
+        "A custom food with this barcode already exists."
+    )
+
+    put_dup = client.put(
+        f"/v1/nutrition/custom-foods/{other.json()['id']}",
+        json=_food_body(name="Muesli", barcode="0012345678905"),
+    )
+    assert put_dup.status_code == 409
+    assert put_dup.json()["error"]["message"] == (
+        "A custom food with this barcode already exists."
+    )
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "kwargs"),
+    [
+        ("POST", "/v1/nutrition/custom-foods", {"json": _food_body(name="")}),
+        ("POST", "/v1/nutrition/custom-foods", {"json": _food_body(barcode="123")}),
+        (
+            "POST",
+            "/v1/nutrition/custom-foods",
+            {"json": _food_body(calories_kcal_100g=1200.01)},
+        ),
+        ("POST", "/v1/nutrition/custom-foods", {"json": _food_body(extra=1)}),
+        ("PUT", "/v1/nutrition/custom-foods/not-a-uuid", {"json": _food_body()}),
+        ("GET", "/v1/nutrition/custom-foods", {"params": {"limit": 0}}),
+        ("GET", "/v1/nutrition/custom-foods", {"params": {"limit": 101}}),
+        ("GET", "/v1/nutrition/custom-foods", {"params": {"offset": 501}}),
+        ("GET", "/v1/nutrition/custom-foods", {"params": {"search": "a\x00b"}}),
+        ("GET", "/v1/nutrition/custom-foods", {"params": {"search": "x" * 121}}),
+    ],
+)
+def test_custom_food_validation_fails_before_any_query(
+    client: TestClient,
+    pool: _FakePool,
+    method: str,
+    path: str,
+    kwargs: dict[str, Any],
+) -> None:
+    resp = client.request(method, path, **kwargs)
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "validation_error"
+    # FastAPI enters the AuthenticatedDb dependency while collecting validation errors,
+    # so assert that no SQL statement ran rather than zero checkouts.
+    assert pool.last_conn is None or pool.last_conn.cursor_statements == []
+
+
+# ------------------------------------------------------------------------- OFF search
+
+
+def test_search_uses_off_client_without_db_checkout(
+    client: TestClient, pool: _FakePool, off_client: _FakeOffClient
+) -> None:
+    resp = client.get(
+        "/v1/nutrition/foods/search", params={"q": "  nutella ", "limit": 5}
+    )
+    assert resp.status_code == 200
+    assert resp.json() == {
+        "items": [
+            {
+                "source_type": "open_food_facts",
+                "custom_food_id": None,
+                "off_code": "3017620422003",
+                "food_name": "Nutella",
+                "brand": "Ferrero",
+                "barcode": "3017620422003",
+                "calories_kcal_100g": 539.0,
+                "protein_g_100g": 6.3,
+                "carbs_g_100g": 57.5,
+                "fat_g_100g": 30.9,
+            }
+        ]
+    }
+    assert off_client.calls == [("search", "nutella", 5)]
+    assert pool.checkout_count == 0
+
+    assert client.get("/v1/nutrition/foods/search", params={"q": "milk"}).status_code
+    assert off_client.calls[-1] == ("search", "milk", 20)
+    assert pool.checkout_count == 0
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"q": " a "},
+        {"q": "x" * 81},
+        {"q": "ok\x07"},
+        {"q": "milk", "limit": 0},
+        {"q": "milk", "limit": 26},
+    ],
+)
+def test_search_bounds_q_and_limit_before_calling_off(
+    client: TestClient,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    params: dict[str, Any],
+) -> None:
+    resp = client.get("/v1/nutrition/foods/search", params=params)
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "validation_error"
+    assert off_client.calls == []
+    assert pool.checkout_count == 0
+
+
+def test_search_maps_off_outage_and_missing_client_to_503(
+    client: TestClient,
+    off_client: _FakeOffClient,
+    jwks_client: Any,
+    pool: _FakePool,
+    es256_keypair: ES256KeyPair,
+    user_id: UUID,
+) -> None:
+    off_client.fail = True
+    resp = client.get("/v1/nutrition/foods/search", params={"q": "milk"})
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "external_service_unavailable"
+
+    # No context manager: skip lifespan so no real OFF client is constructed.
+    bare = TestClient(_build_app(jwks_client, pool, None))
+    bare.headers.update(_auth_headers(es256_keypair, user_id))
+    missing = bare.get("/v1/nutrition/foods/search", params={"q": "milk"})
+    assert missing.status_code == 503
+    assert missing.json()["error"]["code"] == "external_service_unavailable"
+    assert pool.checkout_count == 0
+
+
+# ---------------------------------------------------------------------- barcode lookup
+
+
+def test_barcode_lookup_short_circuits_on_custom_food_during_off_outage(
+    client: TestClient, pool: _FakePool, off_client: _FakeOffClient
+) -> None:
+    created = client.post(
+        "/v1/nutrition/custom-foods",
+        json=_food_body(name="Protein Bar", brand=None, barcode="012345678905"),
+    ).json()
+    off_client.fail = True
+
+    for scanned in ("012345678905", "0012345678905", " 0012345678905 "):
+        resp = client.get(f"/v1/nutrition/foods/barcode/{scanned}")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["barcode"] == scanned.strip()
+        assert body["found"] is True
+        assert body["prefill_name"] is None
+        assert body["food"]["source_type"] == "custom"
+        assert body["food"]["custom_food_id"] == created["id"]
+        assert body["food"]["barcode"] == "012345678905"
+        assert body["food"]["off_code"] is None
+        sql, params = pool.last_conn.cursor_statements[-1]  # type: ignore[union-attr]
+        assert params == ("0012345678905",)
+        assert "CHAR_LENGTH(BARCODE) = 12 THEN '0' || BARCODE" in sql
+    assert off_client.calls == []
+
+
+def test_barcode_lookup_closes_db_before_off_and_maps_results(
+    client: TestClient, pool: _FakePool, off_client: _FakeOffClient
+) -> None:
+    off_client.lookup_result = BarcodeLookupCacheEntry(
+        food=_off_food(), prefill_name=None, prefill_brand=None, expires_at=1.0
+    )
+    found = client.get("/v1/nutrition/foods/barcode/3017620422003")
+    assert found.status_code == 200
+    assert found.json()["found"] is True
+    assert found.json()["food"]["source_type"] == "open_food_facts"
+    assert found.json()["food"]["calories_kcal_100g"] == 539.0
+    assert off_client.calls == [("barcode", "3017620422003")]
+    assert off_client.active_connections_at_call == [0]
+    assert pool.checkout_count == 1
+    assert pool.last_conn is not None and pool.last_conn.role_set
+
+    off_client.lookup_result = BarcodeLookupCacheEntry(
+        food=None, prefill_name="Mystery Snack", prefill_brand="Acme", expires_at=1.0
+    )
+    stub = client.get("/v1/nutrition/foods/barcode/40000000")
+    assert stub.json() == {
+        "barcode": "40000000",
+        "found": False,
+        "food": None,
+        "prefill_name": "Mystery Snack",
+        "prefill_brand": "Acme",
+    }
+    assert off_client.active_connections_at_call == [0, 0]
+
+    off_client.fail = True
+    outage = client.get("/v1/nutrition/foods/barcode/40000000")
+    assert outage.status_code == 503
+    assert outage.json()["error"]["code"] == "external_service_unavailable"
+    assert off_client.active_connections_at_call == [0, 0, 0]
+
+
+@pytest.mark.parametrize("barcode", ["1234567", "123456789", "abcdefgh", "1" * 15])
+def test_barcode_lookup_rejects_invalid_barcodes_before_db(
+    client: TestClient, pool: _FakePool, off_client: _FakeOffClient, barcode: str
+) -> None:
+    resp = client.get(f"/v1/nutrition/foods/barcode/{barcode}")
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "validation_error"
+    assert pool.checkout_count == 0
+    assert off_client.calls == []
+
+
+def test_nutrition_foods_require_authentication_before_db_or_off(
+    client: TestClient, pool: _FakePool, off_client: _FakeOffClient
+) -> None:
+    del client.headers["Authorization"]
+    item = f"/v1/nutrition/custom-foods/{uuid4()}"
+    for method, url, kwargs in (
+        ("GET", "/v1/nutrition/custom-foods", {}),
+        ("POST", "/v1/nutrition/custom-foods", {"json": _food_body()}),
+        ("PUT", item, {"json": _food_body()}),
+        ("DELETE", item, {}),
+        ("GET", "/v1/nutrition/foods/search", {"params": {"q": "milk"}}),
+        ("GET", "/v1/nutrition/foods/barcode/3017620422003", {}),
+    ):
+        resp = client.request(method, url, **kwargs)
+        assert resp.status_code == 401
+        assert resp.json()["error"]["code"] == "unauthorized"
+    assert pool.checkout_count == 0
+    assert off_client.calls == []
+
+
+def test_nutrition_foods_openapi_operations_and_documented_errors(
+    jwks_client: Any, pool: _FakePool
+) -> None:
+    paths = _build_app(jwks_client, pool, None).openapi()["paths"]
+    item = "/v1/nutrition/custom-foods/{food_id}"
+    common = {"401", "422", "500", "503"}
+    for path, method, operation_id, statuses in (
+        ("/v1/nutrition/custom-foods", "get", "listCustomFoods", {"200"}),
+        ("/v1/nutrition/custom-foods", "post", "createCustomFood", {"201", "409"}),
+        (item, "put", "updateCustomFood", {"200", "404", "409"}),
+        (item, "delete", "deleteCustomFood", {"204", "404"}),
+        ("/v1/nutrition/foods/search", "get", "searchOpenFoodFacts", {"200"}),
+        (
+            "/v1/nutrition/foods/barcode/{barcode}",
+            "get",
+            "lookupFoodByBarcode",
+            {"200"},
+        ),
+    ):
+        operation = paths[path][method]
+        assert operation["operationId"] == operation_id
+        assert set(operation["responses"]) == statuses | common
+
+
+# --------------------------------------------- local Supabase PostgreSQL (FORCE RLS)
+
+_requires_local_db = pytest.mark.skipif(
+    not is_local_supabase_postgres_reachable(),
+    reason="Local Supabase PostgreSQL on 127.0.0.1:54322 is unreachable.",
+)
+
+
+@_requires_local_db
+async def test_custom_foods_against_local_postgres_rls(
+    jwks_client: Any, es256_keypair: ES256KeyPair
+) -> None:
+    db_pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=2,
+        timeout=5.0,
+        kwargs={"prepare_threshold": None, "options": "-c statement_timeout=5000"},
+    )
+    off = _FakeOffClient()
+    test_app = _build_app(jwks_client, db_pool, off)
+    users = (uuid4(), uuid4())
+    headers_a, headers_b = (_auth_headers(es256_keypair, uid) for uid in users)
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        try:
+            await db_pool.open()
+            for uid in users:
+                await seed_auth_user(admin_conn, user_id=uid)
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as api:
+                url = "/v1/nutrition/custom-foods"
+                created = await api.post(
+                    url,
+                    headers=headers_a,
+                    json=_food_body(name="Skyr", brand="Farm", barcode="012345678905"),
+                )
+                assert created.status_code == 201, created.text
+                food = created.json()
+                assert food["calories_kcal_100g"] == 150.5
+
+                name_dup = await api.post(
+                    url, headers=headers_a, json=_food_body(name=" skyr", brand="FARM")
+                )
+                assert name_dup.status_code == 409
+                assert name_dup.json()["error"]["message"] == (
+                    "A custom food with this name and brand already exists."
+                )
+                barcode_dup = await api.post(
+                    url,
+                    headers=headers_a,
+                    json=_food_body(name="Other", barcode="0012345678905"),
+                )
+                assert barcode_dup.status_code == 409
+                assert barcode_dup.json()["error"]["message"] == (
+                    "A custom food with this barcode already exists."
+                )
+
+                # Same name and barcode are allowed for another user (owner-scoped).
+                other = await api.post(
+                    url,
+                    headers=headers_b,
+                    json=_food_body(name="Skyr", brand="Farm", barcode="012345678905"),
+                )
+                assert other.status_code == 201
+
+                off.fail = True
+                hit = await api.get(
+                    "/v1/nutrition/foods/barcode/0012345678905", headers=headers_a
+                )
+                assert hit.status_code == 200
+                assert hit.json()["food"]["custom_food_id"] == food["id"]
+                assert off.calls == []
+
+                listed_b = (await api.get(url, headers=headers_b)).json()
+                assert [i["id"] for i in listed_b["items"]] == [other.json()["id"]]
+                assert listed_b["total"] == 1
+
+                foreign_put = await api.put(
+                    f"{url}/{food['id']}", headers=headers_b, json=_food_body()
+                )
+                assert foreign_put.status_code == 404
+                foreign_delete = await api.delete(
+                    f"{url}/{food['id']}", headers=headers_b
+                )
+                assert foreign_delete.status_code == 404
+
+                updated = await api.put(
+                    f"{url}/{food['id']}",
+                    headers=headers_a,
+                    json=_food_body(name="Skyr", brand="Farm", barcode=None),
+                )
+                assert updated.status_code == 200
+                assert updated.json()["barcode"] is None
+                assert updated.json()["updated_at"] >= food["updated_at"]
+
+                off.fail = False
+                miss = await api.get(
+                    "/v1/nutrition/foods/barcode/012345678905", headers=headers_a
+                )
+                assert miss.status_code == 200
+                assert miss.json()["found"] is False
+                assert off.calls == [("barcode", "012345678905")]
+
+                deleted = await api.delete(f"{url}/{food['id']}", headers=headers_a)
+                assert deleted.status_code == 204
+                assert (await api.get(url, headers=headers_a)).json()["total"] == 0
+        finally:
+            await db_pool.close()
+            for uid in users:
+                await delete_auth_user(admin_conn, uid)

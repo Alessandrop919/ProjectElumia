@@ -118,3 +118,19 @@ class AuthServiceUnavailableError(ApiError):
             message=message,
             details=details,
         )
+
+
+class ExternalServiceUnavailableError(ApiError):
+    """Raised when the Open Food Facts upstream cannot serve a request safely."""
+
+    def __init__(
+        self,
+        message: str = "External food catalog service is temporarily unavailable.",
+        details: list[Any] | dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            status_code=503,
+            code="external_service_unavailable",
+            message=message,
+            details=details,
+        )
