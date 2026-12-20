@@ -5,7 +5,7 @@
 - **ID:** `TASK-0113`
 - **Tracking Issue:** `#172`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Dependencies:** `TASK-0112`
 - **Size estimate:** `3 files / ~0 lines`
@@ -51,4 +51,4 @@ Export the OpenAPI 3.1 specification and regenerate, build, and typecheck `@elum
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (Round 1; no findings).

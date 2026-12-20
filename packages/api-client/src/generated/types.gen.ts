@@ -70,6 +70,26 @@ export type BarcodeLookupResponse = {
 };
 
 /**
+ * CardioInsights
+ *
+ * All-time cardio summary metrics for a cardio exercise.
+ */
+export type CardioInsights = {
+    /**
+     * Best Pace Seconds Per Km
+     */
+    best_pace_seconds_per_km: number | null;
+    /**
+     * Longest Distance Km
+     */
+    longest_distance_km: number | null;
+    /**
+     * Longest Duration Seconds
+     */
+    longest_duration_seconds: number | null;
+};
+
+/**
  * CreateNutritionDiaryEntryRequest
  */
 export type CreateNutritionDiaryEntryRequest = {
@@ -283,6 +303,190 @@ export type ErrorDetail = {
  */
 export type ErrorResponse = {
     error: ErrorDetail;
+};
+
+/**
+ * ExerciseHistoryEntry
+ *
+ * Single workout session entry in an exercise's history.
+ */
+export type ExerciseHistoryEntry = {
+    /**
+     * Is Record Event
+     */
+    is_record_event: boolean;
+    /**
+     * Performed At
+     */
+    performed_at: string;
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Session Title
+     */
+    session_title: string;
+    /**
+     * Sets
+     */
+    sets: Array<ExerciseHistorySet>;
+};
+
+/**
+ * ExerciseHistoryResponse
+ *
+ * Paginated chronological (newest-first) session history for one exercise.
+ */
+export type ExerciseHistoryResponse = {
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Items
+     */
+    items: Array<ExerciseHistoryEntry>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * ExerciseHistorySet
+ *
+ * Logged set of an exercise within a session, with best-set marker.
+ */
+export type ExerciseHistorySet = {
+    /**
+     * Distance Km
+     */
+    distance_km: number | null;
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Entry Order
+     */
+    entry_order: number;
+    /**
+     * Is Best
+     */
+    is_best: boolean;
+    /**
+     * Reps
+     */
+    reps: number | null;
+    /**
+     * Rpe
+     */
+    rpe: number | null;
+    /**
+     * Set Id
+     */
+    set_id: string;
+    /**
+     * Set Number
+     */
+    set_number: number;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number | null;
+};
+
+/**
+ * ExerciseInsightsExercise
+ *
+ * Exercise identity metadata returned with exercise insights.
+ */
+export type ExerciseInsightsExercise = {
+    /**
+     * Equipment
+     */
+    equipment: 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'kettlebell' | 'band' | 'cardio_machine' | 'none' | 'other';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Custom
+     */
+    is_custom: boolean;
+    /**
+     * Modality
+     */
+    modality: 'strength' | 'cardio';
+    /**
+     * Muscle Group
+     */
+    muscle_group: 'chest' | 'back' | 'legs' | 'shoulders' | 'arms' | 'core' | 'full_body' | 'cardio';
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string | null;
+};
+
+/**
+ * ExerciseInsightsResponse
+ *
+ * Summary metrics and chronological personal record timeline for one exercise.
+ */
+export type ExerciseInsightsResponse = {
+    cardio: CardioInsights | null;
+    exercise: ExerciseInsightsExercise;
+    /**
+     * First Performed At
+     */
+    first_performed_at: string | null;
+    /**
+     * Last Performed At
+     */
+    last_performed_at: string | null;
+    /**
+     * Record Events
+     */
+    record_events: Array<ExerciseRecordEvent>;
+    /**
+     * Session Count
+     */
+    session_count: number;
+    strength: StrengthInsights | null;
+};
+
+/**
+ * ExerciseRecordEvent
+ *
+ * Session in which an exercise established a new all-time personal record.
+ */
+export type ExerciseRecordEvent = {
+    /**
+     * Performed At
+     */
+    performed_at: string;
+    record_set: ExerciseHistorySet;
+    /**
+     * Session Id
+     */
+    session_id: string;
+    /**
+     * Session Title
+     */
+    session_title: string;
 };
 
 /**
@@ -1354,6 +1558,26 @@ export type SavedMealWriteRequest = {
 };
 
 /**
+ * StrengthInsights
+ *
+ * All-time strength summary metrics for a strength exercise.
+ */
+export type StrengthInsights = {
+    /**
+     * Best E1Rm Kg
+     */
+    best_e1rm_kg: number | null;
+    /**
+     * Heaviest Weight Kg
+     */
+    heaviest_weight_kg: number | null;
+    /**
+     * Max Reps
+     */
+    max_reps: number | null;
+};
+
+/**
  * UpdateNutritionDiaryEntryRequest
  */
 export type UpdateNutritionDiaryEntryRequest = {
@@ -2343,6 +2567,107 @@ export type UpdateExerciseResponses = {
 };
 
 export type UpdateExerciseResponse = UpdateExerciseResponses[keyof UpdateExerciseResponses];
+
+export type ListExerciseHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Exercise Id
+         */
+        exercise_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/exercises/{exercise_id}/history';
+};
+
+export type ListExerciseHistoryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListExerciseHistoryError = ListExerciseHistoryErrors[keyof ListExerciseHistoryErrors];
+
+export type ListExerciseHistoryResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseHistoryResponse;
+};
+
+export type ListExerciseHistoryResponse = ListExerciseHistoryResponses[keyof ListExerciseHistoryResponses];
+
+export type GetExerciseInsightsData = {
+    body?: never;
+    path: {
+        /**
+         * Exercise Id
+         */
+        exercise_id: string;
+    };
+    query?: never;
+    url: '/v1/exercises/{exercise_id}/insights';
+};
+
+export type GetExerciseInsightsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetExerciseInsightsError = GetExerciseInsightsErrors[keyof GetExerciseInsightsErrors];
+
+export type GetExerciseInsightsResponses = {
+    /**
+     * Successful Response
+     */
+    200: ExerciseInsightsResponse;
+};
+
+export type GetExerciseInsightsResponse = GetExerciseInsightsResponses[keyof GetExerciseInsightsResponses];
 
 export type GetExternalActivityData = {
     body?: never;
