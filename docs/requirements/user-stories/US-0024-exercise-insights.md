@@ -1,8 +1,8 @@
 # US-0024: Exercise Insights — Per-Exercise History, Personal Record Timeline & Estimated One-Rep Max
 
 - **ID:** `US-0024`
-- **Tracking Issue:** `pending`
-- **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Tracking Issue:** `#169`
+- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.9 (*Workout Insights*), extending Section 3.5 (*Workouts Core*, backend-computed `[pr: ★]` badges)
@@ -76,11 +76,17 @@ Chosen by the user on 2026-12-20 and recorded in [us-0024-exercise-insights.md](
 
 ## Derived Tasks
 
-- [ ] Pending decomposition after approval.
+- [ ] [`TASK-0111`](../../delivery/tasks/TASK-0111-api-exercise-insights-summary-endpoint.md) (`#170`)
+- [ ] [`TASK-0112`](../../delivery/tasks/TASK-0112-api-exercise-history-endpoint.md) (`#171`)
+- [ ] [`TASK-0113`](../../delivery/tasks/TASK-0113-api-client-exercise-insights-openapi-codegen.md) (`#172`)
+- [ ] [`TASK-0114`](../../delivery/tasks/TASK-0114-mobile-exercise-insights-screen.md) (`#173`)
+- [ ] [`TASK-0115`](../../delivery/tasks/TASK-0115-mobile-exercise-history-list.md) (`#174`)
+- [ ] [`TASK-0116`](../../delivery/tasks/TASK-0116-mobile-exercise-insights-entry-points.md) (`#175`)
+- [ ] [`TASK-0117`](../../delivery/tasks/TASK-0117-docs-readme-sync-us-0024.md) (`#176`)
 
 ## Definition of Ready Checklist
 
 - [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.9).
 - [x] Testable acceptance criteria and explicit *Out of Scope* defined.
 - [x] Technical design approved ([us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md), 2026-12-20).
-- [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
+- [x] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.
