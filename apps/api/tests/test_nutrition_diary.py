@@ -219,7 +219,6 @@ class _FakePool:
 
 def _build_app(jwks_client: Any, db_pool: Any) -> FastAPI:
     test_app = create_app(cors_origins=[])
-    test_app.include_router(nutrition_diary.router)
     test_app.state.jwks_client = jwks_client
     test_app.state.db_pool = db_pool
     return test_app

@@ -25,7 +25,7 @@ from psycopg_pool import AsyncConnectionPool
 from test_workouts import _auth_headers, _make_jwks_client
 
 from api.main import create_app
-from api.routers import nutrition_diary, saved_meals
+from api.routers import nutrition_diary
 
 _BASE_TIME = datetime(2026, 12, 19, 8, 0, 0, tzinfo=UTC)
 _PINNED_NOW = datetime(2026, 12, 19, 12, 0, 0, tzinfo=UTC)
@@ -300,8 +300,6 @@ class _FakePool:
 
 def _build_app(jwks_client: Any, db_pool: Any) -> FastAPI:
     test_app = create_app(cors_origins=[])
-    test_app.include_router(saved_meals.router)
-    test_app.include_router(nutrition_diary.router)
     test_app.state.jwks_client = jwks_client
     test_app.state.db_pool = db_pool
     return test_app

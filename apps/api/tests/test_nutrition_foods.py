@@ -26,7 +26,6 @@ from psycopg_pool import AsyncConnectionPool
 from test_workouts import _auth_headers, _make_jwks_client
 
 from api.main import create_app
-from api.routers import nutrition_foods
 from api.schemas.errors import ExternalServiceUnavailableError
 from api.services.open_food_facts import BarcodeLookupCacheEntry, NormalizedOffFood
 
@@ -296,7 +295,6 @@ class _FakeOffClient:
 
 def _build_app(jwks_client: Any, db_pool: Any, off_client: Any | None) -> FastAPI:
     test_app = create_app(cors_origins=[])
-    test_app.include_router(nutrition_foods.router)
     test_app.state.jwks_client = jwks_client
     test_app.state.db_pool = db_pool
     if off_client is not None:
@@ -587,9 +585,10 @@ def test_search_maps_off_outage_and_missing_client_to_503(
     assert resp.status_code == 503
     assert resp.json()["error"]["code"] == "external_service_unavailable"
 
-    with TestClient(_build_app(jwks_client, pool, None)) as bare:
-        bare.headers.update(_auth_headers(es256_keypair, user_id))
-        missing = bare.get("/v1/nutrition/foods/search", params={"q": "milk"})
+    # No context manager: skip lifespan so no real OFF client is constructed.
+    bare = TestClient(_build_app(jwks_client, pool, None))
+    bare.headers.update(_auth_headers(es256_keypair, user_id))
+    missing = bare.get("/v1/nutrition/foods/search", params={"q": "milk"})
     assert missing.status_code == 503
     assert missing.json()["error"]["code"] == "external_service_unavailable"
     assert pool.checkout_count == 0

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0098`
 - **Tracking Issue:** `#152`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0095`, `TASK-0096`, `TASK-0097`
 - **Size estimate:** `1 file / ~60 lines`
@@ -52,4 +52,4 @@ Wire `OpenFoodFactsClient` lifecycle into `apps/api/src/api/main.py` (`lifespan`
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; resolved Should fix: OFF client now built before pool/JWKS; scope extended to 3 nutrition test files to drop duplicate `include_router` and avoid real OFF HTTPS in the missing-client test).
