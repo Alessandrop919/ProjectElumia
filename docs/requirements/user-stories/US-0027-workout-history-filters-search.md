@@ -1,11 +1,11 @@
-# US-0023: Workout History Filters & Search
+# US-0027: Workout History Filters & Search
 
-- **ID:** `US-0023`
+- **ID:** `US-0027`
 - **Tracking Issue:** `pending`
 - **Status:** `Draft` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
-- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.8 (*Workout Insights*), extending Sections 3.5 (*Workouts Core*, history), 3.6 (*Workout Templates*), and 3.7 (*External Activities*)
+- **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.9 (*Workout Insights*), extending Sections 3.5 (*Workouts Core*, history), 3.6 (*Workout Templates*), and 3.7 (*External Activities*)
 - **Related Designs / ADRs:** [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md) (`Approved`), [us-0005-workout-templates.md](../../designs/features/us-0005-workout-templates.md) (`Approved`), [us-0014-samsung-health-export-import.md](../../designs/features/us-0014-samsung-health-export-import.md) (`Approved`), [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0003](../../architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) (`Accepted`)
 
 ## Statement
@@ -74,7 +74,7 @@ Every criterion must be objectively verifiable through automated tests or inspec
 
 ## Definition of Ready Checklist
 
-- [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.8).
+- [x] Product scope approved in [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.9).
 - [ ] Testable acceptance criteria and explicit *Out of Scope* defined.
 - [ ] Technical design approved, with the open points above resolved.
 - [ ] Satisfies every criterion in [DEFINITION_OF_READY.md](../../delivery/DEFINITION_OF_READY.md) prior to transitioning to `Ready`.

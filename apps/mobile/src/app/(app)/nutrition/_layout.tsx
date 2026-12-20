@@ -1,0 +1,21 @@
+import { Stack } from 'expo-router';
+
+import { useTheme } from '@/features/theme/ThemeProvider';
+
+// Keep Diary/Meals/Foods root under any pushed lookup, scanner, targets, or editor screen.
+export const unstable_settings = {
+  initialRouteName: 'index',
+};
+
+export default function NutritionStackLayout() {
+  const { colors } = useTheme();
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.void },
+      }}
+    />
+  );
+}

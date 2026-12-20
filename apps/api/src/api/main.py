@@ -11,16 +11,20 @@ from fastapi.responses import JSONResponse
 from psycopg_pool import AsyncConnectionPool
 
 from api.auth.jwks import JWKSClient
-from api.config import CorsSettings, Settings
+from api.config import CorsSettings, OffSettings, Settings
 from api.db.session import create_db_pool
 from api.routers.activity_history import router as activity_history_router
 from api.routers.exercises import router as exercises_router
 from api.routers.health import ARCHIVE_CHUNK_REQUEST_COMPONENTS
 from api.routers.health import router as health_router
 from api.routers.me import router as me_router
+from api.routers.nutrition_diary import router as nutrition_diary_router
+from api.routers.nutrition_foods import router as nutrition_foods_router
+from api.routers.saved_meals import router as saved_meals_router
 from api.routers.workout_templates import router as workout_templates_router
 from api.routers.workouts import router as workouts_router
 from api.schemas.errors import ApiError, ErrorDetail, ErrorResponse
+from api.services.open_food_facts import OpenFoodFactsClient
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +41,7 @@ def _scrub_headers(headers: Mapping[str, str]) -> dict[str, str]:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Lazily initialize Settings, JWKSClient, and AsyncConnectionPool on startup."""
+    """Lazily initialize Settings, JWKSClient, AsyncConnectionPool, and OFF client."""
     preinjected_jwks = getattr(app.state, "jwks_client", None) is not None
     preinjected_pool = getattr(app.state, "db_pool", None) is not None
 
@@ -45,6 +49,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if not (preinjected_jwks and preinjected_pool) and settings is None:
         settings = Settings()
         app.state.settings = settings
+
+    created_off: OpenFoodFactsClient | None = None
+    if getattr(app.state, "off_client", None) is None:
+        # OffSettings has safe defaults for every field, so no env vars are required;
+        # built first so an invalid OFF_* env fails before any pool/JWKS is opened.
+        created_off = OpenFoodFactsClient.from_settings(OffSettings())
+        app.state.off_client = created_off
 
     created_jwks: JWKSClient | None = None
     if not preinjected_jwks:
@@ -62,6 +73,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
+        if created_off is not None:
+            await created_off.aclose()
+            delattr(app.state, "off_client")
         if created_pool is not None:
             await created_pool.close()
             delattr(app.state, "db_pool")
@@ -142,6 +156,9 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     application.include_router(workout_templates_router)
     application.include_router(health_router)
     application.include_router(activity_history_router)
+    application.include_router(nutrition_foods_router)
+    application.include_router(nutrition_diary_router)
+    application.include_router(saved_meals_router)
 
     default_openapi = application.openapi
 

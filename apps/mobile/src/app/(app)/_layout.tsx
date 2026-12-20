@@ -45,6 +45,20 @@ function renderWorkoutsTabIcon({ color }: { color: ColorValue }) {
   );
 }
 
+function renderNutritionTabIcon({ color }: { color: ColorValue }) {
+  return (
+    <SymbolView
+      name={{
+        ios: 'fork.knife',
+        android: 'restaurant',
+        web: 'restaurant',
+      }}
+      tintColor={color}
+      size={19}
+    />
+  );
+}
+
 function renderProfileTabIcon({ color }: { color: ColorValue }) {
   return (
     <SymbolView
@@ -71,8 +85,9 @@ export function PrecisionDock({
   // The loggers, editors, and details own a sticky action footer: no dock under it.
   const leaf = segments[segments.length - 1];
   if (
-    segments.includes('workouts') &&
-    (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')
+    (segments.includes('workouts') &&
+      (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')) ||
+    (segments[0] === '(app)' && segments[1] === 'nutrition' && segments.length > 2)
   ) {
     return null;
   }
@@ -230,6 +245,14 @@ export default function AppGroupLayout() {
           }}
         />
         <Tabs.Screen
+          name="nutrition"
+          options={{
+            title: 'Nutrition',
+            tabBarButtonTestID: 'tab-nutrition',
+            tabBarIcon: renderNutritionTabIcon,
+          }}
+        />
+        <Tabs.Screen
           name="profile"
           options={{
             title: 'Profile',
@@ -260,7 +283,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   wideWebDock: {
-    maxWidth: 520,
+    maxWidth: 600,
     alignSelf: 'center',
     borderWidth: 1,
     borderRadius: 2,
@@ -272,7 +295,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
   },
   activeTopIndicator: {
     position: 'absolute',

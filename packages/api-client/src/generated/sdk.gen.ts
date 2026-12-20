@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptHealthConsentData, AcceptHealthConsentErrors, AcceptHealthConsentResponses, CompleteHealthArchiveImportData, CompleteHealthArchiveImportErrors, CompleteHealthArchiveImportResponses, CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteHealthDataData, DeleteHealthDataErrors, DeleteHealthDataResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetExternalActivityData, GetExternalActivityErrors, GetExternalActivityResponses, GetMeData, GetMeErrors, GetMeResponses, GetSamsungHealthIntegrationData, GetSamsungHealthIntegrationErrors, GetSamsungHealthIntegrationResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ImportHealthArchiveChunkData, ImportHealthArchiveChunkErrors, ImportHealthArchiveChunkResponses, ImportSamsungHealthExercisesData, ImportSamsungHealthExercisesErrors, ImportSamsungHealthExercisesResponses, ListActivityHistoryData, ListActivityHistoryErrors, ListActivityHistoryResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, StartHealthArchiveImportData, StartHealthArchiveImportErrors, StartHealthArchiveImportResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses } from './types.gen';
+import type { AcceptHealthConsentData, AcceptHealthConsentErrors, AcceptHealthConsentResponses, ApplySavedMealData, ApplySavedMealErrors, ApplySavedMealResponses, CompleteHealthArchiveImportData, CompleteHealthArchiveImportErrors, CompleteHealthArchiveImportResponses, CreateCustomFoodData, CreateCustomFoodErrors, CreateCustomFoodResponses, CreateExerciseData, CreateExerciseErrors, CreateExerciseResponses, CreateNutritionDiaryEntryData, CreateNutritionDiaryEntryErrors, CreateNutritionDiaryEntryResponses, CreateSavedMealData, CreateSavedMealErrors, CreateSavedMealFromSlotData, CreateSavedMealFromSlotErrors, CreateSavedMealFromSlotResponses, CreateSavedMealResponses, CreateWorkoutData, CreateWorkoutErrors, CreateWorkoutResponses, CreateWorkoutTemplateData, CreateWorkoutTemplateErrors, CreateWorkoutTemplateResponses, DeleteCustomFoodData, DeleteCustomFoodErrors, DeleteCustomFoodResponses, DeleteExerciseData, DeleteExerciseErrors, DeleteExerciseResponses, DeleteHealthDataData, DeleteHealthDataErrors, DeleteHealthDataResponses, DeleteNutritionDiaryEntryData, DeleteNutritionDiaryEntryErrors, DeleteNutritionDiaryEntryResponses, DeleteSavedMealData, DeleteSavedMealErrors, DeleteSavedMealResponses, DeleteWorkoutData, DeleteWorkoutErrors, DeleteWorkoutResponses, DeleteWorkoutTemplateData, DeleteWorkoutTemplateErrors, DeleteWorkoutTemplateResponses, DuplicateWorkoutData, DuplicateWorkoutErrors, DuplicateWorkoutResponses, GetExternalActivityData, GetExternalActivityErrors, GetExternalActivityResponses, GetMeData, GetMeErrors, GetMeResponses, GetNutritionDailySummaryData, GetNutritionDailySummaryErrors, GetNutritionDailySummaryResponses, GetNutritionDiaryDayData, GetNutritionDiaryDayErrors, GetNutritionDiaryDayResponses, GetNutritionTargetsData, GetNutritionTargetsErrors, GetNutritionTargetsResponses, GetSamsungHealthIntegrationData, GetSamsungHealthIntegrationErrors, GetSamsungHealthIntegrationResponses, GetSavedMealData, GetSavedMealErrors, GetSavedMealResponses, GetWorkoutData, GetWorkoutErrors, GetWorkoutResponses, GetWorkoutSummaryData, GetWorkoutSummaryErrors, GetWorkoutSummaryResponses, GetWorkoutTemplateData, GetWorkoutTemplateErrors, GetWorkoutTemplateResponses, HealthCheckHealthGetData, HealthCheckHealthGetResponses, ImportHealthArchiveChunkData, ImportHealthArchiveChunkErrors, ImportHealthArchiveChunkResponses, ImportSamsungHealthExercisesData, ImportSamsungHealthExercisesErrors, ImportSamsungHealthExercisesResponses, ListActivityHistoryData, ListActivityHistoryErrors, ListActivityHistoryResponses, ListCustomFoodsData, ListCustomFoodsErrors, ListCustomFoodsResponses, ListExercisesData, ListExercisesErrors, ListExercisesResponses, ListSavedMealsData, ListSavedMealsErrors, ListSavedMealsResponses, ListWorkoutsData, ListWorkoutsErrors, ListWorkoutsResponses, ListWorkoutTemplatesData, ListWorkoutTemplatesErrors, ListWorkoutTemplatesResponses, LookupFoodByBarcodeData, LookupFoodByBarcodeErrors, LookupFoodByBarcodeResponses, SearchOpenFoodFactsData, SearchOpenFoodFactsErrors, SearchOpenFoodFactsResponses, StartHealthArchiveImportData, StartHealthArchiveImportErrors, StartHealthArchiveImportResponses, UpdateCustomFoodData, UpdateCustomFoodErrors, UpdateCustomFoodResponses, UpdateExerciseData, UpdateExerciseErrors, UpdateExerciseResponses, UpdateNutritionDiaryEntryData, UpdateNutritionDiaryEntryErrors, UpdateNutritionDiaryEntryResponses, UpdateSavedMealData, UpdateSavedMealErrors, UpdateSavedMealResponses, UpdateWorkoutData, UpdateWorkoutErrors, UpdateWorkoutResponses, UpdateWorkoutTemplateData, UpdateWorkoutTemplateErrors, UpdateWorkoutTemplateResponses, UpsertMyProfileData, UpsertMyProfileErrors, UpsertMyProfileResponses, UpsertNutritionTargetsData, UpsertNutritionTargetsErrors, UpsertNutritionTargetsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -127,6 +127,169 @@ export const getMe = <ThrowOnError extends boolean = false>(options?: Options<Ge
  */
 export const upsertMyProfile = <ThrowOnError extends boolean = false>(options: Options<UpsertMyProfileData, ThrowOnError>): RequestResult<UpsertMyProfileResponses, UpsertMyProfileErrors, ThrowOnError> => (options.client ?? client).put<UpsertMyProfileResponses, UpsertMyProfileErrors, ThrowOnError>({
     url: '/v1/me/profile',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Custom Foods
+ */
+export const listCustomFoods = <ThrowOnError extends boolean = false>(options?: Options<ListCustomFoodsData, ThrowOnError>): RequestResult<ListCustomFoodsResponses, ListCustomFoodsErrors, ThrowOnError> => (options?.client ?? client).get<ListCustomFoodsResponses, ListCustomFoodsErrors, ThrowOnError>({ url: '/v1/nutrition/custom-foods', ...options });
+
+/**
+ * Create Custom Food
+ */
+export const createCustomFood = <ThrowOnError extends boolean = false>(options: Options<CreateCustomFoodData, ThrowOnError>): RequestResult<CreateCustomFoodResponses, CreateCustomFoodErrors, ThrowOnError> => (options.client ?? client).post<CreateCustomFoodResponses, CreateCustomFoodErrors, ThrowOnError>({
+    url: '/v1/nutrition/custom-foods',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Custom Food
+ */
+export const deleteCustomFood = <ThrowOnError extends boolean = false>(options: Options<DeleteCustomFoodData, ThrowOnError>): RequestResult<DeleteCustomFoodResponses, DeleteCustomFoodErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCustomFoodResponses, DeleteCustomFoodErrors, ThrowOnError>({ url: '/v1/nutrition/custom-foods/{food_id}', ...options });
+
+/**
+ * Update Custom Food
+ */
+export const updateCustomFood = <ThrowOnError extends boolean = false>(options: Options<UpdateCustomFoodData, ThrowOnError>): RequestResult<UpdateCustomFoodResponses, UpdateCustomFoodErrors, ThrowOnError> => (options.client ?? client).put<UpdateCustomFoodResponses, UpdateCustomFoodErrors, ThrowOnError>({
+    url: '/v1/nutrition/custom-foods/{food_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Nutrition Diary Day
+ */
+export const getNutritionDiaryDay = <ThrowOnError extends boolean = false>(options?: Options<GetNutritionDiaryDayData, ThrowOnError>): RequestResult<GetNutritionDiaryDayResponses, GetNutritionDiaryDayErrors, ThrowOnError> => (options?.client ?? client).get<GetNutritionDiaryDayResponses, GetNutritionDiaryDayErrors, ThrowOnError>({ url: '/v1/nutrition/diary', ...options });
+
+/**
+ * Create Nutrition Diary Entry
+ */
+export const createNutritionDiaryEntry = <ThrowOnError extends boolean = false>(options: Options<CreateNutritionDiaryEntryData, ThrowOnError>): RequestResult<CreateNutritionDiaryEntryResponses, CreateNutritionDiaryEntryErrors, ThrowOnError> => (options.client ?? client).post<CreateNutritionDiaryEntryResponses, CreateNutritionDiaryEntryErrors, ThrowOnError>({
+    url: '/v1/nutrition/diary/entries',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Nutrition Diary Entry
+ */
+export const deleteNutritionDiaryEntry = <ThrowOnError extends boolean = false>(options: Options<DeleteNutritionDiaryEntryData, ThrowOnError>): RequestResult<DeleteNutritionDiaryEntryResponses, DeleteNutritionDiaryEntryErrors, ThrowOnError> => (options.client ?? client).delete<DeleteNutritionDiaryEntryResponses, DeleteNutritionDiaryEntryErrors, ThrowOnError>({ url: '/v1/nutrition/diary/entries/{entry_id}', ...options });
+
+/**
+ * Update Nutrition Diary Entry
+ */
+export const updateNutritionDiaryEntry = <ThrowOnError extends boolean = false>(options: Options<UpdateNutritionDiaryEntryData, ThrowOnError>): RequestResult<UpdateNutritionDiaryEntryResponses, UpdateNutritionDiaryEntryErrors, ThrowOnError> => (options.client ?? client).put<UpdateNutritionDiaryEntryResponses, UpdateNutritionDiaryEntryErrors, ThrowOnError>({
+    url: '/v1/nutrition/diary/entries/{entry_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Lookup Food By Barcode
+ */
+export const lookupFoodByBarcode = <ThrowOnError extends boolean = false>(options: Options<LookupFoodByBarcodeData, ThrowOnError>): RequestResult<LookupFoodByBarcodeResponses, LookupFoodByBarcodeErrors, ThrowOnError> => (options.client ?? client).get<LookupFoodByBarcodeResponses, LookupFoodByBarcodeErrors, ThrowOnError>({ url: '/v1/nutrition/foods/barcode/{barcode}', ...options });
+
+/**
+ * Search Open Food Facts
+ */
+export const searchOpenFoodFacts = <ThrowOnError extends boolean = false>(options: Options<SearchOpenFoodFactsData, ThrowOnError>): RequestResult<SearchOpenFoodFactsResponses, SearchOpenFoodFactsErrors, ThrowOnError> => (options.client ?? client).get<SearchOpenFoodFactsResponses, SearchOpenFoodFactsErrors, ThrowOnError>({ url: '/v1/nutrition/foods/search', ...options });
+
+/**
+ * List Saved Meals
+ */
+export const listSavedMeals = <ThrowOnError extends boolean = false>(options?: Options<ListSavedMealsData, ThrowOnError>): RequestResult<ListSavedMealsResponses, ListSavedMealsErrors, ThrowOnError> => (options?.client ?? client).get<ListSavedMealsResponses, ListSavedMealsErrors, ThrowOnError>({ url: '/v1/nutrition/saved-meals', ...options });
+
+/**
+ * Create Saved Meal
+ */
+export const createSavedMeal = <ThrowOnError extends boolean = false>(options: Options<CreateSavedMealData, ThrowOnError>): RequestResult<CreateSavedMealResponses, CreateSavedMealErrors, ThrowOnError> => (options.client ?? client).post<CreateSavedMealResponses, CreateSavedMealErrors, ThrowOnError>({
+    url: '/v1/nutrition/saved-meals',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create Saved Meal From Slot
+ */
+export const createSavedMealFromSlot = <ThrowOnError extends boolean = false>(options: Options<CreateSavedMealFromSlotData, ThrowOnError>): RequestResult<CreateSavedMealFromSlotResponses, CreateSavedMealFromSlotErrors, ThrowOnError> => (options.client ?? client).post<CreateSavedMealFromSlotResponses, CreateSavedMealFromSlotErrors, ThrowOnError>({
+    url: '/v1/nutrition/saved-meals/from-slot',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Saved Meal
+ */
+export const deleteSavedMeal = <ThrowOnError extends boolean = false>(options: Options<DeleteSavedMealData, ThrowOnError>): RequestResult<DeleteSavedMealResponses, DeleteSavedMealErrors, ThrowOnError> => (options.client ?? client).delete<DeleteSavedMealResponses, DeleteSavedMealErrors, ThrowOnError>({ url: '/v1/nutrition/saved-meals/{meal_id}', ...options });
+
+/**
+ * Get Saved Meal
+ */
+export const getSavedMeal = <ThrowOnError extends boolean = false>(options: Options<GetSavedMealData, ThrowOnError>): RequestResult<GetSavedMealResponses, GetSavedMealErrors, ThrowOnError> => (options.client ?? client).get<GetSavedMealResponses, GetSavedMealErrors, ThrowOnError>({ url: '/v1/nutrition/saved-meals/{meal_id}', ...options });
+
+/**
+ * Update Saved Meal
+ */
+export const updateSavedMeal = <ThrowOnError extends boolean = false>(options: Options<UpdateSavedMealData, ThrowOnError>): RequestResult<UpdateSavedMealResponses, UpdateSavedMealErrors, ThrowOnError> => (options.client ?? client).put<UpdateSavedMealResponses, UpdateSavedMealErrors, ThrowOnError>({
+    url: '/v1/nutrition/saved-meals/{meal_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Apply Saved Meal
+ */
+export const applySavedMeal = <ThrowOnError extends boolean = false>(options: Options<ApplySavedMealData, ThrowOnError>): RequestResult<ApplySavedMealResponses, ApplySavedMealErrors, ThrowOnError> => (options.client ?? client).post<ApplySavedMealResponses, ApplySavedMealErrors, ThrowOnError>({
+    url: '/v1/nutrition/saved-meals/{meal_id}/apply',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Nutrition Daily Summary
+ */
+export const getNutritionDailySummary = <ThrowOnError extends boolean = false>(options?: Options<GetNutritionDailySummaryData, ThrowOnError>): RequestResult<GetNutritionDailySummaryResponses, GetNutritionDailySummaryErrors, ThrowOnError> => (options?.client ?? client).get<GetNutritionDailySummaryResponses, GetNutritionDailySummaryErrors, ThrowOnError>({ url: '/v1/nutrition/summary', ...options });
+
+/**
+ * Get Nutrition Targets
+ */
+export const getNutritionTargets = <ThrowOnError extends boolean = false>(options?: Options<GetNutritionTargetsData, ThrowOnError>): RequestResult<GetNutritionTargetsResponses, GetNutritionTargetsErrors, ThrowOnError> => (options?.client ?? client).get<GetNutritionTargetsResponses, GetNutritionTargetsErrors, ThrowOnError>({ url: '/v1/nutrition/targets', ...options });
+
+/**
+ * Upsert Nutrition Targets
+ */
+export const upsertNutritionTargets = <ThrowOnError extends boolean = false>(options: Options<UpsertNutritionTargetsData, ThrowOnError>): RequestResult<UpsertNutritionTargetsResponses, UpsertNutritionTargetsErrors, ThrowOnError> => (options.client ?? client).put<UpsertNutritionTargetsResponses, UpsertNutritionTargetsErrors, ThrowOnError>({
+    url: '/v1/nutrition/targets',
     ...options,
     headers: {
         'Content-Type': 'application/json',
