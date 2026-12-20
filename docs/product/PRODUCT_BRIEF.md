@@ -232,7 +232,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0020: Nutrition Core & Saved Meals](../requirements/user-stories/US-0020-nutrition-core.md) (`Draft`)
   - [US-0019: Full Health Data Archive from the Samsung Health Export](../requirements/user-stories/US-0019-full-health-data-archive.md) (`In Review`)
   - [US-0018: Health Connect Continuous Sync](../requirements/user-stories/US-0018-health-connect-sync.md) (`Draft`)
-  - [US-0024: Exercise Insights](../requirements/user-stories/US-0024-exercise-insights.md) (`Draft`)
+  - [US-0024: Exercise Insights](../requirements/user-stories/US-0024-exercise-insights.md) (`Done`)
   - [US-0025: Weekly Muscle Group Balance](../requirements/user-stories/US-0025-weekly-muscle-group-balance.md) (`Draft`)
   - [US-0026: Monthly Training Report](../requirements/user-stories/US-0026-monthly-training-report.md) (`Draft`)
   - [US-0027: Workout History Filters & Search](../requirements/user-stories/US-0027-workout-history-filters-search.md) (`Draft`)
