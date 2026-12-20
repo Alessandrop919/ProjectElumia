@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { CustomFoodsPanel } from '@/features/nutrition/CustomFoodsPanel';
 import { DiaryPanel } from '@/features/nutrition/DiaryPanel';
+import { isMealSlot, isValidIsoDate } from '@/features/nutrition/formatting';
+import { SavedMealsPanel } from '@/features/nutrition/SavedMealsPanel';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 
@@ -16,26 +18,22 @@ const VIEW_OPTIONS = [
   { value: 'foods', label: 'Foods' },
 ] as const;
 
-const VIEW_SHELL_COPY: Record<Exclude<NutritionView, 'diary'>, { code: string; title: string; detail: string }> = {
-  meals: {
-    code: 'NUT.02 // SAVED MEALS',
-    title: 'Saved meal templates',
-    detail: 'Reusable multi-item meals appear here for one-tap slot application.',
-  },
-  foods: {
-    code: 'NUT.03 // CUSTOM FOODS',
-    title: 'Private custom foods',
-    detail: 'Owner-isolated custom food definitions and barcodes appear here.',
-  },
-};
-
 export default function NutritionScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   // Route parameter, not state: this screen stays mounted and cross-tab links must reset it.
-  const params = useLocalSearchParams<{ view?: string; date?: string }>();
+  const params = useLocalSearchParams<{
+    view?: string;
+    date?: string;
+    apply_date?: string;
+    apply_slot?: string;
+  }>();
   const view: NutritionView =
     params.view === 'meals' || params.view === 'foods' ? params.view : 'diary';
+  const activeDate = params.date && isValidIsoDate(params.date) ? params.date : undefined;
+  const applyDate =
+    params.apply_date && isValidIsoDate(params.apply_date) ? params.apply_date : undefined;
+  const applySlot = isMealSlot(params.apply_slot) ? params.apply_slot : undefined;
 
   return (
     <ScreenContainer centered={false} testID="nutrition-screen">
@@ -53,7 +51,17 @@ export default function NutritionScreen() {
       <SegmentedControl<NutritionView>
         accessibilityLabel="Nutrition view"
         value={view}
-        onChange={(next) => router.setParams({ view: next })}
+        onChange={(next) => {
+          if (params.apply_date || params.apply_slot) {
+            router.setParams({
+              view: next,
+              apply_date: undefined,
+              apply_slot: undefined,
+            });
+          } else {
+            router.setParams({ view: next });
+          }
+        }}
         options={VIEW_OPTIONS}
         testID="nutrition-view"
       />
@@ -62,19 +70,32 @@ export default function NutritionScreen() {
         <DiaryPanel
           initialDate={params.date}
           onDateChange={(nextDate) => router.setParams({ date: nextDate })}
-          onApplyMeal={(applyDate, applySlot) =>
-            router.setParams({ view: 'meals', apply_date: applyDate, apply_slot: applySlot })
+          onApplyMeal={(nextApplyDate, nextApplySlot) =>
+            router.setParams({ view: 'meals', apply_date: nextApplyDate, apply_slot: nextApplySlot })
+          }
+        />
+      ) : view === 'meals' ? (
+        <SavedMealsPanel
+          activeDate={activeDate}
+          applyDate={applyDate}
+          applySlot={applySlot}
+          onClearApplyTarget={() =>
+            router.setParams({
+              apply_date: undefined,
+              apply_slot: undefined,
+            })
+          }
+          onApplied={(appliedDate) =>
+            router.setParams({
+              view: 'diary',
+              date: appliedDate,
+              apply_date: undefined,
+              apply_slot: undefined,
+            })
           }
         />
       ) : (
-        <ObservatoryCard code={VIEW_SHELL_COPY[view].code} testID={`nutrition-panel-${view}`}>
-          <Text style={[styles.panelTitle, { color: colors.inkPrimary }]}>
-            {VIEW_SHELL_COPY[view].title}
-          </Text>
-          <Text style={[styles.panelDetail, { color: colors.inkSecondary }]}>
-            {VIEW_SHELL_COPY[view].detail}
-          </Text>
-        </ObservatoryCard>
+        <CustomFoodsPanel />
       )}
     </ScreenContainer>
   );
@@ -102,15 +123,5 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILIES.sansSemiBold,
     fontSize: 22,
     lineHeight: 28,
-  },
-  panelTitle: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  panelDetail: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
   },
 });
