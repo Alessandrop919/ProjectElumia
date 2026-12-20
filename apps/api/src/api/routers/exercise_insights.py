@@ -5,7 +5,7 @@ from operator import itemgetter
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
@@ -14,6 +14,8 @@ from api.routers.workouts import _to_optional_float
 from api.schemas.errors import ErrorResponse, NotFoundError
 from api.schemas.exercise_insights import (
     CardioInsights,
+    ExerciseHistoryEntry,
+    ExerciseHistoryResponse,
     ExerciseHistorySet,
     ExerciseInsightsExercise,
     ExerciseInsightsResponse,
@@ -315,4 +317,51 @@ async def get_exercise_insights(
             else None
         ),
         record_events=record_events,
+    )
+
+
+@router.get(
+    "/exercises/{exercise_id}/history",
+    response_model=ExerciseHistoryResponse,
+    operation_id="listExerciseHistory",
+    responses={
+        404: {"model": ErrorResponse},
+    },
+)
+async def list_exercise_history(
+    exercise_id: UUID,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    db: AuthenticatedDb,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0, le=9_223_372_036_854_775_807)] = 0,
+) -> ExerciseHistoryResponse:
+    async with db.cursor() as cur:
+        exercise, set_rows = await _fetch_exercise_and_sets(
+            cur, exercise_id, user.user_id
+        )
+
+    sessions = _analyze_sessions(exercise.modality, set_rows)
+    total = len(sessions)
+    page = sessions[::-1][offset : offset + limit] if offset < total else []
+    items = [
+        ExerciseHistoryEntry(
+            session_id=session.session_id,
+            session_title=session.session_title,
+            performed_at=session.performed_at,
+            is_record_event=session.is_record_event,
+            sets=[
+                _to_history_set(
+                    row, is_best=(row.set_id == session.best_set.set_id)
+                )
+                for row in session.sets
+            ],
+        )
+        for session in page
+    ]
+    return ExerciseHistoryResponse(
+        items=items,
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_more=(offset + len(items) < total),
     )

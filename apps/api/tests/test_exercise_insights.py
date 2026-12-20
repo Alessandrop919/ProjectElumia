@@ -23,6 +23,8 @@ from api.auth.jwks import JWKSClient
 from api.main import app, create_app
 from api.schemas.exercise_insights import (
     CardioInsights,
+    ExerciseHistoryEntry,
+    ExerciseHistoryResponse,
     ExerciseHistorySet,
     ExerciseInsightsExercise,
     ExerciseInsightsResponse,
@@ -1158,3 +1160,471 @@ def test_exercise_insights_record_events_ties_interleaved_entry_order_and_get_wo
         pr_sets = [s for s in workout_resp.json()["sets"] if s["is_pr"]]
         assert len(pr_sets) == 1
         assert pr_sets[0]["id"] == events[-1]["record_set"]["set_id"]
+
+
+def test_exercise_history_auth_validation_openapi_and_extra_forbid(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    pool = _FakeInsightsPool()
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers = _auth_headers(es256_keypair, uuid4())
+
+    with TestClient(test_app) as client:
+        missing = client.get(f"/v1/exercises/{BENCH_ID}/history")
+        assert missing.status_code == 401
+        assert missing.json()["error"]["code"] == "unauthorized"
+
+        bad = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            headers={"Authorization": f"{headers['Authorization']}tamper"},
+        )
+        assert bad.status_code == 401
+        assert bad.json()["error"]["code"] == "unauthorized"
+        assert pool.checkout_count == 0
+
+        for path in (
+            "/v1/exercises/not-a-uuid/history",
+            f"/v1/exercises/{BENCH_ID}/history?limit=0",
+            f"/v1/exercises/{BENCH_ID}/history?limit=101",
+            f"/v1/exercises/{BENCH_ID}/history?offset=-1",
+            f"/v1/exercises/{BENCH_ID}/history?offset=9223372036854775808",
+        ):
+            resp = client.get(path, headers=headers)
+            assert resp.status_code == 422, path
+            assert resp.json()["error"]["code"] == "validation_error"
+
+    assert pool.last_conn is None or pool.last_conn.cursor_statements == []
+
+    schema = app.openapi()
+    path_item = schema["paths"]["/v1/exercises/{exercise_id}/history"]["get"]
+    assert path_item["operationId"] == "listExerciseHistory"
+    assert path_item["tags"] == ["exercises"]
+    assert (
+        path_item["responses"]["404"]["content"]["application/json"]["schema"]["$ref"]
+        == "#/components/schemas/ErrorResponse"
+    )
+    route_paths = list(schema["paths"].keys())
+    assert route_paths.index("/v1/exercises/{exercise_id}/history") > route_paths.index(
+        "/v1/exercises/{exercise_id}"
+    )
+
+    sample_entry = {
+        "session_id": str(uuid4()),
+        "session_title": "Push",
+        "performed_at": "2026-12-10T10:00:00Z",
+        "is_record_event": True,
+        "sets": [
+            {
+                "set_id": str(uuid4()),
+                "entry_order": 0,
+                "set_number": 1,
+                "reps": 5,
+                "weight_kg": 100.0,
+                "duration_seconds": None,
+                "distance_km": None,
+                "rpe": 8.5,
+                "is_best": True,
+            }
+        ],
+    }
+    for model_cls, payload in (
+        (ExerciseHistoryEntry, sample_entry),
+        (
+            ExerciseHistoryResponse,
+            {
+                "items": [sample_entry],
+                "total": 1,
+                "limit": 20,
+                "offset": 0,
+                "has_more": False,
+            },
+        ),
+    ):
+        with pytest.raises(Exception, match="extra_forbidden"):
+            model_cls.model_validate({**payload, "unexpected_field": 1})
+
+
+def test_exercise_history_empty_missing_and_other_users_custom_exercise(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_a = uuid4()
+    user_b = uuid4()
+    custom_b = _StoredExercise(
+        id=uuid4(),
+        user_id=user_b,
+        slug=None,
+        name="User B Cable Fly",
+        modality="strength",
+        muscle_group="chest",
+        equipment="cable",
+    )
+    store.exercises[custom_b.id] = custom_b
+
+    pool = _FakeInsightsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+
+    with TestClient(test_app) as client:
+        headers_a = _auth_headers(es256_keypair, user_a)
+        headers_b = _auth_headers(es256_keypair, user_b)
+
+        empty_resp = client.get(f"/v1/exercises/{BENCH_ID}/history", headers=headers_a)
+        assert empty_resp.status_code == 200
+        assert empty_resp.json() == {
+            "items": [],
+            "total": 0,
+            "limit": 20,
+            "offset": 0,
+            "has_more": False,
+        }
+
+        unknown = client.get(f"/v1/exercises/{uuid4()}/history", headers=headers_a)
+        assert unknown.status_code == 404
+        assert unknown.json()["error"]["code"] == "not_found"
+
+        other_custom = client.get(
+            f"/v1/exercises/{custom_b.id}/history", headers=headers_a
+        )
+        assert other_custom.status_code == 404
+        assert other_custom.json()["error"]["code"] == "not_found"
+
+        own_custom = client.get(
+            f"/v1/exercises/{custom_b.id}/history", headers=headers_b
+        )
+        assert own_custom.status_code == 200
+        assert own_custom.json()["total"] == 0
+
+
+def test_exercise_history_ordering_pagination_blocks_best_set_and_record_events(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_id = uuid4()
+    other_user = uuid4()
+    t0 = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+
+    other_sess = _add_session(
+        store, user_id=other_user, title="Other User", performed_at=t0
+    )
+    _add_set(
+        store,
+        session=other_sess,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        reps=1,
+        weight_kg=Decimal("220.00"),
+    )
+
+    s1 = _add_session(store, user_id=user_id, title="Session 1", performed_at=t0)
+    _add_set(
+        store,
+        session=s1,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=0,
+        set_number=1,
+        reps=20,
+        weight_kg=Decimal(0),
+    )
+    s1_best = _add_set(
+        store,
+        session=s1,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=0,
+        set_number=2,
+        reps=5,
+        weight_kg=Decimal("85.00"),
+    )
+
+    s2 = _add_session(
+        store,
+        user_id=user_id,
+        title="Session 2 Equal",
+        performed_at=t0 + timedelta(days=7),
+    )
+    s2_best = _add_set(
+        store,
+        session=s2,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=0,
+        set_number=1,
+        reps=5,
+        weight_kg=Decimal("85.00"),
+    )
+    _add_set(
+        store,
+        session=s2,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=0,
+        set_number=2,
+        reps=4,
+        weight_kg=Decimal("85.00"),
+    )
+
+    shared_time = t0 + timedelta(days=14)
+    s3_id = UUID("00000000-0000-0000-0000-000000000001")
+    s4_id = UUID("00000000-0000-0000-0000-000000000002")
+    s3 = _add_session(
+        store,
+        user_id=user_id,
+        title="Session 3 Tie Older ID",
+        performed_at=shared_time,
+        session_id=s3_id,
+    )
+    s3_best = _add_set(
+        store,
+        session=s3,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=1,
+        set_number=1,
+        reps=3,
+        weight_kg=Decimal("90.00"),
+    )
+
+    # Session 4 repeats Bench Press in entry_order=0 and entry_order=2.
+    s4 = _add_session(
+        store,
+        user_id=user_id,
+        title="Session 4 Two Blocks",
+        performed_at=shared_time,
+        session_id=s4_id,
+    )
+    s4_b0_s1 = _add_set(
+        store,
+        session=s4,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=0,
+        set_number=1,
+        reps=5,
+        weight_kg=Decimal("80.00"),
+    )
+    s4_b0_s2 = _add_set(
+        store,
+        session=s4,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=0,
+        set_number=2,
+        reps=3,
+        weight_kg=Decimal("90.00"),
+        rpe=Decimal("9.5"),
+    )
+    s4_b2_s1 = _add_set(
+        store,
+        session=s4,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        entry_order=2,
+        set_number=1,
+        reps=8,
+        weight_kg=Decimal("70.00"),
+    )
+
+    pool = _FakeInsightsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+
+    with TestClient(test_app) as client:
+        headers = _auth_headers(es256_keypair, user_id)
+
+        full_resp = client.get(f"/v1/exercises/{BENCH_ID}/history", headers=headers)
+        assert full_resp.status_code == 200
+        full = full_resp.json()
+        assert full["total"] == 4
+        assert full["limit"] == 20
+        assert full["offset"] == 0
+        assert full["has_more"] is False
+        assert [item["session_id"] for item in full["items"]] == [
+            str(s4.id),
+            str(s3.id),
+            str(s2.id),
+            str(s1.id),
+        ]
+
+        # Exactly one is_best set per entry; multi-block session lists all sets in order.
+        for item in full["items"]:
+            assert sum(1 for s in item["sets"] if s["is_best"]) == 1
+
+        s4_entry = full["items"][0]
+        assert [(s["entry_order"], s["set_number"]) for s in s4_entry["sets"]] == [
+            (0, 1),
+            (0, 2),
+            (2, 1),
+        ]
+        assert [s["set_id"] for s in s4_entry["sets"]] == [
+            str(s4_b0_s1.id),
+            str(s4_b0_s2.id),
+            str(s4_b2_s1.id),
+        ]
+        assert [s["set_id"] for s in s4_entry["sets"] if s["is_best"]] == [
+            str(s4_b0_s2.id)
+        ]
+        assert [s["set_id"] for s in full["items"][1]["sets"] if s["is_best"]] == [
+            str(s3_best.id)
+        ]
+        assert [s["set_id"] for s in full["items"][2]["sets"] if s["is_best"]] == [
+            str(s2_best.id)
+        ]
+        assert [s["set_id"] for s in full["items"][3]["sets"] if s["is_best"]] == [
+            str(s1_best.id)
+        ]
+
+        # is_record_event matches getExerciseInsights record_events exactly.
+        insights = client.get(
+            f"/v1/exercises/{BENCH_ID}/insights", headers=headers
+        ).json()
+        assert [
+            item["session_id"]
+            for item in reversed(full["items"])
+            if item["is_record_event"]
+        ] == [event["session_id"] for event in insights["record_events"]]
+        assert [item["is_record_event"] for item in full["items"]] == [
+            True,
+            True,
+            False,
+            True,
+        ]
+
+        # Pagination: first page, exact last page, and past-end offsets.
+        p1 = client.get(
+            f"/v1/exercises/{BENCH_ID}/history?limit=2&offset=0", headers=headers
+        ).json()
+        assert p1["total"] == 4
+        assert p1["limit"] == 2
+        assert p1["offset"] == 0
+        assert p1["has_more"] is True
+        assert [item["session_id"] for item in p1["items"]] == [str(s4.id), str(s3.id)]
+
+        p2 = client.get(
+            f"/v1/exercises/{BENCH_ID}/history?limit=2&offset=2", headers=headers
+        ).json()
+        assert p2["total"] == 4
+        assert p2["limit"] == 2
+        assert p2["offset"] == 2
+        assert p2["has_more"] is False
+        assert [item["session_id"] for item in p2["items"]] == [str(s2.id), str(s1.id)]
+
+        past_end = client.get(
+            f"/v1/exercises/{BENCH_ID}/history?limit=2&offset=4", headers=headers
+        ).json()
+        assert past_end == {
+            "items": [],
+            "total": 4,
+            "limit": 2,
+            "offset": 4,
+            "has_more": False,
+        }
+
+        max_offset = client.get(
+            f"/v1/exercises/{BENCH_ID}/history?limit=20&offset=9223372036854775807",
+            headers=headers,
+        ).json()
+        assert max_offset == {
+            "items": [],
+            "total": 4,
+            "limit": 20,
+            "offset": 9223372036854775807,
+            "has_more": False,
+        }
+
+
+def test_exercise_history_cardio_sets_and_record_events(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_id = uuid4()
+    t0 = datetime(2026, 12, 1, 7, 0, tzinfo=UTC)
+
+    s1 = _add_session(store, user_id=user_id, title="5K Run", performed_at=t0)
+    s1_best = _add_set(
+        store,
+        session=s1,
+        exercise_id=RUN_ID,
+        modality="cardio",
+        set_number=1,
+        duration_seconds=1500,
+        distance_km=Decimal("5.000"),
+    )
+    _add_set(
+        store,
+        session=s1,
+        exercise_id=RUN_ID,
+        modality="cardio",
+        set_number=2,
+        duration_seconds=1600,
+        distance_km=Decimal("5.000"),
+    )
+
+    s2 = _add_session(
+        store,
+        user_id=user_id,
+        title="Slower 5K",
+        performed_at=t0 + timedelta(days=2),
+    )
+    _add_set(
+        store,
+        session=s2,
+        exercise_id=RUN_ID,
+        modality="cardio",
+        set_number=1,
+        duration_seconds=1650,
+        distance_km=Decimal("5.000"),
+    )
+
+    pool = _FakeInsightsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+
+    with TestClient(test_app) as client:
+        headers = _auth_headers(es256_keypair, user_id)
+        hist = client.get(f"/v1/exercises/{RUN_ID}/history", headers=headers).json()
+        insights = client.get(
+            f"/v1/exercises/{RUN_ID}/insights", headers=headers
+        ).json()
+
+        assert hist["total"] == 2
+        assert [item["session_id"] for item in hist["items"]] == [str(s2.id), str(s1.id)]
+        assert [item["is_record_event"] for item in hist["items"]] == [False, True]
+        assert [
+            item["session_id"]
+            for item in reversed(hist["items"])
+            if item["is_record_event"]
+        ] == [event["session_id"] for event in insights["record_events"]]
+        assert [s["set_id"] for s in hist["items"][1]["sets"] if s["is_best"]] == [
+            str(s1_best.id)
+        ]

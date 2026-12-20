@@ -4706,6 +4706,23 @@ async def test_exercise_insights_rls_isolation_external_activities_and_pr_consis
     assert hidden_resp.status_code == 404
     assert hidden_resp.json()["error"]["code"] == "not_found"
 
+    custom_hist_a = await client.get(
+        f"/v1/exercises/{custom_id}/history", headers=headers_a
+    )
+    assert custom_hist_a.status_code == 200
+    assert custom_hist_a.json() == {
+        "items": [],
+        "total": 0,
+        "limit": 20,
+        "offset": 0,
+        "has_more": False,
+    }
+    hidden_hist_resp = await client.get(
+        f"/v1/exercises/{custom_id}/history", headers=headers_b
+    )
+    assert hidden_hist_resp.status_code == 404
+    assert hidden_hist_resp.json()["error"]["code"] == "not_found"
+
     # Both users log the same catalog exercise; neither sees the other's sessions.
     t0 = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
     shared_time = t0 + timedelta(days=10)
@@ -4869,3 +4886,62 @@ async def test_exercise_insights_rls_isolation_external_activities_and_pr_consis
     assert run_insights_a.status_code == 200
     assert run_insights_a.json()["session_count"] == 1
     assert run_insights_a.json()["cardio"]["longest_distance_km"] == 2.0
+
+    # History endpoint: RLS isolation, newest-first order, pagination, best set, and event parity.
+    hist_a_resp = await client.get(
+        f"/v1/exercises/{bench_id}/history", headers=headers_a
+    )
+    assert hist_a_resp.status_code == 200
+    hist_a = hist_a_resp.json()
+    assert hist_a["total"] == 4
+    assert hist_a["has_more"] is False
+    expected_order_a = sorted(
+        [
+            (t0, a_sess_1.json()["id"]),
+            (t0 + timedelta(days=3), a_sess_repeat.json()["id"]),
+            (shared_time, a_sess_tie_later_block.json()["id"]),
+            (shared_time, winning_session_id),
+        ],
+        reverse=True,
+    )
+    assert [item["session_id"] for item in hist_a["items"]] == [
+        sid for _, sid in expected_order_a
+    ]
+    for item in hist_a["items"]:
+        assert sum(1 for s in item["sets"] if s["is_best"]) == 1
+    assert [
+        item["session_id"]
+        for item in reversed(hist_a["items"])
+        if item["is_record_event"]
+    ] == [event["session_id"] for event in insights_a["record_events"]]
+
+    hist_a_p1 = (
+        await client.get(
+            f"/v1/exercises/{bench_id}/history?limit=2&offset=0", headers=headers_a
+        )
+    ).json()
+    assert hist_a_p1["total"] == 4
+    assert hist_a_p1["has_more"] is True
+    assert len(hist_a_p1["items"]) == 2
+
+    hist_a_p2 = (
+        await client.get(
+            f"/v1/exercises/{bench_id}/history?limit=2&offset=2", headers=headers_a
+        )
+    ).json()
+    assert hist_a_p2["total"] == 4
+    assert hist_a_p2["has_more"] is False
+    assert len(hist_a_p2["items"]) == 2
+
+    hist_b = (
+        await client.get(f"/v1/exercises/{bench_id}/history", headers=headers_b)
+    ).json()
+    assert hist_b["total"] == 1
+    assert len(hist_b["items"]) == 1
+    assert hist_b["items"][0]["sets"][0]["weight_kg"] == 180.0
+
+    run_hist_a = (
+        await client.get(f"/v1/exercises/{run_id}/history", headers=headers_a)
+    ).json()
+    assert run_hist_a["total"] == 1
+    assert run_hist_a["items"][0]["sets"][0]["distance_km"] == 2.0

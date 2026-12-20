@@ -5,7 +5,7 @@
 - **ID:** `TASK-0112`
 - **Tracking Issue:** `#171`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0111`
 - **Size estimate:** `2 files / ~120 lines`
@@ -53,4 +53,4 @@ Add `GET /v1/exercises/{exercise_id}/history` (`listExerciseHistory`), reusing t
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (Round 1; no findings).
