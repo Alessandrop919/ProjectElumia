@@ -2,7 +2,7 @@
 
 - **ID:** `US-0020`
 - **Tracking Issue:** `#144`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 7) and Section 3.8 (*Nutrition Core & Saved Meals*)
