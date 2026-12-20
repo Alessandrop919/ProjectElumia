@@ -5,7 +5,7 @@
 - **ID:** `TASK-0106`
 - **Tracking Issue:** `#160`
 - **Parent User Story:** `US-0020` (`#144`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0104`, `TASK-0105`
 - **Size estimate:** `3 files / ~240 lines`
@@ -54,4 +54,4 @@ Implement platform-isolated `BarcodeScannerView.native.tsx` (`expo-camera` `Came
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings).
