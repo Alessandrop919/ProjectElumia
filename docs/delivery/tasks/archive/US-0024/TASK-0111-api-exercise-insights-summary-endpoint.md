@@ -5,7 +5,7 @@
 - **ID:** `TASK-0111`
 - **Tracking Issue:** `#170`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~280 lines`
@@ -17,8 +17,8 @@ Add `GET /v1/exercises/{exercise_id}/insights` (`getExerciseInsights`): the shar
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md), [apps/api/README.md](../../../apps/api/README.md)
-  - [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) — Sections 2.1–2.5 (lines 94–206)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md), [apps/api/README.md](../../../../../apps/api/README.md)
+  - [us-0024-exercise-insights.md](../../../../designs/features/us-0024-exercise-insights.md) — Sections 2.1–2.5 (lines 94–206)
   - `apps/api/src/api/routers/workouts.py` — `_SELECT_PR_WINNERS_SQL` (lines 198–222), `list_workouts` (lines 821–891)
 - **Files to create / modify:**
   - Create `apps/api/src/api/schemas/exercise_insights.py` (`ExerciseInsightsResponse`, `StrengthInsights`, `CardioInsights`, `ExerciseRecordEvent`, `ExerciseHistorySet`)
