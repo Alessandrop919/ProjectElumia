@@ -176,14 +176,43 @@ describe("hook-subagent-stop-log", () => {
     assert.match(row, /`claude-test-model`/);
   });
 
-  it("marks an unattributable agent type as unknown instead of leaving the cell empty", () => {
+  it("writes no row without an agent type, transcript or meta file", () => {
     const proj = newProject();
-    const res = runHook(payload({ agent_type: undefined }), proj);
-    assert.equal(res.status, 0);
+    for (const extra of [{}, { agent_transcript_path: path.join(proj, "nope.jsonl") }]) {
+      const res = runHook(payload({ agent_type: undefined, ...extra }), proj);
+      assert.equal(res.status, 0);
+      assert.equal(res.stdout, "");
+    }
+    assert.ok(!fs.existsSync(path.join(proj, ".dev", "logs", "delegations.md")));
+  });
+
+  it("logs an untyped event that has only a meta file", () => {
+    const proj = newProject();
+    const transcript = path.join(proj, "agent-abc123.jsonl");
+    fs.writeFileSync(path.join(proj, "agent-abc123.meta.json"), JSON.stringify({ model: "sonnet" }));
+    runHook(payload({ agent_type: undefined, agent_transcript_path: transcript }), proj);
     const row = readLog(proj).split("\n").find((l) => l.includes("`abc123`"));
     assert.equal(row.split(" | ")[3], "`unknown`");
-    assert.match(row, /`UNAVAILABLE`/);
+    assert.match(row, /`sonnet`/);
   });
+
+  for (const [label, meta, expected] of [
+    ["the first TASK match", { description: `Implement TASK-0135 then TASK-0136 ${SECRET}` }, "`TASK-0135`"],
+    ["nothing without a match", { description: `TASK-12 TASK-01356 ${SECRET}` }, ""],
+    ["nothing without a meta file", null, ""],
+  ]) {
+    it(`fills Task ID with ${label} and leaks no description text`, () => {
+      const proj = newProject();
+      const transcript = writeTranscript(proj);
+      if (meta) fs.writeFileSync(transcript.replace(/\.jsonl$/, ".meta.json"), JSON.stringify(meta));
+      runHook(payload({ agent_transcript_path: transcript }), proj);
+      const log = readLog(proj);
+      const row = log.split("\n").find((l) => l.includes("claude-test-model"));
+      assert.equal(row.split(" | ")[1], expected);
+      assert.ok(!log.includes(SECRET));
+      assert.ok(!log.includes("Implement"));
+    });
+  }
 
   it("never writes message content or last_assistant_message", () => {
     const proj = newProject();
