@@ -5,7 +5,7 @@
 - **ID:** `TASK-0119`
 - **Tracking Issue:** `#190`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~190 lines`
@@ -52,4 +52,4 @@ Create the pure scoring module with one function per daily score, `combine_score
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; resolved: HRV near-limit test cases).
