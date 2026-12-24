@@ -65,5 +65,5 @@ Approved baseline stack (see workspace manifests for exact versions):
 
 ### Deferred Test Tooling
 
-1. **Database SQL tests (`supabase/tests/`):** `pgTAP` is not yet configured; DB invariants are verified via `apps/api/tests/test_rls_integration.py`.
+1. **Database SQL tests (`supabase/tests/`):** `pgTAP` is not yet configured; DB invariants are verified via `apps/api/tests/test_rls_integration*.py`.
 2. **Browser E2E automation (Playwright):** deferred pre-CI; CUJs are covered by `jest-expo`/RNTL tests and targeted manual checks against local Supabase + Mailpit.

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0147`
 - **Tracking Issue:** `#227`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `1 files / ~10 lines`
@@ -42,4 +42,4 @@
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (round 1, `Deep`; two `Nice to have` items applied afterwards on the user's request, including `harness/antigravity.md`, outside the original File Scope; re-reviewed in round 2: `PASS`).

@@ -17,7 +17,7 @@ Ask the user before:
 - **Secrets:** never create, read to expose, log, or commit `.env`/`.env.*` (except `.env.example`), keys, tokens, passwords, or `supabase/.temp/`; never expose `service_role` in clients or bypass security/`.gitignore`.
 - **Trust & least privilege:** validate API (FastAPI/Pydantic) and DB inputs; enforce Supabase Auth, PostgreSQL RLS, and Storage policies on user data.
 - **Protected `main`:** never commit/push to `main`/`master` ([pre-commit](.githooks/pre-commit), [pre-push](.githooks/pre-push)) or use `--no-verify`.
-- **Branch/PR & clean tree:** check `git status` + `.gitignore` before editing; use `feat|fix|docs|chore/<slug>` branches + [PR template](.github/pull_request_template.md). Only the orchestrator (never subagents) may, unasked: branch from up-to-date `origin/main`, commit once/task after review passes + `In Review` sync, push non-force, open a draft PR (max 1 User Story or 4 story-less tasks/PR), and mark ready when done. Merge stays human; zero scratch/temp files.
+- **Branch/PR & clean tree:** check `git status` + `.gitignore` before editing; use `feat|fix|docs|chore/<slug>` branches + [PR template](.github/pull_request_template.md). Only the orchestrator (never subagents) may, unasked: branch from up-to-date `origin/main`, commit once/task after review passes + `In Review` sync, push non-force, open a draft PR (max 1 User Story or 4 story-less tasks/PR; a story over 5 tasks is split into sequential area PRs of max 5 tasks), and mark ready when done. Merge stays human; zero scratch/temp files.
 
 ## Scope & Sources of Truth
 

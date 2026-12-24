@@ -7,7 +7,7 @@ import httpx
 import pytest
 from conftest import ES256KeyPair, FakeClock, is_local_supabase_postgres_reachable
 from fastapi.testclient import TestClient
-from test_rls_integration import (  # noqa: F401 - templates_api is a fixture
+from rls_helpers import (  # noqa: F401 - templates_api is a fixture
     _HEALTH_END_AT,
     _HEALTH_START_AT,
     _INSERT_EXTERNAL_ACTIVITY,
