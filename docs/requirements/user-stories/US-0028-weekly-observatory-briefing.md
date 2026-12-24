@@ -2,7 +2,7 @@
 
 - **ID:** `US-0028`
 - **Tracking Issue:** `#188`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.10 (*Cross-Domain Observatory: Weekly Observatory Briefing*) and Section 3.4 (*Authenticated `Home` screen*)
@@ -100,26 +100,26 @@ Where `D6` and `D7` differ from the wording above, the design prevails.
 
 ## Derived Tasks
 
-- [ ] [`TASK-0118`](../../delivery/tasks/archive/US-0028/TASK-0118-supabase-observatory-targets-columns.md) (`#189`)
-- [ ] [`TASK-0119`](../../delivery/tasks/archive/US-0028/TASK-0119-api-observatory-daily-scoring.md) (`#190`)
-- [ ] [`TASK-0120`](../../delivery/tasks/archive/US-0028/TASK-0120-api-observatory-weekly-scoring.md) (`#191`)
-- [ ] [`TASK-0121`](../../delivery/tasks/archive/US-0028/TASK-0121-api-profile-observatory-targets.md) (`#192`)
-- [ ] [`TASK-0122`](../../delivery/tasks/archive/US-0028/TASK-0122-api-shared-timezone-helper.md) (`#193`)
-- [ ] [`TASK-0123`](../../delivery/tasks/archive/US-0028/TASK-0123-api-weekly-briefing-endpoint-training.md) (`#194`)
-- [ ] [`TASK-0124`](../../delivery/tasks/archive/US-0028/TASK-0124-api-weekly-briefing-nutrition.md) (`#195`)
-- [ ] [`TASK-0125`](../../delivery/tasks/archive/US-0028/TASK-0125-api-weekly-briefing-recovery-external-activities.md) (`#196`)
-- [ ] [`TASK-0126`](../../delivery/tasks/archive/US-0028/TASK-0126-api-weekly-briefing-isolation-latency.md) (`#197`)
-- [ ] [`TASK-0127`](../../delivery/tasks/archive/US-0028/TASK-0127-api-client-weekly-briefing-openapi-codegen.md) (`#198`)
-- [ ] [`TASK-0128`](../../delivery/tasks/archive/US-0028/TASK-0128-mobile-home-stack-tab-state.md) (`#199`)
-- [ ] [`TASK-0129`](../../delivery/tasks/archive/US-0028/TASK-0129-mobile-alignment-ring.md) (`#200`)
-- [ ] [`TASK-0130`](../../delivery/tasks/archive/US-0028/TASK-0130-mobile-weekly-alignment-hero-card.md) (`#201`)
-- [ ] [`TASK-0131`](../../delivery/tasks/archive/US-0028/TASK-0131-mobile-home-header-preferences.md) (`#202`)
-- [ ] [`TASK-0132`](../../delivery/tasks/archive/US-0028/TASK-0132-mobile-profile-briefing-targets.md) (`#203`)
-- [ ] [`TASK-0133`](../../delivery/tasks/archive/US-0028/TASK-0133-mobile-weekly-briefing-screen.md) (`#204`)
-- [ ] [`TASK-0134`](../../delivery/tasks/archive/US-0028/TASK-0134-mobile-weekly-briefing-day-rows.md) (`#205`)
-- [ ] [`TASK-0135`](../../delivery/tasks/archive/US-0028/TASK-0135-mobile-briefing-targets-modal.md) (`#206`)
-- [ ] [`TASK-0136`](../../delivery/tasks/archive/US-0028/TASK-0136-docs-readme-sync-api-us-0028.md) (`#207`)
-- [ ] [`TASK-0137`](../../delivery/tasks/archive/US-0028/TASK-0137-docs-readme-sync-mobile-latency-us-0028.md) (`#208`)
+- [x] [`TASK-0118`](../../delivery/tasks/archive/US-0028/TASK-0118-supabase-observatory-targets-columns.md) (`#189`)
+- [x] [`TASK-0119`](../../delivery/tasks/archive/US-0028/TASK-0119-api-observatory-daily-scoring.md) (`#190`)
+- [x] [`TASK-0120`](../../delivery/tasks/archive/US-0028/TASK-0120-api-observatory-weekly-scoring.md) (`#191`)
+- [x] [`TASK-0121`](../../delivery/tasks/archive/US-0028/TASK-0121-api-profile-observatory-targets.md) (`#192`)
+- [x] [`TASK-0122`](../../delivery/tasks/archive/US-0028/TASK-0122-api-shared-timezone-helper.md) (`#193`)
+- [x] [`TASK-0123`](../../delivery/tasks/archive/US-0028/TASK-0123-api-weekly-briefing-endpoint-training.md) (`#194`)
+- [x] [`TASK-0124`](../../delivery/tasks/archive/US-0028/TASK-0124-api-weekly-briefing-nutrition.md) (`#195`)
+- [x] [`TASK-0125`](../../delivery/tasks/archive/US-0028/TASK-0125-api-weekly-briefing-recovery-external-activities.md) (`#196`)
+- [x] [`TASK-0126`](../../delivery/tasks/archive/US-0028/TASK-0126-api-weekly-briefing-isolation-latency.md) (`#197`)
+- [x] [`TASK-0127`](../../delivery/tasks/archive/US-0028/TASK-0127-api-client-weekly-briefing-openapi-codegen.md) (`#198`)
+- [x] [`TASK-0128`](../../delivery/tasks/archive/US-0028/TASK-0128-mobile-home-stack-tab-state.md) (`#199`)
+- [x] [`TASK-0129`](../../delivery/tasks/archive/US-0028/TASK-0129-mobile-alignment-ring.md) (`#200`)
+- [x] [`TASK-0130`](../../delivery/tasks/archive/US-0028/TASK-0130-mobile-weekly-alignment-hero-card.md) (`#201`)
+- [x] [`TASK-0131`](../../delivery/tasks/archive/US-0028/TASK-0131-mobile-home-header-preferences.md) (`#202`)
+- [x] [`TASK-0132`](../../delivery/tasks/archive/US-0028/TASK-0132-mobile-profile-briefing-targets.md) (`#203`)
+- [x] [`TASK-0133`](../../delivery/tasks/archive/US-0028/TASK-0133-mobile-weekly-briefing-screen.md) (`#204`)
+- [x] [`TASK-0134`](../../delivery/tasks/archive/US-0028/TASK-0134-mobile-weekly-briefing-day-rows.md) (`#205`)
+- [x] [`TASK-0135`](../../delivery/tasks/archive/US-0028/TASK-0135-mobile-briefing-targets-modal.md) (`#206`)
+- [x] [`TASK-0136`](../../delivery/tasks/archive/US-0028/TASK-0136-docs-readme-sync-api-us-0028.md) (`#207`)
+- [x] [`TASK-0137`](../../delivery/tasks/archive/US-0028/TASK-0137-docs-readme-sync-mobile-latency-us-0028.md) (`#208`)
 
 ## Definition of Ready Checklist
 

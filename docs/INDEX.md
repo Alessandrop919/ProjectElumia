@@ -38,7 +38,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0025: Weekly Muscle Group Balance | [US-0025-weekly-muscle-group-balance.md](requirements/user-stories/US-0025-weekly-muscle-group-balance.md) | Draft story: weekly strength sets per muscle group on Home |
 | US-0026: Monthly Training Report | [US-0026-monthly-training-report.md](requirements/user-stories/US-0026-monthly-training-report.md) | Draft story: on-request monthly report with previous-month comparison |
 | US-0027: Workout History Filters & Search | [US-0027-workout-history-filters-search.md](requirements/user-stories/US-0027-workout-history-filters-search.md) | Draft story: server-side history filters and title search |
-| US-0028: Weekly Observatory Briefing | [US-0028-weekly-observatory-briefing.md](requirements/user-stories/US-0028-weekly-observatory-briefing.md) | Ready story: cross-domain weekly Alignment Score across workouts, nutrition, and watch recovery |
+| US-0028: Weekly Observatory Briefing | [US-0028-weekly-observatory-briefing.md](requirements/user-stories/US-0028-weekly-observatory-briefing.md) | Done story: cross-domain weekly Alignment Score across workouts, nutrition, and watch recovery |
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
