@@ -1,21 +1,26 @@
-import type { WeeklyObservatoryBriefingResponse } from '@elumia/api-client';
+import type { BriefingDayResponse, WeeklyObservatoryBriefingResponse } from '@elumia/api-client';
 import { getWeeklyObservatoryBriefing } from '@elumia/api-client';
-import { type Href, useFocusEffect, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
+import { TelemetryTag } from '@/components/TelemetryTag';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { getActivityLabel, SAMSUNG_HEALTH_LABEL } from '@/features/health/activity-labels';
 import { formatKcalValue, formatMacroGrams, stepIsoDate } from '@/features/nutrition/formatting';
+import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
 import { AlignmentRing } from '@/features/observatory/AlignmentRing';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
-import { formatDistance, formatVolume } from '@/features/workouts/units';
+import { openHistory } from '@/features/workouts/open-history';
+import { formatDistance, formatDuration, formatVolume } from '@/features/workouts/units';
 import { apiClient } from '@/lib/api';
 
 const BRIEFING_ERROR = 'Unable to load your weekly briefing. Check your connection and try again.';
+const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 function formatChange(delta: number | null): string {
   if (delta === null) {
@@ -54,8 +59,147 @@ function PillarHeading({ label, score }: { label: string; score: number | null }
   );
 }
 
+function withDuration(label: string, seconds: number | null): string {
+  return seconds === null ? label : `${label} · ${formatDuration(seconds)}`;
+}
+
+function DayLink({
+  label,
+  accessibilityLabel,
+  testID,
+  onPress,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  testID: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      testID={testID}
+      onPress={onPress}
+      style={[styles.link, { borderColor: colors.accentSecondary }]}
+    >
+      <Text style={[styles.value, { color: colors.inkPrimary }]}>{`${label} →`}</Text>
+    </Pressable>
+  );
+}
+
+function DayRow({
+  day,
+  weekday,
+  targetsConfigured,
+  open,
+  onOpenHistory,
+  onOpenDiary,
+}: {
+  day: BriefingDayResponse;
+  weekday: string;
+  targetsConfigured: boolean;
+  open: (href: string) => void;
+  onOpenHistory: () => void;
+  onOpenDiary: (date: string) => void;
+}) {
+  const { colors } = useTheme();
+  const { date, status, workouts, recovery } = day;
+  const { consumed } = day.nutrition;
+  const prCount = workouts.reduce((total, workout) => total + workout.pr_count, 0);
+  const mealsPending = status === 'in_progress' && targetsConfigured && day.nutrition_score === null;
+  const totals = `${formatKcalValue(consumed.calories_kcal)} kcal · ${formatMacroGrams(consumed.protein_g)} protein`;
+  const recoveryLine = [
+    `SLEEP ${recovery.sleep_minutes === null ? '—' : formatSleep(recovery.sleep_minutes)}`,
+    `HRV ${recovery.hrv_ms === null ? '—' : `${Math.round(recovery.hrv_ms)} ms`}`,
+    `STEPS ${recovery.steps === null ? '—' : formatSteps(recovery.steps)}${recovery.steps_counted ? '' : ' (not counted yet)'}`,
+  ].join(' · ');
+
+  return (
+    <View
+      testID={`weekly-briefing-day-${date}`}
+      style={[styles.day, { borderColor: colors.hairline }]}
+    >
+      <View style={styles.line}>
+        <Text accessibilityRole="header" style={[styles.heading, { color: colors.inkSecondary }]}>
+          {`${weekday} ${date}`}
+        </Text>
+        <Text
+          testID={`weekly-briefing-day-${date}-score`}
+          style={[styles.heading, { color: colors.inkPrimary }]}
+        >
+          {day.alignment_score ?? '—'}
+        </Text>
+      </View>
+      <View style={styles.wrapRow}>
+        {status !== 'future' && workouts.length === 0 ? (
+          <TelemetryTag value="rest" tone="muted" />
+        ) : null}
+        {status === 'in_progress' ? <TelemetryTag value="in progress" /> : null}
+        {status === 'future' ? <TelemetryTag value="upcoming" tone="muted" /> : null}
+        {prCount > 0 ? <TelemetryTag label="pr" value={`★ ${prCount}`} /> : null}
+      </View>
+      <Text
+        testID={`weekly-briefing-day-${date}-recovery`}
+        style={[styles.value, { color: colors.inkSecondary }]}
+      >
+        {recoveryLine}
+      </Text>
+      {status !== 'future' ? (
+        <View style={styles.wrapRow}>
+          {workouts.map((workout) => {
+            const label = withDuration(workout.title, workout.duration_seconds);
+            return (
+              <DayLink
+                key={workout.id}
+                label={label}
+                accessibilityLabel={`Open workout ${label}, ${date}`}
+                testID={`weekly-briefing-workout-${workout.id}`}
+                onPress={() => open(`/(app)/workouts/${workout.id}`)}
+              />
+            );
+          })}
+          {workouts.length === 0 ? (
+            <DayLink
+              label="Workouts history"
+              accessibilityLabel={`Open workouts history, ${date}`}
+              testID={`weekly-briefing-day-${date}-history`}
+              onPress={onOpenHistory}
+            />
+          ) : null}
+          {day.external_activities.map((activity) => {
+            const label = withDuration(
+              `${SAMSUNG_HEALTH_LABEL} · ${getActivityLabel(activity.activity_type)}`,
+              activity.duration_seconds,
+            );
+            return (
+              <DayLink
+                key={activity.record_id}
+                label={label}
+                accessibilityLabel={`Open ${label}, ${date}`}
+                testID={`weekly-briefing-external-${activity.record_id}`}
+                onPress={() => open(`/(app)/workouts/external/${activity.record_id}`)}
+              />
+            );
+          })}
+          <DayLink
+            label={`Diary · ${totals}`}
+            accessibilityLabel={`Open nutrition diary, ${totals}, ${date}`}
+            testID={`weekly-briefing-day-${date}-diary`}
+            onPress={() => onOpenDiary(date)}
+          />
+          {mealsPending ? (
+            <Text style={[styles.value, { color: colors.inkSecondary }]}>Meals not counted yet</Text>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function WeeklyBriefingView() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { colors } = useTheme();
   const { me } = useAuth();
   const unitSystem = me?.profile?.unit_system ?? 'metric';
@@ -125,6 +269,10 @@ export function WeeklyBriefingView() {
   };
 
   const open = (href: string) => router.navigate(href as Href, { withAnchor: true });
+  // The briefing lives in the Home stack: the other tabs' stacks are in the parent state.
+  const openWorkoutsHistory = () => openHistory(router, navigation.getParent()?.getState());
+  const openDiary = (date: string) =>
+    openNutritionDiary(router, navigation.getParent()?.getState(), date);
 
   const renderBriefing = (data: WeeklyObservatoryBriefingResponse) => {
     const { training, nutrition, recovery } = data;
@@ -275,6 +423,20 @@ export function WeeklyBriefingView() {
             />
           )}
         </ObservatoryCard>
+
+        <ObservatoryCard code="OBS.03 // DAILY ALIGNMENT" testID="weekly-briefing-days">
+          {data.days.map((day, index) => (
+            <DayRow
+              key={day.date}
+              day={day}
+              weekday={WEEKDAYS[index]}
+              targetsConfigured={nutrition.targets_configured}
+              open={open}
+              onOpenHistory={openWorkoutsHistory}
+              onOpenDiary={openDiary}
+            />
+          ))}
+        </ObservatoryCard>
       </>
     );
   };
@@ -338,6 +500,26 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 8,
+  },
+  day: {
+    gap: 6,
+    borderTopWidth: 1,
+    paddingTop: 8,
+  },
+  wrapRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  link: {
+    maxWidth: '100%',
+    minHeight: 36,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: 2,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
   },
   heading: {
     fontFamily: FONT_FAMILIES.monoSemiBold,

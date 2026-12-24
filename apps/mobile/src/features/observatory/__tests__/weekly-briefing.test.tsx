@@ -1,6 +1,6 @@
 import type { WeeklyObservatoryBriefingResponse } from '@elumia/api-client';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 
@@ -92,6 +92,51 @@ function noHrvScore(hrvMs: number | null): Briefing {
   };
 }
 
+type Day = Briefing['days'][number];
+
+function makeDay(date: string, overrides: Partial<Day> = {}): Day {
+  return {
+    date,
+    status: 'completed',
+    alignment_score: 80,
+    training_score: null,
+    nutrition_score: 80,
+    recovery_score: null,
+    workouts: [],
+    external_activities: [],
+    nutrition: {
+      entry_count: 2,
+      consumed: { calories_kcal: 1850, protein_g: 120, carbs_g: 0, fat_g: 0 },
+    },
+    recovery: { hrv_ms: 45.4, sleep_minutes: 432, steps: 8000, steps_counted: true },
+    ...overrides,
+  };
+}
+
+const WORKOUT = { duration_seconds: 3600, modalities: ['strength' as const], pr_count: 1 };
+
+const WEEK: Day[] = [
+  makeDay('2026-12-21', {
+    workouts: [
+      { ...WORKOUT, id: 'w1', title: 'Push day' },
+      { ...WORKOUT, id: 'w2', title: 'Run', duration_seconds: null },
+    ],
+    external_activities: [{ record_id: 'x1', activity_type: 'walking', duration_seconds: 1800 }],
+  }),
+  makeDay('2026-12-22', {
+    status: 'in_progress',
+    alignment_score: null,
+    nutrition_score: null,
+    recovery: { hrv_ms: null, sleep_minutes: null, steps: 3000, steps_counted: false },
+  }),
+  makeDay('2026-12-23', {
+    status: 'future',
+    alignment_score: null,
+    nutrition_score: null,
+    recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+  }),
+];
+
 function makeJsonResponse(status: number, body: unknown): Response {
   const payload = JSON.stringify(body);
   return {
@@ -109,13 +154,16 @@ describe('WeeklyBriefingView', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let mockNavigate: jest.Mock;
+  let mockDismissAll: jest.Mock;
 
   beforeEach(() => {
     jest.clearAllMocks();
     mockFetch = jest.fn();
     globalThis.fetch = mockFetch as unknown as typeof fetch;
     mockNavigate = jest.fn();
-    (useRouter as jest.Mock).mockReturnValue({ navigate: mockNavigate });
+    mockDismissAll = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({ navigate: mockNavigate, dismissAll: mockDismissAll });
+    (useNavigation as jest.Mock).mockReturnValue({ getParent: () => undefined });
     (useAuth as jest.Mock).mockReturnValue({ me: { profile: { unit_system: 'metric' } } });
   });
 
@@ -298,6 +346,77 @@ describe('WeeklyBriefingView', () => {
     await loaded();
     expect(requestedUrl(2)).toContain('week_start=2026-12-14');
     expect(screen.queryByTestId('weekly-briefing-error')).toBeNull();
+  });
+
+  const row = (date: string) => within(screen.getByTestId(`weekly-briefing-day-${date}`));
+
+  it('shows each day with its score, tags, and recovery line', async () => {
+    await renderView(makeBriefing({ days: WEEK }));
+
+    expect(row('2026-12-21').getByText('MON 2026-12-21')).toBeTruthy();
+    expect(text('weekly-briefing-day-2026-12-21-score')).toBe(80);
+    expect(text('weekly-briefing-day-2026-12-21-recovery')).toBe(
+      'SLEEP 7h 12m · HRV 45 ms · STEPS 8,000',
+    );
+    expect(row('2026-12-21').getByText('[pr: ★ 2]')).toBeTruthy();
+    expect(row('2026-12-21').queryByText('[rest]')).toBeNull();
+    expect(row('2026-12-21').getByText(/Samsung Health · Walking · 30:00/)).toBeTruthy();
+
+    expect(row('2026-12-22').getByText('[rest]')).toBeTruthy();
+    expect(row('2026-12-22').getByText('[in progress]')).toBeTruthy();
+    expect(text('weekly-briefing-day-2026-12-22-score')).toBe('—');
+    expect(text('weekly-briefing-day-2026-12-22-recovery')).toBe(
+      'SLEEP — · HRV — · STEPS 3,000 (not counted yet)',
+    );
+    expect(row('2026-12-22').getByText('Meals not counted yet')).toBeTruthy();
+
+    expect(row('2026-12-23').getByText('[upcoming]')).toBeTruthy();
+    expect(row('2026-12-23').queryByText('[rest]')).toBeNull();
+    expect(row('2026-12-23').queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByText(/not counted yet/)).toHaveLength(2);
+  });
+
+  it('does not mark meals as uncounted without targets', async () => {
+    const base = makeBriefing({ days: WEEK });
+    await renderView({ ...base, nutrition: { ...base.nutrition, targets_configured: false } });
+
+    expect(screen.queryByText('Meals not counted yet')).toBeNull();
+  });
+
+  it('links each day to its workouts, activities, history, and diary', async () => {
+    await renderView(makeBriefing({ days: WEEK }));
+
+    await press('weekly-briefing-workout-w2');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/w2', { withAnchor: true });
+    await press('weekly-briefing-external-x1');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/external/x1', {
+      withAnchor: true,
+    });
+    expect(screen.queryByTestId('weekly-briefing-day-2026-12-21-history')).toBeNull();
+    await press('weekly-briefing-day-2026-12-22-history');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts?view=history');
+    expect(screen.getByTestId('weekly-briefing-day-2026-12-21-diary')).toHaveProp(
+      'accessibilityLabel',
+      'Open nutrition diary, 1850 kcal · 120g protein, 2026-12-21',
+    );
+    await press('weekly-briefing-day-2026-12-21-diary');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary&date=2026-12-21');
+  });
+
+  it('closes leftover screens of the other tabs using the parent tabs state', async () => {
+    const tabs = {
+      routes: [
+        { name: 'workouts', state: { routes: [{ name: 'index' }, { name: 'exercises' }] } },
+        { name: 'nutrition', state: { routes: [{ name: 'index' }, { name: 'lookup' }] } },
+      ],
+    };
+    (useNavigation as jest.Mock).mockReturnValue({ getParent: () => ({ getState: () => tabs }) });
+    await renderView(makeBriefing({ days: WEEK }));
+
+    await press('weekly-briefing-day-2026-12-22-history');
+    expect(mockDismissAll).toHaveBeenCalledTimes(1);
+    await press('weekly-briefing-day-2026-12-21-diary');
+    expect(mockDismissAll).toHaveBeenCalledTimes(2);
   });
 
   it('reloads on refocus', async () => {
