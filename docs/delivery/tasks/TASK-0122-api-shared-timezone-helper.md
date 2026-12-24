@@ -5,7 +5,7 @@
 - **ID:** `TASK-0122`
 - **Tracking Issue:** `#193`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~60 lines`
@@ -52,4 +52,4 @@ Move the duplicated `_resolve_valid_timezone` into one module as `resolve_valid_
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).
