@@ -11,6 +11,7 @@ import AuthCallbackScreen from '@/app/(auth)/callback';
 import ResetPasswordScreen from '@/app/(auth)/reset-password';
 import ProfileSetupScreen from '@/app/(onboarding)/profile-setup';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { BriefingTargetsModal } from '@/features/observatory/BriefingTargetsModal';
 import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES, DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
@@ -781,6 +782,63 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await waitFor(() => {
         expect(screen.getByTestId('profile-save-success')).toBeTruthy();
       });
+    });
+
+    it('keeps unsaved edits and picks up new targets when the briefing modal saves', async () => {
+      const savedByModal: MeResponse = {
+        ...COMPLETED_ME,
+        profile: {
+          ...COMPLETED_ME.profile!,
+          weekly_workout_target: 6,
+          daily_step_target: 12000,
+          updated_at: '2026-12-12T02:00:00Z',
+        },
+      };
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch
+        .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME))
+        .mockResolvedValueOnce(makeJsonResponse(200, savedByModal))
+        .mockResolvedValueOnce(makeJsonResponse(200, UPDATED_ME));
+
+      // Both tabs stay mounted, as in the real tab navigator.
+      await render(
+        <TestProviders>
+          <ProfileScreen />
+          <BriefingTargetsModal onClose={jest.fn()} onSaved={jest.fn()} />
+        </TestProviders>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      await fireEvent.changeText(screen.getByTestId('profile-display-name-input'), 'Unsaved name');
+      await fireEvent.changeText(screen.getByTestId('profile-step-target-input'), '7000');
+      await fireEvent.changeText(screen.getByTestId('briefing-targets-workout-input'), '6');
+      await fireEvent.changeText(screen.getByTestId('briefing-targets-step-input'), '12000');
+      await fireEvent.press(screen.getByTestId('briefing-targets-save-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-workout-target-input').props.value).toBe('6');
+      });
+      expect(screen.getByTestId('profile-display-name-input').props.value).toBe('Unsaved name');
+      expect(screen.getByTestId('profile-step-target-input').props.value).toBe('7000');
+
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
+      const putRequest = mockFetch.mock.calls[2][0] as Request;
+      expect(JSON.parse(await putRequest.text())).toEqual({
+        display_name: 'Unsaved name',
+        daily_step_target: 7000,
+      });
+      // A successful Profile save drops the drafts and shows the server values.
+      expect(screen.getByTestId('profile-display-name-input').props.value).toBe('Grace Hopper');
     });
 
     async function renderWithTargets(...responses: Response[]) {
