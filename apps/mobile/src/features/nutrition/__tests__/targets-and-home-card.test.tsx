@@ -214,7 +214,7 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
     globalThis.fetch = originalFetch;
   });
 
-  describe('HomeScreen SEC.01 -> SEC.02 -> SEC.03 and DailyNutritionCard', () => {
+  describe('HomeScreen SEC.01 -> SEC.02 and DailyNutritionCard', () => {
     function setupHomeFetch(nutritionHandler: () => Response) {
       mockFetch.mockImplementation(async (input: string | Request) => {
         const url = typeof input === 'string' ? input : input.url;
@@ -231,7 +231,7 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
       });
     }
 
-    it('renders OBS.00 -> SEC.01 // DAILY NUTRITION -> SEC.02 // WEEKLY TELEMETRY -> SEC.03 // ACCOUNT & THEME in order', async () => {
+    it('renders OBS.00 -> SEC.01 // DAILY NUTRITION -> SEC.02 // WEEKLY TELEMETRY in order', async () => {
       setupHomeFetch(() => makeJsonResponse(200, makeNutritionSummary()));
 
       const rendered = await render(
@@ -250,11 +250,9 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
       const obsIndex = treeText.indexOf('OBS.00 // WEEKLY ALIGNMENT');
       const sec01Index = treeText.indexOf('SEC.01 // DAILY NUTRITION');
       const sec02Index = treeText.indexOf('SEC.02 // WEEKLY TELEMETRY');
-      const sec03Index = treeText.indexOf('SEC.03 // ACCOUNT & THEME');
       expect(obsIndex).toBeGreaterThan(-1);
       expect(sec01Index).toBeGreaterThan(obsIndex);
       expect(sec02Index).toBeGreaterThan(sec01Index);
-      expect(sec03Index).toBeGreaterThan(sec02Index);
     });
 
     it('renders unconfigured state without 404 and routes + Log Food and Set Targets', async () => {

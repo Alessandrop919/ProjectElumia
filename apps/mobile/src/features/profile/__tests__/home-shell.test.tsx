@@ -26,7 +26,7 @@ import NutritionScreen from '@/app/(app)/nutrition/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
+import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router/js-tabs', () => ({
@@ -644,7 +644,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   });
 
   describe('HomeScreen', () => {
-    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live space theme updates, preferences card, and Profile CTA', async () => {
+    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live preferences line, and Profile shortcut', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -680,34 +680,19 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       expect(screen.getByTestId('home-weekly-summary-card-code').props.children).toBe(
         'SEC.02 // WEEKLY TELEMETRY',
       );
-      expect(screen.getByTestId('home-preferences-card-code').props.children).toBe(
-        'SEC.03 // ACCOUNT & THEME',
+      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+        'UTC · Metric · Aphelion',
       );
-      expect(screen.getByTestId('home-pref-locale').props.children).toBe('en-US');
-      expect(screen.getByTestId('home-pref-timezone').props.children).toBe('UTC');
-      expect(screen.getByTestId('home-pref-units').props.children).toBe('Metric');
-      expect(screen.getByTestId('home-pref-theme').props.children).toBe('System');
-      expect(screen.getByTestId('home-pref-dark-theme').props.children).toBe('Umbra');
-      expect(screen.getByTestId('home-pref-light-theme').props.children).toBe('Aphelion');
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-pref-light-theme-dot').props.style),
-      ).toMatchObject({
-        backgroundColor: LIGHT_THEME_PALETTES.aphelion.accentPrimary,
-      });
+      expect(screen.queryByTestId('home-preferences-card')).toBeNull();
 
       expect(screen.queryByTestId('home-workspace-ready-card')).toBeNull();
       expect(screen.queryByTestId('home-specimen-controls-card')).toBeNull();
 
-      // Live ThemeProvider preview immediately updates HomeScreen theme summary and swatch dots.
+      // Live ThemeProvider preview immediately updates the active theme in the header line.
       await fireEvent.press(screen.getByTestId('trigger-preview-dark-cassiopeia'));
-      expect(screen.getByTestId('home-pref-theme').props.children).toBe('Dark');
-      expect(screen.getByTestId('home-pref-dark-theme').props.children).toBe('Cassiopeia');
-      expect(screen.getByTestId('home-pref-light-theme').props.children).toBe('Lyra');
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-pref-dark-theme-dot').props.style),
-      ).toMatchObject({
-        backgroundColor: DARK_THEME_PALETTES.cassiopeia.accentPrimary,
-      });
+      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+        'UTC · Metric · Cassiopeia',
+      );
 
       await fireEvent.press(screen.getByTestId('home-open-profile-button'));
       expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile');
@@ -725,6 +710,32 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         </HomeTestProviders>,
       );
     }
+
+    it('shows the profile timezone and imperial units in the preferences line', async () => {
+      await renderHome(
+        {
+          ...COMPLETED_ME,
+          profile: { ...COMPLETED_ME.profile!, timezone: 'Europe/Rome', unit_system: 'imperial' },
+        },
+        () => makeJsonResponse(200, makeSummary()),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+          'Europe/Rome · Imperial · Aphelion',
+        );
+      });
+    });
+
+    it('falls back to UTC and Metric without a profile', async () => {
+      await renderHome({ ...COMPLETED_ME, profile: null }, () =>
+        makeJsonResponse(200, makeSummary()),
+      );
+
+      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+        'UTC · Metric · Aphelion',
+      );
+    });
 
     it('renders weekly telemetry in metric units and navigates to logger, history, and last session', async () => {
       await renderHome(COMPLETED_ME, () =>

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0131`
 - **Tracking Issue:** `#202`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0130`
 - **Size estimate:** `1 file / ~180 lines`
@@ -50,4 +50,4 @@ Remove the `SEC.03 // ACCOUNT & THEME` card from `Home` and add the preferences 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings; stale README entry left to TASK-0137).
