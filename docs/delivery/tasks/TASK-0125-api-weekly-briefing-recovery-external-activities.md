@@ -5,7 +5,7 @@
 - **ID:** `TASK-0125`
 - **Tracking Issue:** `#196`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0121`, `TASK-0124`
 - **Size estimate:** `1 file / ~180 lines`
@@ -55,4 +55,4 @@ Read sleep, HRV, and steps from the health archive, plus External Activities, an
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, no findings).

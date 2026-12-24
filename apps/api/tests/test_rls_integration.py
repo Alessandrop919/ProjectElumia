@@ -4988,3 +4988,110 @@ async def test_exercise_insights_rls_isolation_external_activities_and_pr_consis
     ).json()
     assert run_hist_a["total"] == 1
     assert run_hist_a["items"][0]["sets"][0]["distance_km"] == 2.0
+
+
+async def test_weekly_briefing_hrv_medians_from_stored_json_are_owner_only(
+    templates_api: _TemplatesApi,
+) -> None:
+    """US-0028 AC-1, AC-4: daily RMSSD medians, malformed files, and RLS isolation."""
+    owner, other = templates_api.users
+    monday = datetime(2026, 11, 2, tzinfo=UTC)  # a completed week
+
+    async def add_hrv(
+        conn: psycopg.AsyncConnection[Any],
+        user_id: UUID,
+        end_at: datetime,
+        files: object,
+        offset: int | None = 0,
+    ) -> None:
+        payload: dict[str, object] = {"row": {}}
+        if files is not None:
+            payload["files"] = files
+        record_id = uuid4()
+        await conn.execute(
+            "INSERT INTO app.health_records (id, user_id, source, channel, data_type, "
+            "source_record_id, start_at, end_at, utc_offset_minutes, payload) VALUES "
+            "(%s, %s, 'samsung_health', 'export', 'com.samsung.health.hrv', "
+            "%s, %s, %s, %s, %s)",
+            (
+                record_id,
+                user_id,
+                record_id.hex,
+                end_at - timedelta(minutes=10),
+                end_at,
+                offset,
+                json.dumps(payload),
+            ),
+        )
+
+    def bins(*values: object) -> dict[str, object]:
+        return {"binning_data": [{"rmssd": value} for value in values]}
+
+    def at(day: int, hour: int = 6, minute: int = 0) -> datetime:
+        return monday + timedelta(days=day, hours=hour, minutes=minute)
+
+    async with (
+        await psycopg.AsyncConnection.connect(
+            get_local_database_url(), autocommit=True
+        ) as conn,
+        conn.transaction(),
+    ):
+        await _set_rls_context(conn, owner)
+        await conn.execute(_INSERT_CONSENT, (owner,))
+        # Seven baseline days; day -28 is the first one inside Monday's window.
+        for day in (-28, -6, -5, -4, -3, -2, -1):
+            await add_hrv(conn, owner, at(day), bins(50))
+        # Monday: the median of 30, 40, and 300 spans two records. Samples outside
+        # 1-300 ms, other JSON types, and bins without the field are ignored.
+        await add_hrv(conn, owner, at(0), bins(30, 0.99, 300.01, "40", None, True))
+        mixed_bins = {"binning_data": [{"rmssd": 40}, {}, 7, {"rmssd": 300}]}
+        await add_hrv(conn, owner, at(0, 7), mixed_bins)
+        # Tuesday: both limits are valid; an even count takes the lower middle value.
+        await add_hrv(conn, owner, at(1), bins(1, 300))
+        # Wednesday: no usable file, or no offset.
+        for files in (None, {}, [], "x", {"binning_data": {"rmssd": 50}}, bins()):
+            await add_hrv(conn, owner, at(2), files)
+        await add_hrv(conn, owner, at(2), bins(50), offset=None)
+        # Thursday 23:59 and Friday 00:00 in the recorded local time (UTC-5).
+        await add_hrv(conn, owner, at(4, 4, 59), bins(45.25), offset=-300)
+        await add_hrv(conn, owner, at(4, 5), bins(60), offset=-300)
+    async with (
+        await psycopg.AsyncConnection.connect(
+            get_local_database_url(), autocommit=True
+        ) as conn,
+        conn.transaction(),
+    ):
+        await _set_rls_context(conn, other)
+        await conn.execute(_INSERT_CONSENT, (other,))
+        await add_hrv(conn, other, at(5), bins(99))
+
+    bodies = []
+    for headers in templates_api.headers:
+        resp = await templates_api.client.get(
+            "/v1/observatory/weekly-briefing",
+            headers=headers,
+            params={"week_start": "2026-11-02"},
+        )
+        assert resp.status_code == 200, resp.text
+        bodies.append(resp.json())
+
+    assert [day["recovery"]["hrv_ms"] for day in bodies[0]["days"]] == (
+        [40.0, 1.0, None, 45.3, 60.0, None, None]
+    )
+    assert [day["recovery"]["hrv_ms"] for day in bodies[1]["days"]] == (
+        [None] * 5 + [99.0, None]
+    )
+    # Every scored day has a baseline of 50.
+    assert [day["recovery_score"] for day in bodies[0]["days"]] == (
+        [57, 0, None, 87, 100, None, None]
+    )
+    assert bodies[0]["recovery"]["hrv"] == {
+        "score": 61,
+        "effective_weight_pct": 100.0,
+        "days_count": 4,
+        "avg_ms": 36.6,
+        "baseline_ms": 50.0,
+    }
+    # Without a baseline the value is shown but not scored.
+    assert bodies[1]["recovery"]["hrv"]["days_count"] == 0
+    assert bodies[1]["recovery"]["score"] is None

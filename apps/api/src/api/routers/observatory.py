@@ -4,13 +4,16 @@ Weeks are ISO weeks in the user's validated `app.profiles.timezone`. Scoring liv
 `services/observatory_scoring.py`.
 """
 
+import logging
 from collections import defaultdict
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Annotated, Any
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
+import psycopg
 from fastapi import APIRouter, Depends, Query
 
 from api.auth.dependencies import get_current_user
@@ -25,6 +28,7 @@ from api.routers.workouts import hydrate_session_summaries
 from api.schemas.errors import ApiError, ErrorResponse
 from api.schemas.nutrition import sum_nutrition_totals
 from api.schemas.observatory import (
+    BriefingDayExternalActivityResponse,
     BriefingDayNutritionResponse,
     BriefingDayRecoveryResponse,
     BriefingDayResponse,
@@ -43,10 +47,14 @@ from api.services.observatory_scoring import (
     NutritionTargets,
     WeekInput,
     WeekScores,
+    daily_steps,
+    merge_sleep_minutes,
     score_change,
     score_week,
 )
 from api.services.timezones import resolve_valid_timezone
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/v1/observatory",
@@ -93,6 +101,56 @@ FROM app.nutrition_diary_entries
 WHERE user_id = %s AND entry_date >= %s AND entry_date < %s
 """
 
+_SLEEP_DATA_TYPE = "com.samsung.shealth.sleep"
+_STEPS_DATA_TYPE = "com.samsung.shealth.step_daily_trend"
+
+# shortcut: health reads scan all of a user's rows in three categories; upgrade trigger:
+# p95 of getWeeklyObservatoryBriefing over 150 ms on the hosted database, then request
+# approval for the index in the US-0028 design, Section 1.2.
+_SELECT_SLEEP_AND_STEPS_SQL = """
+SELECT
+    data_type,
+    start_at,
+    end_at,
+    utc_offset_minutes,
+    CASE WHEN data_type = %(steps_type)s THEN payload #>> '{row,count}' END
+FROM app.health_records
+WHERE user_id = %(user_id)s AND source = 'samsung_health' AND channel = 'export'
+  AND data_type IN (%(sleep_type)s, %(steps_type)s)
+  AND start_at >= %(from_at)s AND start_at < %(until_at)s
+"""
+
+# Daily RMSSD medians. Missing or malformed fields give no value, never an error.
+_SELECT_HRV_SQL = """
+SELECT
+    ((COALESCE(r.end_at, r.start_at) AT TIME ZONE 'UTC')
+        + make_interval(mins => r.utc_offset_minutes))::date AS day,
+    percentile_disc(0.5) WITHIN GROUP (ORDER BY v.rmssd) AS rmssd_ms
+FROM app.health_records r
+CROSS JOIN LATERAL jsonb_array_elements(
+    CASE WHEN jsonb_typeof(r.payload #> '{files,binning_data}') = 'array'
+         THEN r.payload #> '{files,binning_data}' ELSE '[]'::jsonb END
+) AS b(bin)
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN jsonb_typeof(b.bin -> 'rmssd') = 'number'
+                THEN (b.bin ->> 'rmssd')::numeric END
+) AS v(rmssd)
+WHERE r.user_id = %(user_id)s AND r.source = 'samsung_health' AND r.channel = 'export'
+  AND r.data_type = 'com.samsung.health.hrv'
+  AND r.start_at >= %(from_at)s AND r.start_at < %(until_at)s
+  AND r.utc_offset_minutes IS NOT NULL
+  AND v.rmssd BETWEEN 1 AND 300
+GROUP BY 1
+"""
+
+_SELECT_EXTERNAL_ACTIVITIES_SQL = """
+SELECT record_id, activity_type, duration_seconds, start_at, utc_offset_minutes
+FROM app.external_activities
+WHERE user_id = %(user_id)s
+  AND start_at >= %(from_at)s AND start_at < %(until_at)s
+ORDER BY start_at ASC, record_id ASC
+"""
+
 
 def _utc_now() -> datetime:
     """Current UTC instant (module-level so tests can pin the clock)."""
@@ -124,6 +182,83 @@ def _day_start_utc(day: date, zone: ZoneInfo) -> datetime:
 
 def _week_days(monday: date) -> list[date]:
     return [monday + timedelta(days=offset) for offset in range(7)]
+
+
+def _recorded_day(instant: datetime, offset_minutes: int) -> date:
+    """Calendar day of an instant in the local time recorded with it (T1)."""
+    return (instant.astimezone(UTC) + timedelta(minutes=offset_minutes)).date()
+
+
+@dataclass(frozen=True)
+class _HealthDays:
+    """Health data by calendar day, including days outside the two weeks."""
+
+    sleep_minutes: dict[date, int | None]
+    steps: dict[date, int | None]
+    hrv: dict[date, Decimal]
+    external_activities: dict[date, list[BriefingDayExternalActivityResponse]]
+
+
+async def _fetch_health_days(
+    cur: psycopg.AsyncCursor[Any], user_id: UUID, monday: date
+) -> _HealthDays:
+    """Read the week of `monday`, the previous one, and the HRV baseline days."""
+
+    def params(from_day: date) -> dict[str, Any]:
+        # The extra days around the weeks cover UTC offsets and sleep across midnight.
+        return {
+            "user_id": user_id,
+            "from_at": datetime.combine(from_day, time.min, UTC),
+            "until_at": datetime.combine(monday + timedelta(days=9), time.min, UTC),
+        }
+
+    previous_monday = monday - _WEEK
+    sleep: dict[date, list[tuple[datetime, datetime]]] = defaultdict(list)
+    step_counts: dict[date, list[str | None]] = defaultdict(list)
+    activities: dict[date, list[BriefingDayExternalActivityResponse]] = defaultdict(
+        list
+    )
+    try:
+        await cur.execute(
+            _SELECT_SLEEP_AND_STEPS_SQL,
+            params(previous_monday - timedelta(days=2))
+            | {"sleep_type": _SLEEP_DATA_TYPE, "steps_type": _STEPS_DATA_TYPE},
+        )
+        for data_type, start_at, end_at, offset, count in await cur.fetchall():
+            if data_type == _STEPS_DATA_TYPE:
+                # T2: the calendar day is stored as midnight UTC.
+                # shortcut: steps of the export day may be partial; upgrade trigger: users
+                # report low scores on export days, or US-0018 brings daily sync.
+                step_counts[start_at.astimezone(UTC).date()].append(count)
+            elif end_at is not None and offset is not None:
+                sleep[_recorded_day(end_at, offset)].append((start_at, end_at))
+
+        await cur.execute(_SELECT_HRV_SQL, params(previous_monday - timedelta(days=30)))
+        hrv: dict[date, Decimal] = dict(await cur.fetchall())
+
+        await cur.execute(
+            _SELECT_EXTERNAL_ACTIVITIES_SQL, params(monday - timedelta(days=2))
+        )
+        for record_id, kind, duration, start_at, offset in await cur.fetchall():
+            activities[_recorded_day(start_at, offset)].append(
+                BriefingDayExternalActivityResponse(
+                    record_id=record_id, activity_type=kind, duration_seconds=duration
+                )
+            )
+    except psycopg.Error as exc:
+        # The driver message can quote health values; only the SQLSTATE is kept.
+        logger.error("Weekly briefing health read failed (sqlstate=%s)", exc.sqlstate)
+        raise ApiError(
+            status_code=500,
+            code="internal_error",
+            message="An unexpected internal error occurred.",
+        ) from None
+    return _HealthDays(
+        sleep_minutes={day: merge_sleep_minutes(rows) for day, rows in sleep.items()},
+        steps={day: daily_steps(counts) for day, counts in step_counts.items()},
+        hrv=hrv,
+        external_activities=activities,
+    )
 
 
 def _training(
@@ -207,6 +342,8 @@ async def get_weekly_observatory_briefing(
         for row in await cur.fetchall():
             entries_by_day[row[1]].append(row)
 
+        health = await _fetch_health_days(cur, user.user_id, monday)
+
     nutrition_by_day = {
         day: BriefingDayNutritionResponse(
             entry_count=len(entries_by_day[day]),
@@ -224,6 +361,8 @@ async def get_weekly_observatory_briefing(
             entry_count=nutrition.entry_count,
             calories_kcal=Decimal(str(nutrition.consumed.calories_kcal)),
             protein_g=Decimal(str(nutrition.consumed.protein_g)),
+            sleep_minutes=health.sleep_minutes.get(day),
+            steps=health.steps.get(day),
         )
 
     def score(week_monday: date) -> WeekScores:
@@ -239,7 +378,7 @@ async def get_weekly_observatory_briefing(
                     calories_kcal=targets.calories_kcal,
                     protein_g=Decimal(str(targets.protein_g)),
                 ),
-                hrv_by_day={},  # TASK-0125
+                hrv_by_day=health.hrv,
                 has_workout_before_week_end=has_earlier_session
                 or any(day < week_end for day in sessions_by_day),
             )
@@ -285,12 +424,12 @@ async def get_weekly_observatory_briefing(
                 nutrition_score=day.nutrition_score,
                 recovery_score=day.recovery_score,
                 workouts=workouts_by_day.get(day.date, []),
-                external_activities=[],
+                external_activities=health.external_activities.get(day.date, []),
                 nutrition=nutrition_by_day[day.date],
                 recovery=BriefingDayRecoveryResponse(
-                    sleep_minutes=None,
+                    sleep_minutes=health.sleep_minutes.get(day.date),
                     hrv_ms=day.hrv_ms,
-                    steps=None,
+                    steps=health.steps.get(day.date),
                     steps_counted=day.steps_counted,
                 ),
             )
