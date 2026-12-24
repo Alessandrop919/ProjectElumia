@@ -108,9 +108,11 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
         setNotFound(true);
         return;
       }
+      setNotFound(false);
       setLoadError(parseApiError(result.error, LOAD_ERROR).message);
     } catch (err) {
       if (request === requestRef.current) {
+        setNotFound(false);
         setLoadError(parseApiError(err, LOAD_ERROR).message);
       }
     }

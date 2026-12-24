@@ -657,6 +657,37 @@ describe('ExerciseInsightsScreen', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it('clears the unavailable state when a refocus load fails after a 404', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ exerciseId: 'ex-missing' });
+    let calls = 0;
+    mockApi('metric', () => {
+      calls += 1;
+      return calls === 1
+        ? json(404, { error: { code: 'not_found', message: 'Exercise not found', details: null } })
+        : json(503, { error: { code: 'unavailable', message: 'Offline.', details: null } });
+    });
+
+    await render(
+      <Providers>
+        <ExerciseInsightsScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('insights-not-found')).toBeTruthy());
+
+    const focusCallback = (useFocusEffect as jest.Mock).mock.calls.at(-1)?.[0] as
+      | (() => void)
+      | undefined;
+    expect(focusCallback).toBeDefined();
+
+    await act(async () => {
+      focusCallback?.();
+    });
+
+    await waitFor(() => expect(screen.getByTestId('insights-load-error')).toBeTruthy());
+    expect(screen.queryByTestId('insights-not-found')).toBeNull();
+  });
+
   it('refetches insights on refocus and updates displayed metrics', async () => {
     let calls = 0;
     mockApi('metric', (pathname) => {
