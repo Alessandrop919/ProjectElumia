@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 import psycopg
 import pytest
+from rls_helpers import _TemplatesApi, templates_api  # noqa: F401
 from test_health_import import (  # noqa: F401 - unit_api_factory is a fixture
     _consent,
     _count,
@@ -17,7 +18,6 @@ from test_health_import import (  # noqa: F401 - unit_api_factory is a fixture
     _row,
     unit_api_factory,
 )
-from test_rls_integration import _TemplatesApi, templates_api  # noqa: F401
 
 from api.health import samsung_exercise_csv as exercise_csv
 from api.routers import health as health_router
