@@ -196,3 +196,75 @@ test('script fails closed on invalid JSON and on empty stdin', () => {
     assert.equal(JSON.parse(r.stdout).hookSpecificOutput.permissionDecision, 'deny');
   }
 });
+
+// Fake absolute roots: `decide` is lexical and never touches the file system.
+const WINDOWS = process.platform === 'win32';
+const BASE = WINDOWS ? 'C:/work' : '/work';
+const ROOT = `${BASE}/repo`;
+const CWD_ROOT = `${BASE}/worktree`;
+
+function decideIn(command, projectDir, cwd) {
+  const saved = process.env.CLAUDE_PROJECT_DIR;
+  if (projectDir === null) delete process.env.CLAUDE_PROJECT_DIR;
+  else process.env.CLAUDE_PROJECT_DIR = projectDir;
+  try {
+    return decide({ ...bash(command), ...(cwd === null ? {} : { cwd }) }).decision;
+  } finally {
+    if (saved === undefined) delete process.env.CLAUDE_PROJECT_DIR;
+    else process.env.CLAUDE_PROJECT_DIR = saved;
+  }
+}
+
+test('decide allows `git -C <own checkout>` for CLAUDE_PROJECT_DIR or the payload cwd', () => {
+  for (const command of [
+    `git -C ${ROOT} diff --stat`,
+    `git -C ${ROOT}/ diff --stat`,
+    `git -C ${CWD_ROOT} status --short`,
+    `git -C ${CWD_ROOT}/ log --oneline -5`,
+  ]) {
+    assert.equal(decideIn(command, ROOT, CWD_ROOT), 'allow', command);
+  }
+});
+
+test('decide ignores the drive-letter case on Windows', { skip: !WINDOWS }, () => {
+  assert.equal(decideIn('git -C c:/work/repo diff --stat', ROOT, CWD_ROOT), 'allow');
+});
+
+const DENIED_OWN_ROOT = [
+  [`git -C ${BASE}/other diff`, 'another directory'],
+  [`git -C ${ROOT}/apps diff`, 'subfolder'],
+  [`git -C ${BASE} diff`, 'parent'],
+  [`git -C ${ROOT} push`, 'mutating subcommand'],
+  [`git -C ${ROOT}`, 'no subcommand'],
+  [`git -C ${ROOT} -C ${BASE}/other diff`, 'second -C'],
+  [`git -C ${ROOT} -c core.pager=id log`, 'config after -C'],
+  [`git -C ${ROOT} diff && git push`, 'chain'],
+  [`git -C ${ROOT} diff -- ${BASE}/other/file`, 'absolute pathspec'],
+  ['git -C . diff', 'relative path'],
+  ['git -C ../repo diff', 'relative path with ..'],
+  ['git -C $(id>pwned)/.. diff', 'substitution collapsing to the root'],
+  [`git -C ${ROOT}/$(id)/.. diff`, 'substitution inside the root'],
+  [`git -C ${ROOT}/\`id\`/.. diff`, 'backtick collapsing to the root'],
+  [`git -C ${ROOT}/;id/.. diff`, 'separator collapsing to the root'],
+  [`git -C ${ROOT}/apps/.. diff`, '.. segment'],
+  [`git -C ${ROOT} diff ${'a'.repeat(1000)}`, 'over-long command'],
+];
+
+for (const [command, label] of DENIED_OWN_ROOT) {
+  test(`decide denies git -C: ${label}`, () => {
+    assert.equal(decideIn(command, ROOT, CWD_ROOT), 'deny');
+  });
+}
+
+// No `..` here: only the whole-command character check can reject it before stripping.
+test('decide denies git -C: metacharacter in a matching root', () => {
+  assert.equal(decideIn(`git -C ${BASE}/a;id diff`, `${BASE}/a;id`, null), 'deny');
+});
+
+test('decide denies `git -C` without a known checkout', () => {
+  assert.equal(decideIn(`git -C ${ROOT} diff`, null, null), 'deny');
+});
+
+test('decide denies a drive-less path on Windows', { skip: !WINDOWS }, () => {
+  assert.equal(decideIn('git -C /work/repo diff', ROOT, CWD_ROOT), 'deny');
+});

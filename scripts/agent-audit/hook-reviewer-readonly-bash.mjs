@@ -6,6 +6,7 @@
  * so it runs only while that subagent is active. Reads the hook JSON from stdin
  * (`tool_name`, `tool_input.command`) and allows only read-only Git inspection:
  * `git diff`, `git show`, `git status`, `git log` with allowlisted options.
+ * A leading `git -C <dir>` is accepted only when <dir> is the session's own checkout.
  *
  * Guarantees:
  * - Deny by default. Fails CLOSED (unlike the audit hooks): any parse error,
@@ -141,6 +142,25 @@ export function checkCommand(command) {
   return null;
 }
 
+// Drive letter on Windows: Git Bash maps `/x` under its own install root, not the current drive.
+const OWN_ROOT_PATH = process.platform === 'win32' ? /^[A-Za-z]:\// : /^\//;
+
+/**
+ * Drops a redundant `git -C <root>` when <root> is one of `roots`. The whole command
+ * must pass the length and character checks first, and `..` is never accepted:
+ * `path.resolve` would collapse it, discarding text before it was inspected.
+ */
+function stripOwnRoot(command, roots) {
+  if (typeof command !== 'string' || command.length > MAX_COMMAND_LENGTH || !SAFE_COMMAND.test(command)) {
+    return command;
+  }
+  const match = /^git -C (\S+) /.exec(command);
+  if (!match || !OWN_ROOT_PATH.test(match[1]) || PARENT_SEGMENT.test(match[1])) return command;
+  const same = (root) =>
+    typeof root === 'string' && root !== '' && path.relative(path.resolve(root), path.resolve(match[1])) === '';
+  return roots.some(same) ? `git ${command.slice(match[0].length)}` : command;
+}
+
 /** Pure decision for a PreToolUse payload: `{ decision: 'allow' | 'deny', reason }`. */
 export function decide(payload) {
   const deny = (why) => ({
@@ -154,7 +174,8 @@ export function decide(payload) {
   if (payload.tool_name !== 'Bash') return deny('only the Bash tool is guarded by this hook');
   const toolInput = payload.tool_input;
   if (!toolInput || typeof toolInput !== 'object') return deny('tool_input is missing');
-  const why = checkCommand(toolInput.command);
+  const roots = [process.env.CLAUDE_PROJECT_DIR, payload.cwd];
+  const why = checkCommand(stripOwnRoot(toolInput.command, roots));
   if (why !== null) return deny(why);
   return { decision: 'allow', reason: 'Read-only Git inspection allowed by independent-reviewer hook.' };
 }

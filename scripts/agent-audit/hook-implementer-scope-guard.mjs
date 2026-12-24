@@ -16,6 +16,8 @@
  *   `switch`, `checkout`, `merge`, `rebase`, `reset`, `branch -d/-D/-m/-M`,
  *   `tag`, and `gh pr|issue|project *`) across chained segments, newlines,
  *   global flags (`git -C <dir> commit`), and nested shell invocations.
+ *   Only a leading `cat|tee|python|python3|node` heredoc with a quoted
+ *   delimiter has its body treated as data (see `dropQuotedHeredocBody`).
  * - Fails CLOSED (`exit 2` + `permissionDecision: "deny"`) on malformed JSON,
  *   missing `tool_input`, unrecognized tools, or unexpected errors.
  * - Zero external dependencies (Node built-ins only).
@@ -532,7 +534,7 @@ function resolveCommandTokens(tokens) {
           if (splitCount > 8) {
             return { error: 'excessive `env -S` nesting' };
           }
-          const why = checkCommand(splitVal, 'Bash');
+          const why = inspectCommand(splitVal, 'Bash');
           if (why !== null) return { error: why };
           const parsed = tokenizeShell(splitVal, false);
           if (parsed.segments.length === 1) {
@@ -614,7 +616,7 @@ function checkSegment(rawTokens) {
           j += 1;
           if (opt === '--') break;
         }
-        if (j < tokens.length) return checkCommand(tokens[j], 'Bash');
+        if (j < tokens.length) return inspectCommand(tokens[j], 'Bash');
       }
     }
   }
@@ -622,7 +624,7 @@ function checkSegment(rawTokens) {
     for (let i = cmdIdx + 1; i < tokens.length; i += 1) {
       const flag = tokens[i].toLowerCase();
       if ((flag === '-c' || flag === '-command') && i + 1 < tokens.length) {
-        return checkCommand(tokens.slice(i + 1).join(' '), 'PowerShell');
+        return inspectCommand(tokens.slice(i + 1).join(' '), 'PowerShell');
       }
     }
   }
@@ -630,19 +632,15 @@ function checkSegment(rawTokens) {
     for (let i = cmdIdx + 1; i < tokens.length; i += 1) {
       const flag = tokens[i].toLowerCase();
       if ((flag === '/c' || flag === '/k') && i + 1 < tokens.length) {
-        return checkCommand(tokens.slice(i + 1).join(' '), 'Bash');
+        return inspectCommand(tokens.slice(i + 1).join(' '), 'Bash');
       }
     }
   }
   return null;
 }
 
-/**
- * Returns `null` when the shell command has no prohibited Git/gh mutations,
- * otherwise a human-readable denial reason.
- */
-export function checkCommand(command, toolName = 'Bash') {
-  if (typeof command !== 'string') return 'command is missing or not a string';
+/** Inspect every segment and nested command, heredoc bodies included. */
+function inspectCommand(command, toolName) {
   const isPowerShell = toolName === 'PowerShell';
   const parsed = tokenizeShell(command, isPowerShell);
   if (parsed.error) return parsed.error;
@@ -655,10 +653,52 @@ export function checkCommand(command, toolName = 'Bash') {
     if (why !== null) return why;
   }
   for (const sub of parsed.subcommands) {
-    const why = checkCommand(sub, toolName);
+    const why = inspectCommand(sub, toolName);
     if (why !== null) return why;
   }
   return null;
+}
+
+// Allowlist grammar for a heredoc opening line. Anything outside it (pipes, groups,
+// expansions, backslashes, comments, other commands) keeps the body inspected.
+// Words consume one character or one quoted part per step and items need leading
+// whitespace, so a failed match cannot backtrack exponentially.
+const HEREDOC_WORD = '(?:[A-Za-z0-9_./:=,@%+~-]|\'[^\']*\'|"[^"$`\\\\]*")+';
+const HEREDOC_REDIRECT = `(?:(?:>>?|2>|&>)[ \\t]*${HEREDOC_WORD}|2>&1|>&2)`;
+const heredocOpenerRe = (command, item) =>
+  new RegExp(
+    `^(?:cd[ \\t]+${HEREDOC_WORD}[ \\t]*(?:&&|;)[ \\t]*)?${command}(?:[ \\t]+${item})*` +
+      `[ \\t]+<<(?<dash>-?)(?<quote>['"])(?<name>[A-Za-z_][A-Za-z0-9_]*)\\k<quote>` +
+      `(?:>>?[ \\t]*${HEREDOC_WORD})?(?:[ \\t]+${item})*[ \\t]*$`,
+  );
+const HEREDOC_OPENERS = [
+  heredocOpenerRe('(?:cat|tee)', `(?:${HEREDOC_REDIRECT}|${HEREDOC_WORD})`),
+  heredocOpenerRe('(?:python3?|node)[ \\t]+-', HEREDOC_REDIRECT),
+];
+
+/**
+ * Drop the literal body of a quoted heredoc opened on the first line of a Bash
+ * command. Returns the command unchanged unless every condition holds.
+ */
+function dropQuotedHeredocBody(command) {
+  if (/[\r\0]/.test(command)) return command;
+  const [opener, ...lines] = command.split('\n');
+  const match = HEREDOC_OPENERS.map((re) => re.exec(opener)).find(Boolean);
+  if (!match) return command;
+  const { dash, name } = match.groups;
+  const end = lines.findIndex((line) => (dash ? line.replace(/^\t+/, '') : line) === name);
+  if (end === -1) return command;
+  return [opener, ...lines.slice(end + 1)].join('\n');
+}
+
+/**
+ * Returns `null` when the shell command has no prohibited Git/gh mutations,
+ * otherwise a human-readable denial reason.
+ */
+export function checkCommand(command, toolName = 'Bash') {
+  if (typeof command !== 'string') return 'command is missing or not a string';
+  // Only the original command qualifies: nested commands go through `inspectCommand`.
+  return inspectCommand(toolName === 'Bash' ? dropQuotedHeredocBody(command) : command, toolName);
 }
 
 /** Pure decision for a PreToolUse payload: `{ decision: 'allow' | 'deny', reason }`. */

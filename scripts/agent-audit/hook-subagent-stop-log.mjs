@@ -10,12 +10,15 @@
  * from `transcript_path`; when no record can be parsed, the agent type and
  * requested model fall back to the sibling `.meta.json`. Only identifiers, the observed `message.model`,
  * token counters and duration are written; prompt, response, tool content and
- * `last_assistant_message` are never read into the log.
+ * `last_assistant_message` are never read into the log. From the meta `description`
+ * only the first `TASK-NNNN` match is kept, as the Task ID.
  *
  * Guarantees:
  * - Zero external dependencies (Node built-ins only).
  * - Fail-safe: catches everything, prints nothing to stdout and always exits 0
  *   (exit code 2 or stdout JSON would change how the subagent stops).
+ * - A stop event with neither an `agent_type` nor an existing transcript or
+ *   `.meta.json` file is not an attributable delegation and writes no row.
  * - A missing or unreadable transcript is logged as `unknown` / `UNAVAILABLE`;
  *   an agent type that cannot be attributed is logged as `unknown`.
  */
@@ -62,6 +65,11 @@ function resolveTranscriptPath(input) {
 
 function buildRow(input, { formatDuration, parseClaudeSubagent, readClaudeSubagentMeta }) {
   const transcriptPath = resolveTranscriptPath(input);
+  const hasFiles = transcriptPath !== "" &&
+    (fs.existsSync(transcriptPath) || fs.existsSync(transcriptPath.replace(/\.jsonl$/, ".meta.json")));
+  if (!input.agent_type && !hasFiles) {
+    return null;
+  }
   let record = null;
   let meta = {};
   if (transcriptPath) {
@@ -70,15 +78,14 @@ function buildRow(input, { formatDuration, parseClaudeSubagent, readClaudeSubage
     } catch {
       record = null;
     }
-    if (!record) {
-      // Transcript missing or not flushed yet: meta.json may still name the agent type and model.
-      try {
-        meta = readClaudeSubagentMeta(transcriptPath);
-      } catch {
-        meta = {};
-      }
+    // Names the task, and the agent type and model if the transcript is not flushed yet.
+    try {
+      meta = readClaudeSubagentMeta(transcriptPath);
+    } catch {
+      meta = {};
     }
   }
+  const taskId = typeof meta.description === "string" ? meta.description.match(/\bTASK-\d{4}\b/)?.[0] : undefined;
   const requested = record?.requestedModel ?? (typeof meta.model === "string" ? meta.model : undefined);
 
   const timestamp = record?.timestamp && record.timestamp !== "unknown"
@@ -93,11 +100,8 @@ function buildRow(input, { formatDuration, parseClaudeSubagent, readClaudeSubage
 
   return `| ${[
     cell(timestamp),
-    "",
+    cell(taskId),
     cell(input.session_id),
-    // shortcut: stop events with neither agent_type nor a readable transcript/meta (observed, cause
-    // unconfirmed) are logged as `unknown`; upgrade trigger: Claude Code adds the type to the payload
-    // or the cause is confirmed.
     cell(input.agent_type) || cell(record?.subagentType) || cell(meta.agentType) || "`unknown`",
     requested === "omitted (inherit)" ? "`omitted (inherit)`" : cell(requested),
     cell(model),
@@ -148,7 +152,10 @@ async function main() {
       return;
     }
     const parser = await import("./delegation-report.mjs");
-    upsertRow(path.resolve(projectDir), buildRow(input, parser));
+    const row = buildRow(input, parser);
+    if (row !== null) {
+      upsertRow(path.resolve(projectDir), row);
+    }
   } catch (err) {
     // Never print err.message: JSON.parse messages can quote input content.
     process.stderr.write(`hook-subagent-stop-log: warning: ${err?.name ?? "error"}\n`);
