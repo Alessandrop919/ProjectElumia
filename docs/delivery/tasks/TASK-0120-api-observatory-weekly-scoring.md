@@ -5,7 +5,7 @@
 - **ID:** `TASK-0120`
 - **Tracking Issue:** `#191`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0119`
 - **Size estimate:** `1 file / ~260 lines`
@@ -54,4 +54,4 @@ Add `score_week`, which turns one week of daily inputs into the pillar scores, d
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; resolved: exact halves rounding down in Nutrition scores).
