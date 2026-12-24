@@ -3,7 +3,7 @@
 - **ID:** `TASK-0151`
 - **Tracking Issue:** `#231`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~40 lines`
@@ -44,4 +44,4 @@ Known data: on a 12-core machine with a warm cache, 405 tests pass in ~10 s and 
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (no findings).

@@ -22,7 +22,7 @@ Select the model in the Antigravity UI selector:
 
 ### Mandatory Deep Routing
 
-When the primary session runs on `Neon` (`Gemini Neon (Medium)` or `Orchestrator (Neon)`) in Phases 4–6 and a task or review is `Mandatory Deep`, pass `Model: "Gemini Carbon (Medium)"` explicitly when authorized/available. If `Gemini Carbon (Medium)` is unavailable or quota-blocked in `invoke_subagent`, stop and report to the user (Rule 4) to switch the primary session or authorize an alternative rather than falling back silently to `pro` (`Hydrogen (XHigh)`) or `inherit` (`Neon`).
+When the primary session runs on `Neon` (`Gemini Neon (Medium)` or `Orchestrator (Neon)`) in Phases 4–6 and a task or review requires `Deep` under `Mandatory Deep` (see the read-only endpoint exception in [MODEL_ROUTING.md](../MODEL_ROUTING.md#tier-criteria)), pass `Model: "Gemini Carbon (Medium)"` explicitly when authorized/available. If `Gemini Carbon (Medium)` is unavailable or quota-blocked in `invoke_subagent`, stop and report to the user (Rule 4) to switch the primary session or authorize an alternative rather than falling back silently to `pro` (`Hydrogen (XHigh)`) or `inherit` (`Neon`).
 
 ### Explicit `Model` (Rule 8)
 

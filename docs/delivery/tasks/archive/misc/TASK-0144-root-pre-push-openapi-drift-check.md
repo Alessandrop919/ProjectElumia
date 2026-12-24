@@ -3,7 +3,7 @@
 - **ID:** `TASK-0144`
 - **Tracking Issue:** `#224`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Blocked` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `TASK-0143`
 - **Size estimate:** `1 files / ~20 lines`
@@ -39,6 +39,23 @@ Block a push whose API contract differs from `packages/api-client/openapi.json`,
 - **Known risks:** uncommitted API edits can block an unrelated push; the message must say that the working tree is checked.
 - **Rollback strategy:** revert the commit.
 
+## Verification Results
+
+Recorded `2026-12-24`. `sh -n .githooks/pre-push` and `node scripts/verify-governance.mjs` pass. Disposable clone pushing to a local bare repository, after `uv sync --locked --offline`; all as expected:
+
+| Scenario | Observed | `uv` calls |
+| :--- | :--- | :--- |
+| Push to `main` | blocked | 0 |
+| API route change without regeneration | blocked | 1 |
+| Same change after regeneration | allowed | 1 |
+| Docs-only push | allowed | 0 |
+| Branch deletion | allowed | 0 |
+| Committed change in sync, uncommitted route in the working tree | blocked | 1 |
+| Route change with no `origin/main` | allowed | 0 |
+| Route change with `apps/api/.venv` removed | allowed, with warning | 0 |
+
+Added time: ~2.2-2.7 s for the check alone on the recording machine (expected ~1.1 s). Deviation: the hook also passes `--offline` to `uv run`, so it cannot download anything.
+
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (round 2; resolved: import-error remedy in the message, upgrade trigger on the `shortcut:` comment).

@@ -27,3 +27,5 @@ A User Story or Task may enter implementation only when it satisfies every crite
     | New public interfaces (endpoint, exported component, table) | 1 |
     | Files to read beyond the area `AGENTS.md` (cite headings or line ranges, never whole design docs) | 4 |
     | Execution Plan steps | 5 |
+
+    Exception: a task that changes the API contract also regenerates `packages/api-client/openapi.json` and `src/generated/` in the same task, and updates the route and SDK lists in [packages/api-client/README.md](../../packages/api-client/README.md). These files do not count toward the area, file, or line limits, and the task runs that README's checks too. Hand-written client changes still belong to a separate `packages/api-client` task.

@@ -1,0 +1,1463 @@
+import asyncio
+from collections.abc import Callable
+from datetime import UTC, datetime, time, timedelta
+from typing import Any
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+
+import httpx
+import psycopg
+import pytest
+from conftest import (
+    TEST_JWKS_URL,
+    TEST_JWT_AUDIENCE,
+    TEST_JWT_ISSUER,
+    ES256KeyPair,
+    FakeClock,
+    delete_auth_user,
+    get_local_admin_database_url,
+    get_local_database_url,
+    is_local_supabase_postgres_reachable,
+    make_es256_token,
+    seed_auth_user,
+)
+from psycopg import errors as pg_errors
+from psycopg_pool import AsyncConnectionPool
+from rls_helpers import (
+    _set_rls_context,
+)
+
+from api.auth.jwks import JWKSClient
+from api.main import create_app
+
+pytestmark = pytest.mark.skipif(
+    not is_local_supabase_postgres_reachable(),
+    reason="Local Supabase PostgreSQL on 127.0.0.1:54322 is unreachable.",
+)
+
+
+async def test_elumia_api_fails_closed_on_workouts_tables_without_set_local_role() -> (
+    None
+):
+    async with await psycopg.AsyncConnection.connect(
+        get_local_database_url(), autocommit=True
+    ) as conn:
+        for table_name in (
+            "app.exercises",
+            "app.workout_sessions",
+            "app.workout_sets",
+            "app.workout_templates",
+            "app.workout_template_sets",
+        ):
+            with pytest.raises(pg_errors.InsufficientPrivilege):
+                await conn.execute(f"SELECT * FROM {table_name} LIMIT 1")
+
+
+async def test_exercises_rls_global_read_only_isolation_and_constraints(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    jwks_client = JWKSClient(
+        jwks_url=TEST_JWKS_URL,
+        issuer=TEST_JWT_ISSUER,
+        audience=TEST_JWT_AUDIENCE,
+        transport=transport,
+        clock=fake_clock,
+    )
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=2,
+        timeout=5.0,
+        kwargs={
+            "prepare_threshold": None,
+            "options": "-c statement_timeout=5000",
+        },
+    )
+    await pool.open()
+
+    test_app = create_app()
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = pool
+
+    user_a = uuid4()
+    user_b = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+
+        try:
+            headers_a = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_a))}"
+            }
+            headers_b = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_b))}"
+            }
+
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as client:
+                # 1. Both users read the 45 seeded global catalog exercises (35 strength, 10 cardio).
+                list_a_initial = await client.get("/v1/exercises", headers=headers_a)
+                assert list_a_initial.status_code == 200
+                catalog_items = list_a_initial.json()
+                assert len(catalog_items) == 45
+                assert sum(item["modality"] == "strength" for item in catalog_items) == 35
+                assert sum(item["modality"] == "cardio" for item in catalog_items) == 10
+                assert all(
+                    item["is_custom"] is False
+                    and item["is_in_use"] is False
+                    and item["slug"]
+                    for item in catalog_items
+                )
+                global_bench = next(
+                    item
+                    for item in catalog_items
+                    if item["slug"] == "barbell-bench-press"
+                )
+                global_bench_id = global_bench["id"]
+
+                # 2. Global catalog exercises return 403 on PUT and DELETE.
+                put_global = await client.put(
+                    f"/v1/exercises/{global_bench_id}",
+                    headers=headers_a,
+                    json={
+                        "name": "Hacked Bench",
+                        "modality": "strength",
+                        "muscle_group": "chest",
+                        "equipment": "barbell",
+                    },
+                )
+                assert put_global.status_code == 403
+                assert put_global.json()["error"]["code"] == "forbidden"
+
+                del_global = await client.delete(
+                    f"/v1/exercises/{global_bench_id}",
+                    headers=headers_b,
+                )
+                assert del_global.status_code == 403
+                assert del_global.json()["error"]["code"] == "forbidden"
+
+                # 3. User A creates a custom exercise; duplicate name for A returns 409;
+                #    same name for B succeeds and remains isolated.
+                create_a = await client.post(
+                    "/v1/exercises",
+                    headers=headers_a,
+                    json={
+                        "name": "  100% Tempo Squat  ",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "barbell",
+                    },
+                )
+                assert create_a.status_code == 201
+                ex_a = create_a.json()
+                ex_a_id = ex_a["id"]
+                assert ex_a["slug"] is None
+                assert ex_a["name"] == "100% Tempo Squat"
+                assert ex_a["is_custom"] is True
+                assert ex_a["is_in_use"] is False
+
+                dup_a = await client.post(
+                    "/v1/exercises",
+                    headers=headers_a,
+                    json={
+                        "name": "100% tempo squat",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "barbell",
+                    },
+                )
+                assert dup_a.status_code == 409
+                assert dup_a.json()["error"]["code"] == "conflict"
+
+                create_b = await client.post(
+                    "/v1/exercises",
+                    headers=headers_b,
+                    json={
+                        "name": "100% Tempo Squat",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "barbell",
+                    },
+                )
+                assert create_b.status_code == 201
+                ex_b_id = create_b.json()["id"]
+
+                # User A search with literal `%` matches only User A's custom exercise.
+                search_a = await client.get(
+                    "/v1/exercises?scope=custom&search=100%25",
+                    headers=headers_a,
+                )
+                assert search_a.status_code == 200
+                assert [item["id"] for item in search_a.json()] == [ex_a_id]
+
+                # User B gets 404 when attempting PUT or DELETE on User A's custom exercise.
+                put_cross = await client.put(
+                    f"/v1/exercises/{ex_a_id}",
+                    headers=headers_b,
+                    json={
+                        "name": "Stolen",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "barbell",
+                    },
+                )
+                del_cross = await client.delete(
+                    f"/v1/exercises/{ex_a_id}",
+                    headers=headers_b,
+                )
+                assert put_cross.status_code == 404
+                assert del_cross.status_code == 404
+
+                # 4. Direct SQL RLS check: authenticated cannot insert global rows, set slugs,
+                #    impersonate another user, or update/delete global or other user's rows.
+                async with pool.connection() as conn, conn.transaction():
+                    await _set_rls_context(conn, user_a)
+
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.exercises "
+                                "(user_id, slug, name, modality, muscle_group, equipment) "
+                                "VALUES (NULL, 'evil-global', 'Evil Global', 'strength', 'chest', 'barbell')"
+                            )
+
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.exercises "
+                                "(user_id, slug, name, modality, muscle_group, equipment) "
+                                "VALUES (%s, 'evil-slug', 'Evil Slug', 'strength', 'chest', 'barbell')",
+                                (user_a,),
+                            )
+
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.exercises "
+                                "(user_id, slug, name, modality, muscle_group, equipment) "
+                                "VALUES (%s, NULL, 'Impersonated', 'strength', 'chest', 'barbell')",
+                                (user_b,),
+                            )
+
+                    cur_upd_global = await conn.execute(
+                        "UPDATE app.exercises SET name = 'Tampered' WHERE id = %s",
+                        (global_bench_id,),
+                    )
+                    assert cur_upd_global.rowcount == 0
+
+                    cur_del_global = await conn.execute(
+                        "DELETE FROM app.exercises WHERE id = %s",
+                        (global_bench_id,),
+                    )
+                    assert cur_del_global.rowcount == 0
+
+                    cur_sel_b = await conn.execute(
+                        "SELECT id FROM app.exercises WHERE id = %s",
+                        (ex_b_id,),
+                    )
+                    assert await cur_sel_b.fetchall() == []
+
+                    cur_upd_b = await conn.execute(
+                        "UPDATE app.exercises SET name = 'Tampered B' WHERE id = %s",
+                        (ex_b_id,),
+                    )
+                    assert cur_upd_b.rowcount == 0
+
+                    cur_del_b = await conn.execute(
+                        "DELETE FROM app.exercises WHERE id = %s",
+                        (ex_b_id,),
+                    )
+                    assert cur_del_b.rowcount == 0
+
+                # 5. Updating unused custom exercise advances updated_at via trigger and allows modality edit.
+                await asyncio.sleep(0.05)
+                unused_update = await client.put(
+                    f"/v1/exercises/{ex_a_id}",
+                    headers=headers_a,
+                    json={
+                        "name": "Sled Push",
+                        "modality": "cardio",
+                        "muscle_group": "legs",
+                        "equipment": "other",
+                    },
+                )
+                assert unused_update.status_code == 200
+                assert unused_update.json()["modality"] == "cardio"
+                assert unused_update.json()["updated_at"] > ex_a["updated_at"]
+
+                # Revert modality to strength and reference both ex_a_id and global_bench_id in User A's workout_sets.
+                revert_update = await client.put(
+                    f"/v1/exercises/{ex_a_id}",
+                    headers=headers_a,
+                    json={
+                        "name": "100% Tempo Squat",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "barbell",
+                    },
+                )
+                assert revert_update.status_code == 200
+
+                session_id = uuid4()
+                async with pool.connection() as conn, conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        "INSERT INTO app.workout_sessions (id, user_id, title) VALUES (%s, %s, 'Leg Day')",
+                        (session_id, user_a),
+                    )
+                    await conn.execute(
+                        "INSERT INTO app.workout_sets "
+                        "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps, weight_kg) "
+                        "VALUES (%s, %s, %s, 0, 1, 'strength', 5, 100.00), "
+                        "(%s, %s, %s, 1, 1, 'strength', 8, 80.00)",
+                        (session_id, user_a, ex_a_id, session_id, user_a, global_bench_id),
+                    )
+
+                # is_in_use is scoped by RLS: True for User A, False for User B on global bench.
+                list_a_in_use = await client.get("/v1/exercises", headers=headers_a)
+                by_id_a = {item["id"]: item for item in list_a_in_use.json()}
+                assert by_id_a[ex_a_id]["is_in_use"] is True
+                assert by_id_a[global_bench_id]["is_in_use"] is True
+
+                list_b_catalog = await client.get(
+                    "/v1/exercises?scope=catalog", headers=headers_b
+                )
+                by_id_b = {item["id"]: item for item in list_b_catalog.json()}
+                assert by_id_b[global_bench_id]["is_in_use"] is False
+
+                # In-use custom exercise allows metadata edits while keeping modality, and rejects modality change (409).
+                in_use_meta_edit = await client.put(
+                    f"/v1/exercises/{ex_a_id}",
+                    headers=headers_a,
+                    json={
+                        "name": "Paused Tempo Squat",
+                        "modality": "strength",
+                        "muscle_group": "full_body",
+                        "equipment": "other",
+                    },
+                )
+                assert in_use_meta_edit.status_code == 200
+                assert in_use_meta_edit.json()["is_in_use"] is True
+                assert in_use_meta_edit.json()["name"] == "Paused Tempo Squat"
+
+                in_use_modality_change = await client.put(
+                    f"/v1/exercises/{ex_a_id}",
+                    headers=headers_a,
+                    json={
+                        "name": "Paused Tempo Squat",
+                        "modality": "cardio",
+                        "muscle_group": "full_body",
+                        "equipment": "other",
+                    },
+                )
+                assert in_use_modality_change.status_code == 409
+                assert in_use_modality_change.json()["error"]["code"] == "conflict"
+
+                # Deleting an in-use exercise hits ON DELETE RESTRICT (23503 -> 409 conflict).
+                del_in_use = await client.delete(
+                    f"/v1/exercises/{ex_a_id}", headers=headers_a
+                )
+                assert del_in_use.status_code == 409
+                assert del_in_use.json()["error"]["code"] == "conflict"
+
+                # Removing the referencing session frees the exercise for deletion (204).
+                async with pool.connection() as conn, conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        "DELETE FROM app.workout_sessions WHERE id = %s",
+                        (session_id,),
+                    )
+
+                del_after_cleanup = await client.delete(
+                    f"/v1/exercises/{ex_a_id}", headers=headers_a
+                )
+                assert del_after_cleanup.status_code == 204
+
+                # 6. Deleting auth.users cascades cleanly even when custom exercise is referenced by sets.
+                cascade_ex_resp = await client.post(
+                    "/v1/exercises",
+                    headers=headers_a,
+                    json={
+                        "name": "Cascade Check Press",
+                        "modality": "strength",
+                        "muscle_group": "shoulders",
+                        "equipment": "dumbbell",
+                    },
+                )
+                assert cascade_ex_resp.status_code == 201
+                cascade_ex_id = cascade_ex_resp.json()["id"]
+
+                cascade_session_id = uuid4()
+                async with pool.connection() as conn, conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        "INSERT INTO app.workout_sessions (id, user_id, title) VALUES (%s, %s, 'Cascade Day')",
+                        (cascade_session_id, user_a),
+                    )
+                    await conn.execute(
+                        "INSERT INTO app.workout_sets "
+                        "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps, weight_kg) "
+                        "VALUES (%s, %s, %s, 0, 1, 'strength', 10, 20.00)",
+                        (cascade_session_id, user_a, cascade_ex_id),
+                    )
+
+            await delete_auth_user(admin_conn, user_a)
+            remaining_a = await admin_conn.execute(
+                "SELECT count(*) FROM app.exercises WHERE user_id = %s",
+                (user_a,),
+            )
+            row = await remaining_a.fetchone()
+            assert row is not None and row[0] == 0
+        finally:
+            await delete_auth_user(admin_conn, user_a)
+            await delete_auth_user(admin_conn, user_b)
+            await pool.close()
+            await jwks_client.aclose()
+
+
+async def test_put_exercise_for_update_serializes_with_concurrent_workout_set_insert(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    jwks_client = JWKSClient(
+        jwks_url=TEST_JWKS_URL,
+        issuer=TEST_JWT_ISSUER,
+        audience=TEST_JWT_AUDIENCE,
+        transport=transport,
+        clock=fake_clock,
+    )
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=2,
+        max_size=4,
+        timeout=5.0,
+        kwargs={
+            "prepare_threshold": None,
+            "options": "-c statement_timeout=5000",
+        },
+    )
+    await pool.open()
+
+    test_app = create_app()
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = pool
+
+    user_a = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_a)
+        try:
+            headers_a = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_a))}"
+            }
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as client:
+                create_resp = await client.post(
+                    "/v1/exercises",
+                    headers=headers_a,
+                    json={
+                        "name": "Concurrent Lock Exercise",
+                        "modality": "strength",
+                        "muscle_group": "chest",
+                        "equipment": "dumbbell",
+                    },
+                )
+                assert create_resp.status_code == 201
+                ex_id = create_resp.json()["id"]
+
+                session_id = uuid4()
+                async with pool.connection() as setup_conn, setup_conn.transaction():
+                    await _set_rls_context(setup_conn, user_a)
+                    await setup_conn.execute(
+                        "INSERT INTO app.workout_sessions (id, user_id, title) VALUES (%s, %s, 'Race Test')",
+                        (session_id, user_a),
+                    )
+
+                inserted_event = asyncio.Event()
+
+                async def _concurrent_set_insert() -> None:
+                    async with pool.connection() as tx2, tx2.transaction():
+                        await _set_rls_context(tx2, user_a)
+                        # FK check acquires FOR KEY SHARE on app.exercises(ex_id).
+                        await tx2.execute(
+                            "INSERT INTO app.workout_sets "
+                            "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps, weight_kg) "
+                            "VALUES (%s, %s, %s, 0, 1, 'strength', 5, 50.00)",
+                            (session_id, user_a, ex_id),
+                        )
+                        inserted_event.set()
+                        for _ in range(200):
+                            wait_cur = await admin_conn.execute(
+                                "SELECT 1 FROM pg_locks l "
+                                "JOIN pg_stat_activity a ON a.pid = l.pid "
+                                "WHERE l.locktype = 'transactionid' "
+                                "AND NOT l.granted "
+                                "AND a.query LIKE '%FOR UPDATE%'"
+                            )
+                            if await wait_cur.fetchone() is not None:
+                                break
+                            await asyncio.sleep(0.01)
+
+                insert_task = asyncio.create_task(_concurrent_set_insert())
+                await inserted_event.wait()
+
+                put_resp = await client.put(
+                    f"/v1/exercises/{ex_id}",
+                    headers=headers_a,
+                    json={
+                        "name": "Concurrent Lock Exercise",
+                        "modality": "cardio",
+                        "muscle_group": "chest",
+                        "equipment": "dumbbell",
+                    },
+                )
+                await insert_task
+
+                assert put_resp.status_code == 409
+                assert put_resp.json()["error"]["code"] == "conflict"
+
+                # Verify persisted exercise still has modality='strength'.
+                mod_cur = await admin_conn.execute(
+                    "SELECT modality FROM app.exercises WHERE id = %s",
+                    (ex_id,),
+                )
+                assert await mod_cur.fetchone() == ("strength",)
+        finally:
+            await delete_auth_user(admin_conn, user_a)
+            await pool.close()
+            await jwks_client.aclose()
+
+
+async def test_workouts_rls_isolation_pr_calculation_summary_and_cascade_delete(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    jwks_client = JWKSClient(
+        jwks_url=TEST_JWKS_URL,
+        issuer=TEST_JWT_ISSUER,
+        audience=TEST_JWT_AUDIENCE,
+        transport=transport,
+        clock=fake_clock,
+    )
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=2,
+        timeout=5.0,
+        kwargs={
+            "prepare_threshold": None,
+            "options": "-c statement_timeout=5000",
+        },
+    )
+    await pool.open()
+
+    test_app = create_app()
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = pool
+
+    user_a = uuid4()
+    user_b = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+
+        try:
+            headers_a = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_a))}"
+            }
+            headers_b = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_b))}"
+            }
+
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as client:
+                catalog_resp = await client.get("/v1/exercises", headers=headers_a)
+                assert catalog_resp.status_code == 200
+                by_slug = {item["slug"]: item["id"] for item in catalog_resp.json()}
+                bench_id = by_slug["barbell-bench-press"]
+                pullup_id = by_slug["pull-up"]
+                run_id = by_slug["outdoor-run"]
+                row_id = by_slug["rowing-machine"]
+
+                # User A creates a custom exercise; User B cannot reference it.
+                custom_a_resp = await client.post(
+                    "/v1/exercises",
+                    headers=headers_a,
+                    json={
+                        "name": "RLS Belt Squat",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "machine",
+                    },
+                )
+                assert custom_a_resp.status_code == 201
+                custom_a_id = custom_a_resp.json()["id"]
+
+                # User A creates a hybrid workout covering all 4 PR rules + custom exercise.
+                now = datetime.now(UTC)
+                t_earlier = (now - timedelta(hours=2)).isoformat()
+                create_a = await client.post(
+                    "/v1/workouts",
+                    headers=headers_a,
+                    json={
+                        "title": "Live Hybrid Session",
+                        "performed_at": t_earlier,
+                        "duration_seconds": 3600,
+                        "notes": "Live RLS test",
+                        "sets": [
+                            {
+                                "exercise_id": bench_id,
+                                "entry_order": 0,
+                                "set_number": 1,
+                                "reps": 30,
+                                "weight_kg": 0,
+                            },
+                            {
+                                "exercise_id": bench_id,
+                                "entry_order": 0,
+                                "set_number": 2,
+                                "reps": 5,
+                                "weight_kg": 100.25,
+                                "rpe": 8.5,
+                            },
+                            {
+                                "exercise_id": bench_id,
+                                "entry_order": 0,
+                                "set_number": 3,
+                                "reps": 5,
+                                "weight_kg": 100.25,
+                            },
+                            {
+                                "exercise_id": pullup_id,
+                                "entry_order": 1,
+                                "set_number": 1,
+                                "reps": 10,
+                                "weight_kg": 0,
+                            },
+                            {
+                                "exercise_id": custom_a_id,
+                                "entry_order": 2,
+                                "set_number": 1,
+                                "reps": 8,
+                                "weight_kg": 120.0,
+                            },
+                            {
+                                "exercise_id": run_id,
+                                "entry_order": 3,
+                                "set_number": 1,
+                                "duration_seconds": 600,
+                                "distance_km": 0,
+                            },
+                            {
+                                "exercise_id": run_id,
+                                "entry_order": 3,
+                                "set_number": 2,
+                                "duration_seconds": 1500,
+                                "distance_km": 5.0,
+                            },
+                            {
+                                "exercise_id": run_id,
+                                "entry_order": 3,
+                                "set_number": 3,
+                                "duration_seconds": 1400,
+                                "distance_km": 5.0,
+                            },
+                            {
+                                "exercise_id": row_id,
+                                "entry_order": 4,
+                                "set_number": 1,
+                                "duration_seconds": 1000,
+                                "distance_km": 0,
+                            },
+                            {
+                                "exercise_id": row_id,
+                                "entry_order": 4,
+                                "set_number": 2,
+                                "duration_seconds": 1200,
+                                "distance_km": 0,
+                            },
+                        ],
+                    },
+                )
+                assert create_a.status_code == 201
+                session_a = create_a.json()
+                session_a_id = session_a["id"]
+                assert session_a["pr_count"] == 5
+                assert [s["is_pr"] for s in session_a["sets"]] == [
+                    False,
+                    True,
+                    False,
+                    True,
+                    True,
+                    False,
+                    False,
+                    True,
+                    False,
+                    True,
+                ]
+                assert session_a["sets"][0]["weight_kg"] is None
+                assert session_a["sets"][3]["weight_kg"] is None
+                assert session_a["sets"][5]["distance_km"] is None
+                assert session_a["sets"][9]["distance_km"] is None
+
+                # User B cannot view, update, duplicate, or delete User A's session,
+                # nor reference User A's custom exercise.
+                assert (
+                    await client.get(
+                        f"/v1/workouts/{session_a_id}", headers=headers_b
+                    )
+                ).status_code == 404
+                assert (
+                    await client.put(
+                        f"/v1/workouts/{session_a_id}",
+                        headers=headers_b,
+                        json={
+                            "title": "Tamper",
+                            "sets": [
+                                {
+                                    "exercise_id": bench_id,
+                                    "entry_order": 0,
+                                    "set_number": 1,
+                                    "reps": 1,
+                                }
+                            ],
+                        },
+                    )
+                ).status_code == 404
+                assert (
+                    await client.delete(
+                        f"/v1/workouts/{session_a_id}", headers=headers_b
+                    )
+                ).status_code == 404
+                assert (
+                    await client.post(
+                        f"/v1/workouts/{session_a_id}/duplicate", headers=headers_b
+                    )
+                ).status_code == 404
+
+                cross_ex_resp = await client.post(
+                    "/v1/workouts",
+                    headers=headers_b,
+                    json={
+                        "title": "Cross User Exercise",
+                        "sets": [
+                            {
+                                "exercise_id": custom_a_id,
+                                "entry_order": 0,
+                                "set_number": 1,
+                                "reps": 5,
+                                "weight_kg": 50,
+                            }
+                        ],
+                    },
+                )
+                assert cross_ex_resp.status_code == 422
+                assert cross_ex_resp.json()["error"]["code"] == "validation_error"
+
+                # Direct SQL RLS check as User B: zero read/write leakage + composite FK check.
+                async with pool.connection() as conn, conn.transaction():
+                    await _set_rls_context(conn, user_b)
+
+                    sel_sess = await conn.execute(
+                        "SELECT id FROM app.workout_sessions WHERE id = %s",
+                        (session_a_id,),
+                    )
+                    assert await sel_sess.fetchall() == []
+
+                    sel_sets = await conn.execute(
+                        "SELECT id FROM app.workout_sets WHERE session_id = %s",
+                        (session_a_id,),
+                    )
+                    assert await sel_sets.fetchall() == []
+
+                    upd_sess = await conn.execute(
+                        "UPDATE app.workout_sessions SET title = 'Tampered' WHERE id = %s",
+                        (session_a_id,),
+                    )
+                    assert upd_sess.rowcount == 0
+
+                    del_sess = await conn.execute(
+                        "DELETE FROM app.workout_sessions WHERE id = %s",
+                        (session_a_id,),
+                    )
+                    assert del_sess.rowcount == 0
+
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.workout_sessions (user_id, title) "
+                                "VALUES (%s, 'Impersonated Session')",
+                                (user_a,),
+                            )
+
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.workout_sets "
+                                "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps) "
+                                "VALUES (%s, %s, %s, 0, 1, 'strength', 5)",
+                                (session_a_id, user_a, bench_id),
+                            )
+
+                    # Even with user_id = user_b (passing RLS WITH CHECK), composite FK
+                    # (session_id, user_id) -> app.workout_sessions(id, user_id) prevents
+                    # attaching sets to User A's session_id!
+                    with pytest.raises(pg_errors.ForeignKeyViolation):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.workout_sets "
+                                "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps) "
+                                "VALUES (%s, %s, %s, 0, 1, 'strength', 5)",
+                                (session_a_id, user_b, bench_id),
+                            )
+
+                # User A duplicates session -> 201, does not mutate source, exercises[] populated in list.
+                dup_resp = await client.post(
+                    f"/v1/workouts/{session_a_id}/duplicate",
+                    headers=headers_a,
+                    json={"title": "Duplicated Live Session"},
+                )
+                assert dup_resp.status_code == 201
+                dup_session = dup_resp.json()
+                assert dup_session["id"] != session_a_id
+                assert dup_session["title"] == "Duplicated Live Session"
+                assert len(dup_session["sets"]) == 10
+                assert dup_session["pr_count"] == 0
+
+                list_hybrid = await client.get(
+                    "/v1/workouts?session_type=hybrid", headers=headers_a
+                )
+                assert list_hybrid.status_code == 200
+                list_payload = list_hybrid.json()
+                assert list_payload["total"] == 2
+                assert len(list_payload["items"][0]["exercises"]) == 5
+
+                # Live PUT advances updated_at via trigger, preserves omitted performed_at,
+                # and exercises longer slower distance cardio (10km > 5km) in live Postgres.
+                await asyncio.sleep(0.05)
+                put_dup = await client.put(
+                    f"/v1/workouts/{dup_session['id']}",
+                    headers=headers_a,
+                    json={
+                        "title": "Edited Live Duplicate",
+                        "sets": [
+                            {
+                                "exercise_id": bench_id,
+                                "entry_order": 0,
+                                "set_number": 1,
+                                "reps": 6,
+                                "weight_kg": 105.0,
+                            },
+                            {
+                                "exercise_id": run_id,
+                                "entry_order": 1,
+                                "set_number": 1,
+                                "duration_seconds": 3000,
+                                "distance_km": 10.0,
+                            },
+                        ],
+                    },
+                )
+                assert put_dup.status_code == 200
+                edited_dup = put_dup.json()
+                assert edited_dup["performed_at"] == dup_session["performed_at"]
+                assert edited_dup["updated_at"] > dup_session["updated_at"]
+                assert edited_dup["pr_count"] == 2
+
+                session_a_after_put = await client.get(
+                    f"/v1/workouts/{session_a_id}", headers=headers_a
+                )
+                assert session_a_after_put.status_code == 200
+                assert session_a_after_put.json()["pr_count"] == 3
+
+                # Live summary endpoint checks profile timezone + invalid timezone fallback.
+                summary_no_profile = await client.get(
+                    "/v1/workouts/summary", headers=headers_a
+                )
+                assert summary_no_profile.status_code == 200
+                assert summary_no_profile.json()["timezone"] == "UTC"
+                assert summary_no_profile.json()["sessions_count"] == 2
+                assert summary_no_profile.json()["weekly_streak_weeks"] == 1
+                assert summary_no_profile.json()["pr_count_this_week"] == 5
+
+                await client.put(
+                    "/v1/me/profile",
+                    headers=headers_a,
+                    json={"display_name": "Alice", "timezone": "America/New_York"},
+                )
+                summary_ny = await client.get("/v1/workouts/summary", headers=headers_a)
+                assert summary_ny.status_code == 200
+                assert summary_ny.json()["timezone"] == "America/New_York"
+
+                # Force an unrecognized timezone in DB directly (bypassing API check) -> falls back to UTC.
+                await admin_conn.execute(
+                    "UPDATE app.profiles SET timezone = 'Mars/Invalid' WHERE id = %s",
+                    (user_a,),
+                )
+                summary_fallback = await client.get(
+                    "/v1/workouts/summary", headers=headers_a
+                )
+                assert summary_fallback.status_code == 200
+                assert summary_fallback.json()["timezone"] == "UTC"
+
+                # ON DELETE RESTRICT prevents deleting User A's referenced custom exercise.
+                del_ex_conflict = await client.delete(
+                    f"/v1/exercises/{custom_a_id}", headers=headers_a
+                )
+                assert del_ex_conflict.status_code == 409
+                assert del_ex_conflict.json()["error"]["code"] == "conflict"
+
+                # Deleting the duplicate session cascades to its workout_sets.
+                del_dup = await client.delete(
+                    f"/v1/workouts/{dup_session['id']}", headers=headers_a
+                )
+                assert del_dup.status_code == 204
+                sets_cur = await admin_conn.execute(
+                    "SELECT count(*) FROM app.workout_sets WHERE session_id = %s",
+                    (dup_session["id"],),
+                )
+                sets_row = await sets_cur.fetchone()
+                assert sets_row is not None and sets_row[0] == 0
+
+                # User B creates their own session so we verify User A deletion doesn't touch User B.
+                create_b = await client.post(
+                    "/v1/workouts",
+                    headers=headers_b,
+                    json={
+                        "title": "User B Session",
+                        "sets": [
+                            {
+                                "exercise_id": bench_id,
+                                "entry_order": 0,
+                                "set_number": 1,
+                                "reps": 5,
+                                "weight_kg": 70,
+                            }
+                        ],
+                    },
+                )
+                assert create_b.status_code == 201
+
+            # Deleting User A from auth.users cascades cleanly even when User A owns BOTH
+            # custom exercise `custom_a_id` AND logged `app.workout_sets` referencing it.
+            await delete_auth_user(admin_conn, user_a)
+            for tbl in ("app.workout_sets", "app.workout_sessions", "app.exercises"):
+                rem_cur = await admin_conn.execute(
+                    f"SELECT count(*) FROM {tbl} WHERE user_id = %s",
+                    (user_a,),
+                )
+                rem_row = await rem_cur.fetchone()
+                assert rem_row is not None and rem_row[0] == 0
+
+            b_rem_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.workout_sessions WHERE user_id = %s",
+                (user_b,),
+            )
+            b_rem_row = await b_rem_cur.fetchone()
+            assert b_rem_row is not None and b_rem_row[0] == 1
+        finally:
+            await delete_auth_user(admin_conn, user_a)
+            await delete_auth_user(admin_conn, user_b)
+            await pool.close()
+            await jwks_client.aclose()
+
+
+async def test_workouts_postgres_check_constraints() -> None:
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=1,
+        timeout=5.0,
+        kwargs={
+            "prepare_threshold": None,
+            "options": "-c statement_timeout=5000",
+        },
+    )
+    await pool.open()
+    user_id = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        ex_cur = await admin_conn.execute(
+            "SELECT id FROM app.exercises WHERE slug = 'barbell-bench-press'"
+        )
+        ex_row = await ex_cur.fetchone()
+        assert ex_row is not None
+        bench_id = ex_row[0]
+
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with pool.connection() as conn, conn.transaction():
+                await _set_rls_context(conn, user_id)
+
+                session_dur_sql = (
+                    "INSERT INTO app.workout_sessions (user_id, title, duration_seconds) "
+                    "VALUES (%s, 'Test', %s)"
+                )
+                session_notes_sql = (
+                    "INSERT INTO app.workout_sessions (user_id, title, notes) "
+                    "VALUES (%s, 'Test', %s)"
+                )
+                session_title_sql = (
+                    "INSERT INTO app.workout_sessions (user_id, title) VALUES (%s, %s)"
+                )
+                invalid_sessions = (
+                    (session_title_sql, (user_id, "   "), "workout_sessions_title_length_check"),
+                    (session_title_sql, (user_id, "x" * 121), "workout_sessions_title_length_check"),
+                    (session_dur_sql, (user_id, -1), "workout_sessions_duration_check"),
+                    (session_dur_sql, (user_id, 86401), "workout_sessions_duration_check"),
+                    (session_notes_sql, (user_id, "n" * 2001), "workout_sessions_notes_length_check"),
+                )
+                for sql, params, expected_constraint in invalid_sessions:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(sql, params)
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+
+                sess_id = uuid4()
+                await conn.execute(
+                    "INSERT INTO app.workout_sessions (id, user_id, title) VALUES (%s, %s, 'Valid')",
+                    (sess_id, user_id),
+                )
+
+                def _set_insert_sql(cols: str, vals: str) -> str:
+                    return (
+                        f"INSERT INTO app.workout_sets "
+                        f"(session_id, user_id, exercise_id, {cols}) "
+                        f"VALUES (%s, %s, %s, {vals})"
+                    )
+
+                invalid_sets = (
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "-1, 1, 'strength', 5"),
+                        "workout_sets_entry_order_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "201, 1, 'strength', 5"),
+                        "workout_sets_entry_order_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "0, 0, 'strength', 5"),
+                        "workout_sets_set_number_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "0, 101, 'strength', 5"),
+                        "workout_sets_set_number_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "0, 1, 'mobility', 5"),
+                        "workout_sets_modality_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "0, 1, 'strength', 0"),
+                        "workout_sets_reps_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps", "0, 1, 'strength', 1001"),
+                        "workout_sets_reps_check",
+                    ),
+                    (
+                        _set_insert_sql(
+                            "entry_order, set_number, modality, reps, weight_kg",
+                            "0, 1, 'strength', 5, -0.01",
+                        ),
+                        "workout_sets_weight_kg_check",
+                    ),
+                    (
+                        _set_insert_sql(
+                            "entry_order, set_number, modality, reps, weight_kg",
+                            "0, 1, 'strength', 5, 2000.01",
+                        ),
+                        "workout_sets_weight_kg_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, duration_seconds", "0, 1, 'cardio', 0"),
+                        "workout_sets_duration_check",
+                    ),
+                    (
+                        _set_insert_sql(
+                            "entry_order, set_number, modality, duration_seconds, distance_km",
+                            "0, 1, 'cardio', 600, 1000.001",
+                        ),
+                        "workout_sets_distance_km_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps, rpe", "0, 1, 'strength', 5, 7.3"),
+                        "workout_sets_rpe_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, reps, rpe", "0, 1, 'strength', 5, 10.5"),
+                        "workout_sets_rpe_check",
+                    ),
+                    (
+                        _set_insert_sql("entry_order, set_number, modality, weight_kg", "0, 1, 'strength', 50"),
+                        "workout_sets_modality_fields_check",
+                    ),
+                    (
+                        _set_insert_sql(
+                            "entry_order, set_number, modality, reps, duration_seconds",
+                            "0, 1, 'strength', 5, 60",
+                        ),
+                        "workout_sets_modality_fields_check",
+                    ),
+                    (
+                        _set_insert_sql(
+                            "entry_order, set_number, modality, reps, duration_seconds",
+                            "0, 1, 'cardio', 5, 60",
+                        ),
+                        "workout_sets_modality_fields_check",
+                    ),
+                )
+                for sql, expected_constraint in invalid_sets:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(sql, (sess_id, user_id, bench_id))
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+            await pool.close()
+
+
+async def test_exercises_for_key_share_rls_and_concurrent_workout_create(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    jwks_client = JWKSClient(
+        jwks_url=TEST_JWKS_URL,
+        issuer=TEST_JWT_ISSUER,
+        audience=TEST_JWT_AUDIENCE,
+        transport=transport,
+        clock=fake_clock,
+    )
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=2,
+        max_size=4,
+        timeout=5.0,
+        kwargs={
+            "prepare_threshold": None,
+            "options": "-c statement_timeout=5000",
+        },
+    )
+    await pool.open()
+
+    test_app = create_app()
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = pool
+    user_a = uuid4()
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_a)
+        try:
+            headers_a = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user_a))}"
+            }
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as client:
+                ex_resp = await client.post(
+                    "/v1/exercises",
+                    headers=headers_a,
+                    json={
+                        "name": "Key Share Serialization Lift",
+                        "modality": "strength",
+                        "muscle_group": "legs",
+                        "equipment": "barbell",
+                    },
+                )
+                assert ex_resp.status_code == 201
+                custom_ex_id = ex_resp.json()["id"]
+
+                # Confirm empirically under PostgreSQL RLS: FOR KEY SHARE filters out
+                # global catalog rows (user_id IS NULL) via UPDATE RLS policy while
+                # retaining user-owned custom exercise rows.
+                async with pool.connection() as conn, conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    cur_global = await conn.execute(
+                        "SELECT id FROM app.exercises WHERE user_id IS NULL FOR KEY SHARE"
+                    )
+                    assert await cur_global.fetchall() == []
+
+                    cur_owned = await conn.execute(
+                        "SELECT id FROM app.exercises WHERE id = %s FOR KEY SHARE",
+                        (custom_ex_id,),
+                    )
+                    assert len(await cur_owned.fetchall()) == 1
+
+                # Concurrent PUT /v1/exercises/{id} holding FOR UPDATE serializes with
+                # POST /v1/workouts (which locks owned exercise FOR KEY SHARE):
+                # once PUT flips modality to cardio and commits, POST sees cardio and rejects 422!
+                locked_event = asyncio.Event()
+
+                async def _hold_for_update_then_flip_modality() -> None:
+                    async with pool.connection() as tx1, tx1.transaction():
+                        await _set_rls_context(tx1, user_a)
+                        await tx1.execute(
+                            "SELECT id FROM app.exercises WHERE id = %s FOR UPDATE",
+                            (custom_ex_id,),
+                        )
+                        locked_event.set()
+                        for _ in range(200):
+                            wait_cur = await admin_conn.execute(
+                                "SELECT 1 FROM pg_locks l "
+                                "JOIN pg_stat_activity a ON a.pid = l.pid "
+                                "WHERE l.locktype = 'transactionid' "
+                                "AND NOT l.granted "
+                                "AND a.query LIKE '%FOR KEY SHARE%'"
+                            )
+                            if await wait_cur.fetchone() is not None:
+                                break
+                            await asyncio.sleep(0.01)
+                        await tx1.execute(
+                            "UPDATE app.exercises SET modality = 'cardio' WHERE id = %s",
+                            (custom_ex_id,),
+                        )
+
+                flip_task = asyncio.create_task(_hold_for_update_then_flip_modality())
+                await locked_event.wait()
+
+                post_workout_resp = await client.post(
+                    "/v1/workouts",
+                    headers=headers_a,
+                    json={
+                        "title": "Race With Modality Flip",
+                        "sets": [
+                            {
+                                "exercise_id": custom_ex_id,
+                                "entry_order": 0,
+                                "set_number": 1,
+                                "reps": 8,
+                                "weight_kg": 60,
+                            }
+                        ],
+                    },
+                )
+                await flip_task
+
+                assert post_workout_resp.status_code == 422
+                assert post_workout_resp.json()["error"]["code"] == "validation_error"
+        finally:
+            await delete_auth_user(admin_conn, user_a)
+            await pool.close()
+            await jwks_client.aclose()
+
+
+async def test_workout_sets_reject_another_users_custom_exercise() -> None:
+    """A set may reference only a catalog exercise or one owned by the caller."""
+    owner = uuid4()
+    intruder = uuid4()
+    insert_set = (
+        "INSERT INTO app.workout_sets "
+        "(session_id, user_id, exercise_id, entry_order, set_number, modality, reps) "
+        "VALUES (%s, %s, %s, 0, 1, 'strength', 5)"
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=owner)
+        await seed_auth_user(admin_conn, user_id=intruder)
+        try:
+            owner_exercise_id = uuid4()
+            await admin_conn.execute(
+                "INSERT INTO app.exercises "
+                "(id, user_id, name, modality, muscle_group, equipment) "
+                "VALUES (%s, %s, 'Owner Only Press', 'strength', 'chest', 'barbell')",
+                (owner_exercise_id, owner),
+            )
+            catalog_cur = await admin_conn.execute(
+                "SELECT id FROM app.exercises "
+                "WHERE user_id IS NULL AND modality = 'strength' LIMIT 1"
+            )
+            catalog_row = await catalog_cur.fetchone()
+            assert catalog_row is not None
+
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn, conn.transaction():
+                await _set_rls_context(conn, intruder)
+                session_id = uuid4()
+                await conn.execute(
+                    "INSERT INTO app.workout_sessions (id, user_id, title) "
+                    "VALUES (%s, %s, 'Intruder Session')",
+                    (session_id, intruder),
+                )
+
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with conn.transaction():
+                        await conn.execute(
+                            insert_set, (session_id, intruder, owner_exercise_id)
+                        )
+
+                await conn.execute(insert_set, (session_id, intruder, catalog_row[0]))
+
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with conn.transaction():
+                        await conn.execute(
+                            "UPDATE app.workout_sets SET exercise_id = %s "
+                            "WHERE session_id = %s",
+                            (owner_exercise_id, session_id),
+                        )
+        finally:
+            await delete_auth_user(admin_conn, intruder)
+            await delete_auth_user(admin_conn, owner)
+
+
+async def test_workout_summary_streak_follows_profile_timezone_weeks(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    """Weeks are ISO weeks in the profile timezone, and a gap ends the streak."""
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    jwks_client = JWKSClient(
+        jwks_url=TEST_JWKS_URL,
+        issuer=TEST_JWT_ISSUER,
+        audience=TEST_JWT_AUDIENCE,
+        transport=transport,
+        clock=fake_clock,
+    )
+    pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=2,
+        timeout=5.0,
+        kwargs={"prepare_threshold": None, "options": "-c statement_timeout=5000"},
+    )
+    await pool.open()
+
+    test_app = create_app()
+    test_app.state.jwks_client = jwks_client
+    test_app.state.db_pool = pool
+
+    # UTC+12/+13: Monday 00:00 local is still the previous week in UTC.
+    zone = ZoneInfo("Pacific/Auckland")
+    now_local = datetime.now(zone)
+    week_start = datetime.combine(
+        now_local.date() - timedelta(days=now_local.weekday()), time(), tzinfo=zone
+    )
+    performed_at = [
+        week_start,  # current week
+        week_start - timedelta(minutes=1),  # previous week, Sunday 23:59
+        week_start - timedelta(days=13),  # two weeks ago
+        week_start - timedelta(days=27),  # four weeks ago, after a gap
+    ]
+
+    user = uuid4()
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user)
+        try:
+            headers = {
+                "Authorization": f"Bearer {make_es256_token(es256_keypair, sub=str(user))}"
+            }
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as client:
+                profile = await client.put(
+                    "/v1/me/profile",
+                    headers=headers,
+                    json={"display_name": "Streak", "timezone": "Pacific/Auckland"},
+                )
+                assert profile.status_code == 200
+
+                exercise = await client.post(
+                    "/v1/exercises",
+                    headers=headers,
+                    json={
+                        "name": "Streak Press",
+                        "modality": "strength",
+                        "muscle_group": "chest",
+                        "equipment": "barbell",
+                    },
+                )
+                assert exercise.status_code == 201
+
+                session_ids: list[str] = []
+                for moment in performed_at:
+                    created = await client.post(
+                        "/v1/workouts",
+                        headers=headers,
+                        json={
+                            "title": "Streak Session",
+                            "performed_at": moment.isoformat(),
+                            "sets": [
+                                {
+                                    "exercise_id": exercise.json()["id"],
+                                    "entry_order": 0,
+                                    "set_number": 1,
+                                    "reps": 5,
+                                    "weight_kg": 50,
+                                }
+                            ],
+                        },
+                    )
+                    assert created.status_code == 201
+                    session_ids.append(created.json()["id"])
+
+                summary = (
+                    await client.get("/v1/workouts/summary", headers=headers)
+                ).json()
+                assert summary["week_start_date"] == week_start.date().isoformat()
+                assert summary["sessions_count"] == 1
+                assert summary["weekly_streak_weeks"] == 3
+
+                # An empty current week does not break the streak yet.
+                deleted = await client.delete(
+                    f"/v1/workouts/{session_ids[0]}", headers=headers
+                )
+                assert deleted.status_code == 204
+                summary = (
+                    await client.get("/v1/workouts/summary", headers=headers)
+                ).json()
+                assert summary["sessions_count"] == 0
+                assert summary["weekly_streak_weeks"] == 2
+        finally:
+            await delete_auth_user(admin_conn, user)
+            await pool.close()
+            await jwks_client.aclose()

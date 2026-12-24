@@ -164,13 +164,10 @@ function segmentsMatchPrefix(full, prefix, caseInsensitive) {
   return true;
 }
 
-function normalizeSegmentForMatch(seg, stripAds = false) {
+function normalizeSegmentForMatch(seg) {
   if (seg === "." || seg === "..") return seg;
-  let norm = seg.toLowerCase();
-  if (stripAds) {
-    norm = norm.replace(/:.*$/, "");
-  }
-  return norm.replace(/[. ]+$/, "");
+  // Strip NTFS stream suffixes (`.env::$DATA`) on every platform, so decisions do not depend on the host.
+  return seg.toLowerCase().replace(/:.*$/, "").replace(/[. ]+$/, "");
 }
 
 function resolveRepoRelative(rawPath, payloadCwd) {
@@ -220,7 +217,6 @@ function resolveRepoRelative(rawPath, payloadCwd) {
     resolved = { type: base.type, root: base.root, segments: combined };
   }
 
-  const isWindowsPath = resolved.type === "drive" || process.platform === "win32";
   const insideRepo =
     resolved.type === repo.type &&
     resolved.root === repo.root &&
@@ -231,7 +227,6 @@ function resolveRepoRelative(rawPath, payloadCwd) {
       outsideRepo: true,
       relPath: null,
       fullSegments: resolved.segments,
-      isWindowsPath,
     };
   }
 
@@ -239,7 +234,6 @@ function resolveRepoRelative(rawPath, payloadCwd) {
     outsideRepo: false,
     relPath: resolved.segments.slice(repo.segments.length).join("/"),
     fullSegments: resolved.segments,
-    isWindowsPath,
   };
 }
 
@@ -263,14 +257,13 @@ export function checkFileAccess(toolName, rawPath, payloadCwd) {
     return { decision: "deny", reason: `Blocked by Antigravity safety guard: ${resolved.error}.` };
   }
 
-  const stripAds = resolved.isWindowsPath;
-  const normFullSegments = resolved.fullSegments.map((seg) => normalizeSegmentForMatch(seg, stripAds));
+  const normFullSegments = resolved.fullSegments.map((seg) => normalizeSegmentForMatch(seg));
   const relMatch =
     resolved.relPath === null
       ? null
       : resolved.relPath
           .split("/")
-          .map((seg) => normalizeSegmentForMatch(seg, stripAds))
+          .map((seg) => normalizeSegmentForMatch(seg))
           .join("/");
 
   const baseName = normFullSegments[normFullSegments.length - 1] ?? "";

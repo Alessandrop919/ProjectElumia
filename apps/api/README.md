@@ -36,4 +36,4 @@ Python 3.13 / FastAPI backend (`uv`, `pyproject.toml`, `.python-version`), servi
 
 ## Verification
 
-From `apps/api/`: `uv run ruff check`, `uv run pytest -rs` (`test_rls_integration.py` and DB-backed tests in `test_health_*`, `test_activity_history.py`, `test_nutrition_*`, `test_saved_meals.py`, `test_observatory_router.py` run when `127.0.0.1:54322` is reachable; `-rs` reports skips), `uv run python scripts/export_openapi.py --check`.
+From `apps/api/`: `uv run ruff check`, `uv run pytest -rs` (`test_rls_integration*.py` and DB-backed tests in `test_health_*`, `test_activity_history.py`, `test_nutrition_*`, `test_saved_meals.py`, `test_observatory_router.py` run when `127.0.0.1:54322` is reachable; `-rs` reports skips), `uv run python scripts/export_openapi.py --check`.
