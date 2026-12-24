@@ -3,6 +3,7 @@ import type {
   NutritionDailySummaryResponse,
   NutritionTargetsEnvelopeResponse,
   NutritionTargetsResponse,
+  WeeklyObservatoryBriefingResponse,
   WorkoutSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
@@ -112,6 +113,44 @@ function makeNutritionSummary(
   };
 }
 
+function makeBriefing(): WeeklyObservatoryBriefingResponse {
+  const empty = { score: null, effective_weight_pct: 0 };
+  return {
+    timezone: 'UTC',
+    week_start_date: '2026-12-14',
+    week_end_date: '2026-12-20',
+    is_current_week: true,
+    alignment_score: null,
+    previous_week_alignment_score: null,
+    delta_vs_previous_week: null,
+    training: {
+      ...empty,
+      sessions_count: 0,
+      weekly_workout_target: 4,
+      total_volume_kg: 0,
+      total_distance_km: 0,
+      pr_count: 0,
+    },
+    nutrition: {
+      ...empty,
+      targets_configured: false,
+      logged_days: 0,
+      elapsed_days: 1,
+      avg_calories_kcal: null,
+      target_calories_kcal: null,
+      avg_protein_g: null,
+      target_protein_g: null,
+    },
+    recovery: {
+      ...empty,
+      sleep: { ...empty, days_count: 0, avg_minutes: null },
+      hrv: { ...empty, days_count: 0, avg_ms: null, baseline_ms: null },
+      steps: { ...empty, days_count: 0, avg_steps: null, daily_step_target: 8000 },
+    },
+    days: [],
+  };
+}
+
 function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
@@ -154,7 +193,8 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
       canGoBack: mockCanGoBack,
     });
     (useNavigation as jest.Mock).mockReturnValue({
-      getState: () => ({ routes: [{ name: 'home' }] }),
+      getState: () => ({ routes: [{ name: 'index' }] }),
+      getParent: () => ({ getState: () => ({ routes: [{ name: 'home' }] }) }),
     });
 
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
@@ -174,7 +214,7 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
     globalThis.fetch = originalFetch;
   });
 
-  describe('HomeScreen SEC.01 -> SEC.02 -> SEC.03 and DailyNutritionCard', () => {
+  describe('HomeScreen SEC.01 -> SEC.02 and DailyNutritionCard', () => {
     function setupHomeFetch(nutritionHandler: () => Response) {
       mockFetch.mockImplementation(async (input: string | Request) => {
         const url = typeof input === 'string' ? input : input.url;
@@ -184,11 +224,14 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
         if (url.endsWith('/v1/workouts/summary')) {
           return makeJsonResponse(200, makeWorkoutSummary());
         }
+        if (url.endsWith('/v1/observatory/weekly-briefing')) {
+          return makeJsonResponse(200, makeBriefing());
+        }
         return makeJsonResponse(200, COMPLETED_ME);
       });
     }
 
-    it('renders SEC.01 // DAILY NUTRITION -> SEC.02 // WEEKLY TELEMETRY -> SEC.03 // ACCOUNT & THEME in order', async () => {
+    it('renders OBS.00 -> SEC.01 // DAILY NUTRITION -> SEC.02 // WEEKLY TELEMETRY in order', async () => {
       setupHomeFetch(() => makeJsonResponse(200, makeNutritionSummary()));
 
       const rendered = await render(
@@ -204,12 +247,12 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
       });
 
       const treeText = JSON.stringify(rendered.toJSON());
+      const obsIndex = treeText.indexOf('OBS.00 // WEEKLY ALIGNMENT');
       const sec01Index = treeText.indexOf('SEC.01 // DAILY NUTRITION');
       const sec02Index = treeText.indexOf('SEC.02 // WEEKLY TELEMETRY');
-      const sec03Index = treeText.indexOf('SEC.03 // ACCOUNT & THEME');
-      expect(sec01Index).toBeGreaterThan(-1);
+      expect(obsIndex).toBeGreaterThan(-1);
+      expect(sec01Index).toBeGreaterThan(obsIndex);
       expect(sec02Index).toBeGreaterThan(sec01Index);
-      expect(sec03Index).toBeGreaterThan(sec02Index);
     });
 
     it('renders unconfigured state without 404 and routes + Log Food and Set Targets', async () => {
@@ -278,6 +321,17 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
           }),
         ),
       );
+      // A leftover lookup screen is only visible in the parent tabs state, not the Home stack.
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({ routes: [{ name: 'index' }] }),
+        getParent: () => ({
+          getState: () => ({
+            routes: [
+              { name: 'nutrition', state: { routes: [{ name: 'index' }, { name: 'lookup' }] } },
+            ],
+          }),
+        }),
+      });
 
       await render(
         <TestProviders>
@@ -313,6 +367,7 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
 
       await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
       expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary');
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
     });
 
     it('uses warn token and clamps width at 100% when exceeding 110% of calorie target across themes', async () => {
@@ -392,11 +447,14 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
         expect(screen.queryByTestId('home-nutrition-error')).toBeNull();
       });
 
-      const focusCalls = jest.mocked(useFocusEffect).mock.calls;
-      const nutritionFocusEffect = focusCalls[focusCalls.length - 2]![0];
+      // Refocus runs every card's effect, so the test does not depend on their order.
+      const focusEffects = new Set(
+        jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect),
+      );
+      const refocus = () => focusEffects.forEach((effect) => effect());
 
       await act(async () => {
-        nutritionFocusEffect();
+        refocus();
       });
 
       await waitFor(() => {
@@ -410,7 +468,7 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
         }),
       );
       await act(async () => {
-        nutritionFocusEffect();
+        refocus();
       });
       await waitFor(() => {
         expect(screen.queryByTestId('home-nutrition-error')).toBeNull();

@@ -13,13 +13,9 @@ import { TelemetryTag } from '@/components/TelemetryTag';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DailyNutritionCard } from '@/features/nutrition/DailyNutritionCard';
+import { WeeklyAlignmentHeroCard } from '@/features/observatory/WeeklyAlignmentHeroCard';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import {
-  FONT_FAMILIES,
-  getSpaceThemeMeta,
-  TABULAR_NUMS,
-  THEME_MODES,
-} from '@/features/theme/tokens';
+import { FONT_FAMILIES, getSpaceThemeMeta, TABULAR_NUMS } from '@/features/theme/tokens';
 import { openHistory } from '@/features/workouts/open-history';
 import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
 import { apiClient } from '@/lib/api';
@@ -191,7 +187,7 @@ function WeeklySummaryCard({ unitSystem }: { unitSystem: UnitSystem }) {
           label="History"
           variant="secondary"
           testID="home-history-button"
-          onPress={() => openHistory(router, navigation.getState())}
+          onPress={() => openHistory(router, navigation.getParent()?.getState())}
         />
       </View>
     </ObservatoryCard>
@@ -201,18 +197,14 @@ function WeeklySummaryCard({ unitSystem }: { unitSystem: UnitSystem }) {
 export default function HomeScreen() {
   const router = useRouter();
   const { me, session } = useAuth();
-  const { themeMode, darkTheme, lightTheme, activeThemeId, colors } = useTheme();
+  const { activeThemeId, colors } = useTheme();
 
   const profile = me?.profile ?? null;
   const displayName = profile?.display_name?.trim() || 'there';
   const email = session?.user?.email ?? null;
 
-  const themeLabel =
-    THEME_MODES.find((option) => option.id === themeMode)?.label ?? 'System';
-  const activeThemeMeta = getSpaceThemeMeta(activeThemeId);
-  const darkThemeMeta = getSpaceThemeMeta(darkTheme);
-  const lightThemeMeta = getSpaceThemeMeta(lightTheme);
   const unitSystemLabel = profile?.unit_system === 'imperial' ? 'Imperial' : 'Metric';
+  const preferences = `${profile?.timezone ?? 'UTC'} · ${unitSystemLabel} · ${getSpaceThemeMeta(activeThemeId).name}`;
 
   return (
     <ScreenContainer
@@ -240,116 +232,30 @@ export default function HomeScreen() {
               {email}
             </Text>
           ) : null}
+          <View style={styles.preferencesRow}>
+            <Text
+              testID="home-preferences-line"
+              style={[styles.preferencesText, { color: colors.inkSecondary }]}
+            >
+              {preferences}
+            </Text>
+            <Button
+              label="Profile →"
+              accessibilityLabel="Open profile"
+              variant="secondary"
+              size="sm"
+              testID="home-open-profile-button"
+              onPress={() => router.navigate('/(app)/profile')}
+            />
+          </View>
         </View>
       </View>
+
+      <WeeklyAlignmentHeroCard />
 
       <DailyNutritionCard />
 
       <WeeklySummaryCard unitSystem={profile?.unit_system ?? 'metric'} />
-
-      <ObservatoryCard
-        code="SEC.03 // ACCOUNT & THEME"
-        telemetry={activeThemeMeta.name.toUpperCase()}
-        testID="home-preferences-card"
-      >
-        <View style={styles.summaryList}>
-          <View style={[styles.summaryRow, { borderBottomColor: colors.hairline }]}>
-            <Text style={[styles.summaryLabel, { color: colors.inkSecondary }]}>Locale</Text>
-            <Text
-              testID="home-pref-locale"
-              style={[styles.summaryValue, { color: colors.inkPrimary }]}
-            >
-              {profile?.locale ?? 'en'}
-            </Text>
-          </View>
-
-          <View style={[styles.summaryRow, { borderBottomColor: colors.hairline }]}>
-            <Text style={[styles.summaryLabel, { color: colors.inkSecondary }]}>Timezone</Text>
-            <Text
-              testID="home-pref-timezone"
-              style={[styles.summaryValue, { color: colors.inkPrimary }]}
-            >
-              {profile?.timezone ?? 'UTC'}
-            </Text>
-          </View>
-
-          <View style={[styles.summaryRow, { borderBottomColor: colors.hairline }]}>
-            <Text style={[styles.summaryLabel, { color: colors.inkSecondary }]}>Units</Text>
-            <Text
-              testID="home-pref-units"
-              style={[styles.summaryValue, { color: colors.inkPrimary }]}
-            >
-              {unitSystemLabel}
-            </Text>
-          </View>
-
-          <View style={[styles.summaryRow, { borderBottomColor: colors.hairline }]}>
-            <Text style={[styles.summaryLabel, { color: colors.inkSecondary }]}>Theme mode</Text>
-            <Text
-              testID="home-pref-theme"
-              style={[styles.summaryValue, { color: colors.inkPrimary }]}
-            >
-              {themeLabel}
-            </Text>
-          </View>
-
-          <View style={[styles.summaryRow, { borderBottomColor: colors.hairline }]}>
-            <Text style={[styles.summaryLabel, { color: colors.inkSecondary }]}>
-              Dark observatory
-            </Text>
-            <View style={styles.themeValueRow}>
-              <View
-                testID="home-pref-dark-theme-dot"
-                style={[
-                  styles.themeSwatchDot,
-                  {
-                    backgroundColor: darkThemeMeta.colors.accentPrimary,
-                    borderColor: colors.borderStrong,
-                  },
-                ]}
-              />
-              <Text
-                testID="home-pref-dark-theme"
-                style={[styles.summaryValue, { color: colors.inkPrimary }]}
-              >
-                {darkThemeMeta.name}
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.summaryRow, styles.summaryRowLast]}>
-            <Text style={[styles.summaryLabel, { color: colors.inkSecondary }]}>
-              Light ephemeris
-            </Text>
-            <View style={styles.themeValueRow}>
-              <View
-                testID="home-pref-light-theme-dot"
-                style={[
-                  styles.themeSwatchDot,
-                  {
-                    backgroundColor: lightThemeMeta.colors.accentPrimary,
-                    borderColor: colors.borderStrong,
-                  },
-                ]}
-              />
-              <Text
-                testID="home-pref-light-theme"
-                style={[styles.summaryValue, { color: colors.inkPrimary }]}
-              >
-                {lightThemeMeta.name}
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <Button
-          label="Customize profile & appearance"
-          variant="secondary"
-          family="wireframe"
-          testID="home-open-profile-button"
-          onPress={() => router.navigate('/(app)/profile')}
-        />
-      </ObservatoryCard>
 
     </ScreenContainer>
   );
@@ -376,41 +282,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     ...TABULAR_NUMS,
   },
-  summaryList: {
-    gap: 0,
-  },
-  summaryRow: {
+  preferencesRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    borderBottomWidth: 1,
-    paddingVertical: 8,
+    gap: 8,
   },
-  summaryRowLast: {
-    borderBottomWidth: 0,
-  },
-  summaryLabel: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  summaryValue: {
-    fontFamily: FONT_FAMILIES.monoMedium,
+  preferencesText: {
+    flexShrink: 1,
+    fontFamily: FONT_FAMILIES.monoRegular,
     fontSize: 13,
     lineHeight: 18,
     ...TABULAR_NUMS,
-  },
-  themeValueRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  themeSwatchDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    borderWidth: 1,
   },
   loadingRow: {
     flexDirection: 'row',

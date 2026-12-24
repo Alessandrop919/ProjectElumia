@@ -5,7 +5,6 @@ from datetime import timedelta
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
@@ -30,6 +29,7 @@ from api.schemas.workouts import (
     WorkoutSetResponse,
     WorkoutSummaryResponse,
 )
+from api.services.timezones import resolve_valid_timezone
 
 router = APIRouter(
     prefix="/v1",
@@ -42,7 +42,6 @@ router = APIRouter(
     },
 )
 
-_AVAILABLE_TIMEZONES: frozenset[str] = frozenset(available_timezones())
 _MAX_STREAK_LOOKBACK_WEEKS = 1040
 
 _INSERT_WORKOUT_SESSION_SQL = """
@@ -345,19 +344,6 @@ def _to_optional_float(value: Decimal | None) -> float | None:
 
 def _to_optional_decimal(value: float | None) -> Decimal | None:
     return Decimal(str(value)) if value is not None else None
-
-
-def _resolve_valid_timezone(raw_tz: str | None) -> str:
-    if not raw_tz:
-        return "UTC"
-    candidate = raw_tz.strip()
-    if not candidate or candidate not in _AVAILABLE_TIMEZONES:
-        return "UTC"
-    try:
-        ZoneInfo(candidate)
-    except (ZoneInfoNotFoundError, ValueError):
-        return "UTC"
-    return candidate
 
 
 def _compute_session_metrics(
@@ -722,7 +708,7 @@ async def get_workout_summary(
     async with db.cursor() as cur:
         await cur.execute(_SELECT_PROFILE_TIMEZONE_SQL, (user.user_id,))
         tz_row = await cur.fetchone()
-        tz = _resolve_valid_timezone(tz_row[0] if tz_row is not None else None)
+        tz = resolve_valid_timezone(tz_row[0] if tz_row is not None else None)
 
         await cur.execute(_SELECT_WEEKLY_SUMMARY_METRICS_SQL, (tz, tz))
         metrics_row = await cur.fetchone()

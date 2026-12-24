@@ -131,6 +131,583 @@
         "title": "BarcodeLookupResponse",
         "type": "object"
       },
+      "BriefingDayExternalActivityResponse": {
+        "properties": {
+          "activity_type": {
+            "enum": [
+              "walking",
+              "running",
+              "cycling",
+              "hiking",
+              "swimming",
+              "strength_training",
+              "circuit_training",
+              "elliptical",
+              "rowing",
+              "stair_stepper",
+              "yoga",
+              "pilates",
+              "other"
+            ],
+            "title": "Activity Type",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "record_id": {
+            "format": "uuid",
+            "title": "Record Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id",
+          "activity_type",
+          "duration_seconds"
+        ],
+        "title": "BriefingDayExternalActivityResponse",
+        "type": "object"
+      },
+      "BriefingDayNutritionResponse": {
+        "properties": {
+          "consumed": {
+            "$ref": "#/components/schemas/NutritionTotalsResponse"
+          },
+          "entry_count": {
+            "title": "Entry Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entry_count",
+          "consumed"
+        ],
+        "title": "BriefingDayNutritionResponse",
+        "type": "object"
+      },
+      "BriefingDayRecoveryResponse": {
+        "description": "`steps_counted` is false only when today's steps are not scored yet.",
+        "properties": {
+          "hrv_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hrv Ms"
+          },
+          "sleep_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Minutes"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          },
+          "steps_counted": {
+            "title": "Steps Counted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sleep_minutes",
+          "hrv_ms",
+          "steps",
+          "steps_counted"
+        ],
+        "title": "BriefingDayRecoveryResponse",
+        "type": "object"
+      },
+      "BriefingDayResponse": {
+        "properties": {
+          "alignment_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignment Score"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "external_activities": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingDayExternalActivityResponse"
+            },
+            "title": "External Activities",
+            "type": "array"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/BriefingDayNutritionResponse"
+          },
+          "nutrition_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nutrition Score"
+          },
+          "recovery": {
+            "$ref": "#/components/schemas/BriefingDayRecoveryResponse"
+          },
+          "recovery_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Score"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "in_progress",
+              "future"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "training_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Score"
+          },
+          "workouts": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingDayWorkoutResponse"
+            },
+            "title": "Workouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "status",
+          "alignment_score",
+          "training_score",
+          "nutrition_score",
+          "recovery_score",
+          "workouts",
+          "external_activities",
+          "nutrition",
+          "recovery"
+        ],
+        "title": "BriefingDayResponse",
+        "type": "object"
+      },
+      "BriefingDayWorkoutResponse": {
+        "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "modalities": {
+            "items": {
+              "enum": [
+                "strength",
+                "cardio"
+              ],
+              "type": "string"
+            },
+            "title": "Modalities",
+            "type": "array"
+          },
+          "pr_count": {
+            "title": "Pr Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "duration_seconds",
+          "modalities",
+          "pr_count"
+        ],
+        "title": "BriefingDayWorkoutResponse",
+        "type": "object"
+      },
+      "BriefingHrvResponse": {
+        "description": "`baseline_ms` is the baseline of the latest scored day.",
+        "properties": {
+          "avg_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Ms"
+          },
+          "baseline_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Ms"
+          },
+          "days_count": {
+            "title": "Days Count",
+            "type": "integer"
+          },
+          "effective_weight_pct": {
+            "title": "Effective Weight Pct",
+            "type": "number"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "score",
+          "effective_weight_pct",
+          "days_count",
+          "avg_ms",
+          "baseline_ms"
+        ],
+        "title": "BriefingHrvResponse",
+        "type": "object"
+      },
+      "BriefingNutritionResponse": {
+        "description": "Averages cover `logged_days` only.",
+        "properties": {
+          "avg_calories_kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Calories Kcal"
+          },
+          "avg_protein_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Protein G"
+          },
+          "effective_weight_pct": {
+            "title": "Effective Weight Pct",
+            "type": "number"
+          },
+          "elapsed_days": {
+            "title": "Elapsed Days",
+            "type": "integer"
+          },
+          "logged_days": {
+            "title": "Logged Days",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "target_calories_kcal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Calories Kcal"
+          },
+          "target_protein_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Protein G"
+          },
+          "targets_configured": {
+            "title": "Targets Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "score",
+          "effective_weight_pct",
+          "targets_configured",
+          "logged_days",
+          "elapsed_days",
+          "avg_calories_kcal",
+          "avg_protein_g",
+          "target_calories_kcal",
+          "target_protein_g"
+        ],
+        "title": "BriefingNutritionResponse",
+        "type": "object"
+      },
+      "BriefingRecoveryResponse": {
+        "properties": {
+          "effective_weight_pct": {
+            "title": "Effective Weight Pct",
+            "type": "number"
+          },
+          "hrv": {
+            "$ref": "#/components/schemas/BriefingHrvResponse"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "sleep": {
+            "$ref": "#/components/schemas/BriefingSleepResponse"
+          },
+          "steps": {
+            "$ref": "#/components/schemas/BriefingStepsResponse"
+          }
+        },
+        "required": [
+          "score",
+          "effective_weight_pct",
+          "sleep",
+          "hrv",
+          "steps"
+        ],
+        "title": "BriefingRecoveryResponse",
+        "type": "object"
+      },
+      "BriefingSleepResponse": {
+        "properties": {
+          "avg_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Minutes"
+          },
+          "days_count": {
+            "title": "Days Count",
+            "type": "integer"
+          },
+          "effective_weight_pct": {
+            "title": "Effective Weight Pct",
+            "type": "number"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "score",
+          "effective_weight_pct",
+          "days_count",
+          "avg_minutes"
+        ],
+        "title": "BriefingSleepResponse",
+        "type": "object"
+      },
+      "BriefingStepsResponse": {
+        "properties": {
+          "avg_steps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Steps"
+          },
+          "daily_step_target": {
+            "title": "Daily Step Target",
+            "type": "integer"
+          },
+          "days_count": {
+            "title": "Days Count",
+            "type": "integer"
+          },
+          "effective_weight_pct": {
+            "title": "Effective Weight Pct",
+            "type": "number"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "score",
+          "effective_weight_pct",
+          "days_count",
+          "avg_steps",
+          "daily_step_target"
+        ],
+        "title": "BriefingStepsResponse",
+        "type": "object"
+      },
+      "BriefingTrainingResponse": {
+        "properties": {
+          "effective_weight_pct": {
+            "title": "Effective Weight Pct",
+            "type": "number"
+          },
+          "pr_count": {
+            "title": "Pr Count",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "sessions_count": {
+            "title": "Sessions Count",
+            "type": "integer"
+          },
+          "total_distance_km": {
+            "title": "Total Distance Km",
+            "type": "number"
+          },
+          "total_volume_kg": {
+            "title": "Total Volume Kg",
+            "type": "number"
+          },
+          "weekly_workout_target": {
+            "title": "Weekly Workout Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "effective_weight_pct",
+          "sessions_count",
+          "weekly_workout_target",
+          "total_volume_kg",
+          "total_distance_km",
+          "pr_count"
+        ],
+        "title": "BriefingTrainingResponse",
+        "type": "object"
+      },
       "CardioInsights": {
         "additionalProperties": false,
         "description": "All-time cardio summary metrics for a cardio exercise.",
@@ -2176,6 +2753,11 @@
             "title": "Created At",
             "type": "string"
           },
+          "daily_step_target": {
+            "default": 8000,
+            "title": "Daily Step Target",
+            "type": "integer"
+          },
           "dark_theme": {
             "enum": [
               "umbra",
@@ -2231,6 +2813,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "weekly_workout_target": {
+            "default": 4,
+            "title": "Weekly Workout Target",
+            "type": "integer"
           }
         },
         "required": [
@@ -2264,6 +2851,19 @@
               }
             ],
             "title": "Avatar Url"
+          },
+          "daily_step_target": {
+            "anyOf": [
+              {
+                "maximum": 50000.0,
+                "minimum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Step Target"
           },
           "dark_theme": {
             "anyOf": [
@@ -2363,6 +2963,19 @@
               }
             ],
             "title": "Unit System"
+          },
+          "weekly_workout_target": {
+            "anyOf": [
+              {
+                "maximum": 14.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Workout Target"
           }
         },
         "required": [
@@ -2845,6 +3458,93 @@
           }
         },
         "title": "UpdateNutritionDiaryEntryRequest",
+        "type": "object"
+      },
+      "WeeklyObservatoryBriefingResponse": {
+        "description": "Weekly Alignment Score, its pillars, and seven days, Monday to Sunday.",
+        "properties": {
+          "alignment_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alignment Score"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/BriefingDayResponse"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "delta_vs_previous_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Vs Previous Week"
+          },
+          "is_current_week": {
+            "title": "Is Current Week",
+            "type": "boolean"
+          },
+          "nutrition": {
+            "$ref": "#/components/schemas/BriefingNutritionResponse"
+          },
+          "previous_week_alignment_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Week Alignment Score"
+          },
+          "recovery": {
+            "$ref": "#/components/schemas/BriefingRecoveryResponse"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "training": {
+            "$ref": "#/components/schemas/BriefingTrainingResponse"
+          },
+          "week_end_date": {
+            "format": "date",
+            "title": "Week End Date",
+            "type": "string"
+          },
+          "week_start_date": {
+            "format": "date",
+            "title": "Week Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "week_start_date",
+          "week_end_date",
+          "is_current_week",
+          "alignment_score",
+          "previous_week_alignment_score",
+          "delta_vs_previous_week",
+          "training",
+          "nutrition",
+          "recovery",
+          "days"
+        ],
+        "title": "WeeklyObservatoryBriefingResponse",
         "type": "object"
       },
       "WorkoutActivityHistoryItem": {
@@ -7382,6 +8082,88 @@
         "summary": "Upsert Nutrition Targets",
         "tags": [
           "nutrition-diary"
+        ]
+      }
+    },
+    "/v1/observatory/weekly-briefing": {
+      "get": {
+        "operationId": "getWeeklyObservatoryBriefing",
+        "parameters": [
+          {
+            "description": "Monday of the week; defaults to the current ISO week.",
+            "in": "query",
+            "name": "week_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Monday of the week; defaults to the current ISO week.",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyObservatoryBriefingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Weekly Observatory Briefing",
+        "tags": [
+          "observatory"
         ]
       }
     },

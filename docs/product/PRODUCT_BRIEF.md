@@ -29,6 +29,8 @@ To prevent security debt, broken trust boundaries, and schema coupling as domain
 
 **Workout Insights (Planned — `US-0024`, `US-0025`, `US-0026`, `US-0027`; not yet sequenced):** Add read-only insights computed from existing Elumia workout data: per-exercise history with an estimated one-rep max, weekly muscle group balance, a monthly training report, and filters and search in the `Workouts` history (Section 3.9).
 
+**Cross-Domain Observatory (Planned — `US-0028`; not yet sequenced):** Introduce the first cross-domain synthesis layer uniting Elumia workouts, nutrition adherence, and archived Samsung Health recovery signals into a transparent Weekly Alignment Index (`0–100`) and full Weekly Briefing screen (Section 3.10).
+
 Story IDs are stable identifiers and do not indicate delivery order; the sequence above does.
 
 No unapproved domain module, entity, or workflow outside the active approved scope may be implemented without explicit human approval in a revision of this brief.
@@ -42,9 +44,10 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - strict isolation of their personal account, workout, nutrition, and health records from all other users and safe single-device sign-out;
   - structured daily calorie (`kcal`) and macronutrient (`Protein`, `Carbohydrates`, `Fat` in `g`) logging against fixed manual daily targets across four meal slots, backed by Open Food Facts search and barcode lookup, immutable nutrition snapshots, custom foods, and reusable Saved Meals (planned: `US-0020`);
   - a private, complete archive of the health and activity data recorded by their Samsung Galaxy Watch through Samsung Health, kept for future analysis inside Elumia (delivered: `US-0014`; planned: `US-0019`, `US-0018`);
-  - read-only insights into their own training: progress on each exercise, balance across muscle groups, monthly review, and fast retrieval of past sessions (planned: `US-0024`, `US-0025`, `US-0026`, `US-0027`).
+  - read-only insights into their own training: progress on each exercise, balance across muscle groups, monthly review, and fast retrieval of past sessions (planned: `US-0024`, `US-0025`, `US-0026`, `US-0027`);
+  - a unified cross-domain weekly Observatory view combining workouts, nutrition adherence, and optional watch recovery signals into a transparent `0–100` Weekly Alignment Score with day-by-day drill-downs (planned: `US-0028`).
 
-## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005` / `US-0014`; planned `US-0020` / `US-0019` / `US-0018` / `US-0024`–`US-0027`)
+## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005` / `US-0014`; planned `US-0020` / `US-0019` / `US-0018` / `US-0024`–`US-0028`)
 
 ### 3.1 Authentication and Session Lifecycle
 
@@ -75,7 +78,7 @@ No unapproved domain module, entity, or workflow outside the active approved sco
 ### 3.4 Post-Login Application Shell, Generated Avatar, and Space Theme Personalization (`V1.1` / `US-0002` & `US-0003`)
 
 - **Unified cross-platform Precision Dock shell:** Authenticated, onboarded users on iOS, Android, and Web navigate through a unified bottom tab bar styled as the Style A Precision Dock in [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) (cleanly centered and width-contained on desktop Web). The target 5-tab layout is `Home · Workouts · Nutrition · Habits · Profile`: `Home` and `Profile` were delivered in `US-0002`/`US-0003`, `Workouts` was added in `US-0004`, `Nutrition` is planned in `US-0020` (4 active tabs until `US-0006` lands), and `Habits` remains reserved for `US-0006`. `Home` is the default post-login and post-onboarding landing screen.
-- **Authenticated `Home` screen:** Displays the `ElumiaLogo`, a personalized welcome header (generated avatar and `display_name`), the Weekly Workout Summary card (`US-0004`, replacing the `US-0002`/`US-0003` "Workspace ready" placeholder), the planned Daily Macro/Calorie Summary card (`US-0020`), and an `ObservatoryCard` account and preferences summary (`locale`, `timezone`, `unit_system`, active `theme_mode`, `dark_theme`, and `light_theme`) with a shortcut to `Profile`.
+- **Authenticated `Home` screen:** Displays the `ElumiaLogo`, a personalized welcome header (generated avatar and `display_name`), the Weekly Workout Summary card (`US-0004`, replacing the `US-0002`/`US-0003` "Workspace ready" placeholder), the planned Daily Macro/Calorie Summary card (`US-0020`), and an `ObservatoryCard` account and preferences summary (`locale`, `timezone`, `unit_system`, active `theme_mode`, `dark_theme`, and `light_theme`) with a shortcut to `Profile`. Under planned `US-0028`, the spacious `Weekly Alignment` hero card becomes the primary top card on `Home` and replaces the redundant `Account & Preferences` card (keeping a compact preferences subtitle and a `Profile` header shortcut, with full preferences remaining on the `Profile` tab).
 - **Automatic illustrated avatar generation (DiceBear):** First-time onboarding remains fast and unchanged; upon profile creation (`PUT /v1/me/profile`), the backend automatically assigns a DiceBear `9.x` PNG avatar URL stored in `app.profiles.avatar_url` (with deterministic backfill for existing profiles). From `Profile`, users can switch among a curated whitelist of approved DiceBear styles and trigger "Regenerate" (new seed). FastAPI strictly validates/constructs `avatar_url` against the approved DiceBear whitelist (rejecting arbitrary external URLs), and the client renders a deterministic local initials fallback if offline or if image loading fails.
 - **Synced Space Theme personalization ([DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md)):** Users configure `theme_mode` (`"system"`, `"light"`, or `"dark"`, defaulting to `"system"`), `dark_theme` from 5 Dark Observatory themes (`"umbra"` default, `"betelgeuse"`, `"cassiopeia"`, `"europa"`, `"kepler"`), and `light_theme` from 5 Daylight Ephemeris themes (`"aphelion"` default, `"solstice"`, `"lyra"`, `"aurora"`, `"ares"`), paired with the cross-theme signature `brandAmber` accent. Preferences persist in `app.profiles` (synced across devices via `GET /v1/me` and `PUT /v1/me/profile`) and are cached locally on the device (`elumia.appearance.v2`) using existing platform storage to avoid visual theme flashes on cold startup.
 
@@ -143,6 +146,17 @@ Read-only views computed on request from the user's existing Elumia workout data
 - **Workout History Filters & Search (`US-0027`):** Server-side filters on the `Workouts` history by source (`Elumia` or `Samsung Health`), modality, exercise, origin template, and date range, plus a case- and accent-insensitive title search, combined with AND, keeping the newest-first order and pagination. Filters are kept while navigating and reset when the app restarts.
 - **No schema or dependency change approved:** These stories add no table, index, database extension, or dependency. Any such need found during technical design requires separate human approval.
 
+### 3.10 Cross-Domain Observatory: Weekly Observatory Briefing (Planned — `US-0028`)
+
+A unified, deterministic cross-domain weekly synthesis computed on request in FastAPI from the user's existing Elumia workouts (`US-0004`), nutrition diary (`US-0020`), and optional archived Samsung Health records (`US-0019`, and seamlessly compatible with future `US-0018`), strictly isolated per user via JWT verification and PostgreSQL `FORCE ROW LEVEL SECURITY`.
+
+- **Transparent Weekly Alignment Score (`0–100`):** Combines three pillars using fixed, disclosed weights — **Training (`40%`)**, **Nutrition (`35%`)**, and **Recovery (`25%`)** — displayed as an Observatory ring with the delta against the previous ISO week (`Δ vs prev week`), pillar breakdown bars, and daily scores across ISO Monday–Sunday weeks in `profiles.timezone`. When one or two pillars have no data for the selected week, their score is `N/A` and the composite score automatically re-normalizes across the available pillars while displaying the active formula clearly; when all three pillars are `N/A`, an explicit empty state is shown instead of `0/100`.
+- **Training pillar (`40%`):** Scored against a user-configurable `weekly_workout_target` stored on `app.profiles` (default `4`, integer `1..14`): `min(100, round(elumia_sessions / target * 100))`. Counts **Elumia workout sessions only** (consistent with Section 3.7; External Activities are never counted in the score and appear only as informational badges in the daily breakdown). Rest days are never penalized in daily Alignment Scores.
+- **Nutrition pillar (`35%`):** Daily quality combines `60%` calorie adherence (`100` within `±10%` of the daily calorie target, linear decay outside) and `40%` protein adherence (`100` at `≥90%` of the daily protein target, proportional below). Weekly Nutrition combines `80%` mean quality across logged days and `20%` logging consistency (`logged_days / elapsed_days`), excluding future days and never penalizing an incomplete current day; returns `N/A` when zero days are logged.
+- **Recovery pillar (`25%`):** Read from `app.health_records` (gracefully `N/A` when watch data is absent): `50%` sleep duration (`7h–9h` = `100`, linear decay below `7h`), `30%` HRV compared against the user's personal rolling 28-day median baseline (re-normalized if insufficient HRV history exists), and `20%` daily steps compared against a user-configurable `daily_step_target` stored on `app.profiles` (default `8,000`, integer `1,000..50,000`).
+- **`Home` placement & full `Weekly Briefing` screen:** Introduces a spacious `Weekly Alignment` hero card at the top of `Home`, replacing the `Account & Preferences` card (full preferences remain in `Profile`, reachable from a compact header shortcut). Tapping the hero card opens the dedicated `Weekly Briefing` screen with previous/next ISO week navigation (`← / →`), quick target editing (`weekly_workout_target`, `daily_step_target`), and day-level drill-downs into existing `Workouts` and `Nutrition` views.
+- **Schema & dependency gate:** Adding the two profile target columns (`weekly_workout_target`, `daily_step_target`) and any read-performance index on `app.health_records` requires explicit schema approval during technical design. No new package dependency is approved by this story.
+
 ## 4. Explicit Exclusions (Out of Scope)
 
 - **Extended template features:** Templates supplied by Elumia, folders, multi-week programs, assigning templates to days, template sharing, and automatic progression suggestions are excluded from `US-0005`.
@@ -166,6 +180,7 @@ Read-only views computed on request from the user's existing Elumia workout data
   - Counting External Activities in the Weekly Workout Summary, streaks, or personal records.
   - Views of daily data, heart rate charts, and automatic matching with Elumia workouts (future ideas `US-0015`, `US-0016`, `US-0017`).
 - **Workout insights limits (`US-0024`–`US-0027`):** Multi-session charts (`US-0008`); secondary muscles per exercise and body silhouette artwork; recommended set volumes or training warnings; automatic progression suggestions; scheduled, notified, emailed, shared, or exported reports; yearly or custom-range reports; searching notes, exercise names, or archived health payloads; saved filter presets; and health archive or nutrition data in any insight.
+- **Cross-Domain Observatory V1 limits (`US-0028`):** User-editable pillar weights or custom sleep-duration targets; AI-generated prose, coaching, or medical advice; counting Samsung Health External Activities toward the Training score; scheduled/background score pre-computation, push notifications, emails, or report exports; a new Precision Dock tab; and multi-month correlation scatter plots (future idea).
 - **Pre-CI E2E harnesses:** Playwright Web E2E, `pgTAP` SQL test runners, and native Detox/Maestro suites are deferred until CI workflows are introduced.
 
 ## 5. Planned Future Roadmap (Subject to Human Approval)
@@ -186,6 +201,10 @@ Workout insights, not yet sequenced against the stories above (Section 3.9), eac
 - **`US-0025` — Weekly Muscle Group Balance:** Weekly strength sets per muscle group on `Home`.
 - **`US-0026` — Monthly Training Report:** On-request monthly report with previous-month comparison.
 - **`US-0027` — Workout History Filters & Search:** Server-side history filters and title search. Also depends on `US-0005` and `US-0014`.
+
+Cross-Domain Observatory, not yet sequenced against the stories above (Section 3.10):
+
+- **`US-0028` — Weekly Observatory Briefing (Alignment Index):** Transparent `0–100` weekly and daily Alignment Score uniting Elumia workouts (`US-0004`), nutrition adherence (`US-0020`), and optional Samsung Health recovery signals (`US-0019`), with a hero card at the top of `Home` replacing the `Account & Preferences` card and a full `Weekly Briefing` screen with week navigation and day drill-downs. Depends on `US-0004` and `US-0020` (and optionally consumes `US-0019` / future `US-0018` data).
 
 Platform hardening, not sequenced against the stories above:
 
@@ -217,6 +236,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
 - Planned `US-0020` Nutrition Core & Saved Meals ([US-0020](../requirements/user-stories/US-0020-nutrition-core.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI (including Open Food Facts proxy/cache contract tests), `@elumia/api-client`, and mobile checks.
 - The health data stories `US-0014`, `US-0019`, and `US-0018` each satisfy their acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks.
 - The planned workout insights stories `US-0024`, `US-0025`, `US-0026`, and `US-0027` each satisfy their acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks, without changing existing Weekly Workout Summary, personal record, or history behavior.
+- Planned `US-0028` Weekly Observatory Briefing ([US-0028](../requirements/user-stories/US-0028-weekly-observatory-briefing.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks, preserving `US-0004` Weekly Workout Summary / PR behavior and `US-0020` Nutrition diary behavior while gracefully handling missing watch or nutrition data.
 - Zero cross-user profile, workout, template, custom-exercise, nutrition, or health data read/write exposure verified at both the FastAPI JWT boundary (`401`) and the PostgreSQL `FORCE ROW LEVEL SECURITY` layer (`elumia_api`).
 - Zero manual DTO duplication between FastAPI Pydantic schemas and `apps/mobile/`.
 
@@ -229,13 +249,14 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
   - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Done`)
   - [US-0014: Samsung Health Export Import & External Activities](../requirements/user-stories/US-0014-samsung-health-export-import.md) (`Done`)
-  - [US-0020: Nutrition Core & Saved Meals](../requirements/user-stories/US-0020-nutrition-core.md) (`Draft`)
+  - [US-0020: Nutrition Core & Saved Meals](../requirements/user-stories/US-0020-nutrition-core.md) (`Done`)
   - [US-0019: Full Health Data Archive from the Samsung Health Export](../requirements/user-stories/US-0019-full-health-data-archive.md) (`In Review`)
   - [US-0018: Health Connect Continuous Sync](../requirements/user-stories/US-0018-health-connect-sync.md) (`Draft`)
-  - [US-0024: Exercise Insights](../requirements/user-stories/US-0024-exercise-insights.md) (`Draft`)
+  - [US-0024: Exercise Insights](../requirements/user-stories/US-0024-exercise-insights.md) (`Done`)
   - [US-0025: Weekly Muscle Group Balance](../requirements/user-stories/US-0025-weekly-muscle-group-balance.md) (`Draft`)
   - [US-0026: Monthly Training Report](../requirements/user-stories/US-0026-monthly-training-report.md) (`Draft`)
   - [US-0027: Workout History Filters & Search](../requirements/user-stories/US-0027-workout-history-filters-search.md) (`Draft`)
+  - [US-0028: Weekly Observatory Briefing — Alignment Index](../requirements/user-stories/US-0028-weekly-observatory-briefing.md) (`Done`)
 - **Design Documents:**
   - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0114`
 - **Tracking Issue:** `#173`
 - **Parent User Story:** `US-0024` (`#169`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0113`
 - **Size estimate:** `4 files / ~290 lines`
@@ -17,8 +17,8 @@ Add the route `/(app)/workouts/insights/[exerciseId]` and `ExerciseInsightsView`
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md), [apps/mobile/README.md](../../../apps/mobile/README.md)
-  - [us-0024-exercise-insights.md](../../designs/features/us-0024-exercise-insights.md) — Sections 4.1–4.4 (lines 214–247)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md), [apps/mobile/README.md](../../../../../apps/mobile/README.md)
+  - [us-0024-exercise-insights.md](../../../../designs/features/us-0024-exercise-insights.md) — Sections 4.1–4.4 (lines 214–247)
   - `apps/mobile/src/features/workouts/TemplatesPanel.tsx` (focus reload and error pattern); `apps/mobile/src/app/(app)/workouts/exercises.tsx` lines 336–342 (back pattern)
 - **Files to create / modify:**
   - Create `apps/mobile/src/app/(app)/workouts/insights/[exerciseId].tsx`

@@ -29,6 +29,8 @@ import {
   TIMEZONE_OPTIONS,
   withCurrentOption,
 } from '@/features/profile/preferences';
+import { parseTarget, STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
+import { useDraft } from '@/features/profile/useDraft';
 import type { CachedAppearance } from '@/features/theme/appearance-storage';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
@@ -143,26 +145,27 @@ function ProfileForm({
   const pathname = usePathname();
   const router = useRouter();
 
-  const [displayName, setDisplayName] = useState(savedProfile?.display_name ?? '');
-  const [locale, setLocale] = useState(savedProfile?.locale ?? 'en');
-  const [timezone, setTimezone] = useState(savedProfile?.timezone ?? 'UTC');
-  const [unitSystem, setUnitSystem] = useState<UnitSystem>(
-    savedProfile?.unit_system ?? 'metric',
-  );
-  const [avatarStyle, setAvatarStyle] = useState<DiceBearStyle>(
+  const [displayName, setDisplayName] = useDraft(savedProfile?.display_name ?? '');
+  const [locale, setLocale] = useDraft(savedProfile?.locale ?? 'en');
+  const [timezone, setTimezone] = useDraft(savedProfile?.timezone ?? 'UTC');
+  const [unitSystem, setUnitSystem] = useDraft<UnitSystem>(savedProfile?.unit_system ?? 'metric');
+  const savedWorkoutTarget = savedProfile?.weekly_workout_target ?? WORKOUT_TARGET.fallback;
+  const savedStepTarget = savedProfile?.daily_step_target ?? STEP_TARGET.fallback;
+  const [workoutTarget, setWorkoutTarget] = useDraft(String(savedWorkoutTarget));
+  const [stepTarget, setStepTarget] = useDraft(String(savedStepTarget));
+  const [avatarStyle, setAvatarStyle] = useDraft<DiceBearStyle>(
     parsedAvatar?.style ?? DEFAULT_DICEBEAR_STYLE,
   );
-  const [avatarSeed, setAvatarSeed] = useState<string>(
-    () => parsedAvatar?.seed ?? generateClientAvatarSeed(),
-  );
+  const [fallbackAvatarSeed] = useState(generateClientAvatarSeed);
+  const [avatarSeed, setAvatarSeed] = useDraft(parsedAvatar?.seed ?? fallbackAvatarSeed);
   const [avatarTouched, setAvatarTouched] = useState(false);
-  const [themeMode, setThemeMode] = useState<ThemeMode>(
+  const [themeMode, setThemeMode, resetThemeMode] = useDraft<ThemeMode>(
     savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
   );
-  const [darkTheme, setDarkTheme] = useState<DarkThemeId>(
+  const [darkTheme, setDarkTheme, resetDarkTheme] = useDraft<DarkThemeId>(
     savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
   );
-  const [lightTheme, setLightTheme] = useState<LightThemeId>(
+  const [lightTheme, setLightTheme, resetLightTheme] = useDraft<LightThemeId>(
     savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
   );
 
@@ -192,12 +195,11 @@ function ProfileForm({
       return;
     }
     hasUnsavedThemePreviewRef.current = false;
-    const saved = savedAppearanceRef.current;
-    setThemeMode(saved.themeMode);
-    setDarkTheme(saved.darkTheme);
-    setLightTheme(saved.lightTheme);
-    previewAppearance(saved);
-  }, [previewAppearance]);
+    resetThemeMode();
+    resetDarkTheme();
+    resetLightTheme();
+    previewAppearance(savedAppearanceRef.current);
+  }, [previewAppearance, resetDarkTheme, resetLightTheme, resetThemeMode]);
 
   const isProfileRoute =
     pathname === '/profile' ||
@@ -257,15 +259,22 @@ function ProfileForm({
 
   const handleSave = async () => {
     const trimmedName = displayName.trim();
+    const nextWorkoutTarget = parseTarget(workoutTarget, WORKOUT_TARGET);
+    const nextStepTarget = parseTarget(stepTarget, STEP_TARGET);
+    const errors: Record<string, string> = {};
     if (trimmedName.length === 0) {
-      setFieldErrors({ display_name: 'Display name is required.' });
-      onClearSuccess();
-      return;
+      errors.display_name = 'Display name is required.';
+    } else if (trimmedName.length > MAX_DISPLAY_NAME_LENGTH) {
+      errors.display_name = `Display name must be ${MAX_DISPLAY_NAME_LENGTH} characters or fewer.`;
     }
-    if (trimmedName.length > MAX_DISPLAY_NAME_LENGTH) {
-      setFieldErrors({
-        display_name: `Display name must be ${MAX_DISPLAY_NAME_LENGTH} characters or fewer.`,
-      });
+    if (nextWorkoutTarget === null) {
+      errors.weekly_workout_target = WORKOUT_TARGET.errorText;
+    }
+    if (nextStepTarget === null) {
+      errors.daily_step_target = STEP_TARGET.errorText;
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
       onClearSuccess();
       return;
     }
@@ -292,6 +301,14 @@ function ProfileForm({
 
     if (unitSystem !== savedProfile?.unit_system) {
       body.unit_system = unitSystem;
+    }
+
+    if (nextWorkoutTarget !== null && nextWorkoutTarget !== savedWorkoutTarget) {
+      body.weekly_workout_target = nextWorkoutTarget;
+    }
+
+    if (nextStepTarget !== null && nextStepTarget !== savedStepTarget) {
+      body.daily_step_target = nextStepTarget;
     }
 
     if ((parsedAvatar !== null || avatarTouched) && currentAvatarUrl !== savedProfile?.avatar_url) {
@@ -584,6 +601,30 @@ function ProfileForm({
             </Text>
           ) : null}
         </View>
+
+        <FormField
+          label="Weekly workout target"
+          value={workoutTarget}
+          onChangeText={setWorkoutTarget}
+          monospace
+          keyboardType="number-pad"
+          helperText={WORKOUT_TARGET.helperText}
+          error={fieldErrors.weekly_workout_target}
+          editable={!saving}
+          testID="profile-workout-target-input"
+        />
+
+        <FormField
+          label="Daily step target"
+          value={stepTarget}
+          onChangeText={setStepTarget}
+          monospace
+          keyboardType="number-pad"
+          helperText={STEP_TARGET.helperText}
+          error={fieldErrors.daily_step_target}
+          editable={!saving}
+          testID="profile-step-target-input"
+        />
       </ObservatoryCard>
 
       <ObservatoryCard
@@ -658,6 +699,8 @@ export default function ProfileScreen() {
   const { colors, commitAppearance } = useTheme();
   const savedProfile = me?.profile ?? null;
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  // Remounting after a Profile save drops the drafts in favour of the server values.
+  const [formVersion, setFormVersion] = useState(0);
 
   const handleSaved = (nextMe: MeResponse) => {
     setMeProfile(nextMe);
@@ -669,6 +712,7 @@ export default function ProfileScreen() {
       });
     }
     setSaveSuccess('Profile updated.');
+    setFormVersion((version) => version + 1);
   };
 
   return (
@@ -693,7 +737,7 @@ export default function ProfileScreen() {
       ) : null}
 
       <ProfileForm
-        key={savedProfile?.updated_at ?? 'initial'}
+        key={formVersion}
         savedProfile={savedProfile}
         saveSuccess={saveSuccess}
         onSaved={handleSaved}
