@@ -131,3 +131,31 @@ jest.mock('@supabase/supabase-js', () => ({
     },
   })),
 }));
+
+// shortcut: hand-kept list of the react-native exports src/ imports; add new ones here, or the
+// first test of a file that renders them pays the cost again.
+// React Native's index loads each export on first access. With a cold transform cache (every
+// CI run), Babel then compiles those modules inside a file's first test, against its timeout.
+// Reading them here moves that cost to suite setup.
+const reactNative = require('react-native');
+for (const name of [
+  'ActivityIndicator',
+  'AppState',
+  'Appearance',
+  'BackHandler',
+  'Dimensions',
+  'KeyboardAvoidingView',
+  'Modal',
+  'Platform',
+  'Pressable',
+  'ScrollView',
+  'SectionList',
+  'StyleSheet',
+  'Text',
+  'TextInput',
+  'View',
+  'useColorScheme',
+  'useWindowDimensions',
+]) {
+  void reactNative[name];
+}
