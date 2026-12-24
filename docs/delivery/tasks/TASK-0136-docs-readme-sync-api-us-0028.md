@@ -5,7 +5,7 @@
 - **ID:** `TASK-0136`
 - **Tracking Issue:** `#207`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0127`
 - **Size estimate:** `5 files / ~90 lines`
@@ -47,4 +47,4 @@ Update the README contracts of `supabase/`, `apps/api/`, and `packages/api-clien
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; 3 doc-accuracy findings resolved).
