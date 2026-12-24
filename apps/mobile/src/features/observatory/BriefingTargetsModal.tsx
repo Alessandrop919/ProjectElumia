@@ -6,16 +6,11 @@ import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { parseTarget, STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient, upsertMyProfile } from '@/lib/api';
 
 const SAVE_ERROR = 'Unable to save your targets. Check your connection and try again.';
-
-// Same rule and messages as the Profile fields.
-function parseTarget(text: string, min: number, max: number): number | null {
-  const value = /^\d+$/.test(text.trim()) ? Number(text) : NaN;
-  return value >= min && value <= max ? value : null;
-}
 
 export function BriefingTargetsModal({
   onClose,
@@ -27,9 +22,11 @@ export function BriefingTargetsModal({
   const { colors } = useTheme();
   const { me, setMeProfile } = useAuth();
   const [workoutTarget, setWorkoutTarget] = useState(
-    String(me?.profile?.weekly_workout_target ?? 4),
+    String(me?.profile?.weekly_workout_target ?? WORKOUT_TARGET.fallback),
   );
-  const [stepTarget, setStepTarget] = useState(String(me?.profile?.daily_step_target ?? 8000));
+  const [stepTarget, setStepTarget] = useState(
+    String(me?.profile?.daily_step_target ?? STEP_TARGET.fallback),
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -47,16 +44,16 @@ export function BriefingTargetsModal({
       return;
     }
 
-    const workouts = parseTarget(workoutTarget, 1, 14);
-    const steps = parseTarget(stepTarget, 1000, 50000);
+    const workouts = parseTarget(workoutTarget, WORKOUT_TARGET);
+    const steps = parseTarget(stepTarget, STEP_TARGET);
     setSubmitError(null);
     if (workouts === null || steps === null) {
       const errors: Record<string, string> = {};
       if (workouts === null) {
-        errors.weekly_workout_target = 'Enter a whole number from 1 to 14.';
+        errors.weekly_workout_target = WORKOUT_TARGET.errorText;
       }
       if (steps === null) {
-        errors.daily_step_target = 'Enter a whole number from 1000 to 50000.';
+        errors.daily_step_target = STEP_TARGET.errorText;
       }
       setFieldErrors(errors);
       return;
@@ -118,7 +115,7 @@ export function BriefingTargetsModal({
                 onChangeText={setWorkoutTarget}
                 monospace
                 keyboardType="number-pad"
-                helperText="Workouts per week, 1 to 14."
+                helperText={WORKOUT_TARGET.helperText}
                 error={fieldErrors.weekly_workout_target}
                 editable={!saving}
                 testID="briefing-targets-workout-input"
@@ -129,7 +126,7 @@ export function BriefingTargetsModal({
                 onChangeText={setStepTarget}
                 monospace
                 keyboardType="number-pad"
-                helperText="Steps per day, 1000 to 50000."
+                helperText={STEP_TARGET.helperText}
                 error={fieldErrors.daily_step_target}
                 editable={!saving}
                 testID="briefing-targets-step-input"

@@ -15,7 +15,7 @@ Governed by [ADR-0002](../../docs/architecture/adr/ADR-0002-session-persistence-
   - `src/lib/` — `session-storage.ts`, `supabase.ts`, `api.ts` (`@elumia/api-client` + `401` sign-out).
   - `src/features/auth/` — `AuthProvider.tsx`, `deep-links.ts`, `device-defaults.ts`.
   - `src/features/theme/` — `ThemeProvider.tsx`, `tokens.ts`, `appearance-storage.ts`.
-  - `src/features/profile/` — `avatar.ts` (DiceBear `9.x`, initials), `preferences.ts`, `regions.ts`.
+  - `src/features/profile/` — `avatar.ts` (DiceBear `9.x`, initials), `preferences.ts`, `regions.ts`, `targets.ts` (activity target rules), `useDraft.ts` (form fields that keep unsaved edits across outside profile updates).
   - `src/features/workouts/` — `WorkoutLogger.tsx`, `WorkoutEditor.tsx`, `TemplateEditor.tsx`, `TemplatesPanel.tsx`, `HistoryPanel.tsx`, `ExerciseInsightsView.tsx`, `ExerciseHistoryList.tsx`, `units.ts`, `open-history.ts`.
   - `src/features/nutrition/` — `DailyNutritionCard.tsx`, `DiaryPanel.tsx`, `EditDiaryEntryModal.tsx`, `CustomFoodsPanel.tsx`, `CustomFoodForm.tsx`, `SavedMealsPanel.tsx`, `SavedMealEditor.tsx`, `BarcodeScannerView.{native,web}.tsx`, `BarcodeScannerView.d.ts`, `formatting.ts`, `open-nutrition-diary.ts`.
   - `src/features/health/` — `useSamsungImport.ts`, `chunk-plan.ts`, `resume-store.ts`, `export-zip.ts`, `IntegrationsScreen.tsx`, `ConsentScreen.tsx`, `ExternalActivityDetail.tsx`.
