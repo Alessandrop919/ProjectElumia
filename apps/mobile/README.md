@@ -19,6 +19,7 @@ Governed by [ADR-0002](../../docs/architecture/adr/ADR-0002-session-persistence-
   - `src/features/workouts/` — `WorkoutLogger.tsx`, `WorkoutEditor.tsx`, `TemplateEditor.tsx`, `TemplatesPanel.tsx`, `HistoryPanel.tsx`, `ExerciseInsightsView.tsx`, `ExerciseHistoryList.tsx`, `units.ts`, `open-history.ts`.
   - `src/features/nutrition/` — `DailyNutritionCard.tsx`, `DiaryPanel.tsx`, `EditDiaryEntryModal.tsx`, `CustomFoodsPanel.tsx`, `CustomFoodForm.tsx`, `SavedMealsPanel.tsx`, `SavedMealEditor.tsx`, `BarcodeScannerView.{native,web}.tsx`, `BarcodeScannerView.d.ts`, `formatting.ts`, `open-nutrition-diary.ts`.
   - `src/features/health/` — `useSamsungImport.ts`, `chunk-plan.ts`, `resume-store.ts`, `export-zip.ts`, `IntegrationsScreen.tsx`, `ConsentScreen.tsx`, `ExternalActivityDetail.tsx`.
+  - `src/features/observatory/` — `AlignmentRing.tsx`.
   - `src/components/` — `Button.tsx`, `ElumiaLogo.tsx`, `ScreenContainer.tsx`, `ObservatoryCard.tsx`, `SelectField.tsx`, `UserAvatar.tsx` (10 primitives total).
 
 ## Invariants
