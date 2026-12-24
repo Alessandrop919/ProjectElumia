@@ -256,7 +256,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0025: Weekly Muscle Group Balance](../requirements/user-stories/US-0025-weekly-muscle-group-balance.md) (`Draft`)
   - [US-0026: Monthly Training Report](../requirements/user-stories/US-0026-monthly-training-report.md) (`Draft`)
   - [US-0027: Workout History Filters & Search](../requirements/user-stories/US-0027-workout-history-filters-search.md) (`Draft`)
-  - [US-0028: Weekly Observatory Briefing — Alignment Index](../requirements/user-stories/US-0028-weekly-observatory-briefing.md) (`Draft`)
+  - [US-0028: Weekly Observatory Briefing — Alignment Index](../requirements/user-stories/US-0028-weekly-observatory-briefing.md) (`Done`)
 - **Design Documents:**
   - [Frontend Design System & Space Theme Specification](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)
