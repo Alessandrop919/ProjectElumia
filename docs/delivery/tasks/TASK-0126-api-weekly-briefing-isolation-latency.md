@@ -5,7 +5,7 @@
 - **ID:** `TASK-0126`
 - **Tracking Issue:** `#197`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0121`, `TASK-0125`
 - **Size estimate:** `0 files / ~0 lines`
@@ -51,4 +51,7 @@ Prove across all sources that one user's data never affects another's briefing, 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- **Latency (`AC-13`), 2026-12-24:** p50 44.3 ms, **p95 48.2 ms**, max 51.8 ms against the 150 ms goal.
+  - Conditions: local Supabase and API (uvicorn, one process, no reload) on Windows; 5 warm-up then 100 sequential HTTP requests for `week_start=2026-12-14`, the latest week with data.
+  - Data: the `US-0019` verification export (102,962 records), imported through the web client into a local test account. That account has no workouts or meals logged in the app.
+- [x] Independent review verdict: `PASS` (no findings).
