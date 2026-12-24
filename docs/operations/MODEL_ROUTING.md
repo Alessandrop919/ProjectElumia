@@ -46,7 +46,7 @@ Subagents must not implicitly inherit the parent conversation's model. For each 
 
 **Mandatory Deep (regardless of size):** changes to `supabase/` migrations (especially irreversible data migrations), RLS policies, RBAC/permissions, Auth/Storage configuration, secrets handling, CI/CD workflows with secrets (`.github/workflows/`), API authentication, authorization and validation of user-owned data, or adding or upgrading dependencies.
 
-Exception: a read-only endpoint on user-owned data, with no change to authentication, RLS, or schema, uses a `Standard` implementer and a `Deep` reviewer. Every other Mandatory Deep scope keeps a `Deep` implementer and reviewer.
+Exception: a read-only endpoint on user-owned data, with no change to authentication, RLS, or schema and no other Mandatory Deep item, uses a `Standard` implementer and a `Deep` reviewer. Every other Mandatory Deep scope keeps a `Deep` implementer and reviewer.
 
 When in doubt between two tiers, pick the lower one and rely on escalation (Rule 2), except for Mandatory Deep scopes.
 

@@ -42,4 +42,4 @@
 
 ## Review
 
-- [x] Independent review verdict: `PASS` (round 1, `Deep`; two `Nice to have` items left to the human, see Issue comment).
+- [x] Independent review verdict: `PASS` (round 1, `Deep`; two `Nice to have` items applied afterwards on the user's request, including `harness/antigravity.md`, outside the original File Scope; re-reviewed in round 2: `PASS`).
