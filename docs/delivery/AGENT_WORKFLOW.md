@@ -46,7 +46,7 @@ This document defines how multiple AI agents collaborate with the human user on 
 ### Phase 7 — Closure (DoD) and Final Human Gate
 1. Verify [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) and update [docs/INDEX.md](../INDEX.md) if permanent documents were added, moved, or removed.
 2. Synchronize task status, GitHub Issue, and PR flow per [AGENTS.md](../../AGENTS.md) and [`github-task-runner`](../../.agents/skills/github-task-runner/SKILL.md), then deliver a concise summary to the user (modified files, verification results, Issue/PR links, and open items).
-3. **Human Gate:** final review and merge into `main` remain with the human (direct commits or pushes to `main` are prohibited). Merging closes the linked task Issues, after which `post-merge-sweep` runs `task-sync sweep` via PR to mark merged tasks `Done` and archive them.
+3. **Human Gate:** final review and merge into `main` remain with the human (direct commits or pushes to `main` are prohibited). Merging closes the linked task Issues, after which `post-merge-sweep` runs `task-sync sweep` via PR to mark merged tasks `Done` and archive them; that sweep PR (docs-only, bot-generated) is merged automatically once CI passes and its branch is deleted.
 
 ## Handoff Rules
 
