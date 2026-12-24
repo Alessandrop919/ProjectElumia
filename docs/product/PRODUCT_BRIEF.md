@@ -249,7 +249,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
   - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Done`)
   - [US-0014: Samsung Health Export Import & External Activities](../requirements/user-stories/US-0014-samsung-health-export-import.md) (`Done`)
-  - [US-0020: Nutrition Core & Saved Meals](../requirements/user-stories/US-0020-nutrition-core.md) (`Draft`)
+  - [US-0020: Nutrition Core & Saved Meals](../requirements/user-stories/US-0020-nutrition-core.md) (`Done`)
   - [US-0019: Full Health Data Archive from the Samsung Health Export](../requirements/user-stories/US-0019-full-health-data-archive.md) (`In Review`)
   - [US-0018: Health Connect Continuous Sync](../requirements/user-stories/US-0018-health-connect-sync.md) (`Draft`)
   - [US-0024: Exercise Insights](../requirements/user-stories/US-0024-exercise-insights.md) (`Done`)

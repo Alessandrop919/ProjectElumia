@@ -2,7 +2,7 @@
 
 - **ID:** `US-0020`
 - **Tracking Issue:** `#144`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 1 (Phase 7) and Section 3.8 (*Nutrition Core & Saved Meals*)
@@ -107,26 +107,26 @@ High-level functional workstreams, to be split into atomic single-area tasks obe
 8. `expo-camera` native barcode scanner integration with permission/fallback states and Web compatibility (`apps/mobile`).
 9. Mobile Saved Meals list/editor, "Save slot as meal", and "Apply Saved Meal" flows (`apps/mobile`).
 10. EGM `README.md` contracts and `docs/INDEX.md` synchronization (`docs`).
-- [ ] [`TASK-0091`](../../delivery/tasks/archive/US-0020/TASK-0091-supabase-nutrition-core-schema-rls.md) (`#145`)
-- [ ] [`TASK-0092`](../../delivery/tasks/archive/US-0020/TASK-0092-supabase-saved-meals-schema-rls.md) (`#146`)
-- [ ] [`TASK-0093`](../../delivery/tasks/archive/US-0020/TASK-0093-api-open-food-facts-client-config-errors.md) (`#147`)
-- [ ] [`TASK-0094`](../../delivery/tasks/archive/US-0020/TASK-0094-api-nutrition-pydantic-schemas.md) (`#148`)
-- [ ] [`TASK-0095`](../../delivery/tasks/archive/US-0020/TASK-0095-api-nutrition-foods-router.md) (`#149`)
-- [ ] [`TASK-0096`](../../delivery/tasks/archive/US-0020/TASK-0096-api-nutrition-diary-router.md) (`#150`)
-- [ ] [`TASK-0097`](../../delivery/tasks/archive/US-0020/TASK-0097-api-saved-meals-router.md) (`#151`)
-- [ ] [`TASK-0098`](../../delivery/tasks/archive/US-0020/TASK-0098-api-main-wiring-and-rls-integration-tests.md) (`#152`)
-- [ ] [`TASK-0099`](../../delivery/tasks/archive/US-0020/TASK-0099-api-client-nutrition-openapi-codegen.md) (`#153`)
-- [ ] [`TASK-0100`](../../delivery/tasks/archive/US-0020/TASK-0100-mobile-nutrition-shell-and-dock-tab.md) (`#154`)
-- [ ] [`TASK-0101`](../../delivery/tasks/archive/US-0020/TASK-0101-mobile-home-nutrition-card-and-targets-screen.md) (`#155`)
-- [ ] [`TASK-0102`](../../delivery/tasks/archive/US-0020/TASK-0102-mobile-diary-panel-and-edit-entry-modal.md) (`#156`)
-- [ ] [`TASK-0103`](../../delivery/tasks/archive/US-0020/TASK-0103-mobile-custom-foods-panel-and-screens.md) (`#157`)
-- [ ] [`TASK-0104`](../../delivery/tasks/archive/US-0020/TASK-0104-mobile-food-lookup-screen.md) (`#158`)
-- [ ] [`TASK-0105`](../../delivery/tasks/archive/US-0020/TASK-0105-mobile-install-expo-camera-config.md) (`#159`)
-- [ ] [`TASK-0106`](../../delivery/tasks/archive/US-0020/TASK-0106-mobile-barcode-scanner-view-and-screen.md) (`#160`)
-- [ ] [`TASK-0107`](../../delivery/tasks/archive/US-0020/TASK-0107-mobile-saved-meals-panel-and-index-wiring.md) (`#161`)
-- [ ] [`TASK-0108`](../../delivery/tasks/archive/US-0020/TASK-0108-mobile-saved-meal-editor-and-screens.md) (`#162`)
-- [ ] [`TASK-0109`](../../delivery/tasks/archive/US-0020/TASK-0109-docs-egm-readme-sync-supabase-api-client.md) (`#163`)
-- [ ] [`TASK-0110`](../../delivery/tasks/archive/US-0020/TASK-0110-docs-egm-readme-sync-mobile-us-0020.md) (`#164`)
+- [x] [`TASK-0091`](../../delivery/tasks/archive/US-0020/TASK-0091-supabase-nutrition-core-schema-rls.md) (`#145`)
+- [x] [`TASK-0092`](../../delivery/tasks/archive/US-0020/TASK-0092-supabase-saved-meals-schema-rls.md) (`#146`)
+- [x] [`TASK-0093`](../../delivery/tasks/archive/US-0020/TASK-0093-api-open-food-facts-client-config-errors.md) (`#147`)
+- [x] [`TASK-0094`](../../delivery/tasks/archive/US-0020/TASK-0094-api-nutrition-pydantic-schemas.md) (`#148`)
+- [x] [`TASK-0095`](../../delivery/tasks/archive/US-0020/TASK-0095-api-nutrition-foods-router.md) (`#149`)
+- [x] [`TASK-0096`](../../delivery/tasks/archive/US-0020/TASK-0096-api-nutrition-diary-router.md) (`#150`)
+- [x] [`TASK-0097`](../../delivery/tasks/archive/US-0020/TASK-0097-api-saved-meals-router.md) (`#151`)
+- [x] [`TASK-0098`](../../delivery/tasks/archive/US-0020/TASK-0098-api-main-wiring-and-rls-integration-tests.md) (`#152`)
+- [x] [`TASK-0099`](../../delivery/tasks/archive/US-0020/TASK-0099-api-client-nutrition-openapi-codegen.md) (`#153`)
+- [x] [`TASK-0100`](../../delivery/tasks/archive/US-0020/TASK-0100-mobile-nutrition-shell-and-dock-tab.md) (`#154`)
+- [x] [`TASK-0101`](../../delivery/tasks/archive/US-0020/TASK-0101-mobile-home-nutrition-card-and-targets-screen.md) (`#155`)
+- [x] [`TASK-0102`](../../delivery/tasks/archive/US-0020/TASK-0102-mobile-diary-panel-and-edit-entry-modal.md) (`#156`)
+- [x] [`TASK-0103`](../../delivery/tasks/archive/US-0020/TASK-0103-mobile-custom-foods-panel-and-screens.md) (`#157`)
+- [x] [`TASK-0104`](../../delivery/tasks/archive/US-0020/TASK-0104-mobile-food-lookup-screen.md) (`#158`)
+- [x] [`TASK-0105`](../../delivery/tasks/archive/US-0020/TASK-0105-mobile-install-expo-camera-config.md) (`#159`)
+- [x] [`TASK-0106`](../../delivery/tasks/archive/US-0020/TASK-0106-mobile-barcode-scanner-view-and-screen.md) (`#160`)
+- [x] [`TASK-0107`](../../delivery/tasks/archive/US-0020/TASK-0107-mobile-saved-meals-panel-and-index-wiring.md) (`#161`)
+- [x] [`TASK-0108`](../../delivery/tasks/archive/US-0020/TASK-0108-mobile-saved-meal-editor-and-screens.md) (`#162`)
+- [x] [`TASK-0109`](../../delivery/tasks/archive/US-0020/TASK-0109-docs-egm-readme-sync-supabase-api-client.md) (`#163`)
+- [x] [`TASK-0110`](../../delivery/tasks/archive/US-0020/TASK-0110-docs-egm-readme-sync-mobile-us-0020.md) (`#164`)
 
 ## Definition of Ready Checklist
 
