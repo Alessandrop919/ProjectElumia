@@ -118,6 +118,93 @@ test('PowerShell commands allow Windows paths and block Git/gh mutations', () =>
   assert.equal(decide(pwsh('git `\r\npush')).decision, 'deny');
 });
 
+// Apostrophe, unbalanced backtick/parentheses, and Git text: all literal in a quoted heredoc.
+const HEREDOC_BODY = "it's a `tick ((\ngit commit -m x\ngit push";
+
+const ALLOWED_HEREDOCS = [
+  ['cd + cat > f', `cd apps/api && cat > f.md <<'EOF'\n${HEREDOC_BODY}\nEOF`],
+  ['cat >> f', `cat >> f.md <<'EOF'\n${HEREDOC_BODY}\nEOF\n`],
+  ['cd + python -', `cd "/c/my dir" && python - <<'EOF'\n${HEREDOC_BODY}\nEOF`],
+  ['cd ; python3 - with redirects', `cd 'a b'; python3 - <<'EOF' > out.txt 2>&1\n${HEREDOC_BODY}\nEOF`],
+  ['node -', `node - <<'EOF'\n${HEREDOC_BODY}\nEOF`],
+  ['tee with a redirect touching the delimiter', `tee a.md <<'EOF'>/dev/null\n${HEREDOC_BODY}\nEOF`],
+  ['double-quoted delimiter', `cat > f.md <<"EOF"\n${HEREDOC_BODY}\nEOF`],
+  ['<<- with a tab-indented delimiter', `cat > f.md <<-'EOF'\n\t${HEREDOC_BODY}\n\t\tEOF`],
+  ['safe command after the delimiter', `cat > f.md <<'EOF'\n${HEREDOC_BODY}\nEOF\ngit status --short`],
+];
+
+for (const [label, command] of ALLOWED_HEREDOCS) {
+  test(`checkCommand allows quoted heredoc: ${label}`, () => {
+    assert.equal(checkCommand(command), null);
+    assert.equal(decide(bash(command)).decision, 'allow');
+  });
+}
+
+const HEREDOC_PUSH = "<<'EOF'\ngit push\nEOF";
+
+const DENIED_HEREDOCS = [
+  ['bash -c "$(cat ...)"', `bash -c "$(cat ${HEREDOC_PUSH}\n)"`],
+  ['eval "$(cat ...)"', `eval "$(cat ${HEREDOC_PUSH}\n)"`],
+  ['backtick substitution', `eval \`cat ${HEREDOC_PUSH}\n\``],
+  ['nested bash -c', `bash -c "cat ${HEREDOC_PUSH}"`],
+  ['nested bash -c feeding a shell', `bash -c "bash ${HEREDOC_PUSH}"`],
+  ['source /dev/stdin', `source /dev/stdin ${HEREDOC_PUSH}`],
+  ['. /dev/stdin', `. /dev/stdin ${HEREDOC_PUSH}`],
+  ['bash', `bash ${HEREDOC_PUSH}`],
+  ['cd && bash', `cd apps/api && bash ${HEREDOC_PUSH}`],
+  ['env bash', `env bash ${HEREDOC_PUSH}`],
+  ['"$SHELL"', `"$SHELL" ${HEREDOC_PUSH}`],
+  ['cmd', `cmd ${HEREDOC_PUSH}`],
+  ['path as command name', `./cat ${HEREDOC_PUSH}`],
+  ['assignment prefix', `PATH=. cat ${HEREDOC_PUSH}`],
+  ['pipe to sh', "cat <<'EOF' | sh\ngit push\nEOF"],
+  ['pipe continued after the delimiter', "cat <<'EOF' |\ngit push\nEOF\nbash"],
+  ['subshell on one line', "(cat <<'EOF'\ngit push\nEOF\n) | bash"],
+  ['subshell opened on an earlier line', "(\ncat <<'EOF'\ngit push\nEOF\n) | bash"],
+  ['group on one line', "{ cat <<'EOF'\ngit push\nEOF\n} | bash"],
+  ['group opened on an earlier line', "{\ncat <<'EOF'\ngit push\nEOF\n} | bash"],
+  ['while loop', "while read -r x; do\ncat <<'EOF'\ngit push\nEOF\ndone | bash"],
+  ['if block', "if true; then\ncat <<'EOF'\ngit push\nEOF\nfi | bash"],
+  ['earlier exec redirect', "exec > >(bash)\ncat <<'EOF'\ngit push\nEOF"],
+  ['process substitution target', "cat <<'EOF' > >(bash)\ngit push\nEOF"],
+  ['backslash-newline hiding a pipe', "cat <<'EOF' \\\n| bash\ngit push\nEOF"],
+  ['delimiter with an unquoted suffix', "cat <<'EOF'X\nbody\nEOFX\ngit push\nEOF"],
+  ['arithmetic shift', "((1<<'x'))\ngit push\nx"],
+  ['comment before the heredoc', "cat # <<'EOF'\ngit push\nEOF"],
+  ['quoted heredoc text', "cat \"<<'EOF'\"\ngit push\nEOF"],
+  ['here-string', "cat <<<'EOF'\ngit push\nEOF"],
+  ['two heredocs', "cat <<'A' <<'B'\nA\nB\ngit push\nA"],
+  ['unquoted delimiter with substitution', 'cat <<EOF\n$(git push)\nEOF'],
+  ['substitution on the opening line', "cat \"$(git push)\" <<'EOF'\nbody\nEOF"],
+  ['git commit on the opening line', "git commit -F - <<'EOF'\nmsg\nEOF"],
+  ['git push chained on the opening line', "cat <<'EOF' && git push\nbody\nEOF"],
+  ['git push after the delimiter', "cat > f.md <<'EOF'\nbody\nEOF\ngit push"],
+  ['git push after a tab-indented delimiter', "cat <<-'EOF'\nbody\n\tEOF\ngit push\nEOF"],
+  ['missing closing delimiter', "cat > f.md <<'EOF'\ngit push"],
+  ['closing delimiter with trailing space', "cat > f.md <<'EOF'\ngit push\nEOF "],
+  ['tab-indented delimiter without <<-', "cat > f.md <<'EOF'\ngit push\n\tEOF"],
+  ['carriage return in the command', "cat > f.md <<'EOF'\r\ngit push\r\nEOF"],
+  ['interpreter with a script argument', "python run.py <<'EOF'\ngit push\nEOF"],
+  ['interpreter with an extra argument', "node - x <<'EOF'\ngit push\nEOF"],
+];
+
+for (const [label, command] of DENIED_HEREDOCS) {
+  test(`checkCommand denies heredoc: ${label}`, () => {
+    assert.equal(typeof checkCommand(command), 'string');
+    assert.equal(decide(bash(command)).decision, 'deny');
+  });
+}
+
+test('PowerShell never skips heredoc-like bodies', () => {
+  assert.equal(decide(pwsh(`cat ${HEREDOC_PUSH}`)).decision, 'deny');
+});
+
+test('heredoc opener matching stays fast on a long non-matching line', () => {
+  const start = performance.now();
+  checkCommand(`cat ${"a'b' ".repeat(20000)}| <<'EOF'\nx\nEOF`);
+  assert.ok(performance.now() - start < 2000);
+});
+
 const ALLOWED_WRITES = [
   'apps/api/src/main.py',
   'apps\\mobile\\App.tsx',
