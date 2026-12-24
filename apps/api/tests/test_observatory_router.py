@@ -9,11 +9,11 @@ import httpx
 import pytest
 from conftest import ES256KeyPair, FakeClock, is_local_supabase_postgres_reachable
 from fastapi.testclient import TestClient
-from test_activity_history import _exercise_ids
-from test_rls_integration import (  # noqa: F401 - templates_api is a fixture
+from rls_helpers import (  # noqa: F401 - templates_api is a fixture
     _TemplatesApi,
     templates_api,
 )
+from test_activity_history import _exercise_ids
 from test_workouts import _build_test_app, _FakeWorkoutsPool, _make_jwks_client
 
 from api.main import app

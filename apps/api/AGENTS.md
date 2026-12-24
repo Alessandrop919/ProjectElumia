@@ -18,9 +18,11 @@ uv run pytest -rs                              # unit tests + local Supabase RLS
 uv run python scripts/export_openapi.py --check # verify OpenAPI 3.1 contract has zero drift
 ```
 
+`ruff format` is not a repository check; do not run it or report it.
+
 When changing FastAPI routes, request/response schemas, or error contracts:
 1. Re-export the OpenAPI spec: `uv run python scripts/export_openapi.py`
-2. Regenerate and rebuild `@elumia/api-client` (`pnpm --filter @elumia/api-client run build`) so `apps/mobile/` stays synchronized.
+2. Regenerate and rebuild `@elumia/api-client` (`pnpm --filter @elumia/api-client run generate`, then `pnpm --filter @elumia/api-client run build`) so `apps/mobile/` stays synchronized.
 
 ## Security, Auth & Database Invariants
 
@@ -36,4 +38,4 @@ Follow [ADR-0001](../../docs/architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
 ## Verified Gotchas
 
 - **Optional `nbf` claim in Supabase `ES256` JWTs (`TASK-0008`):** real Supabase `ES256` access tokens omit `nbf`. Keep `verify_nbf: True` when present, but never mark `nbf` as required in `JWKSClient.verify_token`.
-- **Integration test truthfulness:** `tests/test_rls_integration.py` skips when local Supabase PostgreSQL (`127.0.0.1:54322`) is unreachable; always run with `-rs` and report any skipped integration tests explicitly.
+- **Integration test truthfulness:** `tests/test_rls_integration*.py` skip when local Supabase PostgreSQL (`127.0.0.1:54322`) is unreachable; always run with `-rs` and report any skipped integration tests explicitly.
