@@ -66,3 +66,18 @@ if [ "$blocked" -ne 0 ]; then
   echo "Unstage the blocked file(s) with: git restore --staged <path>" >&2
   exit 1
 fi
+
+# Same path filter as the `governance` job in .github/workflows/ci.yml.
+governance='(^|/)(AGENTS\.md|README\.md|CLAUDE[^/]*|package-lock\.json|yarn\.lock)$|^(docs|\.agents|\.claude|\.githooks|\.github|scripts)/'
+if git -c core.quotePath=false diff --cached --no-renames --name-only | grep -qE "$governance"; then
+  # shortcut: checks the working tree, not the index; CI covers partially staged commits.
+  node scripts/verify-governance.mjs >&2 || exit 1
+fi
+
+if git rev-parse --verify --quiet origin/main >/dev/null; then
+  merged="$(git diff --cached --merge-base --no-renames --name-only --diff-filter=MDT origin/main -- supabase/migrations)"
+  if [ -n "$merged" ]; then
+    printf 'Blocked: migration already on main; add a new one instead:\n%s\n' "$merged" >&2
+    exit 1
+  fi
+fi
