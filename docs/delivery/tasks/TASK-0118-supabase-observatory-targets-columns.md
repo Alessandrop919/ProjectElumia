@@ -5,7 +5,7 @@
 - **ID:** `TASK-0118`
 - **Tracking Issue:** `#189`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~25 lines`
@@ -49,4 +49,5 @@ Add `weekly_workout_target` and `daily_step_target` to `app.profiles` with the d
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).
+- Verification note: applied with `supabase migration up`; apply-from-zero with `supabase db reset` was not run.
