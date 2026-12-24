@@ -6,6 +6,7 @@ Harness-neutral model-tiering and delegation traceability policy for `ProjectElu
 
 1. **Declare the choice:** state the selected tier and resolved model in every subagent handoff and in the final task report.
 2. **Escalation:** escalate one tier only for capability failures (incorrect output, failing independent review twice, or inability to complete a well-specified task). For document reviews, if a `Standard` Goldfish returns **zero findings on the first pass** of a non-trivial design document, treat that as a false-negative signal and re-run on `Deep` (this does not apply to subsequent passes after findings have been resolved). Blockers caused by missing requirements, permissions, or conflicting documents are never escalated: report them per [AGENT_WORKFLOW.md](../delivery/AGENT_WORKFLOW.md). If a `Deep` subagent fails, stop and ask the user.
+   - After `Major` or blocking findings on a design are fixed, run one confirmation pass by an isolated reviewer on the changed sections only, before the Human Gate.
 3. **Reviewer floor:** an independent reviewer of a change must run at a tier at least equal to the implementer's tier.
 4. **No silent fallback:** on quota or availability errors, report to the user instead of switching models autonomously.
 5. **Precedence:** explicit user instruction > skill- or harness-mandated model > this document and its harness mappings.
@@ -40,10 +41,12 @@ Subagents must not implicitly inherit the parent conversation's model. For each 
 | Tier | Use for | Typical roles |
 | :--- | :--- | :--- |
 | **Economy** | Mechanical, low-ambiguity work: a single file, a narrow `File Scope`, small code/config/doc edits, no new logic branches. | `research` lookups and directory scouting; running checks/linters and reporting results verbatim. Single-file mechanical edits are done inline by the orchestrator, not by a spawned implementer. |
-| **Standard** | Multi-file changes or non-trivial logic within a single area; rubric-driven reviews; synthesis and browser UI flows. | `Area Implementer` (single-area multi-file tasks); `Independent Reviewer` (for Standard-tier changes, per Reviewer floor: a Standard change is reviewed at Standard); `egm-structural`, `egm-style`, `egm-comprehension`, `egm-codebase-details`, `egm-synthesizer`, `egm-bootstrap-orchestrator`; `browser` UI tasks. |
-| **Deep** | Open-ended reasoning, trade-offs, cross-area design, or anything security-sensitive. | `egm-design`, `egm-zoom-out`, `egm-implementation-readiness`, `egm-inventive-catalyst`; `Independent Reviewer` for Deep / Mandatory Deep changes only; ADR/design authoring; threat modeling. |
+| **Standard** | Multi-file changes or non-trivial logic within a single area; rubric-driven reviews; synthesis and browser UI flows. | `Area Implementer` (single-area multi-file tasks); `Independent Reviewer` (for Standard-tier changes, per Reviewer floor: a Standard change is reviewed at Standard, except under the `Mandatory Deep` exception below); `egm-structural`, `egm-style`, `egm-comprehension`, `egm-codebase-details`, `egm-synthesizer`, `egm-bootstrap-orchestrator`; `browser` UI tasks. |
+| **Deep** | Open-ended reasoning, trade-offs, cross-area design, or anything security-sensitive. | `egm-design`, `egm-zoom-out`, `egm-implementation-readiness`, `egm-inventive-catalyst`; `Independent Reviewer` for Deep / Mandatory Deep changes and the `Mandatory Deep` exception only; ADR/design authoring; threat modeling. |
 
 **Mandatory Deep (regardless of size):** changes to `supabase/` migrations (especially irreversible data migrations), RLS policies, RBAC/permissions, Auth/Storage configuration, secrets handling, CI/CD workflows with secrets (`.github/workflows/`), API authentication, authorization and validation of user-owned data, or adding or upgrading dependencies.
+
+Exception: a read-only endpoint on user-owned data, with no change to authentication, RLS, or schema, uses a `Standard` implementer and a `Deep` reviewer. Every other Mandatory Deep scope keeps a `Deep` implementer and reviewer.
 
 When in doubt between two tiers, pick the lower one and rely on escalation (Rule 2), except for Mandatory Deep scopes.
 
@@ -69,4 +72,4 @@ Harness-specific context thresholds, startup token measurements, and tool-name m
 
 ## Model Routing
 
-Calibrate tiers only from real delegation data collected by the hooks and reporting scripts described in the harness files ([harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks), [harness/claude-code.md](harness/claude-code.md#model-precedence-and-traceability)); do not add speculative per-category values. After the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost, and merge tiers if results show no meaningful difference.
+Calibrate tiers only from real delegation data collected by the hooks and reporting scripts described in the harness files ([harness/antigravity.md](harness/antigravity.md#delegation-audit-hooks), [harness/claude-code.md](harness/claude-code.md#model-precedence-and-traceability)); do not add speculative per-category values. After the first 2–3 real cycles, evaluate **finding quality** (confirmed true findings and differential recall between `Standard` and `Deep` on the same document) alongside token/duration cost, and merge tiers if results show no meaningful difference. After 5 tasks under the `Mandatory Deep` read-only exception, compare them with previous `Deep` implementations (cost, blocking findings, rounds), then keep or withdraw it.
