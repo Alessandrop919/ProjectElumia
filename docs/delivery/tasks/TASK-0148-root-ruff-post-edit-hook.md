@@ -70,4 +70,6 @@ try {
 
 ## Review
 
-- [x] Independent review verdict: `PASS` — no `Must fix` or `Should fix` findings. The live check (Execution Plan step 3) is still pending: it needs a new session.
+- [x] Independent review verdict: `PASS` — no `Must fix` or `Should fix` findings.
+- [x] Live check in a new session: `PASS` — after an edit under `apps/api/`, the `ruff` errors `F821` and `I001` reached the agent in 3 lines of output.
+- [ ] Not performed: an edit under `apps/mobile/` prints nothing. That area has no `.py` file to edit.

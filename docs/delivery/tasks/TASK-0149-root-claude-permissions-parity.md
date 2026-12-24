@@ -42,4 +42,7 @@ The main Claude Code session lacks protections that Antigravity already enforces
 
 ## Review
 
-- [x] Independent review verdict: `PASS` (Deep, 2 rounds) — `npx eas-cli` and `npx expo-doctor` rules widened to match `@latest`. Behaviour in a new session is not verified.
+- [x] Independent review verdict: `PASS` (Deep, 2 rounds) — `npx eas-cli` and `npx expo-doctor` rules widened to match `@latest`.
+- [x] Live check in a new session (`2026-12-25`): `PASS` in both `acceptEdits` and `auto` modes — an `Edit` on `docs/designs/DESIGN_SYSTEM.md` was held for approval and the user declined it, while a control file in the repository root was created without a prompt.
+- [ ] Not performed: the `.env` rules were compared with the `Read` rules and the documentation only, never tried live.
+- Known limit: the documentation does not state that `ask` rules on `Edit` also cover writes made through the shell.
