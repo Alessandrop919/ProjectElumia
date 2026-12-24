@@ -5,7 +5,7 @@
 - **ID:** `TASK-0123`
 - **Tracking Issue:** `#194`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0118`, `TASK-0120`, `TASK-0122`
 - **Size estimate:** `3 files / ~300 lines`
@@ -57,4 +57,4 @@ Add `GET /v1/observatory/weekly-briefing` (`getWeeklyObservatoryBriefing`) with 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, no blocking findings).
