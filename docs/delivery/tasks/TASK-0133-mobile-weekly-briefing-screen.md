@@ -5,7 +5,7 @@
 - **ID:** `TASK-0133`
 - **Tracking Issue:** `#204`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0130`
 - **Size estimate:** `2 files / ~300 lines`
@@ -59,4 +59,4 @@ Build the `Weekly Briefing` screen: top bar with week navigation, `OBS.01 // ALI
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; fixed recovery rows hidden when data exists but no day is scored).
