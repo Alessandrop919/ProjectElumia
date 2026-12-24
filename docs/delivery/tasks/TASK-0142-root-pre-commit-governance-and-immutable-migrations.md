@@ -57,6 +57,21 @@ fi
 - **Known risks:** governance reads the working tree, not the index (marked `shortcut:`); a stale `origin/main` misses recent migrations. A legitimate correction of a merged migration needs a human commit.
 - **Rollback strategy:** remove the appended blocks.
 
+## Verification Results
+
+Recorded `2026-12-24`. `sh -n .githooks/pre-commit` and `node scripts/verify-governance.mjs` pass. Disposable-clone scenarios, all as expected:
+
+| Scenario | Observed |
+| :--- | :--- |
+| Broken Markdown link under `docs/` | blocked |
+| Linked document moved from `docs/` to `apps/mobile/` | blocked |
+| Modified, deleted, renamed migration present on `origin/main` | blocked (each) |
+| New migration; further edit of a same-branch migration | allowed (each) |
+| Merge of a newer `origin/main` with a new migration (`--no-commit`, then `git commit`) | allowed |
+| Commit touching only `apps/mobile/`, unstaged broken link in `docs/` | allowed (governance not run) |
+| Clone without `origin/main`, edit of a merged migration | allowed |
+| Valid `README.md` commit | allowed |
+
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (no blocking findings; nice to have: an incoming migration stays editable while a merge of `origin/main` is unfinished, inferred and not run).
