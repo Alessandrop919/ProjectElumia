@@ -92,6 +92,28 @@ async def _add_set(
     )
 
 
+async def _set_nutrition_targets(api: _TemplatesApi) -> None:
+    resp = await api.client.put(
+        "/v1/nutrition/targets",
+        headers=api.headers[0],
+        json={"calories_kcal": 2000, "protein_g": 150, "carbs_g": 200, "fat_g": 60},
+    )
+    assert resp.status_code == 200, resp.text
+
+
+async def _add_entry(
+    api: _TemplatesApi, day: str, quantity_g: str, *, user: int = 0
+) -> None:
+    """Per 100 g: 200 kcal, 15 g protein, 20 g carbs, 5 g fat."""
+    await api.admin_conn.execute(
+        "INSERT INTO app.nutrition_diary_entries "
+        "(user_id, entry_date, meal_slot, source_type, food_name, calories_kcal_100g, "
+        "protein_g_100g, carbs_g_100g, fat_g_100g, quantity_g) "
+        "VALUES (%s, %s, 'lunch', 'custom', 'Food', 200, 15, 20, 5, %s)",
+        (api.users[user], day, quantity_g),
+    )
+
+
 async def _briefing(
     api: _TemplatesApi, week_start: date | None = None
 ) -> dict[str, Any]:
@@ -369,3 +391,133 @@ async def test_briefing_today_and_default_week_follow_the_profile_timezone(
         assert body["week_start_date"] == week_start
         assert body["is_current_week"] is True
         assert body["days"][today_index]["status"] == "in_progress"
+
+
+@_requires_local_supabase
+async def test_briefing_nutrition_scores_both_weeks_and_skips_unreached_today(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    await _set_nutrition_targets(api)
+    await _add_entry(api, "2026-12-06", "1000")  # before both weeks
+    await _add_entry(api, "2026-12-13", "1000")
+    await _add_entry(api, "2026-12-14", "400")
+    await _add_entry(api, "2026-12-14", "600")
+    await _add_entry(api, "2026-12-14", "1000", user=1)
+    await _add_entry(api, "2026-12-15", "500")
+    await _add_entry(api, "2026-12-16", "890")  # today, below 90% of the targets
+    await _add_entry(api, "2026-12-18", "1000")  # future
+
+    body = await _briefing(api)
+
+    assert body["nutrition"] == {
+        "score": 69,
+        "effective_weight_pct": 100.0,
+        "targets_configured": True,
+        "logged_days": 2,
+        "elapsed_days": 2,
+        "avg_calories_kcal": 1500.0,
+        "avg_protein_g": 112.5,
+        "target_calories_kcal": 2000,
+        "target_protein_g": 150.0,
+    }
+    assert body["alignment_score"] == 69
+    assert body["previous_week_alignment_score"] == 83
+    assert body["delta_vs_previous_week"] == -14
+    assert body["days"][0]["nutrition"] == {
+        "entry_count": 2,
+        "consumed": {
+            "calories_kcal": 2000.0,
+            "protein_g": 150.0,
+            "carbs_g": 200.0,
+            "fat_g": 50.0,
+        },
+    }
+    assert [d["nutrition"]["consumed"]["calories_kcal"] for d in body["days"]] == (
+        [2000.0, 1000.0, 1780.0, 0.0, 2000.0, 0.0, 0.0]
+    )
+    assert [d["nutrition_score"] for d in body["days"]] == [100, 22] + [None] * 5
+    assert [d["alignment_score"] for d in body["days"]] == [100, 22] + [None] * 5
+
+
+@_requires_local_supabase
+async def test_briefing_nutrition_uses_displayed_totals_and_rounds_averages_half_up(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    await _set_nutrition_targets(api)
+    await _add_entry(api, "2026-12-14", "900.05")
+    # 1799.96 kcal and 134.997 g are shown as 1800.0 and 135.0: exactly 90%.
+    await _add_entry(api, "2026-12-16", "899.98")
+
+    body = await _briefing(api)
+
+    today = body["days"][2]
+    assert today["nutrition"]["consumed"]["calories_kcal"] == 1800.0
+    assert today["nutrition"]["consumed"]["protein_g"] == 135.0
+    assert today["nutrition_score"] == 100
+    nutrition = body["nutrition"]
+    assert (nutrition["logged_days"], nutrition["elapsed_days"]) == (2, 3)
+    assert nutrition["score"] == 93
+    assert nutrition["avg_calories_kcal"] == 1800.1  # mean of 1800.1 and 1800.0
+    assert nutrition["avg_protein_g"] == 135.0
+
+
+@_requires_local_supabase
+async def test_briefing_nutrition_without_targets_returns_totals_without_score(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    await _add_entry(api, "2026-12-14", "1000")
+    await _add_entry(api, "2026-12-16", "1000")  # today never counts without targets
+
+    body = await _briefing(api)
+
+    assert body["nutrition"] == {
+        "score": None,
+        "effective_weight_pct": 0.0,
+        "targets_configured": False,
+        "logged_days": 1,
+        "elapsed_days": 2,
+        "avg_calories_kcal": 2000.0,
+        "avg_protein_g": 150.0,
+        "target_calories_kcal": None,
+        "target_protein_g": None,
+    }
+    assert body["alignment_score"] is None
+    assert [d["nutrition"]["entry_count"] for d in body["days"]] == (
+        [1, 0, 1, 0, 0, 0, 0]
+    )
+    assert {d["nutrition_score"] for d in body["days"]} == {None}
+
+
+@_requires_local_supabase
+@pytest.mark.parametrize(
+    ("performed_at", "monday", "training", "alignment"),
+    [
+        # Nutrition is 90 for the current week and 83 for the previous one.
+        pytest.param("2026-11-20T12:00Z", _MONDAY, 0, 42, id="earlier"),
+        pytest.param("2026-12-08T12:00Z", _MONDAY, 0, 42, id="previous-week"),
+        pytest.param(
+            "2026-12-14T12:00Z", date(2026, 12, 7), None, 83, id="first-in-later-week"
+        ),
+        pytest.param("2026-12-17T12:00Z", _MONDAY, None, 90, id="only-after-today"),
+    ],
+)
+async def test_briefing_training_of_a_week_without_workouts(
+    templates_api: _TemplatesApi,  # noqa: F811
+    performed_at: str,
+    monday: date,
+    training: int | None,
+    alignment: int,
+) -> None:
+    api = templates_api
+    await _set_nutrition_targets(api)
+    await _add_entry(api, str(monday), "1000")
+    await _add_session(api, performed_at)
+
+    body = await _briefing(api, monday)
+
+    assert body["training"]["sessions_count"] == 0
+    assert body["training"]["score"] == training
+    assert body["alignment_score"] == alignment

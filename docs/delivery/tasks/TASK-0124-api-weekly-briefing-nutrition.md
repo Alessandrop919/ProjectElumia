@@ -5,7 +5,7 @@
 - **ID:** `TASK-0124`
 - **Tracking Issue:** `#195`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0123`
 - **Size estimate:** `1 file / ~90 lines`
@@ -52,4 +52,4 @@ Read nutrition targets and diary entries for both weeks and fill in the Nutritio
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, no findings).

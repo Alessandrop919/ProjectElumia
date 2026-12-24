@@ -16,6 +16,11 @@ from fastapi import APIRouter, Depends, Query
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
 from api.db.session import AuthenticatedDb
+from api.routers.nutrition_diary import (
+    _ENTRY_COLUMNS,
+    _fetch_targets,
+    _row_contribution,
+)
 from api.routers.workouts import hydrate_session_summaries
 from api.schemas.errors import ApiError, ErrorResponse
 from api.schemas.nutrition import sum_nutrition_totals
@@ -35,6 +40,7 @@ from api.schemas.observatory import (
 from api.schemas.workouts import WorkoutSessionSummaryResponse
 from api.services.observatory_scoring import (
     DayInput,
+    NutritionTargets,
     WeekInput,
     WeekScores,
     score_change,
@@ -78,6 +84,13 @@ SELECT EXISTS (
     FROM app.workout_sessions
     WHERE user_id = %s AND performed_at < %s
 )
+"""
+
+# Column order required by `_row_contribution`.
+_SELECT_ENTRIES_SQL = f"""
+SELECT {_ENTRY_COLUMNS}
+FROM app.nutrition_diary_entries
+WHERE user_id = %s AND entry_date >= %s AND entry_date < %s
 """
 
 
@@ -186,18 +199,46 @@ async def get_weekly_observatory_briefing(
             [row for day in _week_days(monday) for row in sessions_by_day.get(day, [])],
         )
 
+        targets = await _fetch_targets(db, user.user_id)
+        await cur.execute(
+            _SELECT_ENTRIES_SQL, (user.user_id, previous_monday, monday + _WEEK)
+        )
+        entries_by_day: dict[date, list[tuple[Any, ...]]] = defaultdict(list)
+        for row in await cur.fetchall():
+            entries_by_day[row[1]].append(row)
+
+    nutrition_by_day = {
+        day: BriefingDayNutritionResponse(
+            entry_count=len(entries_by_day[day]),
+            consumed=sum_nutrition_totals(map(_row_contribution, entries_by_day[day])),
+        )
+        for day in _week_days(previous_monday) + _week_days(monday)
+    }
+
+    def day_input(day: date) -> DayInput:
+        nutrition = nutrition_by_day[day]
+        # Scores use the displayed totals; Decimal(str()) keeps them exact.
+        return DayInput(
+            date=day,
+            session_count=len(sessions_by_day.get(day, [])),
+            entry_count=nutrition.entry_count,
+            calories_kcal=Decimal(str(nutrition.consumed.calories_kcal)),
+            protein_g=Decimal(str(nutrition.consumed.protein_g)),
+        )
+
     def score(week_monday: date) -> WeekScores:
         week_end = week_monday + _WEEK
         return score_week(
             WeekInput(
-                days=[
-                    DayInput(date=day, session_count=len(sessions_by_day.get(day, [])))
-                    for day in _week_days(week_monday)
-                ],
+                days=[day_input(day) for day in _week_days(week_monday)],
                 today=today,
                 weekly_workout_target=workout_target,
                 daily_step_target=step_target,
-                nutrition_targets=None,  # TASK-0124
+                nutrition_targets=targets
+                and NutritionTargets(
+                    calories_kcal=targets.calories_kcal,
+                    protein_g=Decimal(str(targets.protein_g)),
+                ),
                 hrv_by_day={},  # TASK-0125
                 has_workout_before_week_end=has_earlier_session
                 or any(day < week_end for day in sessions_by_day),
@@ -230,9 +271,9 @@ async def get_weekly_observatory_briefing(
         training=_training(scores, workout_target, week_workouts),
         nutrition=BriefingNutritionResponse(
             **asdict(scores.nutrition),
-            targets_configured=False,
-            target_calories_kcal=None,
-            target_protein_g=None,
+            targets_configured=targets is not None,
+            target_calories_kcal=targets.calories_kcal if targets else None,
+            target_protein_g=targets.protein_g if targets else None,
         ),
         recovery=_recovery(scores, step_target),
         days=[
@@ -245,9 +286,7 @@ async def get_weekly_observatory_briefing(
                 recovery_score=day.recovery_score,
                 workouts=workouts_by_day.get(day.date, []),
                 external_activities=[],
-                nutrition=BriefingDayNutritionResponse(
-                    entry_count=0, consumed=sum_nutrition_totals([])
-                ),
+                nutrition=nutrition_by_day[day.date],
                 recovery=BriefingDayRecoveryResponse(
                     sleep_minutes=None,
                     hrv_ms=day.hrv_ms,
