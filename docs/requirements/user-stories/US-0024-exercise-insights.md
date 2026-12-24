@@ -2,7 +2,7 @@
 
 - **ID:** `US-0024`
 - **Tracking Issue:** `#169`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.9 (*Workout Insights*), extending Section 3.5 (*Workouts Core*, backend-computed `[pr: ★]` badges)
@@ -76,13 +76,13 @@ Chosen by the user on 2026-12-20 and recorded in [us-0024-exercise-insights.md](
 
 ## Derived Tasks
 
-- [ ] [`TASK-0111`](../../delivery/tasks/archive/US-0024/TASK-0111-api-exercise-insights-summary-endpoint.md) (`#170`)
-- [ ] [`TASK-0112`](../../delivery/tasks/archive/US-0024/TASK-0112-api-exercise-history-endpoint.md) (`#171`)
-- [ ] [`TASK-0113`](../../delivery/tasks/archive/US-0024/TASK-0113-api-client-exercise-insights-openapi-codegen.md) (`#172`)
-- [ ] [`TASK-0114`](../../delivery/tasks/archive/US-0024/TASK-0114-mobile-exercise-insights-screen.md) (`#173`)
-- [ ] [`TASK-0115`](../../delivery/tasks/archive/US-0024/TASK-0115-mobile-exercise-history-list.md) (`#174`)
-- [ ] [`TASK-0116`](../../delivery/tasks/archive/US-0024/TASK-0116-mobile-exercise-insights-entry-points.md) (`#175`)
-- [ ] [`TASK-0117`](../../delivery/tasks/archive/US-0024/TASK-0117-docs-readme-sync-us-0024.md) (`#176`)
+- [x] [`TASK-0111`](../../delivery/tasks/archive/US-0024/TASK-0111-api-exercise-insights-summary-endpoint.md) (`#170`)
+- [x] [`TASK-0112`](../../delivery/tasks/archive/US-0024/TASK-0112-api-exercise-history-endpoint.md) (`#171`)
+- [x] [`TASK-0113`](../../delivery/tasks/archive/US-0024/TASK-0113-api-client-exercise-insights-openapi-codegen.md) (`#172`)
+- [x] [`TASK-0114`](../../delivery/tasks/archive/US-0024/TASK-0114-mobile-exercise-insights-screen.md) (`#173`)
+- [x] [`TASK-0115`](../../delivery/tasks/archive/US-0024/TASK-0115-mobile-exercise-history-list.md) (`#174`)
+- [x] [`TASK-0116`](../../delivery/tasks/archive/US-0024/TASK-0116-mobile-exercise-insights-entry-points.md) (`#175`)
+- [x] [`TASK-0117`](../../delivery/tasks/archive/US-0024/TASK-0117-docs-readme-sync-us-0024.md) (`#176`)
 
 ## Definition of Ready Checklist
 
