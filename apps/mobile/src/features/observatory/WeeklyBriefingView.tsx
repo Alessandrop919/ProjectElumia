@@ -13,6 +13,7 @@ import { getActivityLabel, SAMSUNG_HEALTH_LABEL } from '@/features/health/activi
 import { formatKcalValue, formatMacroGrams, stepIsoDate } from '@/features/nutrition/formatting';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
 import { AlignmentRing } from '@/features/observatory/AlignmentRing';
+import { BriefingTargetsModal } from '@/features/observatory/BriefingTargetsModal';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { openHistory } from '@/features/workouts/open-history';
@@ -209,6 +210,7 @@ export function WeeklyBriefingView() {
   const [briefing, setBriefing] = useState<WeeklyObservatoryBriefingResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editingTargets, setEditingTargets] = useState(false);
   const requestRef = useRef(0);
 
   const loadBriefing = useCallback(async () => {
@@ -443,6 +445,23 @@ export function WeeklyBriefingView() {
 
   return (
     <>
+      <Button
+        label="Targets"
+        variant="secondary"
+        size="sm"
+        testID="weekly-briefing-targets-button"
+        onPress={() => setEditingTargets(true)}
+      />
+      {editingTargets ? (
+        <BriefingTargetsModal
+          onClose={() => setEditingTargets(false)}
+          onSaved={() => {
+            setEditingTargets(false);
+            void loadBriefing();
+          }}
+        />
+      ) : null}
+
       <View style={styles.weekRow}>
         <Button
           label="←"

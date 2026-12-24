@@ -429,4 +429,136 @@ describe('WeeklyBriefingView', () => {
 
     await waitFor(() => expect(screen.getByText('90')).toBeTruthy());
   });
+
+  describe('targets modal', () => {
+    let setMeProfile: jest.Mock;
+
+    beforeEach(() => {
+      setMeProfile = jest.fn();
+      (useAuth as jest.Mock).mockReturnValue({
+        me: {
+          profile: {
+            display_name: 'Ada',
+            unit_system: 'metric',
+            weekly_workout_target: 5,
+            daily_step_target: 9000,
+          },
+        },
+        setMeProfile,
+      });
+    });
+
+    const type = (testID: string, value: string) =>
+      fireEvent.changeText(screen.getByTestId(testID), value);
+
+    it('saves only the name and both targets, then reloads the same week', async () => {
+      const nextMe = { onboarding_state: 'completed' };
+      await renderView(makeBriefing(), makeBriefing(PAST));
+      await press('weekly-briefing-previous-button');
+      await loaded();
+
+      await press('weekly-briefing-targets-button');
+      expect(screen.getByTestId('briefing-targets-workout-input')).toHaveProp('value', '5');
+      expect(screen.getByTestId('briefing-targets-step-input')).toHaveProp('value', '9000');
+      await type('briefing-targets-workout-input', '3');
+      await type('briefing-targets-step-input', '12000');
+      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, nextMe));
+      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, makeBriefing(PAST)));
+      await press('briefing-targets-save-button');
+
+      await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(4));
+      const request = mockFetch.mock.calls[2][0] as Request;
+      expect(request.method).toBe('PUT');
+      expect(await request.json()).toEqual({
+        display_name: 'Ada',
+        weekly_workout_target: 3,
+        daily_step_target: 12000,
+      });
+      expect(setMeProfile).toHaveBeenCalledWith(nextMe);
+      expect(requestedUrl(3)).toContain('week_start=2026-12-14');
+      expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
+    });
+
+    it.each([
+      ['0', '999'],
+      ['15', '50001'],
+      ['', ''],
+      ['3.5', '8000.5'],
+    ])('sends nothing for workouts "%s" and steps "%s"', async (workouts, steps) => {
+      await renderView(makeBriefing());
+
+      await press('weekly-briefing-targets-button');
+      await type('briefing-targets-workout-input', workouts);
+      await type('briefing-targets-step-input', steps);
+      await press('briefing-targets-save-button');
+
+      expect(text('briefing-targets-workout-input-error')).toBe(
+        'Enter a whole number from 1 to 14.',
+      );
+      expect(text('briefing-targets-step-input-error')).toBe(
+        'Enter a whole number from 1000 to 50000.',
+      );
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['1', '1000'],
+      ['14', '50000'],
+    ])('saves the bounds %s workouts and %s steps', async (workouts, steps) => {
+      await renderView(makeBriefing());
+
+      await press('weekly-briefing-targets-button');
+      await type('briefing-targets-workout-input', workouts);
+      await type('briefing-targets-step-input', steps);
+      mockFetch.mockImplementationOnce(async () =>
+        makeJsonResponse(200, { onboarding_state: 'completed' }),
+      );
+      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, makeBriefing()));
+      await press('briefing-targets-save-button');
+
+      await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
+      expect(await (mockFetch.mock.calls[1][0] as Request).json()).toEqual({
+        display_name: 'Ada',
+        weekly_workout_target: Number(workouts),
+        daily_step_target: Number(steps),
+      });
+    });
+
+    it('flags only the invalid field and sends nothing', async () => {
+      await renderView(makeBriefing());
+
+      await press('weekly-briefing-targets-button');
+      await type('briefing-targets-workout-input', '3');
+      await type('briefing-targets-step-input', '999');
+      await press('briefing-targets-save-button');
+
+      expect(screen.queryByTestId('briefing-targets-workout-input-error')).toBeNull();
+      expect(text('briefing-targets-step-input-error')).toBe(
+        'Enter a whole number from 1000 to 50000.',
+      );
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the modal and its input when saving fails', async () => {
+      await renderView(makeBriefing());
+
+      await press('weekly-briefing-targets-button');
+      await type('briefing-targets-workout-input', '3');
+      mockFetch.mockImplementationOnce(async () =>
+        makeJsonResponse(503, {
+          error: { code: 'unavailable', message: 'Profile offline.', details: null },
+        }),
+      );
+      await press('briefing-targets-save-button');
+
+      await waitFor(() => screen.getByTestId('briefing-targets-error'));
+      expect(text('briefing-targets-error-message')).toBe('Profile offline.');
+      expect(screen.getByTestId('briefing-targets-workout-input')).toHaveProp('value', '3');
+      expect(setMeProfile).not.toHaveBeenCalled();
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      await press('briefing-targets-cancel-button');
+      expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
+    });
+  });
 });

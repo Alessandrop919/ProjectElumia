@@ -5,7 +5,7 @@
 - **ID:** `TASK-0135`
 - **Tracking Issue:** `#206`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0134`
 - **Size estimate:** `2 files / ~200 lines`
@@ -54,4 +54,4 @@ Add the `Targets` button and a modal that edits both targets, saves them through
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; 1 finding resolved: boundary tests).
