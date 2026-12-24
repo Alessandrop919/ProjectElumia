@@ -5,7 +5,7 @@
 - **ID:** `TASK-0124`
 - **Tracking Issue:** `#195`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0123`
 - **Size estimate:** `1 file / ~90 lines`
@@ -17,8 +17,8 @@ Read nutrition targets and diary entries for both weeks and fill in the Nutritio
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.2 nutrition read (line 195), Section 2.5 (lines 299–306, 332–334), and Files row 6 (line 462)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.2 nutrition read (line 195), Section 2.5 (lines 299–306, 332–334), and Files row 6 (line 462)
   - `apps/api/src/api/routers/nutrition_diary.py` (`_ENTRY_COLUMNS`, `_fetch_targets`, `_row_contribution`)
   - `apps/api/src/api/routers/observatory.py` (from `TASK-0123`)
 - **Files to create / modify:**

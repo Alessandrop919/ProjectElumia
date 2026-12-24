@@ -5,7 +5,7 @@
 - **ID:** `TASK-0121`
 - **Tracking Issue:** `#192`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0118`
 - **Size estimate:** `2 files / ~50 lines`
@@ -17,8 +17,8 @@ Return and accept `weekly_workout_target` and `daily_step_target` in `GET /v1/me
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.1 (lines 177–180) and Files row 2 (line 458)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.1 (lines 177–180) and Files row 2 (line 458)
   - `apps/api/tests/test_me_endpoints.py` (`_StoredProfile`, `_FakeCursor`)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/schemas/profile.py`

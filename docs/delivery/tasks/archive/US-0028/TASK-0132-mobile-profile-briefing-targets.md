@@ -5,7 +5,7 @@
 - **ID:** `TASK-0132`
 - **Tracking Issue:** `#203`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0127`
 - **Size estimate:** `1 file / ~90 lines`
@@ -17,8 +17,8 @@ Add the weekly workout and daily step target fields to the preferences section o
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.3, *Targets* (line 392), and Files row 12 (line 469)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.3, *Targets* (line 392), and Files row 12 (line 469)
   - `apps/mobile/src/app/(app)/profile/index.tsx` lines 120–345 and 520–600
   - `apps/mobile/src/components/FormField.tsx`
 - **Files to create / modify:**

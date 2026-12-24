@@ -5,7 +5,7 @@
 - **ID:** `TASK-0128`
 - **Tracking Issue:** `#199`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `5 files / ~60 lines`
@@ -17,8 +17,8 @@ Turn `Home` into a folder with its own stack, keep `Diary` and `History` closing
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.1 (lines 355–359) and Files rows 10, 11, 13, and 14 (lines 467–475)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.1 (lines 355–359) and Files rows 10, 11, 13, and 14 (lines 467–475)
   - `apps/mobile/src/app/(app)/profile/_layout.tsx`
   - `apps/mobile/src/features/workouts/open-history.ts`
   - `apps/mobile/src/app/(app)/nutrition/index.tsx` (`date` parameter)

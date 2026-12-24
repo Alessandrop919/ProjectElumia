@@ -5,7 +5,7 @@
 - **ID:** `TASK-0122`
 - **Tracking Issue:** `#193`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~60 lines`
@@ -17,8 +17,8 @@ Move the duplicated `_resolve_valid_timezone` into one module as `resolve_valid_
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Files row 4 (line 460)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Files row 4 (line 460)
   - `apps/api/src/api/routers/workouts.py` lines 350–361
   - `apps/api/src/api/routers/nutrition_diary.py` lines 189–208
 - **Files to create / modify:**

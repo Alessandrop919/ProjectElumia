@@ -5,7 +5,7 @@
 - **ID:** `TASK-0130`
 - **Tracking Issue:** `#201`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0127`, `TASK-0128`, `TASK-0129`
 - **Size estimate:** `3 files / ~290 lines`
@@ -17,8 +17,8 @@ Add the `OBS.00 // WEEKLY ALIGNMENT` card at the top of `Home`, opening a minima
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.2 (lines 361–372) and lines 472–478 (affected tests)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.2 (lines 361–372) and lines 472–478 (affected tests)
   - `apps/mobile/src/app/(app)/home/index.tsx` (`WeeklySummaryCard` loading pattern)
   - `apps/mobile/src/features/observatory/AlignmentRing.tsx`
 - **Files to create / modify:**

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0127`
 - **Tracking Issue:** `#198`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Dependencies:** `TASK-0121`, `TASK-0126`
 - **Size estimate:** `4 files / ~0 lines`
@@ -17,8 +17,8 @@ Export the OpenAPI schema and regenerate the client so that `getWeeklyObservator
 ## File Scope
 
 - **Files to read before starting:**
-  - [packages/api-client/README.md](../../../packages/api-client/README.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.1 (lines 177–180) and Section 3 (lines 349–351)
+  - [packages/api-client/README.md](../../../../../packages/api-client/README.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.1 (lines 177–180) and Section 3 (lines 349–351)
 - **Files to create / modify:**
   - Regenerate `packages/api-client/openapi.json`
   - Regenerate `packages/api-client/src/generated/sdk.gen.ts`, `types.gen.ts`, and `index.ts`
