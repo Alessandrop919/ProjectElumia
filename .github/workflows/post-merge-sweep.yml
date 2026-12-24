@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write # push of the sweep branch only
+  pull-requests: write
 
 concurrency:
   group: task-sweep
@@ -23,7 +24,7 @@ jobs:
   sweep:
     name: sweep
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,9 +63,16 @@ jobs:
           git push origin "$branch"
           new_pr=$(gh pr create --base main --head "$branch" \
             --title "docs(delivery): archive merged tasks (task-sync sweep)" \
-            --body "Automatic task-sync sweep after merge (run ${RUN_ID}). Moves merged In Review tasks to Done and archives them. Merge stays human.")
+            --body "Automatic task-sync sweep after merge (run ${RUN_ID}). Moves merged In Review tasks to Done and archives them. Merged automatically when CI passes.")
           echo "Opened $new_pr"
-          # An older open sweep PR is fully contained in this one: close it (branch kept; deletion is human).
+          # An older open sweep PR is fully contained in this one: close it (branch deleted).
           gh pr list --state open --base main --json number,headRefName \
             --jq ".[] | select(.headRefName | startswith(\"chore/task-sweep-\")) | select(.headRefName != \"$branch\") | .number" |
-            while read -r n; do gh pr close "$n" --comment "Superseded by $new_pr"; done
+            while read -r n; do gh pr close "$n" --delete-branch --comment "Superseded by $new_pr"; done
+          # No branch protection on this plan (no native auto-merge): wait for CI, merge only if all checks pass.
+          sleep 30
+          if gh pr checks "$new_pr" --watch --fail-fast --interval 20; then
+            gh pr merge "$new_pr" --merge --delete-branch
+          else
+            echo "::warning::Sweep checks failed or missing; PR left open for human review."
+          fi

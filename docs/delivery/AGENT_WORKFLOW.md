@@ -17,36 +17,36 @@ This document defines how multiple AI agents collaborate with the human user on 
 
 ## Work Lifecycle
 
-### Phase 1 — Product Definition and Requirements Analysis (Mandatory Human Input)
+### Phase 1 â€” Product Definition and Requirements Analysis (Mandatory Human Input)
 1. The user provides or approves the product vision or functional objective.
 2. The *Product / Requirements Analyst* formalizes or updates the canonical product vision in `docs/product/PRODUCT_BRIEF.md` and authors User Stories in `docs/requirements/user-stories/` using [USER_STORY_TEMPLATE.md](../templates/USER_STORY_TEMPLATE.md) (each pointing to `docs/product/PRODUCT_BRIEF.md`).
 3. **Human Gate:** the user approves the product brief, requirements, and scope before design or coding begins.
 
-### Phase 2 — Technical Design and ADRs
+### Phase 2 â€” Technical Design and ADRs
 1. For non-trivial changes or features spanning multiple areas (`mobile`, `api`, `supabase`), the *Architecture / Design Author* writes a technical design document in `docs/designs/` (cross-cutting system designs) or `docs/designs/features/` (feature-specific designs) and any required ADRs in `Proposed` status in `docs/architecture/adr/` using [ADR_TEMPLATE.md](../templates/ADR_TEMPLATE.md).
 2. An *Independent Reviewer* (in an isolated context) audits the design and flags gaps, hidden assumptions, or violations of initial stack boundaries.
 3. **Human Gate:** the user approves the design and any transition of an ADR to `Accepted`.
 
-### Phase 3 — Task Decomposition, DoR Check, and Issue Sync
+### Phase 3 â€” Task Decomposition, DoR Check, and Issue Sync
 1. Decompose each approved User Story (or explicit user request) into non-overlapping atomic tasks in `docs/delivery/tasks/` using [TASK_TEMPLATE.md](../templates/TASK_TEMPLATE.md), verified against [DEFINITION_OF_READY.md](DEFINITION_OF_READY.md) before moving to `Ready` or `In Progress`.
 2. **Dual-mirror tracking:** keep local Markdown specs in `docs/requirements/user-stories/` and `docs/delivery/tasks/` as the Git source of truth, mirrored 1:1 to GitHub Issues and the Kanban board via [`github-task-planner`](../../.agents/skills/github-task-planner/SKILL.md).
 
-### Phase 4 — Scoped Area Implementation
+### Phase 4 â€” Scoped Area Implementation
 1. The *Area Implementer* reads the target area's `AGENTS.md` and `README.md` contracts, edits only files in the task's `File Scope`, and follows [AGENTS.md](../../AGENTS.md) branch, clean-tree, and tooling rules.
 2. It **must not autonomously modify** approved documents in `docs/product/`, `docs/requirements/`, `docs/designs/`, or `docs/architecture/`: on instruction conflicts, missing requirements, or needed approved-doc updates, it stops and awaits human approval.
 
-### Phase 5 — Technical Verification
+### Phase 5 â€” Technical Verification
 1. After the final edit, the *Area Implementer* or *Verification / QA Agent* runs every check mandated by the touched area's `AGENTS.md` (without triggering or accepting unapproved automatic package downloads).
 2. Reports exclusively commands actually executed and their observed outcomes, explicitly noting any unconfigured test suite.
 
-### Phase 6 — Independent Review
+### Phase 6 â€” Independent Review
 1. Before closure, an *Independent Reviewer* without the author's conversation history audits the diff, executed tests, requirement adherence, and security compliance.
 2. Blocking findings return to the author for resolution and re-verification.
 
-### Phase 7 — Closure (DoD) and Final Human Gate
+### Phase 7 â€” Closure (DoD) and Final Human Gate
 1. Verify [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) and update [docs/INDEX.md](../INDEX.md) if permanent documents were added, moved, or removed.
 2. Synchronize task status, GitHub Issue, and PR flow per [AGENTS.md](../../AGENTS.md) and [`github-task-runner`](../../.agents/skills/github-task-runner/SKILL.md), then deliver a concise summary to the user (modified files, verification results, Issue/PR links, and open items).
-3. **Human Gate:** final review and merge into `main` remain with the human (direct commits or pushes to `main` are prohibited). Merging closes the linked task Issues, after which `post-merge-sweep` runs `task-sync sweep` via PR to mark merged tasks `Done` and archive them.
+3. **Human Gate:** final review and merge into `main` remain with the human (direct commits or pushes to `main` are prohibited). Merging closes the linked task Issues, after which `post-merge-sweep` runs `task-sync sweep` via PR to mark merged tasks `Done` and archive them; that sweep PR (docs-only, bot-generated) is merged automatically once CI passes and its branch is deleted. Repository setting "delete head branches on merge" is enabled.
 
 ## Handoff Rules
 
@@ -56,7 +56,7 @@ Every handoff between agents must be self-contained and grounded in repository f
 - **File state:** exact list of files read, created, modified, or deleted.
 - **Verified decisions & assumptions:** what was confirmed from code or approved docs.
 - **Executed verifications:** exact commands run and observed outcomes (or declared absence of a test suite).
-- **Not checked / Skipped:** 1–2 concise lines noting any relevant flow, device, edge case, or load condition not verified (or `none`).
+- **Not checked / Skipped:** 1â€“2 concise lines noting any relevant flow, device, edge case, or load condition not verified (or `none`).
 - **Open risks or blockers:** any discrepancies, config conflicts, or decisions requiring human input.
 
 ## Handling Conflicts and Drift
