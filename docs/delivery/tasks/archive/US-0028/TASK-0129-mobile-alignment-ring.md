@@ -5,7 +5,7 @@
 - **ID:** `TASK-0129`
 - **Tracking Issue:** `#200`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~110 lines`
@@ -17,8 +17,8 @@ Create `AlignmentRing`, an SVG ring that shows a `0–100` score or `—` and re
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.2 (lines 361–372)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.2 (lines 361–372)
   - `apps/mobile/src/features/workouts/ConstellationChart.tsx` (`react-native-svg` pattern)
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/observatory/AlignmentRing.tsx`

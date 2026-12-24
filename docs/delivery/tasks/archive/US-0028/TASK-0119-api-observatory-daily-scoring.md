@@ -5,7 +5,7 @@
 - **ID:** `TASK-0119`
 - **Tracking Issue:** `#190`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~190 lines`
@@ -17,8 +17,8 @@ Create the pure scoring module with one function per daily score, `combine_score
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — `D1`, `D2`, `D5` (lines 66–70), Section 2.3 rules (lines 206–210), and Section 2.4 up to the daily values (lines 245–267)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — `D1`, `D2`, `D5` (lines 66–70), Section 2.3 rules (lines 206–210), and Section 2.4 up to the daily values (lines 245–267)
 - **Files to create / modify:**
   - Create `apps/api/src/api/services/observatory_scoring.py`
   - Tests: create `apps/api/tests/test_observatory_scoring.py`

@@ -5,7 +5,7 @@
 - **ID:** `TASK-0125`
 - **Tracking Issue:** `#196`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0121`, `TASK-0124`
 - **Size estimate:** `1 file / ~180 lines`
@@ -17,8 +17,8 @@ Read sleep, HRV, and steps from the health archive, plus External Activities, an
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.2 health reads (lines 196–200) and Section 2.3 (lines 202–243)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.2 health reads (lines 196–200) and Section 2.3 (lines 202–243)
   - `apps/api/src/api/routers/health.py` lines 557–595 (error handling)
   - `apps/api/src/api/routers/activity_history.py` lines 40–125 (External Activity columns)
 - **Files to create / modify:**

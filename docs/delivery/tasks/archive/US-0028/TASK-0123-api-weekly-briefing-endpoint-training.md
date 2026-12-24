@@ -5,7 +5,7 @@
 - **ID:** `TASK-0123`
 - **Tracking Issue:** `#194`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0118`, `TASK-0120`, `TASK-0122`
 - **Size estimate:** `3 files / ~300 lines`
@@ -17,8 +17,8 @@ Add `GET /v1/observatory/weekly-briefing` (`getWeeklyObservatoryBriefing`) with 
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.2 (lines 182–200) and Section 2.5 (lines 283–347)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 2.2 (lines 182–200) and Section 2.5 (lines 283–347)
   - `apps/api/src/api/services/observatory_scoring.py`
   - `apps/api/src/api/routers/workouts.py` lines 646–690 (`hydrate_session_summaries`)
 - **Files to create / modify:**

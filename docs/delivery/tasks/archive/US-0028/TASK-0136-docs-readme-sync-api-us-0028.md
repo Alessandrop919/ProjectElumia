@@ -5,7 +5,7 @@
 - **ID:** `TASK-0136`
 - **Tracking Issue:** `#207`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0127`
 - **Size estimate:** `5 files / ~90 lines`
@@ -17,7 +17,7 @@ Update the README contracts of `supabase/`, `apps/api/`, and `packages/api-clien
 ## File Scope
 
 - **Files to read before starting:**
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Sections 1.1 and 2.1–2.3 (lines 131–243)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Sections 1.1 and 2.1–2.3 (lines 131–243)
   - `apps/api/src/api/routers/observatory.py`
   - `apps/api/src/api/services/observatory_scoring.py`
 - **Files to create / modify:**
