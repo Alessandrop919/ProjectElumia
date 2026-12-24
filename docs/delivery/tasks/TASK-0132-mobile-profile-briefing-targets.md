@@ -5,7 +5,7 @@
 - **ID:** `TASK-0132`
 - **Tracking Issue:** `#203`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0127`
 - **Size estimate:** `1 file / ~90 lines`
@@ -52,4 +52,4 @@ Add the weekly workout and daily step target fields to the preferences section o
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; added tests saving targets at the limits 1, 14, 1000, 50000).

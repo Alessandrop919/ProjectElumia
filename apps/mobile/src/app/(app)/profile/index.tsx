@@ -50,6 +50,11 @@ import { apiClient, upsertMyProfile } from '@/lib/api';
 
 const MAX_DISPLAY_NAME_LENGTH = 80;
 
+function parseTarget(text: string, min: number, max: number): number | null {
+  const value = /^\d+$/.test(text.trim()) ? Number(text) : NaN;
+  return value >= min && value <= max ? value : null;
+}
+
 interface ThemeOptionCardProps {
   theme: SpaceThemeMeta;
   selected: boolean;
@@ -149,6 +154,10 @@ function ProfileForm({
   const [unitSystem, setUnitSystem] = useState<UnitSystem>(
     savedProfile?.unit_system ?? 'metric',
   );
+  const savedWorkoutTarget = savedProfile?.weekly_workout_target ?? 4;
+  const savedStepTarget = savedProfile?.daily_step_target ?? 8000;
+  const [workoutTarget, setWorkoutTarget] = useState(String(savedWorkoutTarget));
+  const [stepTarget, setStepTarget] = useState(String(savedStepTarget));
   const [avatarStyle, setAvatarStyle] = useState<DiceBearStyle>(
     parsedAvatar?.style ?? DEFAULT_DICEBEAR_STYLE,
   );
@@ -257,15 +266,22 @@ function ProfileForm({
 
   const handleSave = async () => {
     const trimmedName = displayName.trim();
+    const nextWorkoutTarget = parseTarget(workoutTarget, 1, 14);
+    const nextStepTarget = parseTarget(stepTarget, 1000, 50000);
+    const errors: Record<string, string> = {};
     if (trimmedName.length === 0) {
-      setFieldErrors({ display_name: 'Display name is required.' });
-      onClearSuccess();
-      return;
+      errors.display_name = 'Display name is required.';
+    } else if (trimmedName.length > MAX_DISPLAY_NAME_LENGTH) {
+      errors.display_name = `Display name must be ${MAX_DISPLAY_NAME_LENGTH} characters or fewer.`;
     }
-    if (trimmedName.length > MAX_DISPLAY_NAME_LENGTH) {
-      setFieldErrors({
-        display_name: `Display name must be ${MAX_DISPLAY_NAME_LENGTH} characters or fewer.`,
-      });
+    if (nextWorkoutTarget === null) {
+      errors.weekly_workout_target = 'Enter a whole number from 1 to 14.';
+    }
+    if (nextStepTarget === null) {
+      errors.daily_step_target = 'Enter a whole number from 1000 to 50000.';
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
       onClearSuccess();
       return;
     }
@@ -292,6 +308,14 @@ function ProfileForm({
 
     if (unitSystem !== savedProfile?.unit_system) {
       body.unit_system = unitSystem;
+    }
+
+    if (nextWorkoutTarget !== null && nextWorkoutTarget !== savedWorkoutTarget) {
+      body.weekly_workout_target = nextWorkoutTarget;
+    }
+
+    if (nextStepTarget !== null && nextStepTarget !== savedStepTarget) {
+      body.daily_step_target = nextStepTarget;
     }
 
     if ((parsedAvatar !== null || avatarTouched) && currentAvatarUrl !== savedProfile?.avatar_url) {
@@ -584,6 +608,30 @@ function ProfileForm({
             </Text>
           ) : null}
         </View>
+
+        <FormField
+          label="Weekly workout target"
+          value={workoutTarget}
+          onChangeText={setWorkoutTarget}
+          monospace
+          keyboardType="number-pad"
+          helperText="Workouts per week, 1 to 14."
+          error={fieldErrors.weekly_workout_target}
+          editable={!saving}
+          testID="profile-workout-target-input"
+        />
+
+        <FormField
+          label="Daily step target"
+          value={stepTarget}
+          onChangeText={setStepTarget}
+          monospace
+          keyboardType="number-pad"
+          helperText="Steps per day, 1000 to 50000."
+          error={fieldErrors.daily_step_target}
+          editable={!saving}
+          testID="profile-step-target-input"
+        />
       </ObservatoryCard>
 
       <ObservatoryCard

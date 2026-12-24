@@ -782,6 +782,109 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         expect(screen.getByTestId('profile-save-success')).toBeTruthy();
       });
     });
+
+    async function renderWithTargets(...responses: Response[]) {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch.mockResolvedValueOnce(
+        makeJsonResponse(200, {
+          ...COMPLETED_ME,
+          profile: {
+            ...COMPLETED_ME.profile,
+            weekly_workout_target: 5,
+            daily_step_target: 9000,
+          },
+        }),
+      );
+      for (const response of responses) {
+        mockFetch.mockResolvedValueOnce(response);
+      }
+
+      await render(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+    }
+
+    it.each([
+      ['profile-workout-target-input', '3', { weekly_workout_target: 3 }],
+      ['profile-step-target-input', '12000', { daily_step_target: 12000 }],
+      ['profile-workout-target-input', '1', { weekly_workout_target: 1 }],
+      ['profile-workout-target-input', '14', { weekly_workout_target: 14 }],
+      ['profile-step-target-input', '1000', { daily_step_target: 1000 }],
+      ['profile-step-target-input', '50000', { daily_step_target: 50000 }],
+    ])('shows stored targets and sends only the changed one (%s = %s)', async (testID, text, sent) => {
+      await renderWithTargets(makeJsonResponse(200, UPDATED_ME));
+
+      expect(screen.getByTestId('profile-workout-target-input').props.value).toBe('5');
+      expect(screen.getByTestId('profile-step-target-input').props.value).toBe('9000');
+
+      await fireEvent.changeText(screen.getByTestId(testID), text);
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
+      const putRequest = mockFetch.mock.calls[1][0] as Request;
+      expect(JSON.parse(await putRequest.text())).toEqual({
+        display_name: 'Ada Lovelace',
+        ...sent,
+      });
+    });
+
+    it.each([
+      ['profile-workout-target-input', '0'],
+      ['profile-workout-target-input', '15'],
+      ['profile-workout-target-input', ''],
+      ['profile-workout-target-input', '2.5'],
+      ['profile-step-target-input', '999'],
+      ['profile-step-target-input', '50001'],
+      ['profile-step-target-input', ''],
+      ['profile-step-target-input', '8000.5'],
+    ])('rejects an invalid target without a request (%s = "%s")', async (testID, text) => {
+      await renderWithTargets();
+
+      await fireEvent.changeText(screen.getByTestId(testID), text);
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+
+      expect(screen.getByTestId(`${testID}-error`)).toBeTruthy();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows server target errors on the matching fields', async () => {
+      await renderWithTargets(
+        makeJsonResponse(422, {
+          error: {
+            code: 'validation_error',
+            message: 'Validation failed',
+            details: [
+              { loc: ['body', 'weekly_workout_target'], msg: 'Bad workout target' },
+              { loc: ['body', 'daily_step_target'], msg: 'Bad step target' },
+            ],
+          },
+        }),
+      );
+
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-workout-target-input-error').props.children).toBe(
+          'Bad workout target',
+        );
+      });
+      expect(screen.getByTestId('profile-step-target-input-error').props.children).toBe(
+        'Bad step target',
+      );
+    });
   });
 
   describe('AuthCallbackScreen', () => {
