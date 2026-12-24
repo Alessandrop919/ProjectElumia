@@ -51,6 +51,8 @@ class _StoredProfile:
     light_theme: str
     created_at: datetime
     updated_at: datetime
+    weekly_workout_target: int
+    daily_step_target: int
 
 
 class _FakeCursor:
@@ -86,6 +88,8 @@ class _FakeCursor:
                     profile.light_theme,
                     profile.created_at,
                     profile.updated_at,
+                    profile.weekly_workout_target,
+                    profile.daily_step_target,
                 )
         elif normalized.startswith("INSERT INTO APP.PROFILES"):
             (
@@ -98,6 +102,8 @@ class _FakeCursor:
                 insert_theme_mode,
                 insert_dark_theme,
                 insert_light_theme,
+                insert_workout_target,
+                insert_step_target,
                 update_locale,
                 update_timezone,
                 update_unit_system,
@@ -105,6 +111,8 @@ class _FakeCursor:
                 update_theme_mode,
                 update_dark_theme,
                 update_light_theme,
+                update_workout_target,
+                update_step_target,
             ) = params
             assert insert_avatar_url is not None
             existing = self._conn.store.get(user_id)
@@ -133,6 +141,14 @@ class _FakeCursor:
                     ),
                     created_at=now,
                     updated_at=now,
+                    weekly_workout_target=(
+                        insert_workout_target
+                        if insert_workout_target is not None
+                        else 4
+                    ),
+                    daily_step_target=(
+                        insert_step_target if insert_step_target is not None else 8000
+                    ),
                 )
                 self._conn.store[user_id] = profile
             else:
@@ -174,6 +190,16 @@ class _FakeCursor:
                     ),
                     created_at=existing.created_at,
                     updated_at=now,
+                    weekly_workout_target=(
+                        update_workout_target
+                        if update_workout_target is not None
+                        else existing.weekly_workout_target
+                    ),
+                    daily_step_target=(
+                        update_step_target
+                        if update_step_target is not None
+                        else existing.daily_step_target
+                    ),
                 )
                 self._conn.store[user_id] = profile
 
@@ -188,6 +214,8 @@ class _FakeCursor:
                 profile.light_theme,
                 profile.created_at,
                 profile.updated_at,
+                profile.weekly_workout_target,
+                profile.daily_step_target,
             )
         else:
             raise AssertionError(f"Unexpected SQL query in fake cursor: {query}")
@@ -523,6 +551,47 @@ def test_put_profile_accepts_all_approved_dicebear_styles_and_appearance_presets
                     assert profile["light_theme"] == light_theme
 
 
+def test_put_profile_briefing_targets_default_accept_bounds_and_preserve_omitted(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=_FakePool(),
+    )
+    headers = {"Authorization": f"Bearer {make_es256_token(es256_keypair)}"}
+
+    with TestClient(test_app) as client:
+
+        def put_targets(**targets: int) -> tuple[int, int]:
+            response = client.put(
+                "/v1/me/profile",
+                headers=headers,
+                json={"display_name": "Ada", **targets},
+            )
+            assert response.status_code == 200
+            profile = response.json()["profile"]
+            return profile["weekly_workout_target"], profile["daily_step_target"]
+
+        assert put_targets() == (4, 8000)
+        assert put_targets(weekly_workout_target=1, daily_step_target=1000) == (1, 1000)
+        assert put_targets(weekly_workout_target=14, daily_step_target=50000) == (
+            14,
+            50000,
+        )
+        assert put_targets() == (14, 50000)
+        assert put_targets(weekly_workout_target=3) == (3, 50000)
+        assert put_targets(daily_step_target=12000) == (3, 12000)
+
+        stored = client.get("/v1/me", headers=headers).json()["profile"]
+        assert stored["weekly_workout_target"] == 3
+        assert stored["daily_step_target"] == 12000
+
+
 def test_validate_and_normalize_dicebear_url_canonicalization() -> None:
     max_seed = "A" * 64
     assert (
@@ -559,6 +628,16 @@ def test_validate_and_normalize_dicebear_url_canonicalization() -> None:
         {"display_name": "Ada", "theme_mode": None},
         {"display_name": "Ada", "dark_theme": None},
         {"display_name": "Ada", "light_theme": None},
+        {"display_name": "Ada", "weekly_workout_target": 0},
+        {"display_name": "Ada", "weekly_workout_target": 15},
+        {"display_name": "Ada", "weekly_workout_target": None},
+        {"display_name": "Ada", "weekly_workout_target": True},
+        {"display_name": "Ada", "weekly_workout_target": False},
+        {"display_name": "Ada", "daily_step_target": 999},
+        {"display_name": "Ada", "daily_step_target": 50001},
+        {"display_name": "Ada", "daily_step_target": None},
+        {"display_name": "Ada", "daily_step_target": True},
+        {"display_name": "Ada", "daily_step_target": False},
         {"display_name": "Ada", "theme_mode": "midnight"},
         {"display_name": "Ada", "dark_theme": "midnight"},
         {"display_name": "Ada", "dark_theme": "aphelion"},

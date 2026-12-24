@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response, status
 from psycopg import AsyncConnection
@@ -36,6 +36,7 @@ from api.schemas.nutrition import (
     compute_entry_totals,
     sum_nutrition_totals,
 )
+from api.services.timezones import resolve_valid_timezone
 
 router = APIRouter(
     prefix="/v1/nutrition",
@@ -49,8 +50,6 @@ router = APIRouter(
 )
 
 MAX_DIARY_ENTRIES_PER_DAY = 100
-_FALLBACK_TIMEZONE = "UTC"
-_AVAILABLE_TIMEZONES: frozenset[str] = frozenset(available_timezones())
 
 _TARGETS_COLUMNS = """
     calories_kcal,
@@ -186,25 +185,11 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
-def _resolve_valid_timezone(raw_tz: str | None) -> str:
-    """Return a valid IANA timezone from `profiles.timezone`, else "UTC"."""
-    if not raw_tz:
-        return _FALLBACK_TIMEZONE
-    candidate = raw_tz.strip()
-    if not candidate or candidate not in _AVAILABLE_TIMEZONES:
-        return _FALLBACK_TIMEZONE
-    try:
-        ZoneInfo(candidate)
-    except (ZoneInfoNotFoundError, ValueError):
-        return _FALLBACK_TIMEZONE
-    return candidate
-
-
 async def _resolve_today(conn: AsyncConnection[Any], user_id: UUID) -> tuple[str, date]:
     async with conn.cursor() as cur:
         await cur.execute(_SELECT_PROFILE_TIMEZONE_SQL, (user_id,))
         row = await cur.fetchone()
-    tz = _resolve_valid_timezone(row[0] if row is not None else None)
+    tz = resolve_valid_timezone(row[0] if row is not None else None)
     return tz, _utc_now().astimezone(ZoneInfo(tz)).date()
 
 

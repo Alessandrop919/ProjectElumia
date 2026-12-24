@@ -1,6 +1,7 @@
 import type {
   MeResponse,
   NutritionDailySummaryResponse,
+  WeeklyObservatoryBriefingResponse,
   WorkoutSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
@@ -25,7 +26,7 @@ import NutritionScreen from '@/app/(app)/nutrition/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
+import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 jest.mock('expo-router/js-tabs', () => ({
@@ -125,6 +126,50 @@ function makeNutritionSummary(
     ...overrides,
   };
 }
+
+const BRIEFING: WeeklyObservatoryBriefingResponse = {
+  timezone: 'UTC',
+  week_start_date: '2026-12-14',
+  week_end_date: '2026-12-20',
+  is_current_week: true,
+  alignment_score: null,
+  previous_week_alignment_score: null,
+  delta_vs_previous_week: null,
+  training: {
+    score: null,
+    effective_weight_pct: 0,
+    sessions_count: 0,
+    weekly_workout_target: 4,
+    total_volume_kg: 0,
+    total_distance_km: 0,
+    pr_count: 0,
+  },
+  nutrition: {
+    score: null,
+    effective_weight_pct: 0,
+    targets_configured: false,
+    logged_days: 0,
+    elapsed_days: 1,
+    avg_calories_kcal: null,
+    target_calories_kcal: null,
+    avg_protein_g: null,
+    target_protein_g: null,
+  },
+  recovery: {
+    score: null,
+    effective_weight_pct: 0,
+    sleep: { score: null, effective_weight_pct: 0, days_count: 0, avg_minutes: null },
+    hrv: { score: null, effective_weight_pct: 0, days_count: 0, avg_ms: null, baseline_ms: null },
+    steps: {
+      score: null,
+      effective_weight_pct: 0,
+      days_count: 0,
+      avg_steps: null,
+      daily_step_target: 8000,
+    },
+  },
+  days: [],
+};
 
 function ThemePreviewControls() {
   const { previewAppearance } = useTheme();
@@ -264,6 +309,9 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       }
       if (url.endsWith('/v1/nutrition/summary')) {
         return nutritionSummary();
+      }
+      if (url.endsWith('/v1/observatory/weekly-briefing')) {
+        return makeJsonResponse(200, BRIEFING);
       }
       return makeJsonResponse(200, me);
     });
@@ -596,7 +644,7 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
   });
 
   describe('HomeScreen', () => {
-    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live space theme updates, preferences card, and Profile CTA', async () => {
+    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live preferences line, and Profile shortcut', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -623,40 +671,28 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
       });
 
+      expect(screen.getByTestId('home-alignment-card-code').props.children).toBe(
+        'OBS.00 // WEEKLY ALIGNMENT',
+      );
       expect(screen.getByTestId('home-daily-nutrition-card-code').props.children).toBe(
         'SEC.01 // DAILY NUTRITION',
       );
       expect(screen.getByTestId('home-weekly-summary-card-code').props.children).toBe(
         'SEC.02 // WEEKLY TELEMETRY',
       );
-      expect(screen.getByTestId('home-preferences-card-code').props.children).toBe(
-        'SEC.03 // ACCOUNT & THEME',
+      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+        'UTC · Metric · Aphelion',
       );
-      expect(screen.getByTestId('home-pref-locale').props.children).toBe('en-US');
-      expect(screen.getByTestId('home-pref-timezone').props.children).toBe('UTC');
-      expect(screen.getByTestId('home-pref-units').props.children).toBe('Metric');
-      expect(screen.getByTestId('home-pref-theme').props.children).toBe('System');
-      expect(screen.getByTestId('home-pref-dark-theme').props.children).toBe('Umbra');
-      expect(screen.getByTestId('home-pref-light-theme').props.children).toBe('Aphelion');
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-pref-light-theme-dot').props.style),
-      ).toMatchObject({
-        backgroundColor: LIGHT_THEME_PALETTES.aphelion.accentPrimary,
-      });
+      expect(screen.queryByTestId('home-preferences-card')).toBeNull();
 
       expect(screen.queryByTestId('home-workspace-ready-card')).toBeNull();
       expect(screen.queryByTestId('home-specimen-controls-card')).toBeNull();
 
-      // Live ThemeProvider preview immediately updates HomeScreen theme summary and swatch dots.
+      // Live ThemeProvider preview immediately updates the active theme in the header line.
       await fireEvent.press(screen.getByTestId('trigger-preview-dark-cassiopeia'));
-      expect(screen.getByTestId('home-pref-theme').props.children).toBe('Dark');
-      expect(screen.getByTestId('home-pref-dark-theme').props.children).toBe('Cassiopeia');
-      expect(screen.getByTestId('home-pref-light-theme').props.children).toBe('Lyra');
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-pref-dark-theme-dot').props.style),
-      ).toMatchObject({
-        backgroundColor: DARK_THEME_PALETTES.cassiopeia.accentPrimary,
-      });
+      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+        'UTC · Metric · Cassiopeia',
+      );
 
       await fireEvent.press(screen.getByTestId('home-open-profile-button'));
       expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile');
@@ -674,6 +710,32 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         </HomeTestProviders>,
       );
     }
+
+    it('shows the profile timezone and imperial units in the preferences line', async () => {
+      await renderHome(
+        {
+          ...COMPLETED_ME,
+          profile: { ...COMPLETED_ME.profile!, timezone: 'Europe/Rome', unit_system: 'imperial' },
+        },
+        () => makeJsonResponse(200, makeSummary()),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+          'Europe/Rome · Imperial · Aphelion',
+        );
+      });
+    });
+
+    it('falls back to UTC and Metric without a profile', async () => {
+      await renderHome({ ...COMPLETED_ME, profile: null }, () =>
+        makeJsonResponse(200, makeSummary()),
+      );
+
+      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
+        'UTC · Metric · Aphelion',
+      );
+    });
 
     it('renders weekly telemetry in metric units and navigates to logger, history, and last session', async () => {
       await renderHome(COMPLETED_ME, () =>
@@ -753,9 +815,10 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       });
 
       sessions = 2;
-      const effect = jest.mocked(useFocusEffect).mock.calls.at(-1)![0];
+      // Refocus runs every card's effect, so the test does not depend on their order.
+      const effects = new Set(jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect));
       await act(async () => {
-        effect();
+        effects.forEach((effect) => effect());
       });
       await waitFor(() => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('2');
@@ -783,6 +846,26 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
       });
       expect(screen.queryByTestId('home-weekly-error')).toBeNull();
+    });
+
+    it('keeps the other cards working when the weekly briefing fails', async () => {
+      await renderHome(COMPLETED_ME, () => makeJsonResponse(200, makeSummary({ sessions_count: 3 })));
+      const answer = mockFetch.getMockImplementation() as (input: string | Request) => Promise<Response>;
+      mockFetch.mockImplementation(async (input: string | Request) => {
+        const url = typeof input === 'string' ? input : input.url;
+        return url.endsWith('/v1/observatory/weekly-briefing')
+          ? makeJsonResponse(503, { detail: 'unavailable' })
+          : answer(input);
+      });
+      await act(async () => {
+        for (const [effect] of (useFocusEffect as jest.Mock).mock.calls) effect();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-alignment-error')).toBeTruthy();
+        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('3');
+      });
+      expect(screen.getByTestId('home-daily-nutrition-card')).toBeTruthy();
     });
   });
 

@@ -241,7 +241,7 @@ export function DailyNutritionCard() {
             label="Diary"
             variant="secondary"
             testID="home-nutrition-diary-button"
-            onPress={() => openNutritionDiary(router, navigation.getState())}
+            onPress={() => openNutritionDiary(router, navigation.getParent()?.getState())}
           />
         )}
       </View>
