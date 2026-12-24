@@ -1,6 +1,7 @@
 import type {
   MeResponse,
   NutritionDailySummaryResponse,
+  WeeklyObservatoryBriefingResponse,
   WorkoutSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
@@ -125,6 +126,50 @@ function makeNutritionSummary(
     ...overrides,
   };
 }
+
+const BRIEFING: WeeklyObservatoryBriefingResponse = {
+  timezone: 'UTC',
+  week_start_date: '2026-12-14',
+  week_end_date: '2026-12-20',
+  is_current_week: true,
+  alignment_score: null,
+  previous_week_alignment_score: null,
+  delta_vs_previous_week: null,
+  training: {
+    score: null,
+    effective_weight_pct: 0,
+    sessions_count: 0,
+    weekly_workout_target: 4,
+    total_volume_kg: 0,
+    total_distance_km: 0,
+    pr_count: 0,
+  },
+  nutrition: {
+    score: null,
+    effective_weight_pct: 0,
+    targets_configured: false,
+    logged_days: 0,
+    elapsed_days: 1,
+    avg_calories_kcal: null,
+    target_calories_kcal: null,
+    avg_protein_g: null,
+    target_protein_g: null,
+  },
+  recovery: {
+    score: null,
+    effective_weight_pct: 0,
+    sleep: { score: null, effective_weight_pct: 0, days_count: 0, avg_minutes: null },
+    hrv: { score: null, effective_weight_pct: 0, days_count: 0, avg_ms: null, baseline_ms: null },
+    steps: {
+      score: null,
+      effective_weight_pct: 0,
+      days_count: 0,
+      avg_steps: null,
+      daily_step_target: 8000,
+    },
+  },
+  days: [],
+};
 
 function ThemePreviewControls() {
   const { previewAppearance } = useTheme();
@@ -264,6 +309,9 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       }
       if (url.endsWith('/v1/nutrition/summary')) {
         return nutritionSummary();
+      }
+      if (url.endsWith('/v1/observatory/weekly-briefing')) {
+        return makeJsonResponse(200, BRIEFING);
       }
       return makeJsonResponse(200, me);
     });
@@ -623,6 +671,9 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
       });
 
+      expect(screen.getByTestId('home-alignment-card-code').props.children).toBe(
+        'OBS.00 // WEEKLY ALIGNMENT',
+      );
       expect(screen.getByTestId('home-daily-nutrition-card-code').props.children).toBe(
         'SEC.01 // DAILY NUTRITION',
       );
@@ -753,9 +804,10 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       });
 
       sessions = 2;
-      const effect = jest.mocked(useFocusEffect).mock.calls.at(-1)![0];
+      // Refocus runs every card's effect, so the test does not depend on their order.
+      const effects = new Set(jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect));
       await act(async () => {
-        effect();
+        effects.forEach((effect) => effect());
       });
       await waitFor(() => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('2');
@@ -783,6 +835,26 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
       });
       expect(screen.queryByTestId('home-weekly-error')).toBeNull();
+    });
+
+    it('keeps the other cards working when the weekly briefing fails', async () => {
+      await renderHome(COMPLETED_ME, () => makeJsonResponse(200, makeSummary({ sessions_count: 3 })));
+      const answer = mockFetch.getMockImplementation() as (input: string | Request) => Promise<Response>;
+      mockFetch.mockImplementation(async (input: string | Request) => {
+        const url = typeof input === 'string' ? input : input.url;
+        return url.endsWith('/v1/observatory/weekly-briefing')
+          ? makeJsonResponse(503, { detail: 'unavailable' })
+          : answer(input);
+      });
+      await act(async () => {
+        for (const [effect] of (useFocusEffect as jest.Mock).mock.calls) effect();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('home-alignment-error')).toBeTruthy();
+        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('3');
+      });
+      expect(screen.getByTestId('home-daily-nutrition-card')).toBeTruthy();
     });
   });
 

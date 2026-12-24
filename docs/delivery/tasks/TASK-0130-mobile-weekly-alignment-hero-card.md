@@ -5,7 +5,7 @@
 - **ID:** `TASK-0130`
 - **Tracking Issue:** `#201`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0127`, `TASK-0128`, `TASK-0129`
 - **Size estimate:** `3 files / ~290 lines`
@@ -57,4 +57,4 @@ Add the `OBS.00 // WEEKLY ALIGNMENT` card at the top of `Home`, opening a minima
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings; the suggested Home isolation test was added).

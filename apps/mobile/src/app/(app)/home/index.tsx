@@ -13,6 +13,7 @@ import { TelemetryTag } from '@/components/TelemetryTag';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DailyNutritionCard } from '@/features/nutrition/DailyNutritionCard';
+import { WeeklyAlignmentHeroCard } from '@/features/observatory/WeeklyAlignmentHeroCard';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
   FONT_FAMILIES,
@@ -242,6 +243,8 @@ export default function HomeScreen() {
           ) : null}
         </View>
       </View>
+
+      <WeeklyAlignmentHeroCard />
 
       <DailyNutritionCard />
 
