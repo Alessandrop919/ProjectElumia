@@ -5,7 +5,7 @@
 - **ID:** `TASK-0131`
 - **Tracking Issue:** `#202`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0130`
 - **Size estimate:** `1 file / ~180 lines`
@@ -17,8 +17,8 @@ Remove the `SEC.03 // ACCOUNT & THEME` card from `Home` and add the preferences 
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.2, *Header* (line 363)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.2, *Header* (line 363)
   - `apps/mobile/src/app/(app)/home/index.tsx`
 - **Files to create / modify:**
   - Modify `apps/mobile/src/app/(app)/home/index.tsx`

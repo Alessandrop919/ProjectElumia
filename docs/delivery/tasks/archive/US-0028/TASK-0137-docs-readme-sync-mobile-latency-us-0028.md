@@ -5,7 +5,7 @@
 - **ID:** `TASK-0137`
 - **Tracking Issue:** `#208`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0126`, `TASK-0131`, `TASK-0132`, `TASK-0135`, `TASK-0136`
 - **Size estimate:** `4 files / ~50 lines`
@@ -17,7 +17,7 @@ Update the root, `apps/`, and mobile READMEs, record the measured p95 in design 
 ## File Scope
 
 - **Files to read before starting:**
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — CUJs (lines 89–97), Section 1.2 (lines 147–162), and *Verification* (lines 507–523)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — CUJs (lines 89–97), Section 1.2 (lines 147–162), and *Verification* (lines 507–523)
   - `docs/delivery/tasks/TASK-0126-api-weekly-briefing-isolation-latency.md` — `Review` (measured p95)
   - `apps/mobile/src/features/observatory/WeeklyBriefingView.tsx`
 - **Files to create / modify:**

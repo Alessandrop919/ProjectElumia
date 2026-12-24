@@ -5,7 +5,7 @@
 - **ID:** `TASK-0120`
 - **Tracking Issue:** `#191`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0119`
 - **Size estimate:** `1 file / ~260 lines`
@@ -17,8 +17,8 @@ Add `score_week`, which turns one week of daily inputs into the pillar scores, d
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — `D5`–`D7` (lines 70–72), Section 2.4 from *Today* on (lines 269–281), and Section 2.5 (lines 283–347)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — `D5`–`D7` (lines 70–72), Section 2.4 from *Today* on (lines 269–281), and Section 2.5 (lines 283–347)
   - `apps/api/src/api/services/observatory_scoring.py` (from `TASK-0119`)
 - **Files to create / modify:**
   - Modify `apps/api/src/api/services/observatory_scoring.py`

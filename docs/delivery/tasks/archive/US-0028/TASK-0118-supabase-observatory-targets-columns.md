@@ -5,7 +5,7 @@
 - **ID:** `TASK-0118`
 - **Tracking Issue:** `#189`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `none`
 - **Size estimate:** `1 file / ~25 lines`
@@ -17,8 +17,8 @@ Add `weekly_workout_target` and `daily_step_target` to `app.profiles` with the d
 ## File Scope
 
 - **Files to read before starting:**
-  - [supabase/AGENTS.md](../../../supabase/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 1.1 (lines 131–145)
+  - [supabase/AGENTS.md](../../../../../supabase/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 1.1 (lines 131–145)
 - **Files to create / modify:**
   - Create `supabase/migrations/<next timestamp>_add_observatory_targets.sql`
 - **Files NOT to touch:** existing migrations, `supabase/config.jsonc`, `supabase/seed.sql`, `apps/**`; no index on `app.health_records` (`S2` was not adopted).

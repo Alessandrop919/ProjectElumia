@@ -5,7 +5,7 @@
 - **ID:** `TASK-0135`
 - **Tracking Issue:** `#206`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0134`
 - **Size estimate:** `2 files / ~200 lines`
@@ -17,8 +17,8 @@ Add the `Targets` button and a modal that edits both targets, saves them through
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/mobile/AGENTS.md](../../../apps/mobile/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.3, *Targets* (line 392)
+  - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 4.3, *Targets* (line 392)
   - `apps/mobile/src/features/nutrition/EditDiaryEntryModal.tsx` (modal pattern)
   - `apps/mobile/src/features/auth/AuthProvider.tsx` (profile update)
   - `apps/mobile/src/features/observatory/WeeklyBriefingView.tsx`

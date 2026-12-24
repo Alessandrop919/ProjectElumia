@@ -5,7 +5,7 @@
 - **ID:** `TASK-0126`
 - **Tracking Issue:** `#197`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0121`, `TASK-0125`
 - **Size estimate:** `0 files / ~0 lines`
@@ -17,8 +17,8 @@ Prove across all sources that one user's data never affects another's briefing, 
 ## File Scope
 
 - **Files to read before starting:**
-  - [apps/api/AGENTS.md](../../../apps/api/AGENTS.md)
-  - [us-0028-weekly-observatory-briefing.md](../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 1.2 (lines 147–162), Non-Functional Requirements (lines 441–442), and *Isolation* tests (line 489)
+  - [apps/api/AGENTS.md](../../../../../apps/api/AGENTS.md)
+  - [us-0028-weekly-observatory-briefing.md](../../../../designs/features/us-0028-weekly-observatory-briefing.md) — Section 1.2 (lines 147–162), Non-Functional Requirements (lines 441–442), and *Isolation* tests (line 489)
   - `apps/api/tests/test_rls_integration.py` lines 3471–3495 and 4028 on (health and nutrition fixtures)
 - **Files to create / modify:**
   - Tests: extend `apps/api/tests/test_rls_integration.py`
