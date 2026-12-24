@@ -31,7 +31,9 @@ This skill implements Phase 1–3 of [docs/delivery/AGENT_WORKFLOW.md](../../../
 
 Present a concise breakdown table to the user showing:
 - Story ID & title (if applicable)
-- Each `TASK-NNNN`: title, target area, exact files to create/modify, `Size` (`<files> files / ~<lines> lines`), dependencies (`none` or `TASK-XXXX`), initial status (`Ready` if all [docs/delivery/DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md) items pass; otherwise `Draft` or `Blocked`), and any human approvals required (new dependencies, DB schema/RLS changes, or ADRs).
+- Each `TASK-NNNN`: title, target area, exact files to create/modify, `Size` (`<files> files / ~<lines> lines`), dependencies (`none` or `TASK-XXXX`), planned PR, initial status (`Ready` if all [docs/delivery/DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md) items pass; otherwise `Draft` or `Blocked`), and any human approvals required (new dependencies, DB schema/RLS changes, or ADRs).
+
+A User Story with more than 5 tasks is delivered as sequential PRs, one per area (default order: `supabase`, `apps/api` with the regenerated client, `apps/mobile`, `docs`), each with at most 5 tasks, green, and mergeable on its own; an area with more than 5 tasks gets several PRs. User-facing entry points ship in the last `apps/mobile` PR.
 
 Split any task whose `Size` exceeds a limit of [docs/delivery/DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md) item `11` before presenting it; never present an over-limit task.
 
@@ -41,7 +43,7 @@ Split any task whose `Size` exceeds a limit of [docs/delivery/DEFINITION_OF_READ
 
 Once approved by the user:
 1. If creating or updating a User Story, write `docs/requirements/user-stories/US-NNNN-<slug>.md` using [docs/templates/USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md).
-2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [docs/templates/TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (whose relative links already target `docs/delivery/tasks/`), recording the approved `Size estimate`. Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style under `docs/delivery/tasks/archive/US-0003/`): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` (heading or line range, also in the task's `Files to read before starting`) and record only task-specific execution constraints, `File Scope`, and verification commands.
+2. Write each task file `docs/delivery/tasks/TASK-NNNN-<slug>.md` using [docs/templates/TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md) (whose relative links already target `docs/delivery/tasks/`), recording the approved `Size estimate` and, when a story is split, a `- **Planned PR:** <k>/<n>` header line. Keep task specs **compact** (matching the `TASK-0016`–`TASK-0021` style under `docs/delivery/tasks/archive/US-0003/`): do **not** copy-paste full SQL migrations, API schemas, or token tables from approved design documents — link directly to the relevant section in `docs/designs/` or `docs/requirements/user-stories/` (heading or line range, also in the task's `Files to read before starting`) and record only task-specific execution constraints, `File Scope`, and verification commands.
 3. Ensure tasks scheduled for parallel execution have **strictly disjoint** `Files to create / modify` sets; otherwise add explicit `Dependencies: TASK-XXXX` to sequence them.
 4. In `Verification and Test Plan`, require at least one targeted test that fails if risky logic breaks (complex branches, parsers, auth/RLS, data writes, bug fixes, and boundary values such as empty, zero, and just below/above limits) rather than generic coverage targets; omit artificial tests for trivial changes.
 
@@ -61,5 +63,5 @@ In one cross-shell run (supporting `--dry-run`, and refusing duplicates if `` - 
 ### 5. Update `docs/INDEX.md` and Deliver Planning Files
 
 1. Register any newly created permanent User Story document in [docs/INDEX.md](../../../docs/INDEX.md) per Maintenance Rule 1; task files are not indexed.
-2. After approval, the planner may branch from an up-to-date `origin/main`, commit the planning files, and push without force, as [AGENTS.md](../../../AGENTS.md) allows. It never opens a PR (the runner opens it with the first implemented task) and never merges.
+2. After approval, the planner may branch from an up-to-date `origin/main`, commit the planning files, and push without force, as [AGENTS.md](../../../AGENTS.md) allows. It does not open a PR (the runner opens it with the first implemented task), except when tasks will run in parallel sessions or in several PRs: then it delivers the planning files first in a docs-only PR, because each execution branch starts from `origin/main`. It never merges.
 3. Report the created local files, Issue URLs, and Project board link (`https://github.com/users/Alessandrop919/projects/1`).
