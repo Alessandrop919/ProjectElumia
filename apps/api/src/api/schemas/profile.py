@@ -37,6 +37,8 @@ _OPTIONAL_NON_NULL_FIELDS = (
     "theme_mode",
     "dark_theme",
     "light_theme",
+    "weekly_workout_target",
+    "daily_step_target",
 )
 
 
@@ -124,6 +126,8 @@ class ProfileResponse(BaseModel):
     theme_mode: ThemeMode
     dark_theme: DarkTheme
     light_theme: LightTheme
+    weekly_workout_target: int = 4
+    daily_step_target: int = 8000
     created_at: datetime
     updated_at: datetime
 
@@ -149,6 +153,8 @@ class ProfileUpsertRequest(BaseModel):
     theme_mode: ThemeMode | None = None
     dark_theme: DarkTheme | None = None
     light_theme: LightTheme | None = None
+    weekly_workout_target: int | None = Field(default=None, strict=True, ge=1, le=14)
+    daily_step_target: int | None = Field(default=None, strict=True, ge=1000, le=50000)
 
     @model_validator(mode="before")
     @classmethod

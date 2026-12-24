@@ -5,7 +5,7 @@
 - **ID:** `TASK-0121`
 - **Tracking Issue:** `#192`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0118`
 - **Size estimate:** `2 files / ~50 lines`
@@ -52,4 +52,4 @@ Return and accept `weekly_workout_target` and `daily_step_target` in `GET /v1/me
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, no findings).

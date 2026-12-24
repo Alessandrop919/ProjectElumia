@@ -119,6 +119,8 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                         "locale": "en-US",
                         "timezone": "America/New_York",
                         "unit_system": "imperial",
+                        "weekly_workout_target": 6,
+                        "daily_step_target": 12000,
                     },
                 )
                 assert put_a.status_code == 200
@@ -131,6 +133,8 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                 assert created_profile["dark_theme"] == "umbra"
                 assert created_profile["light_theme"] == "aphelion"
                 assert "accent_color" not in created_profile
+                assert created_profile["weekly_workout_target"] == 6
+                assert created_profile["daily_step_target"] == 12000
 
                 # 2. User B cannot see User A's profile.
                 me_b = await client.get("/v1/me", headers=headers_b)
@@ -161,11 +165,20 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                         "avatar_url = 'https://api.dicebear.com/9.x/shapes/png?seed=tamper&size=128', "
                         "theme_mode = 'dark', "
                         "dark_theme = 'kepler', "
-                        "light_theme = 'ares' "
+                        "light_theme = 'ares', "
+                        "weekly_workout_target = 1, "
+                        "daily_step_target = 1000 "
                         "WHERE id = %s",
                         (user_a,),
                     )
                     assert cur_update.rowcount == 0
+
+                    cur_targets = await conn.execute(
+                        "SELECT weekly_workout_target, daily_step_target "
+                        "FROM app.profiles WHERE id = %s",
+                        (user_a,),
+                    )
+                    assert await cur_targets.fetchall() == []
 
                     with pytest.raises(pg_errors.InsufficientPrivilege):
                         async with conn.transaction():
@@ -232,6 +245,9 @@ async def test_rls_user_isolation_updated_at_trigger_and_cascade_delete(
                 assert updated_profile["dark_theme"] == "betelgeuse"
                 assert updated_profile["light_theme"] == "solstice"
                 assert updated_profile["updated_at"] > appearance_profile["updated_at"]
+                # Omitted targets keep the stored values; User B's write was blocked.
+                assert updated_profile["weekly_workout_target"] == 6
+                assert updated_profile["daily_step_target"] == 12000
 
             # 5. Deleting User A in auth.users cascades to app.profiles.
             await delete_auth_user(admin_conn, user_a)
@@ -515,10 +531,17 @@ async def test_postgres_check_constraints_reject_invalid_avatar_and_space_themes
                     "INSERT INTO app.profiles (id, display_name, avatar_url) "
                     "VALUES (%s, 'Check Test', "
                     "'https://api.dicebear.com/9.x/shapes/png?seed=valid&size=128') "
-                    "RETURNING theme_mode, dark_theme, light_theme",
+                    "RETURNING theme_mode, dark_theme, light_theme, "
+                    "weekly_workout_target, daily_step_target",
                     (user_id,),
                 )
-                assert await default_cur.fetchone() == ("system", "umbra", "aphelion")
+                assert await default_cur.fetchone() == (
+                    "system",
+                    "umbra",
+                    "aphelion",
+                    4,
+                    8000,
+                )
 
                 invalid_updates = (
                     (
@@ -550,6 +573,26 @@ async def test_postgres_check_constraints_reject_invalid_avatar_and_space_themes
                         "UPDATE app.profiles SET light_theme = %s WHERE id = %s",
                         ("kepler", user_id),
                         "profiles_light_theme_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET weekly_workout_target = %s WHERE id = %s",
+                        (0, user_id),
+                        "profiles_weekly_workout_target_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET weekly_workout_target = %s WHERE id = %s",
+                        (15, user_id),
+                        "profiles_weekly_workout_target_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET daily_step_target = %s WHERE id = %s",
+                        (999, user_id),
+                        "profiles_daily_step_target_check",
+                    ),
+                    (
+                        "UPDATE app.profiles SET daily_step_target = %s WHERE id = %s",
+                        (50001, user_id),
+                        "profiles_daily_step_target_check",
                     ),
                 )
                 for sql, params, expected_constraint in invalid_updates:

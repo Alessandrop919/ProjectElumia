@@ -37,7 +37,9 @@ SELECT
     dark_theme,
     light_theme,
     created_at,
-    updated_at
+    updated_at,
+    weekly_workout_target,
+    daily_step_target
 FROM app.profiles
 WHERE id = %s
 """
@@ -52,7 +54,9 @@ INSERT INTO app.profiles (
     avatar_url,
     theme_mode,
     dark_theme,
-    light_theme
+    light_theme,
+    weekly_workout_target,
+    daily_step_target
 )
 VALUES (
     %s,
@@ -63,7 +67,9 @@ VALUES (
     %s,
     COALESCE(%s, 'system'),
     COALESCE(%s, 'umbra'),
-    COALESCE(%s, 'aphelion')
+    COALESCE(%s, 'aphelion'),
+    COALESCE(%s, 4),
+    COALESCE(%s, 8000)
 )
 ON CONFLICT (id) DO UPDATE SET
     display_name = EXCLUDED.display_name,
@@ -73,7 +79,9 @@ ON CONFLICT (id) DO UPDATE SET
     avatar_url = COALESCE(%s, app.profiles.avatar_url),
     theme_mode = COALESCE(%s, app.profiles.theme_mode),
     dark_theme = COALESCE(%s, app.profiles.dark_theme),
-    light_theme = COALESCE(%s, app.profiles.light_theme)
+    light_theme = COALESCE(%s, app.profiles.light_theme),
+    weekly_workout_target = COALESCE(%s, app.profiles.weekly_workout_target),
+    daily_step_target = COALESCE(%s, app.profiles.daily_step_target)
 RETURNING
     display_name,
     locale,
@@ -84,7 +92,9 @@ RETURNING
     dark_theme,
     light_theme,
     created_at,
-    updated_at
+    updated_at,
+    weekly_workout_target,
+    daily_step_target
 """
 
 
@@ -100,6 +110,8 @@ def _row_to_profile(row: tuple[Any, ...]) -> ProfileResponse:
         light_theme=row[7],
         created_at=row[8],
         updated_at=row[9],
+        weekly_workout_target=row[10],
+        daily_step_target=row[11],
     )
 
 
@@ -157,6 +169,8 @@ async def upsert_my_profile(
         payload.theme_mode,
         payload.dark_theme,
         payload.light_theme,
+        payload.weekly_workout_target,
+        payload.daily_step_target,
         payload.locale,
         payload.timezone,
         payload.unit_system,
@@ -164,6 +178,8 @@ async def upsert_my_profile(
         payload.theme_mode,
         payload.dark_theme,
         payload.light_theme,
+        payload.weekly_workout_target,
+        payload.daily_step_target,
     )
     async with db.cursor() as cur:
         await cur.execute(_UPSERT_PROFILE_SQL, params)
