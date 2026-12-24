@@ -5,7 +5,7 @@
 - **ID:** `TASK-0137`
 - **Tracking Issue:** `#208`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0126`, `TASK-0131`, `TASK-0132`, `TASK-0135`, `TASK-0136`
 - **Size estimate:** `4 files / ~50 lines`
@@ -49,4 +49,5 @@ Update the root, `apps/`, and mobile READMEs, record the measured p95 in design 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings; 2 wording nits applied).
+- **Verification (2026-12-24):** all design commands passed except `supabase db reset` (not run, needs approval); pytest 921 passed; jest 403 passed. CUJs 1-5 checked on Web against the local API (light and dark theme; metric and imperial). Native build **not run**.

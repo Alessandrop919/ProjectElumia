@@ -2,7 +2,7 @@
 
 - **ID:** `US-0028`
 - **Tracking Issue:** `#188`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `Medium`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [docs/product/PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.10 (*Cross-Domain Observatory: Weekly Observatory Briefing*) and Section 3.4 (*Authenticated `Home` screen*)

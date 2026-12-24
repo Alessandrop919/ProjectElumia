@@ -158,6 +158,7 @@ The existing unique key `(user_id, source, channel, data_type, source_record_id)
 
 Most of the time goes into reading the HRV samples, which an index cannot avoid. The saving is about 5 ms, so the index is left out.
 
+- **Endpoint latency (`TASK-0126`, 2026-12-24):** `getWeeklyObservatoryBriefing` p50 44.3 ms, **p95 48.2 ms**, max 51.8 ms against the 150 ms goal. Local Supabase and API (uvicorn, one process, no reload) on Windows; 5 warm-up then 100 sequential HTTP requests for `week_start=2026-12-14`. Data: the `US-0019` verification export (102,962 records) in a local test account with no workouts or meals logged.
 - **Not measured:** a hosted database with a cold cache, where the number of pages read matters more.
 - `shortcut: health reads scan all of a user's rows in three categories; upgrade trigger: p95 of getWeeklyObservatoryBriefing over 150 ms on the hosted database, then request approval for the index below.`
 
