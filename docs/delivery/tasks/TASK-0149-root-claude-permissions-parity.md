@@ -3,7 +3,7 @@
 - **ID:** `TASK-0149`
 - **Tracking Issue:** `#229`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Blocked` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `TASK-0148`
 - **Size estimate:** `1 files / ~30 lines`
@@ -42,4 +42,4 @@ The main Claude Code session lacks protections that Antigravity already enforces
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Deep, 2 rounds) — `npx eas-cli` and `npx expo-doctor` rules widened to match `@latest`. Behaviour in a new session is not verified.
