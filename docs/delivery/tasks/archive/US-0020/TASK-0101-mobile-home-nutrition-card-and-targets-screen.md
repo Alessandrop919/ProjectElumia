@@ -19,7 +19,7 @@ Build `DailyNutritionCard` (`SEC.01 // DAILY NUTRITION`) on `Home` (bumping Week
 - **Files to read before starting:**
   - [apps/mobile/AGENTS.md](../../../../../apps/mobile/AGENTS.md)
   - [us-0020-nutrition-core.md](../../../../designs/features/us-0020-nutrition-core.md) — Section 4.3 (`Home` card order & `DailyNutritionCard`; lines 632–651)
-  - [apps/mobile/src/app/(app)/home.tsx](../../../../../apps/mobile/src/app/(app)/home.tsx)
+  - [apps/mobile/src/app/(app)/home/index.tsx](../../../../../apps/mobile/src/app/(app)/home/index.tsx)
   - `apps/mobile/src/features/nutrition/formatting.ts` and `apps/mobile/src/features/nutrition/open-nutrition-diary.ts` *(created in `TASK-0100`)*
 - **Files to create / modify:**
   - Create `apps/mobile/src/features/nutrition/DailyNutritionCard.tsx`
