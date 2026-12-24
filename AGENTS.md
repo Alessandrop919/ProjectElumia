@@ -47,6 +47,7 @@ Ask the user before:
 - **Debugging:** confirm root cause first; add failing regression test if suite exists; grep callers and fix once in shared code. Stop/report after 2 failed attempts.
 - **Shortcuts:** mark intentional simplifications with known ceilings as `shortcut: <known limit>, <upgrade trigger>`.
 - **Package managers (after approval):** root JS/TS `pnpm` (no `package-lock.json`/`yarn.lock`); `apps/mobile/` `npx expo install <pkg>`; `apps/api/` `uv` (`pyproject.toml`/`uv.lock`).
+- **Shell:** on the Windows host `python`/`python3` are Microsoft Store aliases that fail; use `node`, or `uv run python` from `apps/api/`. Never let a pipe hide a failed check: in Bash, run `set -o pipefail` before piping a check into `tail`/`head`/`grep`.
 - **Verification:** after final edits, run area `AGENTS.md` checks (plus `packages/api-client/README.md` if OpenAPI changed) via `pnpm` workspace scripts or `npx --no-install`. Never trigger/accept auto/interactive downloads (`npx expo-doctor`, `npx eas-cli`, unconfigured runners) — abort and ask. State explicitly if a suite is unconfigured or runs 0 cases; never report skipped/failed checks as passed.
 
 ## Docs & Independent Review
