@@ -18,6 +18,7 @@ const DISPOSABLE_NUTRITION_ROUTES = new Set(['lookup', 'scanner']);
 export function openNutritionDiary(
   router: Pick<ReturnType<typeof useRouter>, 'navigate' | 'dismissAll'>,
   tabs: TabsState | undefined,
+  date?: string,
 ) {
   const stack = tabs?.routes.find((route) => route.name === 'nutrition')?.state?.routes ?? [];
   const [root, ...above] = stack;
@@ -26,7 +27,7 @@ export function openNutritionDiary(
     above.length > 0 &&
     above.every((route) => DISPOSABLE_NUTRITION_ROUTES.has(route.name));
 
-  const diary = '/(app)/nutrition?view=diary' as Href;
+  const diary = `/(app)/nutrition?view=diary${date ? `&date=${date}` : ''}` as Href;
   router.navigate(diary);
   if (disposable) {
     router.dismissAll();

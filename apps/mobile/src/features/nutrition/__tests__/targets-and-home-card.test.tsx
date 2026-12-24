@@ -154,7 +154,8 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
       canGoBack: mockCanGoBack,
     });
     (useNavigation as jest.Mock).mockReturnValue({
-      getState: () => ({ routes: [{ name: 'home' }] }),
+      getState: () => ({ routes: [{ name: 'index' }] }),
+      getParent: () => ({ getState: () => ({ routes: [{ name: 'home' }] }) }),
     });
 
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
@@ -278,6 +279,17 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
           }),
         ),
       );
+      // A leftover lookup screen is only visible in the parent tabs state, not the Home stack.
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({ routes: [{ name: 'index' }] }),
+        getParent: () => ({
+          getState: () => ({
+            routes: [
+              { name: 'nutrition', state: { routes: [{ name: 'index' }, { name: 'lookup' }] } },
+            ],
+          }),
+        }),
+      });
 
       await render(
         <TestProviders>
@@ -313,6 +325,7 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
 
       await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
       expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary');
+      expect(mockDismissAll).toHaveBeenCalledTimes(1);
     });
 
     it('uses warn token and clamps width at 100% when exceeding 110% of calorie target across themes', async () => {

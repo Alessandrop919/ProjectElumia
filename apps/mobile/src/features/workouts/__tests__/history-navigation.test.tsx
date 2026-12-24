@@ -5,7 +5,8 @@ import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppGroupLayout from '@/app/(app)/_layout';
-import HomeScreen from '@/app/(app)/home';
+import * as homeLayout from '@/app/(app)/home/_layout';
+import HomeScreen from '@/app/(app)/home/index';
 import * as workoutsLayout from '@/app/(app)/workouts/_layout';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
@@ -38,7 +39,8 @@ const ROUTES = {
       <Tabs.Screen name="workouts" />
     </Tabs>
   ),
-  '(app)/home': HomeScreen,
+  '(app)/home/_layout': homeLayout,
+  '(app)/home/index': HomeScreen,
   '(app)/workouts/_layout': workoutsLayout,
   '(app)/workouts/index': Stub,
   '(app)/workouts/exercises': Stub,

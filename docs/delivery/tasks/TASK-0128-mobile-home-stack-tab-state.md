@@ -5,7 +5,7 @@
 - **ID:** `TASK-0128`
 - **Tracking Issue:** `#199`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `5 files / ~60 lines`
@@ -57,4 +57,4 @@ Turn `Home` into a folder with its own stack, keep `Diary` and `History` closing
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings; one comment wording fix applied).

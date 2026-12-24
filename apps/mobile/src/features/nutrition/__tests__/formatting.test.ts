@@ -182,6 +182,29 @@ describe('nutrition/open-nutrition-diary.ts', () => {
     expect(navigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary');
   });
 
+  it('opens a given date, on both navigations when leftover screens are dismissed', () => {
+    const navigate = jest.fn();
+    const dismissAll = jest.fn();
+    const diary = '/(app)/nutrition?view=diary&date=2026-12-21';
+
+    openNutritionDiary({ navigate, dismissAll }, undefined, '2026-12-21');
+    expect(navigate.mock.calls).toEqual([[diary]]);
+    expect(dismissAll).not.toHaveBeenCalled();
+
+    navigate.mockClear();
+    openNutritionDiary(
+      { navigate, dismissAll },
+      {
+        routes: [
+          { name: 'nutrition', state: { routes: [{ name: 'index' }, { name: 'lookup' }] } },
+        ],
+      },
+      '2026-12-21',
+    );
+    expect(dismissAll).toHaveBeenCalledTimes(1);
+    expect(navigate.mock.calls).toEqual([[diary], [diary]]);
+  });
+
   it.each([
     'targets',
     'custom-foods/new',

@@ -191,7 +191,7 @@ function WeeklySummaryCard({ unitSystem }: { unitSystem: UnitSystem }) {
           label="History"
           variant="secondary"
           testID="home-history-button"
-          onPress={() => openHistory(router, navigation.getState())}
+          onPress={() => openHistory(router, navigation.getParent()?.getState())}
         />
       </View>
     </ObservatoryCard>
