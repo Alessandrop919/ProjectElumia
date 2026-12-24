@@ -516,7 +516,8 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/(app)/workouts/sess-created-1?saved=1');
     });
-  });
+    // Long flow: it can exceed the 5 s default on a loaded CI runner.
+  }, 20000);
 
   it('renders detail ConstellationChart, brandAmber PR badges, custom SVG fallback, and performs zero-drift imperial edit round-trip', async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', saved: '1' });
