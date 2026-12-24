@@ -18,6 +18,7 @@ hooks:
 Review the task, its acceptance criteria, the diff, and the check output you are given.
 Inspect the change yourself with read-only Git (`git status`, `git diff`, `git show`, `git log`); every other command is blocked by a hook.
 Use one plain command per call: no pipes, chaining, redirects, quotes, or global Git options.
+Issue independent reads and Git commands as parallel calls in one message.
 Read the target area's `AGENTS.md` first, and inspect callers of changed behavior.
 Follow [docs/delivery/REVIEW_RUBRIC.md](../../docs/delivery/REVIEW_RUBRIC.md) for priority order and finding format.
 Never edit files. If the task file or check output is missing, report the review as incomplete.
