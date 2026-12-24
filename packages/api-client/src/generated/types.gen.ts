@@ -70,6 +70,296 @@ export type BarcodeLookupResponse = {
 };
 
 /**
+ * BriefingDayExternalActivityResponse
+ */
+export type BriefingDayExternalActivityResponse = {
+    /**
+     * Activity Type
+     */
+    activity_type: 'walking' | 'running' | 'cycling' | 'hiking' | 'swimming' | 'strength_training' | 'circuit_training' | 'elliptical' | 'rowing' | 'stair_stepper' | 'yoga' | 'pilates' | 'other';
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Record Id
+     */
+    record_id: string;
+};
+
+/**
+ * BriefingDayNutritionResponse
+ */
+export type BriefingDayNutritionResponse = {
+    consumed: NutritionTotalsResponse;
+    /**
+     * Entry Count
+     */
+    entry_count: number;
+};
+
+/**
+ * BriefingDayRecoveryResponse
+ *
+ * `steps_counted` is false only when today's steps are not scored yet.
+ */
+export type BriefingDayRecoveryResponse = {
+    /**
+     * Hrv Ms
+     */
+    hrv_ms: number | null;
+    /**
+     * Sleep Minutes
+     */
+    sleep_minutes: number | null;
+    /**
+     * Steps
+     */
+    steps: number | null;
+    /**
+     * Steps Counted
+     */
+    steps_counted: boolean;
+};
+
+/**
+ * BriefingDayResponse
+ */
+export type BriefingDayResponse = {
+    /**
+     * Alignment Score
+     */
+    alignment_score: number | null;
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * External Activities
+     */
+    external_activities: Array<BriefingDayExternalActivityResponse>;
+    nutrition: BriefingDayNutritionResponse;
+    /**
+     * Nutrition Score
+     */
+    nutrition_score: number | null;
+    recovery: BriefingDayRecoveryResponse;
+    /**
+     * Recovery Score
+     */
+    recovery_score: number | null;
+    /**
+     * Status
+     */
+    status: 'completed' | 'in_progress' | 'future';
+    /**
+     * Training Score
+     */
+    training_score: number | null;
+    /**
+     * Workouts
+     */
+    workouts: Array<BriefingDayWorkoutResponse>;
+};
+
+/**
+ * BriefingDayWorkoutResponse
+ */
+export type BriefingDayWorkoutResponse = {
+    /**
+     * Duration Seconds
+     */
+    duration_seconds: number | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Modalities
+     */
+    modalities: Array<'strength' | 'cardio'>;
+    /**
+     * Pr Count
+     */
+    pr_count: number;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
+ * BriefingHrvResponse
+ *
+ * `baseline_ms` is the baseline of the latest scored day.
+ */
+export type BriefingHrvResponse = {
+    /**
+     * Avg Ms
+     */
+    avg_ms: number | null;
+    /**
+     * Baseline Ms
+     */
+    baseline_ms: number | null;
+    /**
+     * Days Count
+     */
+    days_count: number;
+    /**
+     * Effective Weight Pct
+     */
+    effective_weight_pct: number;
+    /**
+     * Score
+     */
+    score: number | null;
+};
+
+/**
+ * BriefingNutritionResponse
+ *
+ * Averages cover `logged_days` only.
+ */
+export type BriefingNutritionResponse = {
+    /**
+     * Avg Calories Kcal
+     */
+    avg_calories_kcal: number | null;
+    /**
+     * Avg Protein G
+     */
+    avg_protein_g: number | null;
+    /**
+     * Effective Weight Pct
+     */
+    effective_weight_pct: number;
+    /**
+     * Elapsed Days
+     */
+    elapsed_days: number;
+    /**
+     * Logged Days
+     */
+    logged_days: number;
+    /**
+     * Score
+     */
+    score: number | null;
+    /**
+     * Target Calories Kcal
+     */
+    target_calories_kcal: number | null;
+    /**
+     * Target Protein G
+     */
+    target_protein_g: number | null;
+    /**
+     * Targets Configured
+     */
+    targets_configured: boolean;
+};
+
+/**
+ * BriefingRecoveryResponse
+ */
+export type BriefingRecoveryResponse = {
+    /**
+     * Effective Weight Pct
+     */
+    effective_weight_pct: number;
+    hrv: BriefingHrvResponse;
+    /**
+     * Score
+     */
+    score: number | null;
+    sleep: BriefingSleepResponse;
+    steps: BriefingStepsResponse;
+};
+
+/**
+ * BriefingSleepResponse
+ */
+export type BriefingSleepResponse = {
+    /**
+     * Avg Minutes
+     */
+    avg_minutes: number | null;
+    /**
+     * Days Count
+     */
+    days_count: number;
+    /**
+     * Effective Weight Pct
+     */
+    effective_weight_pct: number;
+    /**
+     * Score
+     */
+    score: number | null;
+};
+
+/**
+ * BriefingStepsResponse
+ */
+export type BriefingStepsResponse = {
+    /**
+     * Avg Steps
+     */
+    avg_steps: number | null;
+    /**
+     * Daily Step Target
+     */
+    daily_step_target: number;
+    /**
+     * Days Count
+     */
+    days_count: number;
+    /**
+     * Effective Weight Pct
+     */
+    effective_weight_pct: number;
+    /**
+     * Score
+     */
+    score: number | null;
+};
+
+/**
+ * BriefingTrainingResponse
+ */
+export type BriefingTrainingResponse = {
+    /**
+     * Effective Weight Pct
+     */
+    effective_weight_pct: number;
+    /**
+     * Pr Count
+     */
+    pr_count: number;
+    /**
+     * Score
+     */
+    score: number | null;
+    /**
+     * Sessions Count
+     */
+    sessions_count: number;
+    /**
+     * Total Distance Km
+     */
+    total_distance_km: number;
+    /**
+     * Total Volume Kg
+     */
+    total_volume_kg: number;
+    /**
+     * Weekly Workout Target
+     */
+    weekly_workout_target: number;
+};
+
+/**
  * CardioInsights
  *
  * All-time cardio summary metrics for a cardio exercise.
@@ -1255,6 +1545,10 @@ export type ProfileResponse = {
      */
     created_at: string;
     /**
+     * Daily Step Target
+     */
+    daily_step_target?: number;
+    /**
      * Dark Theme
      */
     dark_theme: 'umbra' | 'betelgeuse' | 'cassiopeia' | 'europa' | 'kepler';
@@ -1286,6 +1580,10 @@ export type ProfileResponse = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Weekly Workout Target
+     */
+    weekly_workout_target?: number;
 };
 
 /**
@@ -1298,6 +1596,10 @@ export type ProfileUpsertRequest = {
      * Avatar Url
      */
     avatar_url?: string | null;
+    /**
+     * Daily Step Target
+     */
+    daily_step_target?: number | null;
     /**
      * Dark Theme
      */
@@ -1326,6 +1628,10 @@ export type ProfileUpsertRequest = {
      * Unit System
      */
     unit_system?: 'metric' | 'imperial' | null;
+    /**
+     * Weekly Workout Target
+     */
+    weekly_workout_target?: number | null;
 };
 
 /**
@@ -1589,6 +1895,49 @@ export type UpdateNutritionDiaryEntryRequest = {
      * Quantity G
      */
     quantity_g?: number | null;
+};
+
+/**
+ * WeeklyObservatoryBriefingResponse
+ *
+ * Weekly Alignment Score, its pillars, and seven days, Monday to Sunday.
+ */
+export type WeeklyObservatoryBriefingResponse = {
+    /**
+     * Alignment Score
+     */
+    alignment_score: number | null;
+    /**
+     * Days
+     */
+    days: Array<BriefingDayResponse>;
+    /**
+     * Delta Vs Previous Week
+     */
+    delta_vs_previous_week: number | null;
+    /**
+     * Is Current Week
+     */
+    is_current_week: boolean;
+    nutrition: BriefingNutritionResponse;
+    /**
+     * Previous Week Alignment Score
+     */
+    previous_week_alignment_score: number | null;
+    recovery: BriefingRecoveryResponse;
+    /**
+     * Timezone
+     */
+    timezone: string;
+    training: BriefingTrainingResponse;
+    /**
+     * Week End Date
+     */
+    week_end_date: string;
+    /**
+     * Week Start Date
+     */
+    week_start_date: string;
 };
 
 /**
@@ -3965,6 +4314,50 @@ export type UpsertNutritionTargetsResponses = {
 };
 
 export type UpsertNutritionTargetsResponse = UpsertNutritionTargetsResponses[keyof UpsertNutritionTargetsResponses];
+
+export type GetWeeklyObservatoryBriefingData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Week Start
+         *
+         * Monday of the week; defaults to the current ISO week.
+         */
+        week_start?: string | null;
+    };
+    url: '/v1/observatory/weekly-briefing';
+};
+
+export type GetWeeklyObservatoryBriefingErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetWeeklyObservatoryBriefingError = GetWeeklyObservatoryBriefingErrors[keyof GetWeeklyObservatoryBriefingErrors];
+
+export type GetWeeklyObservatoryBriefingResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyObservatoryBriefingResponse;
+};
+
+export type GetWeeklyObservatoryBriefingResponse = GetWeeklyObservatoryBriefingResponses[keyof GetWeeklyObservatoryBriefingResponses];
 
 export type ListWorkoutTemplatesData = {
     body?: never;

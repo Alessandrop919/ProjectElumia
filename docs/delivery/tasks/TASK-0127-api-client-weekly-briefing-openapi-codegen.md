@@ -5,7 +5,7 @@
 - **ID:** `TASK-0127`
 - **Tracking Issue:** `#198`
 - **Parent User Story:** `US-0028` (`#188`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `packages/api-client`
 - **Dependencies:** `TASK-0121`, `TASK-0126`
 - **Size estimate:** `4 files / ~0 lines`
@@ -49,4 +49,4 @@ Export the OpenAPI schema and regenerate the client so that `getWeeklyObservator
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).
