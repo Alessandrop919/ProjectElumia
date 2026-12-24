@@ -14,6 +14,19 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/scripts/agent-audit/hook-post-edit-lint.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "SubagentStop": [
       {
         "hooks": [
@@ -47,6 +60,22 @@
       "Read(/**/.env.keys)",
       "Read(/supabase/signing_keys.json)",
       "Read(/supabase/.temp/**)",
+
+      "Edit(/**/.env)",
+      "Edit(/**/.env.local)",
+      "Edit(/**/.env.*.local)",
+      "Edit(/**/.env.development)",
+      "Edit(/**/.env.dev)",
+      "Edit(/**/.env.staging)",
+      "Edit(/**/.env.production)",
+      "Edit(/**/.env.prod)",
+      "Edit(/**/.env.test)",
+      "Edit(/**/.env.preview)",
+      "Edit(/**/.env.ci)",
+      "Edit(/**/.env.bak)",
+      "Edit(/**/.env.keys)",
+      "Edit(/supabase/signing_keys.json)",
+      "Edit(/supabase/.temp/**)",
 
       "Bash(git push *--force*)",
       "Bash(git push -f*)",
@@ -153,7 +182,28 @@
       "PowerShell(git restore *)",
       "PowerShell(git branch -*d *)",
       "PowerShell(git branch -*m *)",
-      "PowerShell(gh pr merge *)"
+      "PowerShell(gh pr merge *)",
+
+      "Edit(/docs/product/**)",
+      "Edit(/docs/requirements/**)",
+      "Edit(/docs/designs/**)",
+      "Edit(/docs/architecture/**)",
+
+      "Bash(pnpm add *)",
+      "Bash(pnpm * add *)",
+      "Bash(uv add *)",
+      "Bash(uv * add *)",
+      "Bash(npx expo install *)",
+      "Bash(npx expo-doctor*)",
+      "Bash(npx eas-cli*)",
+
+      "PowerShell(pnpm add *)",
+      "PowerShell(pnpm * add *)",
+      "PowerShell(uv add *)",
+      "PowerShell(uv * add *)",
+      "PowerShell(npx expo install *)",
+      "PowerShell(npx expo-doctor*)",
+      "PowerShell(npx eas-cli*)"
     ]
   }
 }

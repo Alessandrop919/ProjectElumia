@@ -3,7 +3,7 @@
 - **ID:** `TASK-0149`
 - **Tracking Issue:** `#229`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `Blocked` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `root`
 - **Dependencies:** `TASK-0148`
 - **Size estimate:** `1 files / ~30 lines`
@@ -42,4 +42,7 @@ The main Claude Code session lacks protections that Antigravity already enforces
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED — summary of resolved findings]`.
+- [x] Independent review verdict: `PASS` (Deep, 2 rounds) — `npx eas-cli` and `npx expo-doctor` rules widened to match `@latest`.
+- [x] Live check in a new session (`2026-12-25`): `PASS` in both `acceptEdits` and `auto` modes — an `Edit` on `docs/designs/DESIGN_SYSTEM.md` was held for approval and the user declined it, while a control file in the repository root was created without a prompt.
+- [ ] Not performed: the `.env` rules were compared with the `Read` rules and the documentation only, never tried live.
+- Known limit: the documentation does not state that `ask` rules on `Edit` also cover writes made through the shell.
