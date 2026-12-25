@@ -3,7 +3,7 @@
 - **ID:** `TASK-0187`
 - **Tracking Issue:** `#291`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0185`
 - **Size estimate:** `3 files / ~170 lines`
@@ -43,4 +43,9 @@ Build `Screen`, the structure of every First Light screen, and let the dock cont
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; one Should fix, star density behind the left dock, resolved).
+
+Assessed deviations:
+
+- The hide rules of the dock moved to an exported `dockHidden`, reused by `Screen`.
+- Values the design system does not give: gap `16` between stacked items, `32` between columns, vertical padding `24`.

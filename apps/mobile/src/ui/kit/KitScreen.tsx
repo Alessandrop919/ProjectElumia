@@ -27,6 +27,7 @@ import { useToast } from '@/ui/primitives/Toast';
 import { ActiveWorkoutPill } from '@/ui/shell/ActiveWorkoutPill';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
 import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
+import { Screen } from '@/ui/shell/Screen';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -809,6 +810,22 @@ function Pills() {
   );
 }
 
+function ScreenSample() {
+  const { palette, derived } = useTheme().firstLight;
+  const line = (text: string) => (
+    <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{text}</Text>
+  );
+
+  return (
+    // A fixed height: the screen scrolls inside it, not against the kit page.
+    <View style={[styles.screenSample, { borderColor: derived.lineStrong }]}>
+      <Screen testID="kit-layout" side={line('Side content')}>
+        {line('Main content')}
+      </Screen>
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -946,6 +963,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
       'The ring shows the rest left, or the sets done without one. The name gives way to the time.',
     Body: Pills,
   },
+  {
+    title: 'Screen',
+    description:
+      'Sky, safe areas, and one scroll. One column; from 960px the side content is a second one.',
+    Body: ScreenSample,
+  },
 ];
 
 export function KitScreen() {
@@ -1037,6 +1060,12 @@ const styles = StyleSheet.create({
   skyChip: {
     height: 84,
     borderRadius: RADIUS.control,
+    borderWidth: LINE_WIDTH,
+  },
+  screenSample: {
+    height: 264,
+    overflow: 'hidden',
+    borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
   },
   skyScene: {

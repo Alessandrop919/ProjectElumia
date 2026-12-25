@@ -4,6 +4,7 @@ import * as ReactNative from 'react-native';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import * as motion from '@/ui/motion';
+import { PALETTES } from '@/ui/tokens';
 import { Dock, dockLayout, dockReservedSpace, type DockProps } from '@/ui/shell/Dock';
 
 jest.mock('expo-router', () => ({ useSegments: jest.fn() }));
@@ -181,6 +182,31 @@ describe('Dock', () => {
     await render(dock(0, { layout: 'left' }));
 
     expect(screen.getByTestId('precision-dock')).toHaveProp('aria-orientation', 'vertical');
+  });
+
+  it.each<['bottom' | 'left', boolean]>([
+    ['bottom', false],
+    ['bottom', true],
+    ['left', false],
+    ['left', true],
+  ])('in the %s layout with sky %s', async (layout, sky) => {
+    await render(dock(0, { layout, sky }));
+
+    const backdrop = screen.queryByTestId('precision-dock-sky', { includeHiddenElements: true });
+    expect(Boolean(backdrop)).toBe(sky && layout === 'left');
+    // Hidden from screen readers.
+    expect(screen.queryByTestId('precision-dock-sky')).toBeNull();
+    if (backdrop) {
+      expect(ReactNative.StyleSheet.flatten(backdrop.props.style).pointerEvents).toBe('none');
+      // Same star density as the screen beside it.
+      const area = screen.getByTestId('precision-dock-sky-area', { includeHiddenElements: true });
+      expect(ReactNative.StyleSheet.flatten(area.props.style).width).toBe(
+        ReactNative.Dimensions.get('window').width,
+      );
+    }
+    expect(styleOf('precision-dock-wrapper').backgroundColor).toBe(
+      sky && layout === 'bottom' ? PALETTES.aphelion.horizon : undefined,
+    );
   });
 
   it.each([
