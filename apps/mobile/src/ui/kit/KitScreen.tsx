@@ -1,12 +1,14 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
+import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
@@ -616,6 +618,46 @@ function Stars() {
   );
 }
 
+/** Best set of eight sample sessions; the records are the stars. */
+const BENCH: readonly TrendPoint[] = [
+  { id: '1', date: '6 Nov', value: 70 },
+  { id: '2', date: '13 Nov', value: 72.5, record: true },
+  { id: '3', date: '20 Nov', value: 72.5 },
+  { id: '4', date: '27 Nov', value: 75, record: true },
+  { id: '5', date: '4 Dec', value: 72.5 },
+  { id: '6', date: '11 Dec', value: 77.5, record: true },
+  { id: '7', date: '18 Dec', value: 77.5 },
+  { id: '8', date: '25 Dec', value: 80, record: true },
+];
+const TREND_SAMPLES = {
+  many: { label: 'Eight sessions', points: BENCH },
+  one: { label: 'One session', points: BENCH.slice(-1) },
+  none: { label: 'No sessions', points: [] },
+};
+
+function Trend() {
+  const [sample, setSample] = useState<keyof typeof TREND_SAMPLES>('many');
+
+  return (
+    // The app has a gesture root already; this one lets the kit render on its own, as in tests.
+    <GestureHandlerRootView style={styles.roles}>
+      <ExerciseTrend
+        testID="kit-trend"
+        label="Bench press, best set per session"
+        unit="kg"
+        points={TREND_SAMPLES[sample].points}
+      />
+      <ChipGroup
+        testID="kit-trend-sample"
+        label="Sample history"
+        options={Object.entries(TREND_SAMPLES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof TREND_SAMPLES)}
+      />
+    </GestureHandlerRootView>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -706,6 +748,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'One node per set, grouped by exercise. Height is its volume. A completed set becomes a star.',
     Body: Stars,
+  },
+  {
+    title: 'Exercise trend',
+    description:
+      'One point per session, records as stars. Tap, drag sideways, or use the arrow keys.',
+    Body: Trend,
   },
 ];
 
