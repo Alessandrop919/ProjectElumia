@@ -3,7 +3,7 @@
 - **ID:** `TASK-0168`
 - **Tracking Issue:** `#264`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0163`
 - **Size estimate:** `2 files / ~170 lines`
@@ -42,4 +42,4 @@ Build the component: dialog. Values and behavior are those of DESIGN_SYSTEM.md S
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`, no findings.

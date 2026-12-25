@@ -8,6 +8,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
+import { Dialog } from '@/ui/primitives/Dialog';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Stepper } from '@/ui/primitives/Stepper';
@@ -350,6 +351,32 @@ function Segments() {
   );
 }
 
+function Dialogs() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-dialog-open"
+        variant="secondary"
+        label="Open dialog"
+        onPress={() => setOpen(true)}
+      />
+      <Dialog
+        testID="kit-dialog"
+        visible={open}
+        title="Discard this workout?"
+        message="The sets you entered have not been saved."
+        cancelLabel="Keep going"
+        confirmLabel="Discard"
+        onCancel={close}
+        onConfirm={close}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -401,6 +428,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Segmented control',
     description: 'Two to four equal segments in one pill. The selection slides to the choice.',
     Body: Segments,
+  },
+  {
+    title: 'Dialog',
+    description: 'Only for actions that lose data. The safe action comes first.',
+    Body: Dialogs,
   },
 ];
 
