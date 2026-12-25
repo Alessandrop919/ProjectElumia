@@ -27,7 +27,10 @@ import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
-import type { SavedMealItemDraft } from '@/features/nutrition/SavedMealEditor';
+import {
+  type SavedMealItemDraft,
+  SavedMealEditorView,
+} from '@/features/nutrition/SavedMealEditorView';
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
@@ -1660,6 +1663,27 @@ function SavedMealItems() {
   );
 }
 
+function SavedMealEditorPreview() {
+  const showToast = useToast();
+
+  return (
+    <SavedMealEditorView
+      initialName="Morning oats"
+      initialItems={[kitSavedMealItem('kit-editor-item-1')]}
+      submitLabel="Create Meal"
+      saveErrorFallback="Unable to create saved meal."
+      // The kit saves nothing over the network.
+      onSubmit={async (payload) => ({
+        data: { ...KIT_SAVED_MEAL, name: payload.name, items: [] },
+      })}
+      onCancel={() => showToast({ message: 'Cancel pressed' })}
+      onSuccess={(meal) => showToast({ message: `${meal.name} saved` })}
+      loadCustom={loadKitCustomFoods}
+      searchOff={searchKitFoods}
+    />
+  );
+}
+
 const LOOKUP_STATES = {
   ready: 'Loaded',
   offError: 'OFF unavailable',
@@ -1999,6 +2023,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Saved meal items',
     description: 'Live macro totals and the foods of a saved meal, with reorder and remove.',
     Body: SavedMealItems,
+  },
+  {
+    title: 'Saved meal editor',
+    description: 'The whole create and edit form of a saved meal. Here it saves nothing.',
+    Body: SavedMealEditorPreview,
   },
 ];
 

@@ -11,7 +11,7 @@ import {
   roundNutritionValue,
 } from '@/features/nutrition/formatting';
 // Type only: the editor renders this section, so a value import would be a cycle.
-import type { SavedMealItemDraft } from '@/features/nutrition/SavedMealEditor';
+import type { SavedMealItemDraft } from '@/features/nutrition/SavedMealEditorView';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { Button } from '@/ui/primitives/Button';
 import { EmptyState } from '@/ui/primitives/EmptyState';

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import type { SavedMealItemDraft } from '@/features/nutrition/SavedMealEditor';
+import type { SavedMealItemDraft } from '@/features/nutrition/SavedMealEditorView';
 import {
   SavedMealItemsSection,
   type SavedMealItemsSectionProps,
