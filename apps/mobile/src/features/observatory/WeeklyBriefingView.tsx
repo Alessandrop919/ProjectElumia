@@ -94,6 +94,7 @@ export function WeeklyBriefingView({ onBack }: { onBack: () => void }) {
   const data = state?.data ?? null;
   const loading = !state || (state.loading && !data);
   const weekStart = data?.week_start_date ?? week ?? currentWeek;
+  const thisYear = Number(quickLogMoment(new Date(), me?.profile?.timezone).date.slice(0, 4));
 
   const changeWeek = (days: number) => {
     if (!weekStart) {
@@ -180,7 +181,7 @@ export function WeeklyBriefingView({ onBack }: { onBack: () => void }) {
                 testID="weekly-briefing-dates"
                 style={[TYPE_ROLES.caption, styles.centered, { color: palette.inkSecondary }]}
               >
-                {weekText(weekStart, stepIsoDate(weekStart, 6))}
+                {weekText(weekStart, stepIsoDate(weekStart, 6), thisYear)}
               </Text>
             )}
           </View>

@@ -161,6 +161,8 @@ describe('Weekly Briefing', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    // The year in the dates depends on today.
+    jest.useFakeTimers({ now: new Date('2026-12-25T12:00:00Z'), advanceTimers: true });
     mockFetch = jest.fn();
     globalThis.fetch = mockFetch as unknown as typeof fetch;
     mockNavigate = jest.fn();
@@ -310,6 +312,24 @@ describe('Weekly Briefing', () => {
 
     await newer(200, makeBriefing({ ...PAST, week_start_date: '2026-12-07', alignment_score: 41 }));
     expect(text('weekly-briefing-score')).toBe(41);
+  });
+
+  it('names the year of a week that ended in another year', async () => {
+    jest.setSystemTime(new Date('2027-01-10T12:00:00Z'));
+    await renderView(makeBriefing());
+
+    expect(text('weekly-briefing-dates')).toBe('21 to 27 December 2026');
+  });
+
+  it('takes the year of today from the profile timezone', async () => {
+    // 20:00 UTC on 31 December is already 2027 there.
+    jest.setSystemTime(new Date('2026-12-31T20:00:00Z'));
+    (useAuth as jest.Mock).mockReturnValue({
+      me: { profile: { unit_system: 'metric', timezone: 'Pacific/Kiritimati' } },
+    });
+    await renderView(makeBriefing());
+
+    expect(text('weekly-briefing-dates')).toBe('21 to 27 December 2026');
   });
 
   it('offers the log buttons on an empty current week only', async () => {

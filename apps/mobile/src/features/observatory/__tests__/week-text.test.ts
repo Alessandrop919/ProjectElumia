@@ -26,10 +26,18 @@ describe('week texts', () => {
     // Across two years, and the weeks right next to the change.
     ['2026-12-28', '2027-01-03', '28 December to 3 January 2027'],
     ['2029-12-31', '2030-01-06', '31 December to 6 January 2030'],
-    ['2023-12-25', '2023-12-31', '25 to 31 December'],
-    ['2024-01-01', '2024-01-07', '1 to 7 January'],
+    ['2023-12-25', '2023-12-31', '25 to 31 December 2023'],
+    ['2024-01-01', '2024-01-07', '1 to 7 January 2024'],
   ])('writes the week %s to %s', (start, end, text) => {
-    expect(weekText(start, end)).toBe(text);
+    expect(weekText(start, end, 2026)).toBe(text);
+  });
+
+  it.each([
+    [2026, '1 to 7 June', '2026-06-01', '2026-06-07'],
+    [2027, '1 to 7 June 2026', '2026-06-01', '2026-06-07'],
+    [2025, '1 to 7 June 2026', '2026-06-01', '2026-06-07'],
+  ])('in %d writes %s', (thisYear, text, start, end) => {
+    expect(weekText(start, end, thisYear)).toBe(text);
   });
 
   it.each([
