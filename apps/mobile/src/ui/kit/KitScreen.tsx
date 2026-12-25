@@ -27,7 +27,9 @@ import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
+import type { SavedMealItemDraft } from '@/features/nutrition/SavedMealEditor';
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
+import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1609,6 +1611,55 @@ function SavedMealFoodPicker() {
   );
 }
 
+const kitSavedMealItem = (localId: string): SavedMealItemDraft => ({
+  localId,
+  sourceType: 'open_food_facts',
+  customFoodId: null,
+  offCode: KIT_LOG_FOOD.off_code,
+  foodName: KIT_LOG_FOOD.food_name,
+  brand: KIT_LOG_FOOD.brand,
+  barcode: KIT_LOG_FOOD.barcode,
+  caloriesKcal100g: KIT_LOG_FOOD.calories_kcal_100g,
+  proteinG100g: KIT_LOG_FOOD.protein_g_100g,
+  carbsG100g: KIT_LOG_FOOD.carbs_g_100g,
+  fatG100g: KIT_LOG_FOOD.fat_g_100g,
+  quantityInput: '150',
+});
+
+function SavedMealItems() {
+  const [items, setItems] = useState(() => [
+    kitSavedMealItem('kit-item-1'),
+    kitSavedMealItem('kit-item-2'),
+  ]);
+  const [added, setAdded] = useState(2);
+
+  return (
+    <SavedMealItemsSection
+      items={items}
+      onAddFood={() => {
+        setItems((prev) => [...prev, kitSavedMealItem(`kit-item-${added + 1}`)]);
+        setAdded(added + 1);
+      }}
+      onQuantityChange={(localId, quantityInput) =>
+        setItems((prev) =>
+          prev.map((item) => (item.localId === localId ? { ...item, quantityInput } : item)),
+        )
+      }
+      onMoveItem={(index, delta) =>
+        setItems((prev) => {
+          const next = [...prev];
+          const [moved] = next.splice(index, 1);
+          next.splice(index + delta, 0, moved);
+          return next;
+        })
+      }
+      onRemoveItem={(localId) =>
+        setItems((prev) => prev.filter((item) => item.localId !== localId))
+      }
+    />
+  );
+}
+
 const LOOKUP_STATES = {
   ready: 'Loaded',
   offError: 'OFF unavailable',
@@ -1943,6 +1994,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Saved meal food picker',
     description: 'The sheet for adding a food to a saved meal. Here it searches sample foods.',
     Body: SavedMealFoodPicker,
+  },
+  {
+    title: 'Saved meal items',
+    description: 'Live macro totals and the foods of a saved meal, with reorder and remove.',
+    Body: SavedMealItems,
   },
 ];
 
