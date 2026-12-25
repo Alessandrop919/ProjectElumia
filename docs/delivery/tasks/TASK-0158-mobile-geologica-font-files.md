@@ -3,7 +3,7 @@
 - **ID:** `TASK-0158`
 - **Tracking Issue:** `#254`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `5 files / ~0 lines`
@@ -42,4 +42,6 @@ Geologica font files and license. Values and behavior are those of DESIGN_SYSTEM
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`, no blocking findings.
+- Source: `googlefonts/geologica` at commit `685f38d7c9e86b0c8530204c97ddcaf6558dd17b` (`fonts/ttf/`, `OFL.txt`).
+- Deviations to assess: font tables (2000 units per em) show the `tnum` digits at advance width 1296, except `6`: 1297 (ExtraLight), 1298 (Light), 1299 (Regular), 1300 (Medium). Accepted by the user on 2026-12-25 as a known limit.
