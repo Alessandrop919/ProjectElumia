@@ -3,7 +3,7 @@
 - **ID:** `TASK-0173`
 - **Tracking Issue:** `#269`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0160, TASK-0161, TASK-0172`
 - **Size estimate:** `2 files / ~230 lines`
@@ -43,4 +43,10 @@ Build the component: day planet. Values and behavior are those of DESIGN_SYSTEM.
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings; the deviations below were accepted).
+
+### Deviations to assess
+
+- The kit screen test title list is updated, although the file is not in the declared File Scope.
+- The soft edge draws thin `night0` crescents inside the lit edge (the preview draws lit bands over lit).
+- The spring value goes through React state, so the SVG re-renders on each frame (`shortcut:` in code).

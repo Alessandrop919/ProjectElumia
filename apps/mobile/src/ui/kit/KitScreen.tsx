@@ -1,11 +1,16 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { DayPlanet } from '@/ui/celestial/DayPlanet';
+import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
+import type { MacroKey } from '@/ui/celestial/MacroOrbits';
+import { SetStars } from '@/ui/celestial/SetStars';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -454,6 +459,205 @@ function Skeletons() {
   );
 }
 
+const PLANET_TARGETS = [
+  { value: '2000', label: 'Target 2,000' },
+  { value: 'none', label: 'No target' },
+];
+
+function Planet() {
+  const [calories, setCalories] = useState(1200);
+  const [target, setTarget] = useState('2000');
+
+  return (
+    <View style={styles.roles}>
+      <DayPlanet
+        testID="kit-planet"
+        calories={calories}
+        target={target === 'none' ? null : Number(target)}
+      />
+      <Stepper
+        testID="kit-planet-calories"
+        label="Calories"
+        unit="kcal"
+        step={100}
+        max={4000}
+        value={calories}
+        onChange={setCalories}
+      />
+      <ChipGroup
+        testID="kit-planet-target"
+        label="Calorie target"
+        options={PLANET_TARGETS}
+        value={target}
+        onChange={setTarget}
+      />
+    </View>
+  );
+}
+
+/** Sample days: calories and grams of protein, carbs, and fat. */
+const MACRO_DAYS = {
+  part: { label: 'Part way', calories: 1360, grams: [92, 140, 48] },
+  over: { label: 'Over target', calories: 2480, grams: [178, 262, 84] },
+  empty: { label: 'Nothing yet', calories: 0, grams: [0, 0, 0] },
+  none: { label: 'No targets', calories: 1360, grams: [92, 140, 48] },
+};
+const MACRO_TARGETS = { protein: 150, carbs: 220, fat: 70 };
+const MACRO_NAMES = [
+  ['protein', 'Protein'],
+  ['carbs', 'Carbs'],
+  ['fat', 'Fat'],
+] as const;
+
+function Macros() {
+  const { palette } = useTheme().firstLight;
+  const { width } = useWindowDimensions();
+  const [day, setDay] = useState<keyof typeof MACRO_DAYS>('part');
+  const [selected, setSelected] = useState<MacroKey | null>(null);
+  const { calories, grams } = MACRO_DAYS[day];
+  const target = (key: MacroKey) => (day === 'none' ? null : MACRO_TARGETS[key]);
+  const [protein, carbs, fat] = MACRO_NAMES.map(([key], index) => ({
+    value: grams[index],
+    target: target(key),
+  }));
+  const index = MACRO_NAMES.findIndex(([key]) => key === selected);
+
+  return (
+    <View style={styles.roles}>
+      <DayPlanet
+        testID="kit-macros"
+        calories={calories}
+        target={day === 'none' ? null : 2000}
+        macros={{ values: { protein, carbs, fat }, selected, onSelect: setSelected }}
+      />
+      <View>
+        <Text
+          testID="kit-macros-number"
+          maxFontSizeMultiplier={MAX_CAPPED_FONT_SCALE}
+          style={[heroRole(width), { color: palette.ink }]}
+        >
+          {(index < 0 ? calories : grams[index]).toLocaleString('en-US')}
+        </Text>
+        <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>
+          {index < 0 ? 'kcal eaten' : `g ${MACRO_NAMES[index][1].toLowerCase()} eaten`}
+        </Text>
+      </View>
+      <View style={styles.buttons}>
+        {MACRO_NAMES.map(([key, name], i) => (
+          <Button
+            key={key}
+            testID={`kit-macros-${key}`}
+            variant={selected === key ? 'primary' : 'secondary'}
+            label={`${name} ${grams[i]}${day === 'none' ? '' : ` / ${MACRO_TARGETS[key]}`} g`}
+            onPress={() => setSelected(selected === key ? null : key)}
+          />
+        ))}
+      </View>
+      <ChipGroup
+        testID="kit-macros-day"
+        label="Sample day"
+        options={Object.entries(MACRO_DAYS).map(([value, { label }]) => ({ value, label }))}
+        value={day}
+        onChange={(next) => setDay(next as keyof typeof MACRO_DAYS)}
+      />
+    </View>
+  );
+}
+
+/** Two strength exercises and a cardio one, whose sets have no weight or repetitions. */
+const WORKOUT: readonly (readonly { weight?: number; reps?: number }[])[] = [
+  [
+    { weight: 60, reps: 10 },
+    { weight: 70, reps: 8 },
+    { weight: 75, reps: 8 },
+    { weight: 75, reps: 6 },
+  ],
+  [
+    { weight: 24, reps: 12 },
+    { weight: 24, reps: 12 },
+    { weight: 24, reps: 10 },
+  ],
+  [{}, {}, {}],
+];
+/** Every set in workout order: the first one that is not done is the current one. */
+const WORKOUT_ORDER = WORKOUT.flatMap((sets, group) => sets.map((_, set) => ({ group, set })));
+const WORKOUT_SIZE = WORKOUT_ORDER.length;
+
+function Stars() {
+  const { palette } = useTheme().firstLight;
+  const [done, setDone] = useState(2);
+  // Sets are completed in that order, so the first `done` of them are done.
+  const groups = WORKOUT.map((sets, group) => {
+    const before = WORKOUT.slice(0, group).flat().length;
+    return sets.map((entry, set) => ({ ...entry, done: before + set < done }));
+  });
+  const current = WORKOUT_ORDER[done] ?? null;
+
+  return (
+    <View style={styles.roles}>
+      <SetStars testID="kit-set-stars" groups={groups} current={current} />
+      <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+        {`${done} of ${WORKOUT_SIZE} sets done. The last exercise is cardio.`}
+      </Text>
+      <View style={styles.buttons}>
+        <Button
+          testID="kit-set-stars-complete"
+          label="Complete set"
+          disabled={done === WORKOUT_SIZE}
+          onPress={() => setDone(done + 1)}
+        />
+        <Button
+          testID="kit-set-stars-undo"
+          variant="secondary"
+          label="Undo set"
+          disabled={done === 0}
+          onPress={() => setDone(done - 1)}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** Best set of eight sample sessions; the records are the stars. */
+const BENCH: readonly TrendPoint[] = [
+  { id: '1', date: '6 Nov', value: 70 },
+  { id: '2', date: '13 Nov', value: 72.5, record: true },
+  { id: '3', date: '20 Nov', value: 72.5 },
+  { id: '4', date: '27 Nov', value: 75, record: true },
+  { id: '5', date: '4 Dec', value: 72.5 },
+  { id: '6', date: '11 Dec', value: 77.5, record: true },
+  { id: '7', date: '18 Dec', value: 77.5 },
+  { id: '8', date: '25 Dec', value: 80, record: true },
+];
+const TREND_SAMPLES = {
+  many: { label: 'Eight sessions', points: BENCH },
+  one: { label: 'One session', points: BENCH.slice(-1) },
+  none: { label: 'No sessions', points: [] },
+};
+
+function Trend() {
+  const [sample, setSample] = useState<keyof typeof TREND_SAMPLES>('many');
+
+  return (
+    // The app has a gesture root already; this one lets the kit render on its own, as in tests.
+    <GestureHandlerRootView style={styles.roles}>
+      <ExerciseTrend
+        testID="kit-trend"
+        label="Bench press, best set per session"
+        unit="kg"
+        points={TREND_SAMPLES[sample].points}
+      />
+      <ChipGroup
+        testID="kit-trend-sample"
+        label="Sample history"
+        options={Object.entries(TREND_SAMPLES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof TREND_SAMPLES)}
+      />
+    </GestureHandlerRootView>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -526,6 +730,30 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Skeleton',
     description: 'Shapes of the coming content. Static, with no shimmer.',
     Body: Skeletons,
+  },
+  {
+    title: 'Day planet',
+    description:
+      'The lit area is the share of the calorie target. A ring leaves once when it reaches 90%.',
+    Body: Planet,
+  },
+  {
+    title: 'Macro orbits',
+    description:
+      'One moon per macro on the front half. Choose a moon or a name to make it the main number.',
+    Body: Macros,
+  },
+  {
+    title: 'Set stars',
+    description:
+      'One node per set, grouped by exercise. Height is its volume. A completed set becomes a star.',
+    Body: Stars,
+  },
+  {
+    title: 'Exercise trend',
+    description:
+      'One point per session, records as stars. Tap, drag sideways, or use the arrow keys.',
+    Body: Trend,
   },
 ];
 

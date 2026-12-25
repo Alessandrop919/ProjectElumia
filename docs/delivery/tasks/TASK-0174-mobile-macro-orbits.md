@@ -3,7 +3,7 @@
 - **ID:** `TASK-0174`
 - **Tracking Issue:** `#270`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0173`
 - **Size estimate:** `3 files / ~220 lines`
@@ -43,4 +43,11 @@ Build the component: macro orbits around the planet. Values and behavior are tho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 3; the findings of rounds 1 and 2 are resolved).
+
+### Deviations to assess
+
+- The kit screen test title list is updated, although the file is not in the declared File Scope.
+- A macro without a value or a positive target has no moon or progress arc; its button stays at the left end and says so.
+- Dimming uses the 700ms selection timing (the preview uses 260ms).
+- Moon touch targets overlap when the shares are close; a press selects the moon nearest to the press point (the preview gives it to the last drawn moon).
