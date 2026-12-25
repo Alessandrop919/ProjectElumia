@@ -1,0 +1,309 @@
+// Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
+import type { ComponentType } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+
+import { useTheme } from '@/features/theme/ThemeProvider';
+import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import {
+  BREAKPOINTS,
+  LAYOUT,
+  LINE_WIDTH,
+  MIN_TOUCH_TARGET,
+  RADIUS,
+  SCREEN_MARGIN,
+  SKY_GRADIENT,
+  SPACING,
+} from '@/ui/tokens';
+import { heroRole, MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tokens/typography';
+
+const THEMES = [...DARK_THEMES, ...LIGHT_THEMES];
+
+function ThemePicker() {
+  const { activeThemeId, firstLight, previewAppearance } = useTheme();
+  const { palette, derived } = firstLight;
+
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Theme" style={styles.themes}>
+      {THEMES.map((theme) => {
+        const selected = theme.id === activeThemeId;
+        return (
+          <Pressable
+            key={theme.id}
+            testID={`kit-theme-${theme.id}`}
+            accessibilityRole="radio"
+            accessibilityLabel={`${theme.name}, ${theme.scheme} theme`}
+            aria-checked={selected}
+            onPress={() =>
+              previewAppearance(
+                theme.scheme === 'dark'
+                  ? { themeMode: 'dark', darkTheme: theme.id as (typeof DARK_THEMES)[number]['id'] }
+                  : {
+                      themeMode: 'light',
+                      lightTheme: theme.id as (typeof LIGHT_THEMES)[number]['id'],
+                    },
+              )
+            }
+            style={({ pressed }) => [
+              styles.theme,
+              {
+                backgroundColor: selected ? palette.cta : pressed ? derived.pressed : derived.glass,
+                borderColor: selected ? palette.cta : derived.lineStrong,
+              },
+            ]}
+          >
+            <Text style={[TYPE_ROLES.caption, { color: selected ? palette.onCta : palette.ink }]}>
+              {theme.name}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function SkySwatches() {
+  const { palette, derived } = useTheme().firstLight;
+  const swatches = [
+    ['zenith', 'Zenith', palette.zenith],
+    ['sky', 'Sky', palette.sky],
+    ['horizon', 'Horizon', palette.horizon],
+    ['sheet', 'Sheet', palette.sheet],
+    ['line', 'Line', derived.lineStrong],
+    ['ink', 'Ink', palette.ink],
+    ['ink-secondary', 'Secondary ink', palette.inkSecondary],
+  ] as const;
+
+  return (
+    <View style={styles.grid}>
+      {swatches.map(([id, name, color]) => (
+        <View key={id} style={styles.skyCell}>
+          <View
+            testID={`kit-sky-${id}`}
+            style={[styles.skyChip, { backgroundColor: color, borderColor: derived.lineStrong }]}
+          />
+          <Text style={[TYPE_ROLES.caption, { color: palette.ink }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function SpectrumStars() {
+  const { palette, spectrum } = useTheme().firstLight;
+  const stars = [
+    ['protein', 'Protein', 'Rigel, class B', spectrum.protein],
+    ['carbs', 'Carbs', 'Capella, class G', spectrum.carbs],
+    ['fat', 'Fat', 'Arcturus, class K', spectrum.fat],
+    // Calories are light, so they have no color of their own.
+    ['calories', 'Calories', 'Full light', palette.ink],
+    ['effort', 'Workout', 'Hydrogen alpha', spectrum.effort],
+    ['recovery', 'Recovery', 'Oxygen III', spectrum.recovery],
+  ] as const;
+
+  return (
+    <View style={styles.grid}>
+      {stars.map(([id, name, reference, color]) => (
+        <View key={id} style={styles.starCell}>
+          <View style={styles.star}>
+            <View style={[styles.starGlow, { backgroundColor: color }]} />
+            <View testID={`kit-star-${id}`} style={[styles.starCore, { backgroundColor: color }]} />
+          </View>
+          <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{name}</Text>
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{reference}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const TYPE_SAMPLES: Record<keyof typeof TYPE_ROLES, string> = {
+  hero: '1,020',
+  display: 'Friday, 25 December',
+  title: 'Push day',
+  heading: 'Next in your rotation',
+  value: '72.5 kg × 8',
+  body: 'Bench press, incline press, cable fly.',
+  label: 'Start workout',
+  caption: 'Last session 3 days ago',
+  micro: 'Today · kcal',
+};
+
+function TypeRoles() {
+  const { palette } = useTheme().firstLight;
+  const { width } = useWindowDimensions();
+
+  return (
+    <View style={styles.roles}>
+      {(Object.keys(TYPE_SAMPLES) as (keyof typeof TYPE_ROLES)[]).map((name) => {
+        const role = name === 'hero' ? heroRole(width) : TYPE_ROLES[name];
+        return (
+          <View key={name}>
+            <Text style={[TYPE_ROLES.micro, { color: palette.inkSecondary }]}>
+              {`${name} · ${role.fontSize}/${role.lineHeight}`}
+            </Text>
+            <Text
+              testID={`kit-type-${name}`}
+              maxFontSizeMultiplier={name === 'hero' ? MAX_CAPPED_FONT_SCALE : undefined}
+              style={[role, { color: palette.ink }]}
+            >
+              {TYPE_SAMPLES[name]}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
+  {
+    title: 'Sky',
+    description:
+      'Dark: deep space with a thin dawn below the horizon. Light: the sky at dawn with a daytime moon.',
+    Body: SkySwatches,
+  },
+  {
+    title: 'Spectrum',
+    description:
+      'Data colors come from real stars and nebulae, one per meaning. A name always goes with the color.',
+    Body: SpectrumStars,
+  },
+  {
+    title: 'Typography',
+    description:
+      'Geologica. Light weights for large numbers, medium for actions. Figures are always tabular.',
+    Body: TypeRoles,
+  },
+];
+
+export function KitScreen() {
+  const { palette } = useTheme().firstLight;
+  const { width } = useWindowDimensions();
+  const margin = width >= BREAKPOINTS.wide ? SCREEN_MARGIN.wide : SCREEN_MARGIN.phone;
+
+  return (
+    <View testID="kit-screen" style={[styles.screen, { backgroundColor: palette.sky }]}>
+      <View style={styles.backdrop}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="kit-sky" x1="0" y1="0" x2="0" y2="1">
+              {SKY_GRADIENT.map((stop) => (
+                <Stop key={stop.offset} offset={stop.offset} stopColor={palette[stop.color]} />
+              ))}
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#kit-sky)" />
+        </Svg>
+      </View>
+      <SafeAreaView style={styles.screen}>
+        <ScrollView
+          testID="kit-scroll"
+          contentContainerStyle={[styles.content, { paddingHorizontal: margin }]}
+        >
+          <View style={styles.column}>
+            <View style={styles.block}>
+              <Text accessibilityRole="header" style={[TYPE_ROLES.display, { color: palette.ink }]}>
+                Light is what you have done
+              </Text>
+              <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>
+                Shadow is what is left. First Light design system kit, development builds only.
+              </Text>
+            </View>
+            <ThemePicker />
+            {SECTIONS.map(({ title, description, Body }) => (
+              <View key={title} style={styles.block}>
+                <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
+                  {title}
+                </Text>
+                <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+                  {description}
+                </Text>
+                <Body />
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const STAR_SIZE = 72;
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    pointerEvents: 'none',
+  },
+  content: {
+    paddingVertical: SPACING.xxl,
+  },
+  column: {
+    width: '100%',
+    maxWidth: LAYOUT.phoneMaxWidth,
+    alignSelf: 'center',
+    gap: SPACING.xxxl,
+  },
+  block: {
+    gap: SPACING.sm,
+  },
+  themes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  theme: {
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    paddingHorizontal: SPACING.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.pill,
+    borderWidth: LINE_WIDTH,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
+  skyCell: {
+    width: '25%',
+    paddingRight: SPACING.md,
+    gap: SPACING.sm,
+  },
+  skyChip: {
+    height: 84,
+    borderRadius: RADIUS.control,
+    borderWidth: LINE_WIDTH,
+  },
+  starCell: {
+    width: '33.33%',
+    paddingRight: SPACING.sm,
+  },
+  star: {
+    width: STAR_SIZE,
+    height: STAR_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  starGlow: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: RADIUS.pill,
+    opacity: 0.14,
+  },
+  starCore: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: RADIUS.pill,
+  },
+  roles: {
+    gap: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
+});

@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -16,6 +17,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { GEOLOGICA } from '@/ui/tokens/typography';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,6 +28,10 @@ const FONT_ASSETS = {
   [FONT_FAMILIES.monoRegular]: require('../../assets/fonts/JetBrainsMono-Regular.ttf'),
   [FONT_FAMILIES.monoMedium]: require('../../assets/fonts/JetBrainsMono-Medium.ttf'),
   [FONT_FAMILIES.monoSemiBold]: require('../../assets/fonts/JetBrainsMono-SemiBold.ttf'),
+  [GEOLOGICA.extraLight]: require('../../assets/fonts/Geologica-ExtraLight.ttf'),
+  [GEOLOGICA.light]: require('../../assets/fonts/Geologica-Light.ttf'),
+  [GEOLOGICA.regular]: require('../../assets/fonts/Geologica-Regular.ttf'),
+  [GEOLOGICA.medium]: require('../../assets/fonts/Geologica-Medium.ttf'),
 } as const;
 
 function AppearanceProfileSync() {
@@ -247,13 +253,16 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <ThemedRootContent />
-        </AuthProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    // Its default style is `flex: 1`, so the layout below it does not change.
+    <GestureHandlerRootView>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <ThemedRootContent />
+          </AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

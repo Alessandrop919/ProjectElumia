@@ -3,7 +3,7 @@
 - **ID:** `TASK-0159`
 - **Tracking Issue:** `#255`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0157, TASK-0158`
 - **Size estimate:** `5 files / ~150 lines`
@@ -43,4 +43,4 @@ Load the fonts, type roles, new tokens in `useTheme()`. Values and behavior are 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`, no findings.
