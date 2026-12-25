@@ -18,6 +18,7 @@ import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { IconButton } from '@/ui/primitives/IconButton';
 import { Logo } from '@/ui/primitives/Logo';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -241,6 +242,21 @@ function Buttons() {
         <Button testID="kit-button-disabled" label="Disabled" disabled onPress={noop} />
         <Button testID="kit-button-loading" label="Saving" loading onPress={noop} />
       </View>
+    </View>
+  );
+}
+
+function IconButtons() {
+  return (
+    <View style={styles.buttons}>
+      <IconButton testID="kit-icon-button" icon="plus" label="Add to dinner" onPress={noop} />
+      <IconButton
+        testID="kit-icon-button-disabled"
+        icon="next"
+        label="Next week"
+        disabled
+        onPress={noop}
+      />
     </View>
   );
 }
@@ -861,6 +877,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'A pill in four variants and three sizes. Small is drawn at 36 and touched at 44. Loading keeps the width.',
     Body: Buttons,
+  },
+  {
+    title: 'Icon button',
+    description: 'A circle of 44 with one icon. Its name says the action and its object.',
+    Body: IconButtons,
   },
   {
     title: 'Text field',
