@@ -3,7 +3,7 @@
 - **ID:** `TASK-0184`
 - **Tracking Issue:** `#280`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0160, TASK-0162`
 - **Size estimate:** `2 files / ~150 lines`
@@ -42,4 +42,4 @@ Build the component: active workout pill (display only). Values and behavior are
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).

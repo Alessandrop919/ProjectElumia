@@ -2,7 +2,7 @@
 
 - **ID:** `US-0029`
 - **Tracking Issue:** `#249`
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** direct user request of 2026-12-25; [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.4

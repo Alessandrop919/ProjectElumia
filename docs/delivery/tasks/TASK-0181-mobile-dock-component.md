@@ -3,7 +3,7 @@
 - **ID:** `TASK-0181`
 - **Tracking Issue:** `#277`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0160, TASK-0162`
 - **Size estimate:** `2 files / ~230 lines`
@@ -43,4 +43,4 @@ Build the component: dock component, bottom and left layouts. Values and behavio
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (one Should fix, label padding, resolved).

@@ -11,7 +11,6 @@ import type { ReactElement } from 'react';
 import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { PrecisionDock } from '@/app/(app)/_layout';
 import EditTemplateScreen from '@/app/(app)/workouts/templates/[id]/edit';
 import TemplateDetailScreen from '@/app/(app)/workouts/templates/[id]/index';
 import NewTemplateScreen from '@/app/(app)/workouts/templates/new';
@@ -19,6 +18,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { findFreeCopyName } from '@/features/workouts/TemplateEditor';
 import { supabase } from '@/lib/supabase';
+import { Dock } from '@/ui/shell/Dock';
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -555,11 +555,11 @@ describe('Workout template editor and detail', () => {
       state: { index: 0, routes: [{ key: 'home', name: 'home' }] },
       descriptors: {},
       insets: METRICS.insets,
-    } as unknown as Parameters<typeof PrecisionDock>[0];
+    } as unknown as Parameters<typeof Dock>[0];
 
     await render(
       <ThemeProvider>
-        <PrecisionDock {...props} />
+        <Dock {...props} onQuickLog={() => {}} />
       </ThemeProvider>,
     );
 
