@@ -58,8 +58,18 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
+  });
+
+  it('shows the four button variants, three sizes, disabled, and loading', async () => {
+    await renderKit();
+
+    for (const id of ['primary', 'secondary', 'ghost', 'danger', 'sm', 'md', 'lg']) {
+      expect(screen.getByTestId(`kit-button-${id}`)).toBeEnabled();
+    }
+    expect(screen.getByTestId('kit-button-disabled')).toBeDisabled();
+    expect(screen.getByTestId('kit-button-loading')).toBeBusy();
   });
 
   it('offers the ten themes as touch targets, with the active one checked', async () => {

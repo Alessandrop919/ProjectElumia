@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import {
   BREAKPOINTS,
@@ -173,6 +174,48 @@ function Icons() {
   );
 }
 
+const BUTTON_VARIANTS: readonly [ButtonVariant, string][] = [
+  ['primary', 'Start workout'],
+  ['secondary', 'Add food'],
+  ['ghost', 'Skip'],
+  ['danger', 'Delete'],
+];
+
+const BUTTON_SIZES: readonly [ButtonSize, string][] = [
+  ['sm', 'Small'],
+  ['md', 'Medium'],
+  ['lg', 'Large'],
+];
+
+const noop = () => {};
+
+function Buttons() {
+  return (
+    <View style={styles.roles}>
+      <View style={styles.buttons}>
+        {BUTTON_VARIANTS.map(([variant, label]) => (
+          <Button
+            key={variant}
+            testID={`kit-button-${variant}`}
+            variant={variant}
+            label={label}
+            onPress={noop}
+          />
+        ))}
+      </View>
+      <View style={styles.buttons}>
+        {BUTTON_SIZES.map(([size, label]) => (
+          <Button key={size} testID={`kit-button-${size}`} size={size} label={label} onPress={noop} />
+        ))}
+      </View>
+      <View style={styles.buttons}>
+        <Button testID="kit-button-disabled" label="Disabled" disabled onPress={noop} />
+        <Button testID="kit-button-loading" label="Saving" loading onPress={noop} />
+      </View>
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -196,6 +239,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Icons',
     description: 'One thin stroked path each. Hidden from screen readers unless it has a label.',
     Body: Icons,
+  },
+  {
+    title: 'Button',
+    description:
+      'A pill in four variants and three sizes. Small is drawn at 36 and touched at 44. Loading keeps the width.',
+    Body: Buttons,
   },
 ];
 
@@ -327,6 +376,12 @@ const styles = StyleSheet.create({
     width: '20%',
     alignItems: 'center',
     gap: SPACING.xs,
+  },
+  buttons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACING.md,
   },
   roles: {
     gap: SPACING.lg,
