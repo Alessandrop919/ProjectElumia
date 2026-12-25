@@ -50,7 +50,8 @@ export function MoonPhase({ score, day = 'past', testID }: MoonPhaseProps) {
           testID="moon-rim"
           r={RADIUS}
           fill="none"
-          stroke={derived.lineStrong}
+          // Without a score the outline is the only mark of the day, so it takes the stronger color.
+          stroke={value === null ? palette.controlBorder : derived.lineStrong}
           strokeWidth={RIM_WIDTH}
           strokeDasharray={future ? DASHES : undefined}
         />

@@ -7,6 +7,8 @@ import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { litPath } from '@/ui/celestial/geometry';
 import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import * as motion from '@/ui/motion';
+import { PALETTES } from '@/ui/tokens';
+import { deriveColors } from '@/ui/tokens/derived';
 
 const moon = (props: MoonPhaseProps) => (
   <ThemeProvider>
@@ -83,6 +85,23 @@ describe('MoonPhase', () => {
     expect(night()).toBeNull();
     expect(lit()).toBeNull();
     expect(today()).toBeNull();
+  });
+
+  // The light scheme above starts on `aphelion`.
+  it.each<[MoonPhaseProps, 'controlBorder' | 'lineStrong']>([
+    [{ score: null }, 'controlBorder'],
+    [{ score: null, day: 'today' }, 'controlBorder'],
+    [{ score: 62, day: 'future' }, 'controlBorder'],
+    [{ score: 0 }, 'lineStrong'],
+    [{ score: 62, day: 'today' }, 'lineStrong'],
+  ])('outlines %j with %s', async (props, token) => {
+    await render(moon(props));
+
+    const palette = PALETTES.aphelion;
+    const color =
+      token === 'controlBorder' ? palette.controlBorder : deriveColors(palette).lineStrong;
+    // react-native-svg hands the color down already processed.
+    expect(rim().props.stroke).toEqual({ type: 0, payload: ReactNative.processColor(color) });
   });
 
   it('follows a new score with the spring', async () => {

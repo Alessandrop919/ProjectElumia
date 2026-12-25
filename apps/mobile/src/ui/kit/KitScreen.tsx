@@ -11,6 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySection } from '@/features/home/DaySection';
 import { type MealsDay, MealsSection } from '@/features/home/MealsSection';
+import {
+  type WeekBriefing,
+  WeekSection,
+  type WeekSummary,
+} from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
@@ -1091,6 +1096,97 @@ function HomeWorkout() {
   );
 }
 
+/** Monday 21 to Sunday 27 December 2026, seen on Friday. */
+const WEEK_DAYS: WeekBriefing['days'] = [
+  { date: '2026-12-21', score: 78, workouts: ['Legs'], kcal: 2190, sleep: 440 },
+  { date: '2026-12-22', score: 92, workouts: [], kcal: 2240, sleep: 485 },
+  { date: '2026-12-23', score: null, workouts: [], kcal: null, sleep: null },
+  { date: '2026-12-24', score: 88, workouts: ['Push day'], kcal: 2170, sleep: null },
+  { date: '2026-12-25', score: 64, workouts: [], kcal: 1360, sleep: 370 },
+  { date: '2026-12-26', score: null, workouts: [], kcal: null, sleep: null },
+  { date: '2026-12-27', score: null, workouts: [], kcal: null, sleep: null },
+].map(({ date, score, workouts, kcal, sleep }) => ({
+  date,
+  status: date < '2026-12-25' ? 'completed' : date > '2026-12-25' ? 'future' : 'in_progress',
+  alignment_score: score,
+  workouts: workouts.map((title) => ({ title })),
+  nutrition: { entry_count: kcal === null ? 0 : 1, consumed: { calories_kcal: kcal ?? 0 } },
+  recovery: { sleep_minutes: sleep },
+}));
+const WEEK_BRIEFING: WeekBriefing = {
+  alignment_score: 81,
+  delta_vs_previous_week: 6,
+  days: WEEK_DAYS,
+};
+const WEEK_SUMMARY: WeekSummary = {
+  sessions_count: 3,
+  total_volume_kg: 12400,
+  total_distance_km: 5,
+  weekly_streak_weeks: 6,
+  pr_count_this_week: 2,
+  last_session: SESSION,
+};
+const BRIEFING_ERROR = 'Unable to load your weekly alignment. Check your connection and try again.';
+const SUMMARY_ERROR = 'Unable to load your weekly summary. Check your connection and try again.';
+const loaded = <T,>(data: T) => ({ data, loading: false, error: null });
+const failed = (error: string) => ({ data: null, loading: false, error });
+const loadingWeek = { data: null, loading: true, error: null };
+const WEEK_READY = { briefing: loaded(WEEK_BRIEFING), summary: loaded(WEEK_SUMMARY) };
+const WEEK_STATES = {
+  ready: { label: 'Loaded', ...WEEK_READY },
+  empty: {
+    label: 'No score',
+    briefing: loaded({
+      alignment_score: null,
+      delta_vs_previous_week: null,
+      days: WEEK_DAYS.map((day) => ({
+        ...day,
+        alignment_score: null,
+        workouts: [],
+        nutrition: { entry_count: 0, consumed: { calories_kcal: 0 } },
+        recovery: { sleep_minutes: null },
+      })),
+    }),
+    summary: loaded({
+      sessions_count: 0,
+      total_volume_kg: 0,
+      total_distance_km: 0,
+      weekly_streak_weeks: 0,
+      pr_count_this_week: 0,
+      last_session: null,
+    }),
+  },
+  loading: { label: 'Loading', briefing: loadingWeek, summary: loadingWeek },
+  briefing: { label: 'Alignment failed', ...WEEK_READY, briefing: failed(BRIEFING_ERROR) },
+  summary: { label: 'Totals failed', ...WEEK_READY, summary: failed(SUMMARY_ERROR) },
+};
+
+function Week() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof WEEK_STATES>('ready');
+  const { briefing, summary } = WEEK_STATES[sample];
+  const retry = () => setSample('ready');
+
+  return (
+    <View style={styles.roles}>
+      <WeekSection
+        briefing={{ ...briefing, retry }}
+        summary={{ ...summary, retry }}
+        unitSystem="metric"
+        onOpenBriefing={() => showToast({ message: 'Opens the weekly briefing' })}
+        onOpenSession={() => showToast({ message: 'Opens the session' })}
+      />
+      <ChipGroup
+        testID="kit-week-state"
+        label="Week state"
+        options={Object.entries(WEEK_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof WEEK_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1267,6 +1363,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The template used least recently, with a star per set, or what was done today.',
     Body: HomeWorkout,
+  },
+  {
+    title: 'Home week',
+    description:
+      'The alignment score with a moon per day, then the training totals. Choose a day to read it.',
+    Body: Week,
   },
 ];
 

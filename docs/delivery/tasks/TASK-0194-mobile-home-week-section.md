@@ -3,7 +3,7 @@
 - **ID:** `TASK-0194`
 - **Tracking Issue:** `#298`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0185, TASK-0189`
 - **Size estimate:** `3 files / ~250 lines`
@@ -44,4 +44,8 @@ Build the week section: score, moon phases, day note, and training totals. It re
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Deviations to assess: the kit header list test gained "Home week" and "This week"; `MoonPhase` test updated; texts not fixed by the approved docs ("no change", "No score", "Open weekly briefing", "Last session", total labels); a past day with data but no score shows the data only; with no `in_progress` day the last day is selected; size above the estimate.
+
+For TASK-0195: no card frame or horizontal padding around this section (seven 44px moons at 390px); share one summary request with the workout section; old testIDs `home-alignment-{ring,status-tag,train,fuel,recov,formula,targets}` (and bars), `home-weekly-status-tag`, `home-history-button` and the card code/telemetry IDs have no equivalent.
+
+- [x] Independent review verdict: `PASS` (round 2; missing focus ring resolved).
