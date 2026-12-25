@@ -19,8 +19,8 @@ import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { firstRouteParam } from '@/features/nutrition/CustomFoodForm';
 import {
+  firstRouteParam,
   formatMacroSummary,
   getLocalIsoDate,
   isMealSlot,

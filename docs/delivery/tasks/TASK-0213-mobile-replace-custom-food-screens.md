@@ -3,7 +3,7 @@
 - **ID:** `TASK-0213`
 - **Tracking Issue:** `#324`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0212`
 - **Size estimate:** `5 files / ~205 lines`
@@ -16,7 +16,7 @@ Replace `custom-foods/new.tsx` and `custom-foods/[id].tsx` with First Light `Scr
 ## File Scope
 
 - **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0032](../../requirements/user-stories/US-0032-first-light-nutrition.md) AC-7, AC-10, AC-11, `apps/mobile/src/app/(app)/nutrition/custom-foods/new.tsx`, `apps/mobile/src/app/(app)/nutrition/custom-foods/[id].tsx`, `apps/mobile/src/features/nutrition/CustomFoodFormView.tsx`
-- **Files to create / modify:** `apps/mobile/src/app/(app)/nutrition/custom-foods/new.tsx`, `apps/mobile/src/app/(app)/nutrition/custom-foods/[id].tsx`, `apps/mobile/src/app/(app)/nutrition/saved-meals/new.tsx` (`firstRouteParam` import -> `formatting.ts`), `apps/mobile/src/app/(app)/nutrition/saved-meals/[id].tsx` (`firstRouteParam` import -> `formatting.ts`), `apps/mobile/src/features/nutrition/__tests__/custom-foods.test.tsx`, remove `apps/mobile/src/features/nutrition/CustomFoodForm.tsx`
+- **Files to create / modify:** `apps/mobile/src/app/(app)/nutrition/custom-foods/new.tsx`, `apps/mobile/src/app/(app)/nutrition/custom-foods/[id].tsx`, `apps/mobile/src/app/(app)/nutrition/saved-meals/new.tsx` (`firstRouteParam` import -> `formatting.ts`), `apps/mobile/src/app/(app)/nutrition/saved-meals/[id].tsx` (`firstRouteParam` import -> `formatting.ts`), `apps/mobile/src/features/nutrition/__tests__/custom-foods.test.tsx`, remove `apps/mobile/src/features/nutrition/CustomFoodForm.tsx`, `apps/mobile/README.md` (file map, added in review)
 - **Files NOT to touch:** `apps/mobile/src/components/**`, `apps/mobile/src/features/theme/tokens.ts`
 
 ## Execution Plan
@@ -42,4 +42,4 @@ Replace `custom-foods/new.tsx` and `custom-foods/[id].tsx` with First Light `Scr
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; stale README file map fixed).
