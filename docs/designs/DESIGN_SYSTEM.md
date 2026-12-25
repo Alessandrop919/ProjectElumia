@@ -257,7 +257,7 @@ A four-point star in `ink`. The wordmark `Elumia` is set in Geologica Medium.
 
 ## 10. Accessibility
 
-- **Text:** at least `4.5:1` for `ink`, `inkSecondary`, `dangerText`, and button labels in all ten themes. It is measured on `sheet`, `raised`, the whole sky gradient, and `glass` over it, and for `ink` and `inkSecondary` also on `pressed`.
+- **Text:** at least `4.5:1` for `ink`, `inkSecondary`, `dangerText`, and button labels in all ten themes. It is measured on `sheet`, `raised`, the whole sky gradient, and `glass` over it, and for `ink` and `inkSecondary` also on `pressed`. A pressed `glass` surface shows `pressed` in place of `glass`, never on top of it, so `pressed` is measured on `sheet`, `raised`, and the sky gradient.
 - **Graphics and control borders:** at least `3:1` on the same solid backgrounds. This includes every spectrum color and `controlBorder`. Over the planet, the limit applies between a moon and its outline. Decorative lines are exempt.
 - An automated test checks these limits for all ten themes. A palette change that breaks one fails the test.
 
