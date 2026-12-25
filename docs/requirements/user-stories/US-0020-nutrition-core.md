@@ -1,5 +1,7 @@
 # US-0020: Nutrition Core & Saved Meals
 
+> **Note (Partially Superseded):** The content and layout of `Home` in AC-10 are replaced by [US-0030](US-0030-first-light-home.md). Data, rules, and endpoints are unchanged.
+
 - **ID:** `US-0020`
 - **Tracking Issue:** `#144`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

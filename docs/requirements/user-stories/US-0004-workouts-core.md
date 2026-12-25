@@ -1,5 +1,7 @@
 # US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary
 
+> **Note (Partially Superseded):** The content and layout of `Home` in AC-7 are replaced by [US-0030](US-0030-first-light-home.md). Data, rules, and endpoints are unchanged.
+
 - **ID:** `US-0004`
 - **Tracking Issue:** `#34`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
