@@ -19,6 +19,7 @@ import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
 import { Logo } from '@/ui/primitives/Logo';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -491,6 +492,28 @@ function Skeletons() {
   );
 }
 
+function LoadErrors() {
+  const [failed, setFailed] = useState(true);
+
+  return (
+    <View style={styles.roles}>
+      <LoadError
+        testID="kit-load-error"
+        message={failed ? 'Unable to load your meals. Check your connection.' : null}
+        onRetry={() => setFailed(false)}
+      />
+      {failed ? null : (
+        <Button
+          testID="kit-load-error-again"
+          variant="secondary"
+          label="Fail again"
+          onPress={() => setFailed(true)}
+        />
+      )}
+    </View>
+  );
+}
+
 const PLANET_TARGETS = [
   { value: '2000', label: 'Target 2,000' },
   { value: 'none', label: 'No target' },
@@ -925,6 +948,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Skeleton',
     description: 'Shapes of the coming content. Static, with no shimmer.',
     Body: Skeletons,
+  },
+  {
+    title: 'Load error',
+    description: 'Takes the place of what failed to load and is announced politely.',
+    Body: LoadErrors,
   },
   {
     title: 'Day planet',
