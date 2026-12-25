@@ -61,7 +61,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -117,6 +117,16 @@ describe('Kit screen', () => {
     await fireEvent.press(screen.getByTestId('briefing-targets-save-button'));
 
     expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
+  });
+
+  it('opens the log food sheet and closes it on submit, without an account', async () => {
+    await renderKit();
+
+    await fireEvent.press(screen.getByTestId('kit-log-food-open'));
+    expect(screen.getByTestId('log-food-name')).toHaveTextContent('Greek yogurt 0%');
+    await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+
+    expect(screen.queryByTestId('log-food-modal')).toBeNull();
   });
 
   it('offers the ten themes as touch targets, with the active one checked', async () => {

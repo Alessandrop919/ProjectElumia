@@ -1,7 +1,9 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import type {
+  FoodCandidateResponse,
   LastSessionSummary,
   NutritionDailySummaryResponse,
+  NutritionDiaryEntryResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
@@ -17,6 +19,7 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1428,6 +1431,65 @@ function BriefingTargets() {
   );
 }
 
+const KIT_LOG_FOOD: FoodCandidateResponse = {
+  source_type: 'open_food_facts',
+  custom_food_id: null,
+  off_code: '4006381333931',
+  food_name: 'Greek yogurt 0%',
+  brand: 'Fage',
+  barcode: '4006381333931',
+  calories_kcal_100g: 59,
+  protein_g_100g: 10.3,
+  carbs_g_100g: 3.6,
+  fat_g_100g: 0.4,
+};
+
+const KIT_LOG_FOOD_ENTRY: NutritionDiaryEntryResponse = {
+  id: 'kit-entry',
+  entry_date: '2026-12-25',
+  meal_slot: 'breakfast',
+  source_type: 'open_food_facts',
+  custom_food_id: null,
+  off_code: '4006381333931',
+  food_name: 'Greek yogurt 0%',
+  brand: 'Fage',
+  barcode: '4006381333931',
+  quantity_g: 100,
+  calories_kcal_100g: 59,
+  protein_g_100g: 10.3,
+  carbs_g_100g: 3.6,
+  fat_g_100g: 0.4,
+  consumed: { calories_kcal: 59, protein_g: 10.3, carbs_g: 3.6, fat_g: 0.4 },
+  created_at: '2026-12-25T08:00:00Z',
+  updated_at: '2026-12-25T08:00:00Z',
+};
+
+function LogFood() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-log-food-open"
+        variant="secondary"
+        label="Open log food"
+        onPress={() => setOpen(true)}
+      />
+      <LogFoodSheet
+        visible={open}
+        food={KIT_LOG_FOOD}
+        entryDate="2026-12-25"
+        initialSlot="breakfast"
+        onClose={close}
+        onLogged={close}
+        // The kit logs nothing over the network.
+        onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1633,6 +1695,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Briefing targets',
     description: 'The sheet with the two weekly targets. Here it saves nothing.',
     Body: BriefingTargets,
+  },
+  {
+    title: 'Log food',
+    description: 'The sheet for logging a food into a meal slot. Here it saves nothing.',
+    Body: LogFood,
   },
 ];
 
