@@ -17,6 +17,7 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
 import { ScoreSection } from '@/features/observatory/ScoreSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -1340,6 +1341,67 @@ function BriefingPillars() {
   );
 }
 
+const DAYS_WEEK: DaysData['days'] = [
+  { date: '2026-12-21', score: 93, sleep: 432, hrv: 51, steps: 8120, workout: 'Push day' },
+  { date: '2026-12-22', score: 71, sleep: 360, hrv: 49, steps: 6400, workout: null },
+  { date: '2026-12-23', score: 88, sleep: 390, hrv: 55, steps: 9050, workout: 'Run' },
+  { date: '2026-12-24', score: null, sleep: null, hrv: null, steps: null, workout: null },
+  { date: '2026-12-25', score: 98, sleep: 400, hrv: 53, steps: 2310, workout: 'Leg day' },
+  { date: '2026-12-26', score: null, sleep: null, hrv: null, steps: null, workout: null },
+  { date: '2026-12-27', score: null, sleep: null, hrv: null, steps: null, workout: null },
+].map(({ date, score, sleep, hrv, steps, workout }) => {
+  const today = date === '2026-12-25';
+  return {
+    date,
+    status: date > '2026-12-25' ? 'future' : today ? 'in_progress' : 'completed',
+    alignment_score: score,
+    training_score: null,
+    nutrition_score: null,
+    recovery_score: null,
+    workouts: workout
+      ? [
+          {
+            id: date,
+            title: workout,
+            duration_seconds: 3480,
+            modalities: ['strength'],
+            pr_count: today ? 1 : 0,
+          },
+        ]
+      : [],
+    external_activities:
+      date === '2026-12-23'
+        ? [{ record_id: 'walk', activity_type: 'walking', duration_seconds: 1440 }]
+        : [],
+    nutrition: {
+      entry_count: score === null ? 0 : 3,
+      consumed: {
+        calories_kcal: score === null ? 0 : 2180,
+        protein_g: score === null ? 0 : 142,
+        carbs_g: 0,
+        fat_g: 0,
+      },
+    },
+    recovery: { sleep_minutes: sleep, hrv_ms: hrv, steps, steps_counted: !today },
+  };
+});
+
+function BriefingDays() {
+  const showToast = useToast();
+
+  return (
+    <View style={styles.roles}>
+      <DaysSection
+        data={{ days: DAYS_WEEK, nutrition: { targets_configured: true } }}
+        onOpenWorkout={() => showToast({ message: 'Opens the workout' })}
+        onOpenExternalActivity={() => showToast({ message: 'Opens the activity' })}
+        onOpenHistory={() => showToast({ message: 'Opens the workout history' })}
+        onOpenDiary={(date) => showToast({ message: `Opens the diary of ${date}` })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1534,6 +1596,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The score and details of the three pillars, or the action that fills what is missing.',
     Body: BriefingPillars,
+  },
+  {
+    title: 'Briefing days',
+    description:
+      'A moon per day, then the chosen day with its links. A day to come has a text and no links.',
+    Body: BriefingDays,
   },
 ];
 

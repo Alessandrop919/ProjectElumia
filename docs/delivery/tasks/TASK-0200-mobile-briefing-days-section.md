@@ -3,7 +3,7 @@
 - **ID:** `TASK-0200`
 - **Tracking Issue:** `#308`
 - **Parent User Story:** `US-0031` (`#303`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0199`
 - **Size estimate:** `2 files / ~250 lines`
@@ -43,4 +43,10 @@ Build the section with the seven moons and the details and links of the selected
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; the extra divider above the first day link was removed; deviations below accepted).
+
+Deviations to assess:
+
+- A day the user picked stays picked after a reload, today included; `Home` goes back to following today when today is tapped.
+- A past or current day without workouts reads as a rest day, today included, as in the old view.
+- `README.md` in `apps/mobile` changed, outside the task's file list.
