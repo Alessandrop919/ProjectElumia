@@ -1,4 +1,5 @@
 // Toast: DESIGN_SYSTEM.md Section 7.
+import { useSegments } from 'expo-router';
 import {
   createContext,
   type ReactNode,
@@ -9,10 +10,11 @@ import {
   useState,
 } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { Button } from '@/ui/primitives/Button';
+import { dockHidden, dockReservedSpace, useDockLayout } from '@/ui/shell/Dock';
 import {
   CONTROL_HEIGHT,
   LAYOUT,
@@ -41,9 +43,16 @@ export function useToast() {
 
 // shortcut: drawn below an open `Modal` (Dialog, BottomSheet) while its 4s run, so close that
 // first; give those primitives their own host when a flow must toast and stay open.
-// shortcut: placed above the bottom safe area; move it above the dock once the dock exists.
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { palette, derived } = useTheme().firstLight;
+  const insets = useSafeAreaInsets();
+  const layout = useDockLayout();
+  const rawSegments: readonly string[] | undefined = useSegments();
+  const segments = Array.isArray(rawSegments) ? rawSegments : [];
+  const docked = segments[0] === '(app)' && !dockHidden(segments);
+  const reserved = docked ? dockReservedSpace(layout, insets) : null;
+  const paddingBottom = layout === 'bottom' && reserved ? reserved.bottom : insets.bottom;
+  const paddingLeft = layout === 'left' && reserved ? reserved.left : insets.left;
   const [toast, setToast] = useState<(ToastOptions & { id: number }) | null>(null);
   const [focusedId, setFocusedId] = useState<number | null>(null);
   const lastId = useRef(0);
@@ -82,7 +91,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.host}>
+      <View
+        testID="toast-host"
+        style={[
+          styles.host,
+          {
+            paddingBottom,
+            paddingLeft,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
         {/* Always mounted: a live region announces only what is added to it later. */}
         <View testID="toast-region" role="status" aria-live="polite" style={styles.region}>
           {toast ? (
@@ -108,7 +127,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </View>
           ) : null}
         </View>
-      </SafeAreaView>
+      </View>
     </ToastContext.Provider>
   );
 }

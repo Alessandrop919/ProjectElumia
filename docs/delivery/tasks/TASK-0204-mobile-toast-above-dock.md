@@ -3,7 +3,7 @@
 - **ID:** `TASK-0204`
 - **Tracking Issue:** `#315`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0203`
 - **Size estimate:** `2 files / ~60 lines`
@@ -42,4 +42,4 @@ Move `ToastProvider` above the bottom dock when the dock is visible (removing th
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (isolated `Independent Reviewer` found 0 Must/Should/Nice-to-have items).

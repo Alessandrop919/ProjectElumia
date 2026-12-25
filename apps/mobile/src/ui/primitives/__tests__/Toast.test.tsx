@@ -1,9 +1,24 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useSegments } from 'expo-router';
 import * as ReactNative from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { type ToastOptions, ToastProvider, useToast } from '@/ui/primitives/Toast';
 import { PALETTES } from '@/ui/tokens';
+
+jest.mock('expo-router', () => ({ useSegments: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: jest.fn() }));
+
+const noInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+const originalWindow = ReactNative.Dimensions.get('window');
+const setWindowWidth = (width: number) =>
+  ReactNative.Dimensions.set({ window: { ...originalWindow, width } });
+const setInsets = (insets: Partial<typeof noInsets>) =>
+  (useSafeAreaInsets as jest.Mock).mockReturnValue({ ...noInsets, ...insets });
+const setSegments = (segments: string[] | undefined) =>
+  (useSegments as jest.Mock).mockReturnValue(segments);
+const hostStyle = () => ReactNative.StyleSheet.flatten(screen.getByTestId('toast-host').props.style);
 
 function Trigger({ name, ...options }: ToastOptions & { name: string }) {
   const showToast = useToast();
@@ -37,6 +52,9 @@ describe('Toast', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     undo.mockClear();
+    setWindowWidth(390);
+    setInsets({});
+    setSegments([]);
     jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
     announce = jest
       .spyOn(ReactNative.AccessibilityInfo, 'announceForAccessibilityWithOptions')
@@ -49,6 +67,10 @@ describe('Toast', () => {
     ReactNative.Platform.OS = originalOS;
     jest.useRealTimers();
     jest.restoreAllMocks();
+  });
+
+  afterAll(() => {
+    ReactNative.Dimensions.set({ window: originalWindow });
   });
 
   it('shows a raised pill that leaves after exactly 4s', async () => {
@@ -156,4 +178,70 @@ describe('Toast', () => {
 
     expect(screen.queryByText('Set saved')).toBeNull();
   });
+
+  it.each([
+    [390, ['(app)', 'home'], 0, 88],
+    [390, ['(app)', 'nutrition'], 12, 88],
+    [390, ['(app)', 'nutrition'], 13, 89],
+    [959, ['(app)', 'home'], 34, 110],
+  ])(
+    'sits above the bottom dock at width %i on %j with bottom inset %i (paddingBottom %i)',
+    async (width, segments, bottom, paddingBottom) => {
+      setWindowWidth(width);
+      setSegments(segments);
+      setInsets({ bottom, left: 10, right: 12 });
+      await renderToasts();
+
+      expect(hostStyle()).toMatchObject({
+        paddingBottom,
+        paddingLeft: 10,
+        paddingRight: 12,
+      });
+    },
+  );
+
+  it.each<[number, string[] | undefined]>([
+    [390, ['(app)', 'nutrition', 'lookup']],
+    [390, ['(app)', 'workouts', 'new']],
+    [390, ['(auth)', 'login']],
+    [390, []],
+    [390, undefined],
+    [960, ['(app)', 'nutrition', 'lookup']],
+    [960, ['(auth)', 'login']],
+    [960, []],
+  ])(
+    'sits above the bottom safe area when dock is hidden or outside (app) at width %i on %j',
+    async (width, segments) => {
+      setWindowWidth(width);
+      setSegments(segments);
+      setInsets({ bottom: 34, left: 25, right: 16 });
+      await renderToasts();
+
+      expect(hostStyle()).toMatchObject({
+        paddingBottom: 34,
+        paddingLeft: 25,
+        paddingRight: 16,
+      });
+    },
+  );
+
+  it.each([
+    [960, 23, 108],
+    [960, 24, 108],
+    [961, 25, 109],
+  ])(
+    'offsets left by the left dock and keeps bottom safe area at width %i with left inset %i',
+    async (width, left, paddingLeft) => {
+      setWindowWidth(width);
+      setSegments(['(app)', 'nutrition']);
+      setInsets({ bottom: 20, left, right: 16 });
+      await renderToasts();
+
+      expect(hostStyle()).toMatchObject({
+        paddingBottom: 20,
+        paddingLeft,
+        paddingRight: 16,
+      });
+    },
+  );
 });
