@@ -54,7 +54,7 @@ From `960px`, the days are the second column.
 ## Acceptance Criteria
 
 1. **AC-1 (Header):** Given the screen, when it opens, then it shows a back button, the title, and `Targets`. Back returns to the previous screen, or to `Home` when there is none.
-2. **AC-2 (Weeks):** Given a loaded week, when the user presses previous or next, then the dates and content change to that week. The current week is labeled `This week`, and next is disabled on it. The dates read in words, including across two months or two years. Content of one week never appears under the dates of another.
+2. **AC-2 (Weeks):** Given a loaded week, when the user presses previous or next, then the dates and content change to that week. The current week is labeled `This week`, and next is disabled on it. The dates read in words, including across two months or two years. A week that does not end in the current year also shows the year. Content of one week never appears under the dates of another.
 3. **AC-3 (Score):** Given a week with a score, when it loads, then the score is the main number, with the change from the previous week when there is one, and the weight of each active pillar as sent by the API. The client computes no score.
 4. **AC-4 (No score):** Given a week without a score, when it loads, then the screen says that there is no data for the week, never `0`. On the current week it offers `Log workout` and `Log food`. Food opens on today and on the meal that fits the hour in `profiles.timezone`, as from the dock (`DESIGN_SYSTEM.md` Section 9.1).
 5. **AC-5 (Pillars):** Given a loaded week, then each pillar shows its score, or `No score`, and its details:
