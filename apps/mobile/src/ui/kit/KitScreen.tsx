@@ -16,6 +16,7 @@ import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
+import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -685,6 +686,17 @@ function Moons() {
   );
 }
 
+function Empty() {
+  return (
+    <EmptyState
+      testID="kit-empty"
+      title="Nothing logged for dinner"
+      description="Add a food, or repeat yesterday's dinner."
+      action={{ label: 'Log dinner', onPress: noop }}
+    />
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -787,6 +799,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The lit area is the daily score. Today has a ring, a day to come is dashed, no score is empty.',
     Body: Moons,
+  },
+  {
+    title: 'Empty state',
+    description: 'An orrery with no planets yet. Says what is missing and how to add it.',
+    Body: Empty,
   },
 ];
 
