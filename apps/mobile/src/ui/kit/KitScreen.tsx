@@ -14,6 +14,7 @@ import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
+import { useToast } from '@/ui/primitives/Toast';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -411,6 +412,35 @@ function Sheets() {
   );
 }
 
+function Toasts() {
+  const showToast = useToast();
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-toast-plain"
+        variant="secondary"
+        label="Show toast"
+        onPress={() => showToast({ message: 'Workout saved' })}
+      />
+      <Button
+        testID="kit-toast-undo"
+        variant="secondary"
+        label="Show toast with Undo"
+        onPress={() =>
+          showToast({
+            message: 'Greek yogurt added to breakfast',
+            action: {
+              label: 'Undo',
+              onPress: () => showToast({ message: 'Greek yogurt removed' }),
+            },
+          })
+        }
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -472,6 +502,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Bottom sheet',
     description: 'Closes by dragging the handle, the backdrop, Back, or Escape. Centered from 960px.',
     Body: Sheets,
+  },
+  {
+    title: 'Toast',
+    description:
+      'One at a time, for four seconds, announced politely. It stays while it has focus.',
+    Body: Toasts,
   },
 ];
 

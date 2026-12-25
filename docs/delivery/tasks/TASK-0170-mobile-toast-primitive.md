@@ -3,7 +3,7 @@
 - **ID:** `TASK-0170`
 - **Tracking Issue:** `#266`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0163`
 - **Size estimate:** `3 files / ~200 lines`
@@ -42,4 +42,4 @@ Build the component: toast. Values and behavior are those of DESIGN_SYSTEM.md Se
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`. Nice to have: announce the action label on iOS; check on a device that screen reader focus holds the toast.

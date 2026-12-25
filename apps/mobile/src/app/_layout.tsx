@@ -17,6 +17,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { ToastProvider } from '@/ui/primitives/Toast';
 import { GEOLOGICA } from '@/ui/tokens/typography';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -257,9 +258,11 @@ export default function RootLayout() {
     <GestureHandlerRootView>
       <SafeAreaProvider>
         <ThemeProvider>
-          <AuthProvider>
-            <ThemedRootContent />
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <ThemedRootContent />
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

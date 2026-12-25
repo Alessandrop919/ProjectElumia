@@ -1,0 +1,159 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
+
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { type ToastOptions, ToastProvider, useToast } from '@/ui/primitives/Toast';
+import { PALETTES } from '@/ui/tokens';
+
+function Trigger({ name, ...options }: ToastOptions & { name: string }) {
+  const showToast = useToast();
+  return (
+    <ReactNative.Pressable testID={name} onPress={() => showToast(options)}>
+      <ReactNative.Text>{name}</ReactNative.Text>
+    </ReactNative.Pressable>
+  );
+}
+
+const undo = jest.fn();
+
+async function renderToasts() {
+  return render(
+    <ThemeProvider>
+      <ToastProvider>
+        <Trigger name="first" message="Set saved" />
+        <Trigger name="second" message="Food added" action={{ label: 'Undo', onPress: undo }} />
+      </ToastProvider>
+    </ThemeProvider>,
+  );
+}
+
+const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
+const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
+
+describe('Toast', () => {
+  let announce: jest.SpyInstance;
+  const originalOS = ReactNative.Platform.OS;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    undo.mockClear();
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
+    announce = jest
+      .spyOn(ReactNative.AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation(() => {});
+    // The preset already mocks it, so the spy keeps earlier calls.
+    announce.mockClear();
+  });
+
+  afterEach(() => {
+    ReactNative.Platform.OS = originalOS;
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('shows a raised pill that leaves after exactly 4s', async () => {
+    await renderToasts();
+    expect(screen.queryByTestId('toast')).toBeNull();
+
+    await press('first');
+
+    expect(screen.getByText('Set saved')).toBeOnTheScreen();
+    expect(screen.queryByTestId('toast-action')).toBeNull();
+    expect(
+      ReactNative.StyleSheet.flatten(screen.getByTestId('toast').props.style).backgroundColor,
+    ).toBe(PALETTES.aphelion.raised);
+    await wait(3999);
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+    await wait(1);
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it('replaces the old toast and gives the new one its own 4s', async () => {
+    await renderToasts();
+
+    await press('first');
+    await wait(3000);
+    await press('second');
+
+    expect(screen.queryByText('Set saved')).toBeNull();
+    await wait(3999);
+    expect(screen.getByText('Food added')).toBeOnTheScreen();
+    await wait(1);
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it('runs the action once and closes', async () => {
+    await renderToasts();
+    await press('second');
+    const action = screen.getByRole('button', { name: 'Undo' });
+
+    await fireEvent.press(action);
+    await fireEvent.press(action);
+
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it('stays while it has focus, then takes 4s again', async () => {
+    await renderToasts();
+    await press('second');
+
+    await wait(3999);
+    await fireEvent(screen.getByTestId('toast'), 'focus');
+    await wait(60000);
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+
+    await fireEvent(screen.getByTestId('toast'), 'blur');
+    await wait(3999);
+    expect(screen.getByTestId('toast')).toBeOnTheScreen();
+    await wait(1);
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it('does not let the focus of a replaced toast hold the new one', async () => {
+    await renderToasts();
+    await press('second');
+    await fireEvent(screen.getByTestId('toast'), 'focus');
+
+    await press('first');
+    await wait(4000);
+
+    expect(screen.queryByTestId('toast')).toBeNull();
+  });
+
+  it.each([
+    ['ios', 1],
+    ['android', 0],
+    ['web', 0],
+  ] as const)('announces politely on %s', async (os, calls) => {
+    ReactNative.Platform.OS = os;
+    await renderToasts();
+    expect(screen.getByTestId('toast-region')).toHaveProp('aria-live', 'polite');
+
+    await press('first');
+
+    expect(announce).toHaveBeenCalledTimes(calls);
+    if (calls) {
+      expect(announce).toHaveBeenCalledWith('Set saved', { queue: true });
+    }
+  });
+
+  it('clears the timer when the provider unmounts', async () => {
+    const clear = jest.spyOn(globalThis, 'clearTimeout');
+    const view = await renderToasts();
+    await press('first');
+    clear.mockClear();
+
+    await view.unmount();
+
+    expect(clear).toHaveBeenCalled();
+  });
+
+  it('drops a toast fired without a provider', async () => {
+    await render(<Trigger name="alone" message="Set saved" />);
+
+    await press('alone');
+
+    expect(screen.queryByText('Set saved')).toBeNull();
+  });
+});
