@@ -1,0 +1,166 @@
+// Home meals section (US-0030 AC-5): the four meals of today and one way into the diary.
+// The data comes by props; the section asks for nothing.
+import type {
+  NutritionDiaryDayResponse,
+  NutritionDiaryEntryResponse,
+  NutritionMealSlotResponse,
+} from '@elumia/api-client';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
+import { useTheme } from '@/features/theme/ThemeProvider';
+import { Button } from '@/ui/primitives/Button';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { LINE_WIDTH, SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
+
+const format = (calories: number) => Math.round(Math.max(0, calories)).toLocaleString('en-US');
+
+/** The part of the diary day that the list reads. */
+export type MealsDay = Pick<NutritionDiaryDayResponse, 'today_date'> & {
+  consumed: Pick<NutritionDiaryDayResponse['consumed'], 'calories_kcal'>;
+  slots: (Pick<NutritionMealSlotResponse, 'meal_slot'> & {
+    entries: Pick<NutritionDiaryEntryResponse, 'food_name'>[];
+    subtotal: Pick<NutritionMealSlotResponse['subtotal'], 'calories_kcal'>;
+  })[];
+};
+
+export interface MealsSectionProps {
+  /** The diary of today, or `null` before the first load. */
+  data: MealsDay | null;
+  loading: boolean;
+  /** Shown above the data when there is some. */
+  error: string | null;
+  retry: () => void;
+  /** `date` is the diary's `today_date`. */
+  onLogFood: (meal: MealSlot, date: string) => void;
+  onOpenDiary: () => void;
+}
+
+export function MealsSection({
+  data,
+  loading,
+  error,
+  retry,
+  onLogFood,
+  onOpenDiary,
+}: MealsSectionProps) {
+  const { palette, derived } = useTheme().firstLight;
+  const secondary = { color: palette.inkSecondary };
+
+  return (
+    <View testID="home-meals-section" style={styles.section}>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
+          Meals
+        </Text>
+        {data && (
+          <Text testID="home-meals-total" style={[TYPE_ROLES.caption, styles.figures, secondary]}>
+            {`${format(data.consumed.calories_kcal)} kcal`}
+          </Text>
+        )}
+      </View>
+      <LoadError testID="home-meals-error" message={error} onRetry={retry} />
+      {data ? (
+        <View>
+          {MEAL_SLOTS.map(({ id, label }) => {
+            const slot = data.slots.find(({ meal_slot }) => meal_slot === id);
+            const foods = slot?.entries.map(({ food_name }) => food_name).join(', ');
+            return (
+              <View
+                key={id}
+                testID={`home-meal-${id}`}
+                style={[styles.row, { borderTopColor: derived.line }]}
+              >
+                <View style={styles.meal}>
+                  <View style={styles.names}>
+                    <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
+                    <Text style={[TYPE_ROLES.caption, secondary]}>
+                      {foods || 'Nothing logged'}
+                    </Text>
+                  </View>
+                  {slot && foods ? (
+                    <Text style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
+                      {format(slot.subtotal.calories_kcal)}
+                      <Text style={[TYPE_ROLES.micro, secondary]}> kcal</Text>
+                    </Text>
+                  ) : null}
+                </View>
+                <IconButton
+                  testID={`home-meals-add-${id}`}
+                  icon="plus"
+                  label={`Add to ${id}`}
+                  onPress={() => onLogFood(id, data.today_date)}
+                />
+              </View>
+            );
+          })}
+        </View>
+      ) : loading ? (
+        <SkeletonGroup
+          testID="home-meals-loading"
+          label="Loading today's meals"
+          style={styles.skeleton}
+        >
+          {MEAL_SLOTS.map(({ id }) => (
+            <Skeleton key={id} height={56} />
+          ))}
+        </SkeletonGroup>
+      ) : null}
+      {/* The diary needs none of this data, so the way into it stays. */}
+      <Button
+        testID="home-nutrition-diary-button"
+        variant="secondary"
+        label="Open diary"
+        onPress={onOpenDiary}
+        style={styles.diary}
+      />
+    </View>
+  );
+}
+
+// Below this, the calories go under the names, so large text keeps a readable line.
+const NAMES_WIDTH = 160;
+
+const styles = StyleSheet.create({
+  section: {
+    gap: SPACING.md,
+  },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: SPACING.md,
+  },
+  figures: {
+    fontVariant: ['tabular-nums'],
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.lg,
+    paddingVertical: SPACING.md,
+    borderTopWidth: LINE_WIDTH,
+  },
+  meal: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: SPACING.lg,
+  },
+  names: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: NAMES_WIDTH,
+  },
+  skeleton: {
+    gap: SPACING.md,
+  },
+  diary: {
+    alignSelf: 'flex-start',
+  },
+});

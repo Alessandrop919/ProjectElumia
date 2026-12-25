@@ -1,9 +1,22 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
+import type {
+  LastSessionSummary,
+  NutritionDailySummaryResponse,
+  WorkoutTemplateSummaryResponse,
+} from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DaySection } from '@/features/home/DaySection';
+import { type MealsDay, MealsSection } from '@/features/home/MealsSection';
+import {
+  type WeekBriefing,
+  WeekSection,
+  type WeekSummary,
+} from '@/features/home/WeekSection';
+import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
@@ -12,6 +25,7 @@ import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { Sky } from '@/ui/celestial/Sky';
+import { Avatar } from '@/ui/primitives/Avatar';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -514,6 +528,24 @@ function LoadErrors() {
   );
 }
 
+// Inline pictures, so the kit asks the network for nothing: a small gradient and a broken file.
+const AVATARS = [
+  { id: 'image', name: 'Ada Lovelace', uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAgElEQVR4nAXBIQEAIAxFwcVZiEVALAASSQDEInz9FIIASAJyZx5EkMEIVqDgBC8wb0QjG6OxGmqcxmuYd6KTndFZHXVO53XMJzHJyZisiSZn8ibmRRRZjGIVKk7xCnMRIsUQS0gc8YT5Jja5GZu10eZs3sb8Epe8jMu66HIu7/IBVQZeAc9CfcUAAAAASUVORK5CYII=' },
+  { id: 'none', name: 'Grace Hopper', uri: null },
+  { id: 'failed', name: 'Alan Turing', uri: 'data:image/png;base64,AAAA' },
+  { id: 'unnamed', name: '', uri: null },
+];
+
+function Avatars() {
+  return (
+    <View style={styles.buttons}>
+      {AVATARS.map(({ id, ...avatar }) => (
+        <Avatar key={id} testID={`kit-avatar-${id}`} {...avatar} />
+      ))}
+    </View>
+  );
+}
+
 const PLANET_TARGETS = [
   { value: '2000', label: 'Target 2,000' },
   { value: 'none', label: 'No target' },
@@ -865,6 +897,296 @@ function ScreenSample() {
   );
 }
 
+const DAY_SUMMARY: NutritionDailySummaryResponse = {
+  date: '2026-12-25',
+  timezone: 'Europe/Rome',
+  entry_count: 7,
+  targets_configured: true,
+  consumed: { calories_kcal: 1360, protein_g: 92, carbs_g: 140, fat_g: 48 },
+  targets: {
+    calories_kcal: 2000,
+    protein_g: 150,
+    carbs_g: 220,
+    fat_g: 70,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+};
+const DAY_ERROR = 'Unable to load daily nutrition. Check your connection and try again.';
+const DAY_STATES = {
+  targets: { label: 'With targets', data: DAY_SUMMARY, loading: false, error: null },
+  none: {
+    label: 'No targets',
+    data: { ...DAY_SUMMARY, targets_configured: false, targets: null },
+    loading: false,
+    error: null,
+  },
+  loading: { label: 'Loading', data: null, loading: true, error: null },
+  failed: { label: 'Failed', data: null, loading: false, error: DAY_ERROR },
+  stale: { label: 'Failed with data', data: DAY_SUMMARY, loading: false, error: DAY_ERROR },
+};
+
+function Day() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof DAY_STATES>('targets');
+  const { data, loading, error } = DAY_STATES[sample];
+
+  return (
+    <View style={styles.roles}>
+      <DaySection
+        data={data}
+        loading={loading}
+        error={error}
+        retry={() => setSample('targets')}
+        onSetTargets={() => showToast({ message: 'Opens the targets screen' })}
+      />
+      <ChipGroup
+        testID="kit-day-state"
+        label="Day state"
+        options={Object.entries(DAY_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof DAY_STATES)}
+      />
+    </View>
+  );
+}
+
+const MEALS_SAMPLE: MealsDay = {
+  today_date: '2026-12-25',
+  consumed: { calories_kcal: 1360 },
+  slots: [
+    {
+      meal_slot: 'breakfast',
+      entries: [{ food_name: 'Greek yogurt' }, { food_name: 'Oats' }, { food_name: 'Banana' }],
+      subtotal: { calories_kcal: 420 },
+    },
+    {
+      meal_slot: 'lunch',
+      entries: [
+        { food_name: 'Chicken breast, grilled' },
+        { food_name: 'Wholegrain basmati rice with vegetables and extra virgin olive oil' },
+      ],
+      subtotal: { calories_kcal: 790 },
+    },
+    { meal_slot: 'dinner', entries: [], subtotal: { calories_kcal: 0 } },
+    { meal_slot: 'snacks', entries: [{ food_name: 'Whey' }], subtotal: { calories_kcal: 150 } },
+  ],
+};
+const MEALS_ERROR = 'Unable to load your meals. Check your connection and try again.';
+const MEALS_STATES = {
+  logged: { label: 'Logged', data: MEALS_SAMPLE, loading: false, error: null },
+  empty: {
+    label: 'Empty day',
+    data: { ...MEALS_SAMPLE, consumed: { calories_kcal: 0 }, slots: [] },
+    loading: false,
+    error: null,
+  },
+  loading: { label: 'Loading', data: null, loading: true, error: null },
+  failed: { label: 'Failed', data: null, loading: false, error: MEALS_ERROR },
+  stale: { label: 'Failed with data', data: MEALS_SAMPLE, loading: false, error: MEALS_ERROR },
+};
+
+function Meals() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof MEALS_STATES>('logged');
+  const { data, loading, error } = MEALS_STATES[sample];
+
+  return (
+    <View style={styles.roles}>
+      <MealsSection
+        data={data}
+        loading={loading}
+        error={error}
+        retry={() => setSample('logged')}
+        onLogFood={(meal) => showToast({ message: `Opens food search for ${meal}` })}
+        onOpenDiary={() => showToast({ message: 'Opens the diary' })}
+      />
+      <ChipGroup
+        testID="kit-meals-state"
+        label="Meals state"
+        options={Object.entries(MEALS_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof MEALS_STATES)}
+      />
+    </View>
+  );
+}
+
+const exercise = (name: string, set_count: number) => ({
+  equipment: 'barbell' as const,
+  exercise_id: name,
+  exercise_name: name,
+  exercise_slug: null,
+  modality: 'strength' as const,
+  muscle_group: 'chest' as const,
+  set_count,
+});
+const TEMPLATE: WorkoutTemplateSummaryResponse = {
+  id: 'push',
+  name: 'Push day',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  last_used_at: '2026-12-22T18:00:00Z',
+  set_count: 10,
+  exercises: [exercise('Bench press', 4), exercise('Incline press', 3), exercise('Cable fly', 3)],
+};
+const SESSION: LastSessionSummary = {
+  id: 'today',
+  title: 'Push day',
+  performed_at: '2026-12-25T08:00:00Z',
+  duration_seconds: 3600,
+  exercise_count: 3,
+  modalities: ['strength'],
+  set_count: 10,
+  total_volume_kg: 4200,
+  total_distance_km: 0,
+  pr_count: 2,
+};
+const WORKOUT_ERROR = 'Unable to load your templates. Check your connection and try again.';
+const WORKOUT_READY = {
+  templates: [TEMPLATE],
+  summary: { last_session: null },
+  loading: false,
+  error: null,
+};
+const WORKOUT_STATES = {
+  next: { label: 'Next', ...WORKOUT_READY },
+  done: { label: 'Done today', ...WORKOUT_READY, summary: { last_session: SESSION } },
+  none: { label: 'No template', ...WORKOUT_READY, templates: [] },
+  loading: { label: 'Loading', templates: null, summary: null, loading: true, error: null },
+  failed: {
+    label: 'Failed',
+    templates: null,
+    summary: null,
+    loading: false,
+    error: WORKOUT_ERROR,
+  },
+  stale: { label: 'Failed with data', ...WORKOUT_READY, error: WORKOUT_ERROR },
+};
+const WORKOUT_NOW = new Date('2026-12-25T12:00:00Z');
+
+function HomeWorkout() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof WORKOUT_STATES>('next');
+  const { templates, summary, loading, error } = WORKOUT_STATES[sample];
+
+  return (
+    <View style={styles.roles}>
+      <WorkoutSection
+        templates={templates}
+        summary={summary}
+        loading={loading}
+        error={error}
+        retry={() => setSample('next')}
+        now={WORKOUT_NOW}
+        timeZone="Europe/Rome"
+        unitSystem="metric"
+        onStart={() => showToast({ message: 'Opens the workout start' })}
+        onOpenSession={() => showToast({ message: 'Opens the session' })}
+        onLogWorkout={() => showToast({ message: 'Opens a new workout' })}
+      />
+      <ChipGroup
+        testID="kit-workout-state"
+        label="Workout state"
+        options={Object.entries(WORKOUT_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof WORKOUT_STATES)}
+      />
+    </View>
+  );
+}
+
+/** Monday 21 to Sunday 27 December 2026, seen on Friday. */
+const WEEK_DAYS: WeekBriefing['days'] = [
+  { date: '2026-12-21', score: 78, workouts: ['Legs'], kcal: 2190, sleep: 440 },
+  { date: '2026-12-22', score: 92, workouts: [], kcal: 2240, sleep: 485 },
+  { date: '2026-12-23', score: null, workouts: [], kcal: null, sleep: null },
+  { date: '2026-12-24', score: 88, workouts: ['Push day'], kcal: 2170, sleep: null },
+  { date: '2026-12-25', score: 64, workouts: [], kcal: 1360, sleep: 370 },
+  { date: '2026-12-26', score: null, workouts: [], kcal: null, sleep: null },
+  { date: '2026-12-27', score: null, workouts: [], kcal: null, sleep: null },
+].map(({ date, score, workouts, kcal, sleep }) => ({
+  date,
+  status: date < '2026-12-25' ? 'completed' : date > '2026-12-25' ? 'future' : 'in_progress',
+  alignment_score: score,
+  workouts: workouts.map((title) => ({ title })),
+  nutrition: { entry_count: kcal === null ? 0 : 1, consumed: { calories_kcal: kcal ?? 0 } },
+  recovery: { sleep_minutes: sleep },
+}));
+const WEEK_BRIEFING: WeekBriefing = {
+  alignment_score: 81,
+  delta_vs_previous_week: 6,
+  days: WEEK_DAYS,
+};
+const WEEK_SUMMARY: WeekSummary = {
+  sessions_count: 3,
+  total_volume_kg: 12400,
+  total_distance_km: 5,
+  weekly_streak_weeks: 6,
+  pr_count_this_week: 2,
+  last_session: SESSION,
+};
+const BRIEFING_ERROR = 'Unable to load your weekly alignment. Check your connection and try again.';
+const SUMMARY_ERROR = 'Unable to load your weekly summary. Check your connection and try again.';
+const loaded = <T,>(data: T) => ({ data, loading: false, error: null });
+const failed = (error: string) => ({ data: null, loading: false, error });
+const loadingWeek = { data: null, loading: true, error: null };
+const WEEK_READY = { briefing: loaded(WEEK_BRIEFING), summary: loaded(WEEK_SUMMARY) };
+const WEEK_STATES = {
+  ready: { label: 'Loaded', ...WEEK_READY },
+  empty: {
+    label: 'No score',
+    briefing: loaded({
+      alignment_score: null,
+      delta_vs_previous_week: null,
+      days: WEEK_DAYS.map((day) => ({
+        ...day,
+        alignment_score: null,
+        workouts: [],
+        nutrition: { entry_count: 0, consumed: { calories_kcal: 0 } },
+        recovery: { sleep_minutes: null },
+      })),
+    }),
+    summary: loaded({
+      sessions_count: 0,
+      total_volume_kg: 0,
+      total_distance_km: 0,
+      weekly_streak_weeks: 0,
+      pr_count_this_week: 0,
+      last_session: null,
+    }),
+  },
+  loading: { label: 'Loading', briefing: loadingWeek, summary: loadingWeek },
+  briefing: { label: 'Alignment failed', ...WEEK_READY, briefing: failed(BRIEFING_ERROR) },
+  summary: { label: 'Totals failed', ...WEEK_READY, summary: failed(SUMMARY_ERROR) },
+};
+
+function Week() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof WEEK_STATES>('ready');
+  const { briefing, summary } = WEEK_STATES[sample];
+  const retry = () => setSample('ready');
+
+  return (
+    <View style={styles.roles}>
+      <WeekSection
+        briefing={{ ...briefing, retry }}
+        summary={{ ...summary, retry }}
+        unitSystem="metric"
+        onOpenBriefing={() => showToast({ message: 'Opens the weekly briefing' })}
+        onOpenSession={() => showToast({ message: 'Opens the session' })}
+      />
+      <ChipGroup
+        testID="kit-week-state"
+        label="Week state"
+        options={Object.entries(WEEK_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof WEEK_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -955,6 +1277,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     Body: LoadErrors,
   },
   {
+    title: 'Avatar',
+    description:
+      'A circle with a picture, or initials while it loads, when it fails, or without one.',
+    Body: Avatars,
+  },
+  {
     title: 'Day planet',
     description:
       'The lit area is the share of the calorie target. A ring leaves once when it reaches 90%.',
@@ -1017,6 +1345,30 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Sky, safe areas, and one scroll. One column; from 960px the side content is a second one.',
     Body: ScreenSample,
+  },
+  {
+    title: 'Home day',
+    description:
+      'Calories left or over, with a moon and a cell per macro. Choose one to make it the main number.',
+    Body: Day,
+  },
+  {
+    title: 'Home meals',
+    description:
+      'The four meals of today with foods and calories. Each has its own button to add food.',
+    Body: Meals,
+  },
+  {
+    title: 'Home workout',
+    description:
+      'The template used least recently, with a star per set, or what was done today.',
+    Body: HomeWorkout,
+  },
+  {
+    title: 'Home week',
+    description:
+      'The alignment score with a moon per day, then the training totals. Choose a day to read it.',
+    Body: Week,
   },
 ];
 

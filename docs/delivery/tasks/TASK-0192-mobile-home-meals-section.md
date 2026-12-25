@@ -3,7 +3,7 @@
 - **ID:** `TASK-0192`
 - **Tracking Issue:** `#296`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0188, TASK-0189`
 - **Size estimate:** `2 files / ~150 lines`
@@ -42,4 +42,8 @@ Build the list of the four meals of today. It receives ready-made data and makes
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Deviations to assess: the kit header list test gained "Home meals" and "Meals"; the diary action is labelled "Open diary" (not in the preview); food names wrap instead of being truncated; rows read "N kcal".
+
+For TASK-0195: `home-log-food-button` is replaced by one button per meal; `DaySection` takes the daily summary type while this list takes the diary day (no `entry_count`), so the shared diary request needs a narrower `DaySection` data type.
+
+- [x] Independent review verdict: `PASS`.
