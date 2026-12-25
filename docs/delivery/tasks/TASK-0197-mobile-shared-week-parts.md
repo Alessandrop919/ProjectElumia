@@ -3,7 +3,7 @@
 - **ID:** `TASK-0197`
 - **Tracking Issue:** `#305`
 - **Parent User Story:** `US-0031` (`#303`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0196`
 - **Size estimate:** `4 files / ~200 lines`
@@ -42,4 +42,4 @@ Move the row of seven moons and the texts about a week out of `Home`, so that th
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).
