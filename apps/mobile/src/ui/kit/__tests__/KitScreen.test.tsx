@@ -61,7 +61,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 

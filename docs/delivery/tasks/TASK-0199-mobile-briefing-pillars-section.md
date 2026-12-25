@@ -3,7 +3,7 @@
 - **ID:** `TASK-0199`
 - **Tracking Issue:** `#307`
 - **Parent User Story:** `US-0031` (`#303`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0198`
 - **Size estimate:** `2 files / ~280 lines`
@@ -43,4 +43,11 @@ Build the section with the score and details of the three pillars, and the actio
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings; deviations below accepted).
+
+Deviations to assess:
+
+- Nutrition without targets: `Days logged` shows above the action when at least one day is logged.
+- A missing sleep or steps average leaves out the whole detail, including its day count and target.
+- Sleep minutes are zero-padded (`6h 00m`); the old view wrote `6h 0m`.
+- `README.md` in `apps/mobile` changed, outside the task's file list.
