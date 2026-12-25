@@ -3,7 +3,7 @@
 - **ID:** `TASK-0208`
 - **Tracking Issue:** `#319`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0203`
 - **Size estimate:** `3 files / ~280 lines`
@@ -42,4 +42,4 @@ Build First Light `ScannerView` (`ScannerView.d.ts`, `ScannerView.native.tsx`, `
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`.

@@ -1,5 +1,6 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import type {
+  CustomFoodResponse,
   FoodCandidateResponse,
   LastSessionSummary,
   NutritionDailySummaryResponse,
@@ -22,6 +23,7 @@ import {
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
+import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
@@ -1563,6 +1565,100 @@ function ApplySavedMeal() {
   );
 }
 
+const KIT_CUSTOM_FOODS: readonly CustomFoodResponse[] = [
+  {
+    id: 'kit-custom-oats',
+    name: 'Rolled oats',
+    brand: 'Elumia Pantry',
+    barcode: null,
+    calories_kcal_100g: 380,
+    protein_g_100g: 13.5,
+    carbs_g_100g: 67.2,
+    fat_g_100g: 6.5,
+    created_at: '2026-12-25T08:00:00Z',
+    updated_at: '2026-12-25T08:00:00Z',
+  },
+];
+
+const LOOKUP_STATES = {
+  ready: 'Loaded',
+  offError: 'OFF unavailable',
+  loading: 'Loading',
+  notFound: 'Barcode not found',
+} as const;
+
+function FoodLookup() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof LOOKUP_STATES>('ready');
+  const [searchQuery, setSearchQuery] = useState('yogurt');
+  const [barcodeOpen, setBarcodeOpen] = useState(false);
+  const [barcodeInput, setBarcodeInput] = useState('00001234');
+
+  const isLoading = sample === 'loading';
+  const isOffError = sample === 'offError';
+  const isNotFound = sample === 'notFound';
+
+  return (
+    <View style={styles.roles}>
+      <FoodLookupSections
+        searchQuery={searchQuery}
+        appliedQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onSearchSubmit={() => showToast({ message: `Searched for "${searchQuery || 'all'}"` })}
+        onScanBarcode={() => showToast({ message: 'Opens the barcode scanner' })}
+        onNewCustomFood={() => showToast({ message: 'Opens new custom food form' })}
+        barcodeOpen={barcodeOpen || isNotFound}
+        onToggleBarcode={() => setBarcodeOpen((prev) => !prev)}
+        barcodeInput={barcodeInput}
+        onBarcodeInputChange={setBarcodeInput}
+        barcodeInputError={null}
+        barcodeLoading={false}
+        barcodeLookupError={null}
+        onSubmitBarcode={() => showToast({ message: `Looked up ${barcodeInput}` })}
+        barcodeNotFound={
+          isNotFound
+            ? {
+                barcode: '00001234',
+                found: false,
+                food: null,
+                prefill_name: 'Protein crisp',
+                prefill_brand: 'Elumia Labs',
+              }
+            : null
+        }
+        onCreateCustomFoodFromBarcode={(notFound) =>
+          showToast({ message: `Prefills custom food for ${notFound.barcode}` })
+        }
+        onDismissBarcodeNotFound={() => setSample('ready')}
+        customFoods={isLoading ? [] : KIT_CUSTOM_FOODS}
+        customTotal={isLoading ? null : KIT_CUSTOM_FOODS.length}
+        customHasMore={!isLoading}
+        customLoading={isLoading}
+        customLoadingMore={false}
+        customError={null}
+        onRetryCustomFoods={() => setSample('ready')}
+        onLoadMoreCustomFoods={() => showToast({ message: 'Loads more custom foods' })}
+        offItems={isLoading || isOffError ? [] : [KIT_LOG_FOOD]}
+        offLoading={isLoading}
+        offError={
+          isOffError
+            ? 'Open Food Facts is temporarily unavailable. Your Custom Foods remain available above.'
+            : null
+        }
+        onRetryOff={() => setSample('ready')}
+        onSelectFood={(food) => showToast({ message: `Selected ${food.food_name}` })}
+      />
+      <ChipGroup
+        testID="kit-food-lookup-state"
+        label="Lookup state"
+        options={Object.entries(LOOKUP_STATES).map(([value, label]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof LOOKUP_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1778,6 +1874,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Apply saved meal',
     description: 'The sheet for applying a saved meal to a date and slot. Here it saves nothing.',
     Body: ApplySavedMeal,
+  },
+  {
+    title: 'Food lookup',
+    description:
+      'Search, barcode lookup, Custom Foods, and Open Food Facts results kept independent.',
+    Body: FoodLookup,
   },
 ];
 

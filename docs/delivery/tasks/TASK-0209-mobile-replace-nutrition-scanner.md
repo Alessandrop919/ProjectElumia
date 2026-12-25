@@ -3,7 +3,7 @@
 - **ID:** `TASK-0209`
 - **Tracking Issue:** `#320`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0205`, `TASK-0208`
 - **Size estimate:** `4 files / ~250 lines`
@@ -42,4 +42,4 @@ Replace `apps/mobile/src/app/(app)/nutrition/scanner.tsx` with First Light `Scre
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`.

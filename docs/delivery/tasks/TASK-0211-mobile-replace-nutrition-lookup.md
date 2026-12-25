@@ -3,7 +3,7 @@
 - **ID:** `TASK-0211`
 - **Tracking Issue:** `#322`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0205`, `TASK-0210`
 - **Size estimate:** `2 files / ~280 lines`
@@ -42,4 +42,4 @@ Replace `apps/mobile/src/app/(app)/nutrition/lookup.tsx` with First Light `Scree
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`.
