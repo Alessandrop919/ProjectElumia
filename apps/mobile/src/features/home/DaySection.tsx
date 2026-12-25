@@ -125,7 +125,7 @@ export interface DaySectionProps {
 
 export function DaySection({ data, loading, error, retry, onSetTargets }: DaySectionProps) {
   const { palette, derived, spectrum } = useTheme().firstLight;
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [selected, setSelected] = useState<MacroKey | null>(null);
 
   const targets = data?.targets_configured ? data.targets : null;
@@ -178,7 +178,7 @@ export function DaySection({ data, loading, error, retry, onSetTargets }: DaySec
             >
               {format(goal === null ? eaten : Math.abs(goal - eaten))}
             </Text>
-            <View style={styles.reading}>
+            <View style={[styles.reading, { flexBasis: READING_WIDTH * fontScale }]}>
               <Text testID="home-day-caption" style={[TYPE_ROLES.label, { color: palette.ink }]}>
                 {caption}
               </Text>
@@ -232,6 +232,8 @@ export function DaySection({ data, loading, error, retry, onSetTargets }: DaySec
   );
 }
 
+// The room the reading needs beside the number; with less, or with large text, it goes under.
+const READING_WIDTH = 96;
 const DOT_SIZE = 9;
 const MARK_HEIGHT = 2;
 
@@ -253,6 +255,7 @@ const styles = StyleSheet.create({
     columnGap: SPACING.lg,
   },
   reading: {
+    flexGrow: 1,
     flexShrink: 1,
     paddingBottom: SPACING.sm,
   },
