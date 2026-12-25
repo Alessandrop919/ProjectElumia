@@ -3,7 +3,7 @@
 - **ID:** `TASK-0162`
 - **Tracking Issue:** `#258`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0161`
 - **Size estimate:** `2 files / ~90 lines`
@@ -41,4 +41,4 @@ Build the component: icon set. Values and behavior are those of DESIGN_SYSTEM.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; one `Nice to have` on the `close` glyph provenance comment, fixed). Kit section checked at `390px` dark and desktop light.

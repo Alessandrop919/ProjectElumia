@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -157,6 +158,21 @@ function TypeRoles() {
   );
 }
 
+function Icons() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.grid}>
+      {(Object.keys(ICON_PATHS) as IconName[]).map((name) => (
+        <View key={name} testID={`kit-icon-${name}`} style={styles.iconCell}>
+          <Icon name={name} />
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -175,6 +191,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Geologica. Light weights for large numbers, medium for actions. Figures are always tabular.',
     Body: TypeRoles,
+  },
+  {
+    title: 'Icons',
+    description: 'One thin stroked path each. Hidden from screen readers unless it has a label.',
+    Body: Icons,
   },
 ];
 
@@ -301,6 +322,11 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
     borderRadius: RADIUS.pill,
+  },
+  iconCell: {
+    width: '20%',
+    alignItems: 'center',
+    gap: SPACING.xs,
   },
   roles: {
     gap: SPACING.lg,
