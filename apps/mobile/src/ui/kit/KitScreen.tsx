@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
+import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -491,6 +492,75 @@ function Planet() {
   );
 }
 
+/** Sample days: calories and grams of protein, carbs, and fat. */
+const MACRO_DAYS = {
+  part: { label: 'Part way', calories: 1360, grams: [92, 140, 48] },
+  over: { label: 'Over target', calories: 2480, grams: [178, 262, 84] },
+  empty: { label: 'Nothing yet', calories: 0, grams: [0, 0, 0] },
+  none: { label: 'No targets', calories: 1360, grams: [92, 140, 48] },
+};
+const MACRO_TARGETS = { protein: 150, carbs: 220, fat: 70 };
+const MACRO_NAMES = [
+  ['protein', 'Protein'],
+  ['carbs', 'Carbs'],
+  ['fat', 'Fat'],
+] as const;
+
+function Macros() {
+  const { palette } = useTheme().firstLight;
+  const { width } = useWindowDimensions();
+  const [day, setDay] = useState<keyof typeof MACRO_DAYS>('part');
+  const [selected, setSelected] = useState<MacroKey | null>(null);
+  const { calories, grams } = MACRO_DAYS[day];
+  const target = (key: MacroKey) => (day === 'none' ? null : MACRO_TARGETS[key]);
+  const [protein, carbs, fat] = MACRO_NAMES.map(([key], index) => ({
+    value: grams[index],
+    target: target(key),
+  }));
+  const index = MACRO_NAMES.findIndex(([key]) => key === selected);
+
+  return (
+    <View style={styles.roles}>
+      <DayPlanet
+        testID="kit-macros"
+        calories={calories}
+        target={day === 'none' ? null : 2000}
+        macros={{ values: { protein, carbs, fat }, selected, onSelect: setSelected }}
+      />
+      <View>
+        <Text
+          testID="kit-macros-number"
+          maxFontSizeMultiplier={MAX_CAPPED_FONT_SCALE}
+          style={[heroRole(width), { color: palette.ink }]}
+        >
+          {(index < 0 ? calories : grams[index]).toLocaleString('en-US')}
+        </Text>
+        <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>
+          {index < 0 ? 'kcal eaten' : `g ${MACRO_NAMES[index][1].toLowerCase()} eaten`}
+        </Text>
+      </View>
+      <View style={styles.buttons}>
+        {MACRO_NAMES.map(([key, name], i) => (
+          <Button
+            key={key}
+            testID={`kit-macros-${key}`}
+            variant={selected === key ? 'primary' : 'secondary'}
+            label={`${name} ${grams[i]}${day === 'none' ? '' : ` / ${MACRO_TARGETS[key]}`} g`}
+            onPress={() => setSelected(selected === key ? null : key)}
+          />
+        ))}
+      </View>
+      <ChipGroup
+        testID="kit-macros-day"
+        label="Sample day"
+        options={Object.entries(MACRO_DAYS).map(([value, { label }]) => ({ value, label }))}
+        value={day}
+        onChange={(next) => setDay(next as keyof typeof MACRO_DAYS)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -569,6 +639,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The lit area is the share of the calorie target. A ring leaves once when it reaches 90%.',
     Body: Planet,
+  },
+  {
+    title: 'Macro orbits',
+    description:
+      'One moon per macro on the front half. Choose a moon or a name to make it the main number.',
+    Body: Macros,
   },
 ];
 

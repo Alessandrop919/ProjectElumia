@@ -3,24 +3,29 @@ import { memo, useEffect, useId, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   useAnimatedProps,
-  useAnimatedReaction,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, G, Path, RadialGradient, Stop } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { litPath, targetShare } from '@/ui/celestial/geometry';
-import { moveTo, SELECTION_TIMING } from '@/ui/motion';
+import {
+  DRAWING,
+  MacroHalf,
+  type MacroData,
+  MacroTargets,
+  useMacroOrbits,
+  useMotion,
+} from '@/ui/celestial/MacroOrbits';
+import { SELECTION_TIMING } from '@/ui/motion';
 
 const RADIUS = 88;
 const HALO_RADIUS = 154;
-const TILT = 'rotate(-17)';
+const TILT = `rotate(${DRAWING.tilt})`;
 /** The drawing box is `-200 -132 400 264`. */
-const WIDTH = 400;
-const HEIGHT = 264;
+const { width: WIDTH, height: HEIGHT } = DRAWING;
 /** Room above and below it, so the halo and the ring are not clipped on native. */
 const BLEED = 53;
 const VIEW_BOX = `${-WIDTH / 2} ${-HEIGHT / 2 - BLEED} ${WIDTH} ${HEIGHT + 2 * BLEED}`;
@@ -109,30 +114,23 @@ export interface DayPlanetProps {
   calories: number | null | undefined;
   /** Calorie target. Without a positive one the planet stays dark. */
   target: number | null | undefined;
+  /** Macro orbits around the planet. */
+  macros?: MacroData;
   /** On the box that holds the drawing, which fills the width it is given. */
   testID?: string;
 }
 
 /** Give it a `key` per day, so that changing day is not taken for reaching the target. */
-export function DayPlanet({ calories, target, testID }: DayPlanetProps) {
+export function DayPlanet({ calories, target, macros, testID }: DayPlanetProps) {
   const { palette, derived } = useTheme().firstLight;
   const id = useId().replace(/\W/g, '');
   const share = targetShare(calories, target);
   const fill = Math.min(1, share ?? 0);
 
-  // The path is rebuilt in React on each frame: `litPath` is not a worklet, and one code path
-  // then serves web and native.
-  // shortcut: a render per frame while the spring runs; move to animated props if a phone
-  // drops frames.
-  const animated = useSharedValue(fill);
-  const [shown, setShown] = useState(fill);
-  useEffect(() => {
-    animated.set(moveTo(fill, 'spring'));
-  }, [animated, fill]);
-  useAnimatedReaction(
-    () => animated.value,
-    (value) => scheduleOnRN(setShown, value),
-  );
+  const orbits = useMacroOrbits(macros);
+  // The macro targets need it to tell which moon is nearest to a press.
+  const [boxWidth, setBoxWidth] = useState(0);
+  const shown = useMotion(fill, 'spring');
 
   // An unknown share (no data or no target yet) is not "below", so it never leads to the ring.
   const reduceMotion = useReducedMotion();
@@ -156,7 +154,11 @@ export function DayPlanet({ calories, target, testID }: DayPlanetProps) {
   const litFill = `url(#${id}lit)`;
 
   return (
-    <View testID={testID} style={styles.box}>
+    <View
+      testID={testID}
+      onLayout={(event) => setBoxWidth(event.nativeEvent.layout.width)}
+      style={styles.box}
+    >
       <View
         accessible
         role="img"
@@ -191,7 +193,7 @@ export function DayPlanet({ calories, target, testID }: DayPlanetProps) {
               fill={`url(#${id}halo)`}
               opacity={0.15 + 0.85 * Math.min(1, Math.max(0, shown))}
             />
-            {/* Behind the planet: the back half of the orbits (TASK-0174). */}
+            {orbits && <MacroHalf half="back" orbits={orbits} />}
             {ring > 0 && <TargetRing key={ring} color={palette.halo} />}
             <Circle testID="day-planet-night" r={RADIUS} fill={`url(#${id}night)`} />
             <Graticule testID="day-planet-grid-dim" stroke={derived.gridDim} />
@@ -224,10 +226,11 @@ export function DayPlanet({ calories, target, testID }: DayPlanetProps) {
               </>
             )}
             <Circle r={RADIUS} fill="none" stroke={derived.rim} strokeWidth={LIMB_WIDTH} />
-            {/* In front of the planet: the front half of the orbits (TASK-0174). */}
+            {orbits && <MacroHalf half="front" orbits={orbits} />}
           </G>
         </Svg>
       </View>
+      {macros && <MacroTargets {...macros} boxWidth={boxWidth} />}
     </View>
   );
 }
