@@ -3,7 +3,7 @@
 - **ID:** `TASK-0218`
 - **Tracking Issue:** `#329`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0204`
 - **Size estimate:** `2 files / ~220 lines`
@@ -42,4 +42,12 @@ Build the First Light `EditDiaryEntrySheet` (`BottomSheet`) with live scaled mac
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Limit accepted by the user (AC-3): the API takes a snapshot only for Open Food Facts items. `Undo` on a `custom` entry re-creates it from the current Custom Food values; if the Custom Food was deleted, the toast says it cannot be restored and offers no `Undo`.
+
+Deviations to assess:
+
+- The kit preview is a second button inside the "Log food" section, not its own section.
+- A failed `Undo` shows an error toast with no retry.
+- `onRestored` is captured at delete time; the caller must pass a reload that reads the current day.
+
+- [x] Independent review verdict: `PASS` (round 2; round 1 asked for a delete error-response test, added with a reload after a failed `Undo`).

@@ -24,6 +24,7 @@ import {
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
 import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
+import { EditDiaryEntrySheet } from '@/features/nutrition/EditDiaryEntrySheet';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
@@ -1499,7 +1500,37 @@ function LogFood() {
         // The kit logs nothing over the network.
         onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
       />
+      {/* No section of its own: it shares the diary logging one. */}
+      <EditDiaryEntry />
     </View>
+  );
+}
+
+function EditDiaryEntry() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <>
+      <Button
+        testID="kit-edit-diary-entry-open"
+        variant="secondary"
+        label="Open edit entry"
+        onPress={() => setOpen(true)}
+      />
+      <EditDiaryEntrySheet
+        visible={open}
+        entry={KIT_LOG_FOOD_ENTRY}
+        onClose={close}
+        onSaved={close}
+        onDeleted={close}
+        onRestored={() => {}}
+        // The kit saves, deletes, and restores nothing over the network.
+        onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
+        onDelete={async () => ({ response: { ok: true, status: 204 } })}
+        onRestore={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
+      />
+    </>
   );
 }
 
@@ -1995,7 +2026,7 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Log food',
-    description: 'The sheet for logging a food into a meal slot. Here it saves nothing.',
+    description: 'The sheets for logging a food and for editing a logged entry. Here they save nothing.',
     Body: LogFood,
   },
   {
