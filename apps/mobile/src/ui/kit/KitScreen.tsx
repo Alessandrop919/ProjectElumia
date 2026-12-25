@@ -10,6 +10,7 @@ import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
+import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
@@ -658,6 +659,32 @@ function Trend() {
   );
 }
 
+const MOONS: readonly (MoonPhaseProps & { name: string })[] = [
+  { name: '0', score: 0 },
+  { name: '25', score: 25 },
+  { name: '50', score: 50 },
+  { name: '75', score: 75 },
+  { name: '100', score: 100 },
+  { name: 'Today', score: 62, day: 'today' },
+  { name: 'No score', score: null },
+  { name: 'Future', score: null, day: 'future' },
+];
+
+function Moons() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.grid}>
+      {MOONS.map(({ name, ...moon }) => (
+        <View key={name} style={styles.moonCell}>
+          <MoonPhase testID={`kit-moon-${name}`} {...moon} />
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -754,6 +781,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'One point per session, records as stars. Tap, drag sideways, or use the arrow keys.',
     Body: Trend,
+  },
+  {
+    title: 'Moon phases',
+    description:
+      'The lit area is the daily score. Today has a ring, a day to come is dashed, no score is empty.',
+    Body: Moons,
   },
 ];
 
@@ -882,6 +915,11 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
     borderRadius: RADIUS.pill,
+  },
+  moonCell: {
+    width: '25%',
+    alignItems: 'center',
+    gap: SPACING.xs,
   },
   iconCell: {
     width: '20%',
