@@ -35,6 +35,7 @@ import {
 } from '@/features/nutrition/SavedMealEditorView';
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
+import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1616,6 +1617,46 @@ function makeKitAppliedDay(date: string, targetSlot: MealSlot): NutritionDiaryDa
   };
 }
 
+// The kit loads nothing over the network. Stable, so the view does not reload forever.
+const loadKitSavedMeals = async () => ({ data: [KIT_SAVED_MEAL] });
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function SavedMeals() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+  const [targeted, setTargeted] = useState(true);
+
+  return (
+    <>
+      <Button
+        testID="kit-saved-meals-view-toggle"
+        variant="secondary"
+        label={open ? 'Hide saved meals view' : 'Show saved meals view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <SavedMealsView
+            activeDate="2026-12-25"
+            applySlot={targeted ? 'dinner' : undefined}
+            onClearApplyTarget={() => setTargeted(false)}
+            onApplied={(date) => showToast({ message: `Opens the diary of ${date}` })}
+            loadMeals={loadKitSavedMeals}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+            // The kit applies and undoes nothing over the network.
+            applyRequests={{
+              onSubmit: async (_mealId, body) => ({
+                data: makeKitAppliedDay(body.entry_date, body.meal_slot),
+              }),
+              onUndoDelete: async () => ({ response: { ok: true, status: 204 } }),
+            }}
+          />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 function ApplySavedMeal() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -1641,6 +1682,8 @@ function ApplySavedMeal() {
         })}
         onUndoDelete={async () => ({ response: { ok: true, status: 204 } })}
       />
+      {/* No section of its own: it shares the apply one. */}
+      <SavedMeals />
     </View>
   );
 }
@@ -2073,7 +2116,8 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Apply saved meal',
-    description: 'The sheet for applying a saved meal to a date and slot. Here it saves nothing.',
+    description:
+      'The sheet for applying a saved meal, and the saved meals list. Here they save nothing.',
     Body: ApplySavedMeal,
   },
   {
