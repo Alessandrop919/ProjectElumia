@@ -1,0 +1,69 @@
+// Moon phase: DESIGN_SYSTEM.md Section 8.5. The lit area is the daily score out of 100.
+import { View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { useTheme } from '@/features/theme/ThemeProvider';
+import { litPath, targetShare } from '@/ui/celestial/geometry';
+import { DRAWING, useMotion } from '@/ui/celestial/MacroOrbits';
+
+const SIZE = 38;
+const VIEW_BOX = '-20 -20 40 40';
+const RADIUS = 16;
+const RIM_WIDTH = 0.9;
+const TODAY_RADIUS = 19.2;
+const TODAY_WIDTH = 1;
+/** The dashes of a day that is still to come. */
+const DASHES = '1.5 3';
+
+export interface MoonPhaseProps {
+  /** Alignment score of the day, `0..100`. Without one the moon is only an outline. */
+  score: number | null | undefined;
+  /** `today` adds an outer ring; a `future` day is a dashed outline, whatever its score. */
+  day?: 'past' | 'today' | 'future';
+  testID?: string;
+}
+
+/** The text equivalent of the drawing. */
+function describe(score: number | null, day: MoonPhaseProps['day']) {
+  if (day === 'future') return 'Not here yet';
+  const text = score === null ? 'no score' : `score ${score} out of 100`;
+  return day === 'today' ? `Today, ${text}` : text[0].toUpperCase() + text.slice(1);
+}
+
+export function MoonPhase({ score, day = 'past', testID }: MoonPhaseProps) {
+  const { palette, derived } = useTheme().firstLight;
+  const future = day === 'future';
+  // Out of range stops at new or full moon; a score that is not a number is no score.
+  const share = future ? null : targetShare(score, 100);
+  const value = share === null ? null : Math.round(Math.min(1, share) * 100);
+  const shown = useMotion((value ?? 0) / 100, 'spring');
+  const lit = value === null ? '' : litPath(shown, RADIUS);
+
+  return (
+    <View testID={testID} accessible role="img" aria-label={describe(value, day)}>
+      <Svg width={SIZE} height={SIZE} viewBox={VIEW_BOX}>
+        {value !== null && <Circle testID="moon-night" r={RADIUS} fill={palette.night1} />}
+        {lit !== '' && (
+          <Path testID="moon-lit" d={lit} fill={palette.lit1} transform={`rotate(${DRAWING.tilt})`} />
+        )}
+        <Circle
+          testID="moon-rim"
+          r={RADIUS}
+          fill="none"
+          stroke={derived.lineStrong}
+          strokeWidth={RIM_WIDTH}
+          strokeDasharray={future ? DASHES : undefined}
+        />
+        {day === 'today' && (
+          <Circle
+            testID="moon-today"
+            r={TODAY_RADIUS}
+            fill="none"
+            stroke={palette.ink}
+            strokeWidth={TODAY_WIDTH}
+          />
+        )}
+      </Svg>
+    </View>
+  );
+}

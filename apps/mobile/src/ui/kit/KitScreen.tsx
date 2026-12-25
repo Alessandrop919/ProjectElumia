@@ -3,19 +3,22 @@ import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
+import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
+import { Sky } from '@/ui/celestial/Sky';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
+import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { Logo } from '@/ui/primitives/Logo';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
@@ -28,7 +31,6 @@ import {
   MIN_TOUCH_TARGET,
   RADIUS,
   SCREEN_MARGIN,
-  SKY_GRADIENT,
   SPACING,
 } from '@/ui/tokens';
 import { heroRole, MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tokens/typography';
@@ -101,6 +103,16 @@ function SkySwatches() {
           <Text style={[TYPE_ROLES.caption, { color: palette.ink }]}>{name}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+function SkyScene() {
+  const { derived } = useTheme().firstLight;
+
+  return (
+    <View style={[styles.skyScene, { borderColor: derived.lineStrong }]}>
+      <Sky testID="kit-scene" />
     </View>
   );
 }
@@ -658,12 +670,64 @@ function Trend() {
   );
 }
 
+const MOONS: readonly (MoonPhaseProps & { name: string })[] = [
+  { name: '0', score: 0 },
+  { name: '25', score: 25 },
+  { name: '50', score: 50 },
+  { name: '75', score: 75 },
+  { name: '100', score: 100 },
+  { name: 'Today', score: 62, day: 'today' },
+  { name: 'No score', score: null },
+  { name: 'Future', score: null, day: 'future' },
+];
+
+function Moons() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.grid}>
+      {MOONS.map(({ name, ...moon }) => (
+        <View key={name} style={styles.moonCell}>
+          <MoonPhase testID={`kit-moon-${name}`} {...moon} />
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Empty() {
+  return (
+    <EmptyState
+      testID="kit-empty"
+      title="Nothing logged for dinner"
+      description="Add a food, or repeat yesterday's dinner."
+      action={{ label: 'Log dinner', onPress: noop }}
+    />
+  );
+}
+
+function Logos() {
+  return (
+    <View style={styles.roles}>
+      <Logo testID="kit-logo" />
+      <Logo testID="kit-logo-mark" showWordmark={false} />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
     description:
       'Dark: deep space with a thin dawn below the horizon. Light: the sky at dawn with a daytime moon.',
     Body: SkySwatches,
+  },
+  {
+    title: 'Sky background',
+    description:
+      'Fills a screen behind its content. Dark themes add 64 fixed stars, light themes add none.',
+    Body: SkyScene,
   },
   {
     title: 'Spectrum',
@@ -755,6 +819,22 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
       'One point per session, records as stars. Tap, drag sideways, or use the arrow keys.',
     Body: Trend,
   },
+  {
+    title: 'Moon phases',
+    description:
+      'The lit area is the daily score. Today has a ring, a day to come is dashed, no score is empty.',
+    Body: Moons,
+  },
+  {
+    title: 'Empty state',
+    description: 'An orrery with no planets yet. Says what is missing and how to add it.',
+    Body: Empty,
+  },
+  {
+    title: 'Logo',
+    description: 'A four-point star in ink, with or without the wordmark.',
+    Body: Logos,
+  },
 ];
 
 export function KitScreen() {
@@ -764,18 +844,7 @@ export function KitScreen() {
 
   return (
     <View testID="kit-screen" style={[styles.screen, { backgroundColor: palette.sky }]}>
-      <View style={styles.backdrop}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="kit-sky" x1="0" y1="0" x2="0" y2="1">
-              {SKY_GRADIENT.map((stop) => (
-                <Stop key={stop.offset} offset={stop.offset} stopColor={palette[stop.color]} />
-              ))}
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#kit-sky)" />
-        </Svg>
-      </View>
+      <Sky testID="kit-backdrop" />
       <SafeAreaView style={styles.screen}>
         <ScrollView
           testID="kit-scroll"
@@ -816,10 +885,6 @@ const STAR_SIZE = 72;
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    pointerEvents: 'none',
   },
   content: {
     paddingVertical: SPACING.xxl,
@@ -863,6 +928,12 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.control,
     borderWidth: LINE_WIDTH,
   },
+  skyScene: {
+    height: 264,
+    overflow: 'hidden',
+    borderRadius: RADIUS.card,
+    borderWidth: LINE_WIDTH,
+  },
   starCell: {
     width: '33.33%',
     paddingRight: SPACING.sm,
@@ -882,6 +953,11 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
     borderRadius: RADIUS.pill,
+  },
+  moonCell: {
+    width: '25%',
+    alignItems: 'center',
+    gap: SPACING.xs,
   },
   iconCell: {
     width: '20%',

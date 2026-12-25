@@ -3,7 +3,7 @@
 - **ID:** `TASK-0179`
 - **Tracking Issue:** `#275`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0161`
 - **Size estimate:** `2 files / ~90 lines`
@@ -41,4 +41,9 @@ Build the component: sky background. Values and behavior are those of DESIGN_SYS
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1, no findings).
+
+### Deviations to assess
+
+- Stars use each theme's `ink`; the preview hardcodes the umbra value.
+- `Sky` also replaces the inline gradient of the `/kit` page backdrop.
