@@ -1,6 +1,6 @@
 // Home day section (US-0030 AC-2 to AC-4): the planet, the main number, and the macro row.
 // The data comes by props; the section asks for nothing.
-import type { NutritionDailySummaryResponse } from '@elumia/api-client';
+import type { NutritionDiaryDayResponse } from '@elumia/api-client';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -107,9 +107,15 @@ function MacroCell({
   );
 }
 
+/** The part of the diary day that the section reads. */
+export type DayData = Pick<
+  NutritionDiaryDayResponse,
+  'date' | 'targets_configured' | 'targets' | 'consumed'
+>;
+
 export interface DaySectionProps {
-  /** The diary summary of today, or `null` before the first load. */
-  data: NutritionDailySummaryResponse | null;
+  /** The diary of today, or `null` before the first load. */
+  data: DayData | null;
   loading: boolean;
   /** Shown above the data when there is some. */
   error: string | null;

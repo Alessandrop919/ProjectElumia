@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,6 +17,9 @@ export default function AppGroupLayout() {
   const { me } = useAuth();
   const dockLayout = useDockLayout();
   const [quickLogVisible, setQuickLogVisible] = useState(false);
+  const segments: readonly string[] = useSegments();
+  // Only `Home` itself is a First Light screen: its briefing keeps the old background.
+  const sky = segments[1] === 'home' && segments.length === 2;
 
   return (
     // The dock has no background: this one shows in the space it reserves.
@@ -24,7 +28,9 @@ export default function AppGroupLayout() {
       style={[styles.container, { backgroundColor: colors.void }]}
     >
       <Tabs
-        tabBar={(props) => <Dock {...props} onQuickLog={() => setQuickLogVisible(true)} />}
+        tabBar={(props) => (
+          <Dock {...props} sky={sky} onQuickLog={() => setQuickLogVisible(true)} />
+        )}
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: colors.void },

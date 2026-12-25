@@ -1,8 +1,9 @@
 import type {
   MeResponse,
-  NutritionDailySummaryResponse,
+  NutritionDiaryDayResponse,
   WeeklyObservatoryBriefingResponse,
   WorkoutSummaryResponse,
+  WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -10,13 +11,14 @@ import {
   router,
   useFocusEffect,
   useLocalSearchParams,
+  useNavigation,
   usePathname,
   useRouter,
   useSegments,
 } from 'expo-router';
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import type { ReactNode } from 'react';
-import { Appearance, Dimensions, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Appearance, Dimensions, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RootLayout from '@/app/_layout';
@@ -26,7 +28,7 @@ import { unstable_settings as nutritionUnstableSettings } from '@/app/(app)/nutr
 import NutritionScreen from '@/app/(app)/nutrition/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
-import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 import { Dock } from '@/ui/shell/Dock';
@@ -110,21 +112,18 @@ function makeSummary(
   };
 }
 
-function makeNutritionSummary(
-  overrides: Partial<NutritionDailySummaryResponse> = {},
-): NutritionDailySummaryResponse {
+function makeDiary(
+  overrides: Partial<NutritionDiaryDayResponse> = {},
+): NutritionDiaryDayResponse {
+  const zero = { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
   return {
     date: '2026-12-20',
+    today_date: '2026-12-20',
     timezone: 'UTC',
     targets_configured: false,
     targets: null,
-    consumed: {
-      calories_kcal: 0,
-      protein_g: 0,
-      carbs_g: 0,
-      fat_g: 0,
-    },
-    entry_count: 0,
+    consumed: zero,
+    slots: [],
     ...overrides,
   };
 }
@@ -172,24 +171,6 @@ const BRIEFING: WeeklyObservatoryBriefingResponse = {
   },
   days: [],
 };
-
-function ThemePreviewControls() {
-  const { previewAppearance } = useTheme();
-  return (
-    <Pressable
-      testID="trigger-preview-dark-cassiopeia"
-      onPress={() =>
-        previewAppearance({
-          themeMode: 'dark',
-          darkTheme: 'cassiopeia',
-          lightTheme: 'lyra',
-        })
-      }
-    >
-      <Text>Preview Dark Cassiopeia</Text>
-    </Pressable>
-  );
-}
 
 function HomeTestProviders({ children }: { children: ReactNode }) {
   return (
@@ -302,18 +283,23 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
   function mockHomeApi(
     me: MeResponse,
     summary: () => Response,
-    nutritionSummary: () => Response = () => makeJsonResponse(200, makeNutritionSummary()),
+    diary: () => Response = () => makeJsonResponse(200, makeDiary()),
+    templates: () => Response = () => makeJsonResponse(200, []),
+    briefing: () => Response = () => makeJsonResponse(200, BRIEFING),
   ) {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
       if (url.endsWith('/v1/workouts/summary')) {
         return summary();
       }
-      if (url.endsWith('/v1/nutrition/summary')) {
-        return nutritionSummary();
+      if (url.endsWith('/v1/nutrition/diary')) {
+        return diary();
+      }
+      if (url.endsWith('/v1/workout-templates')) {
+        return templates();
       }
       if (url.endsWith('/v1/observatory/weekly-briefing')) {
-        return makeJsonResponse(200, BRIEFING);
+        return briefing();
       }
       return makeJsonResponse(200, me);
     });
@@ -506,6 +492,27 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       expect(tabsProps.screenOptions.tabBarPosition).toBe(position);
     });
 
+    it.each([
+      [['(app)', 'home'], true],
+      [['(app)', 'home', 'weekly-briefing'], false],
+      [['(app)', 'workouts'], false],
+      [['(app)', 'profile'], false],
+    ])('on %j sets the dock sky to %s', async (segments, sky) => {
+      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
+      mockSignedIn();
+      (useSegments as jest.Mock).mockReturnValue(segments);
+
+      await render(
+        <HomeTestProviders>
+          <AppGroupLayout />
+        </HomeTestProviders>,
+      );
+
+      const tabsProps = (Tabs as unknown as jest.Mock).mock.lastCall![0] as TabsMockProps;
+      const dock = tabsProps.tabBar({} as BottomTabBarProps) as { props: { sky: boolean } };
+      expect(dock.props.sky).toBe(sky);
+    });
+
     it('opens quick log from the dock and dates the food entry in the profile timezone', async () => {
       jest.useFakeTimers({ now: new Date('2026-12-20T20:00:00Z') });
       const tabsMock = Tabs as unknown as jest.Mock;
@@ -579,66 +586,43 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
   });
 
   describe('HomeScreen', () => {
-    it('renders ElumiaLogo, greeting, avatar, ObservatoryCard telemetry, live preferences line, and Profile shortcut', async () => {
+    const TEMPLATE = {
+      id: 'tpl-1',
+      name: 'Push A',
+      created_at: '2026-12-01T00:00:00Z',
+      last_used_at: null,
+      set_count: 3,
+      exercises: [{ exercise_name: 'Bench press', set_count: 3 }],
+    } as unknown as WorkoutTemplateSummaryResponse;
+
+    const LAST_SESSION = {
+      id: 'sess-9',
+      title: 'Push Day',
+      performed_at: '2026-12-15T10:00:00Z',
+      duration_seconds: 3600,
+      exercise_count: 2,
+      set_count: 6,
+      modalities: ['strength' as const],
+      total_volume_kg: 3000,
+      total_distance_km: 0,
+      pr_count: 0,
+    };
+
+    const ANCHOR = { withAnchor: true };
+    const summaryOk = (overrides: Partial<WorkoutSummaryResponse> = {}) => () =>
+      makeJsonResponse(200, makeSummary(overrides));
+    const failure = (message: string) => () =>
+      makeJsonResponse(503, { error: { code: 'unavailable', message, details: null } });
+
+    function signIn() {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
       });
-      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
+    }
 
-      await render(
-        <HomeTestProviders>
-          <ThemePreviewControls />
-          <HomeScreen />
-        </HomeTestProviders>,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-greeting').props.children).toEqual([
-          'Welcome back, ',
-          'Ada Lovelace',
-        ]);
-      });
-
-      expect(screen.getByTestId('home-logo')).toBeTruthy();
-      expect(screen.getByTestId('home-email').props.children).toBe('ada@example.com');
-      expect(screen.getByTestId('home-avatar-image').props.source).toEqual({
-        uri: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
-      });
-
-      expect(screen.getByTestId('home-alignment-card-code').props.children).toBe(
-        'OBS.00 // WEEKLY ALIGNMENT',
-      );
-      expect(screen.getByTestId('home-daily-nutrition-card-code').props.children).toBe(
-        'SEC.01 // DAILY NUTRITION',
-      );
-      expect(screen.getByTestId('home-weekly-summary-card-code').props.children).toBe(
-        'SEC.02 // WEEKLY TELEMETRY',
-      );
-      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
-        'UTC · Metric · Aphelion',
-      );
-      expect(screen.queryByTestId('home-preferences-card')).toBeNull();
-
-      expect(screen.queryByTestId('home-workspace-ready-card')).toBeNull();
-      expect(screen.queryByTestId('home-specimen-controls-card')).toBeNull();
-
-      // Live ThemeProvider preview immediately updates the active theme in the header line.
-      await fireEvent.press(screen.getByTestId('trigger-preview-dark-cassiopeia'));
-      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
-        'UTC · Metric · Cassiopeia',
-      );
-
-      await fireEvent.press(screen.getByTestId('home-open-profile-button'));
-      expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile');
-    });
-
-    async function renderHome(me: MeResponse, summary: () => Response) {
-      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
-        data: { session: MOCK_SESSION },
-        error: null,
-      });
-      mockHomeApi(me, summary);
+    async function renderHome() {
+      signIn();
       await render(
         <HomeTestProviders>
           <HomeScreen />
@@ -646,161 +630,225 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
     }
 
-    it('shows the profile timezone and imperial units in the preferences line', async () => {
-      await renderHome(
-        {
-          ...COMPLETED_ME,
-          profile: { ...COMPLETED_ME.profile!, timezone: 'Europe/Rome', unit_system: 'imperial' },
-        },
-        () => makeJsonResponse(200, makeSummary()),
-      );
+    async function refocus() {
+      const effects = new Set(jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect));
+      await act(async () => {
+        effects.forEach((effect) => effect());
+      });
+    }
 
-      await waitFor(() => {
-        expect(screen.getByTestId('home-preferences-line').props.children).toBe(
-          'Europe/Rome · Imperial · Aphelion',
+    it('shows the logo, the date in the profile timezone, and an avatar that opens Profile', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z') });
+      try {
+        // UTC+14: already the 25th there.
+        mockHomeApi(
+          {
+            ...COMPLETED_ME,
+            profile: { ...COMPLETED_ME.profile!, timezone: 'Pacific/Kiritimati' },
+          },
+          summaryOk(),
         );
-      });
+        await renderHome();
+
+        await waitFor(() => expect(screen.getByText('Friday, 25 December')).toBeTruthy());
+        expect(screen.getByTestId('home-logo')).toBeTruthy();
+        expect(screen.getByTestId('home-avatar-image').props.source).toEqual({
+          uri: COMPLETED_ME.profile!.avatar_url,
+        });
+        for (const removed of ['home-greeting', 'home-email', 'home-preferences-line']) {
+          expect(screen.queryByTestId(removed)).toBeNull();
+        }
+
+        await fireEvent.press(screen.getByTestId('home-open-profile-button'));
+        expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile');
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
-    it('falls back to UTC and Metric without a profile', async () => {
-      await renderHome({ ...COMPLETED_ME, profile: null }, () =>
-        makeJsonResponse(200, makeSummary()),
-      );
+    it('moves to the new day on focus', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T23:59:00Z') });
+      try {
+        mockHomeApi(COMPLETED_ME, summaryOk());
+        await renderHome();
+        await waitFor(() => expect(screen.getByText('Thursday, 24 December')).toBeTruthy());
 
-      expect(screen.getByTestId('home-preferences-line').props.children).toBe(
-        'UTC · Metric · Aphelion',
-      );
+        jest.setSystemTime(new Date('2026-12-25T00:01:00Z'));
+        await refocus();
+
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
-    it('renders weekly telemetry in metric units and navigates to logger, history, and last session', async () => {
-      await renderHome(COMPLETED_ME, () =>
-        makeJsonResponse(
-          200,
-          makeSummary({
-            sessions_count: 3,
-            total_volume_kg: 12450,
-            total_distance_km: 5,
-            weekly_streak_weeks: 4,
-            pr_count_this_week: 2,
-            last_session: {
-              id: 'sess-9',
-              title: 'Push Day',
-              performed_at: '2026-12-15T10:00:00Z',
-              duration_seconds: 3600,
-              exercise_count: 2,
-              set_count: 6,
-              modalities: ['strength'],
-              total_volume_kg: 3000,
-              total_distance_km: 0,
-              pr_count: 0,
-            },
-          }),
-        ),
+    it('shows initials without a picture', async () => {
+      mockHomeApi(
+        { ...COMPLETED_ME, profile: { ...COMPLETED_ME.profile!, avatar_url: '' } },
+        summaryOk(),
       );
+      await renderHome();
 
       await waitFor(() => {
-        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('3');
-      });
-      expect(screen.getByTestId('home-weekly-volume').props.children).toBe('12,450 kg');
-      expect(screen.getByTestId('home-weekly-distance').props.children).toBe('5.00 km');
-      expect(screen.getByTestId('home-weekly-summary-card-telemetry').props.children).toBe(
-        '2026-12-14 .. 2026-12-20',
-      );
-      expect(screen.getByTestId('home-weekly-streak-tag-text').props.children).toBe('[streak: 4w]');
-      expect(screen.getByTestId('home-weekly-pr-tag-text').props.children).toBe('[pr: ★ 2]');
-
-      await fireEvent.press(screen.getByTestId('home-log-workout-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/new', { withAnchor: true });
-      await fireEvent.press(screen.getByTestId('home-history-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts?view=history');
-      await fireEvent.press(screen.getByTestId('home-weekly-last-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/sess-9', {
-        withAnchor: true,
+        expect(screen.getByTestId('home-avatar-initials').props.children).toBe('AL');
       });
     });
 
-    it('renders the empty week in imperial units without PR tag or last-session row', async () => {
-      await renderHome(
-        {
-          ...COMPLETED_ME,
-          profile: { ...COMPLETED_ME.profile!, unit_system: 'imperial' },
-        },
-        () => makeJsonResponse(200, makeSummary()),
+    it('orders the sections and opens every destination', async () => {
+      mockHomeApi(
+        COMPLETED_ME,
+        summaryOk({ sessions_count: 3, last_session: LAST_SESSION }),
+        () => makeJsonResponse(200, makeDiary({ today_date: '2026-12-20' })),
+        () => makeJsonResponse(200, [TEMPLATE]),
       );
+      // A leftover lookup screen is only visible in the parent tabs state.
+      const dismissAll = jest.fn();
+      (useRouter as jest.Mock).mockReturnValue({ navigate: mockNavigate, dismissAll });
+      (useNavigation as jest.Mock).mockReturnValue({
+        getParent: () => ({
+          getState: () => ({
+            routes: [
+              { name: 'nutrition', state: { routes: [{ name: 'index' }, { name: 'lookup' }] } },
+            ],
+          }),
+        }),
+      });
+      await renderHome();
+      await screen.findByTestId('home-workout-start-button');
+      await screen.findByTestId('home-weekly-last-button');
 
+      const tree = JSON.stringify(screen.toJSON());
+      const order = [
+        'home-daily-nutrition-card',
+        'home-workout-section',
+        'home-week-section',
+        'home-meals-section',
+      ].map((testID) => tree.indexOf(`"${testID}"`));
+      expect(order[0]).toBeGreaterThan(-1);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+
+      const cases = [
+        ['home-workout-start-button', '/(app)/workouts/templates/tpl-1/start'],
+        ['home-weekly-last-button', '/(app)/workouts/sess-9'],
+        ['home-meals-add-lunch', '/(app)/nutrition/lookup?date=2026-12-20&slot=lunch'],
+        ['home-set-targets-button', '/(app)/nutrition/targets'],
+      ];
+      for (const [testID, href] of cases) {
+        await fireEvent.press(screen.getByTestId(testID));
+        expect(mockNavigate).toHaveBeenLastCalledWith(href, ANCHOR);
+      }
+
+      await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/home/weekly-briefing');
+
+      await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary');
+      expect(dismissAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers the logger without templates and shows an empty week in imperial units', async () => {
+      mockHomeApi(
+        { ...COMPLETED_ME, profile: { ...COMPLETED_ME.profile!, unit_system: 'imperial' } },
+        summaryOk(),
+      );
+      await renderHome();
+
+      await fireEvent.press(await screen.findByTestId('home-log-workout-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/new', ANCHOR);
       await waitFor(() => {
         expect(screen.getByTestId('home-weekly-volume').props.children).toBe('0 lb');
       });
-      expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('0');
       expect(screen.getByTestId('home-weekly-distance').props.children).toBe('0.00 mi');
-      expect(screen.getByTestId('home-weekly-status-tag-text').props.children).toBe(
-        '[status: awaiting log]',
-      );
       expect(screen.queryByTestId('home-weekly-pr-tag')).toBeNull();
       expect(screen.queryByTestId('home-weekly-last-button')).toBeNull();
     });
 
-    it('refetches the summary when Home regains focus', async () => {
-      let sessions = 1;
-      await renderHome(COMPLETED_ME, () =>
-        makeJsonResponse(200, makeSummary({ sessions_count: sessions })),
+    it('opens the session done today', async () => {
+      mockHomeApi(
+        COMPLETED_ME,
+        summaryOk({
+          last_session: { ...LAST_SESSION, performed_at: new Date().toISOString() },
+        }),
       );
+      await renderHome();
+
+      await fireEvent.press(await screen.findByTestId('home-workout-open-button'));
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/sess-9', ANCHOR);
+    });
+
+    const REQUESTS = [
+      ['diary', ['home-nutrition-error', 'home-meals-error']],
+      ['templates', ['home-workout-error']],
+      ['briefing', ['home-alignment-error']],
+      ['summary', ['home-weekly-error']],
+    ] as const;
+    const SKELETONS = {
+      diary: 'home-nutrition-loading',
+      templates: 'home-workout-loading',
+      briefing: 'home-alignment-loading',
+      summary: 'home-weekly-loading',
+    };
+    const ALL_ERRORS = REQUESTS.flatMap(([, ids]) => [...ids]);
+
+    function mockOne(broken: (typeof REQUESTS)[number][0], answer: () => Response) {
+      mockHomeApi(
+        COMPLETED_ME,
+        broken === 'summary' ? answer : summaryOk(),
+        broken === 'diary' ? answer : undefined,
+        broken === 'templates' ? answer : undefined,
+        broken === 'briefing' ? answer : undefined,
+      );
+    }
+
+    it.each(REQUESTS)('shows and retries a failed %s request on its own', async (name, errors) => {
+      mockOne(name, failure(`${name} offline.`));
+      await renderHome();
+
+      await screen.findByTestId(errors[0]);
+      for (const testID of ALL_ERRORS) {
+        expect(Boolean(screen.queryByTestId(testID))).toBe(
+          (errors as readonly string[]).includes(testID),
+        );
+      }
+
+      mockHomeApi(COMPLETED_ME, summaryOk());
+      await fireEvent.press(screen.getByTestId(`${errors[0]}-retry`));
+      await waitFor(() => expect(screen.queryByTestId(errors[0])).toBeNull());
+    });
+
+    it.each(REQUESTS)('shows no error for a 401 from the %s request', async (name) => {
+      mockOne(name, () =>
+        makeJsonResponse(401, {
+          error: { code: 'unauthorized', message: 'Session expired.', details: null },
+        }),
+      );
+      await renderHome();
+      // The skeleton goes once the response is handled, so "no error" is not just "not yet".
+      await waitFor(() => expect(screen.queryByTestId(SKELETONS[name])).toBeNull());
+
+      for (const testID of ALL_ERRORS) {
+        expect(screen.queryByTestId(testID)).toBeNull();
+      }
+    });
+
+    it('reloads on focus and keeps the data when the reload fails', async () => {
+      let sessions = 1;
+      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary({ sessions_count: sessions })));
+      await renderHome();
       await waitFor(() => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
       });
 
       sessions = 2;
-      // Refocus runs every card's effect, so the test does not depend on their order.
-      const effects = new Set(jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect));
-      await act(async () => {
-        effects.forEach((effect) => effect());
-      });
+      await refocus();
       await waitFor(() => {
         expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('2');
       });
-    });
 
-    it('shows a retryable banner when the summary fails and recovers on retry', async () => {
-      let attempts = 0;
-      await renderHome(COMPLETED_ME, () => {
-        attempts += 1;
-        return attempts === 1
-          ? makeJsonResponse(503, {
-              error: { code: 'unavailable', message: 'Telemetry offline.', details: null },
-            })
-          : makeJsonResponse(200, makeSummary({ sessions_count: 1 }));
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-weekly-error-message').props.children).toBe(
-          'Telemetry offline.',
-        );
-      });
-      await fireEvent.press(screen.getByTestId('home-weekly-error-retry'));
-      await waitFor(() => {
-        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('1');
-      });
-      expect(screen.queryByTestId('home-weekly-error')).toBeNull();
-    });
-
-    it('keeps the other cards working when the weekly briefing fails', async () => {
-      await renderHome(COMPLETED_ME, () => makeJsonResponse(200, makeSummary({ sessions_count: 3 })));
-      const answer = mockFetch.getMockImplementation() as (input: string | Request) => Promise<Response>;
-      mockFetch.mockImplementation(async (input: string | Request) => {
-        const url = typeof input === 'string' ? input : input.url;
-        return url.endsWith('/v1/observatory/weekly-briefing')
-          ? makeJsonResponse(503, { detail: 'unavailable' })
-          : answer(input);
-      });
-      await act(async () => {
-        for (const [effect] of (useFocusEffect as jest.Mock).mock.calls) effect();
-      });
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-alignment-error')).toBeTruthy();
-        expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('3');
-      });
-      expect(screen.getByTestId('home-daily-nutrition-card')).toBeTruthy();
+      mockHomeApi(COMPLETED_ME, failure('Telemetry offline.'));
+      await refocus();
+      await screen.findByTestId('home-weekly-error');
+      expect(screen.getByTestId('home-weekly-sessions').props.children).toBe('2');
     });
   });
 

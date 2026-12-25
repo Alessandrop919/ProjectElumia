@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppGroupLayout from '@/app/(app)/_layout';
 import * as homeLayout from '@/app/(app)/home/_layout';
 import HomeScreen from '@/app/(app)/home/index';
+import WeeklyBriefingScreen from '@/app/(app)/home/weekly-briefing';
 import * as workoutsLayout from '@/app/(app)/workouts/_layout';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
@@ -41,6 +42,7 @@ const ROUTES = {
   ),
   '(app)/home/_layout': homeLayout,
   '(app)/home/index': HomeScreen,
+  '(app)/home/weekly-briefing': WeeklyBriefingScreen,
   '(app)/workouts/_layout': workoutsLayout,
   '(app)/workouts/index': Stub,
   '(app)/workouts/exercises': Stub,
@@ -52,17 +54,78 @@ const ROUTES = {
   '(app)/workouts/templates/[id]/edit': Stub,
 };
 
+const part = { score: null, effective_weight_pct: 0 };
+
+/** A past day without workouts: its card holds the other entry into History. */
+const BRIEFING = {
+  timezone: 'UTC',
+  week_start_date: '2026-12-14',
+  week_end_date: '2026-12-20',
+  is_current_week: false,
+  alignment_score: 70,
+  previous_week_alignment_score: null,
+  delta_vs_previous_week: null,
+  training: {
+    ...part,
+    sessions_count: 0,
+    weekly_workout_target: 4,
+    total_volume_kg: 0,
+    total_distance_km: 0,
+    pr_count: 0,
+  },
+  nutrition: {
+    ...part,
+    targets_configured: false,
+    logged_days: 0,
+    elapsed_days: 7,
+    avg_calories_kcal: null,
+    target_calories_kcal: null,
+    avg_protein_g: null,
+    target_protein_g: null,
+  },
+  recovery: {
+    ...part,
+    sleep: { ...part, days_count: 0, avg_minutes: null },
+    hrv: { ...part, days_count: 0, avg_ms: null, baseline_ms: null },
+    steps: { ...part, days_count: 0, avg_steps: null, daily_step_target: 8000 },
+  },
+  days: [
+    {
+      date: '2026-12-14',
+      status: 'completed',
+      alignment_score: 70,
+      training_score: null,
+      nutrition_score: null,
+      recovery_score: null,
+      workouts: [],
+      external_activities: [],
+      nutrition: {
+        entry_count: 0,
+        consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+      },
+      recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+    },
+  ],
+};
+
 interface State {
   index?: number;
   routes: { name: string; params?: { view?: string }; state?: State }[];
 }
 
-describe('Home "History" shortcut', () => {
+describe('History shortcut from the Home tab', () => {
   const originalFetch = globalThis.fetch;
 
   beforeAll(() => {
-    globalThis.fetch = jest.fn(async () => {
-      throw new Error('offline');
+    globalThis.fetch = jest.fn(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (!url.endsWith('/v1/observatory/weekly-briefing')) {
+        throw new Error('offline');
+      }
+      return new Response(JSON.stringify(BRIEFING), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
     }) as unknown as typeof fetch;
   });
 
@@ -93,7 +156,9 @@ describe('Home "History" shortcut', () => {
   }
 
   async function pressHistory(app: Awaited<ReturnType<typeof renderRouter>>) {
-    await fireEvent.press(screen.getByTestId('home-history-button'));
+    await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+    await step(() => {});
+    await fireEvent.press(await screen.findByTestId('weekly-briefing-day-2026-12-14-history'));
     await step(() => {});
     return workoutsStack(app.getRouterState() as State);
   }
