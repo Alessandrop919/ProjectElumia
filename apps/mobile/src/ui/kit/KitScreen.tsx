@@ -12,6 +12,7 @@ import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { Sky } from '@/ui/celestial/Sky';
+import { Avatar } from '@/ui/primitives/Avatar';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -514,6 +515,24 @@ function LoadErrors() {
   );
 }
 
+// Inline pictures, so the kit asks the network for nothing: a small gradient and a broken file.
+const AVATARS = [
+  { id: 'image', name: 'Ada Lovelace', uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAgElEQVR4nAXBIQEAIAxFwcVZiEVALAASSQDEInz9FIIASAJyZx5EkMEIVqDgBC8wb0QjG6OxGmqcxmuYd6KTndFZHXVO53XMJzHJyZisiSZn8ibmRRRZjGIVKk7xCnMRIsUQS0gc8YT5Jja5GZu10eZs3sb8Epe8jMu66HIu7/IBVQZeAc9CfcUAAAAASUVORK5CYII=' },
+  { id: 'none', name: 'Grace Hopper', uri: null },
+  { id: 'failed', name: 'Alan Turing', uri: 'data:image/png;base64,AAAA' },
+  { id: 'unnamed', name: '', uri: null },
+];
+
+function Avatars() {
+  return (
+    <View style={styles.buttons}>
+      {AVATARS.map(({ id, ...avatar }) => (
+        <Avatar key={id} testID={`kit-avatar-${id}`} {...avatar} />
+      ))}
+    </View>
+  );
+}
+
 const PLANET_TARGETS = [
   { value: '2000', label: 'Target 2,000' },
   { value: 'none', label: 'No target' },
@@ -953,6 +972,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Load error',
     description: 'Takes the place of what failed to load and is announced politely.',
     Body: LoadErrors,
+  },
+  {
+    title: 'Avatar',
+    description:
+      'A circle with a picture, or initials while it loads, when it fails, or without one.',
+    Body: Avatars,
   },
   {
     title: 'Day planet',
