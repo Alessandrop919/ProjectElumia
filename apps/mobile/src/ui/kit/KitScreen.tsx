@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -454,6 +455,42 @@ function Skeletons() {
   );
 }
 
+const PLANET_TARGETS = [
+  { value: '2000', label: 'Target 2,000' },
+  { value: 'none', label: 'No target' },
+];
+
+function Planet() {
+  const [calories, setCalories] = useState(1200);
+  const [target, setTarget] = useState('2000');
+
+  return (
+    <View style={styles.roles}>
+      <DayPlanet
+        testID="kit-planet"
+        calories={calories}
+        target={target === 'none' ? null : Number(target)}
+      />
+      <Stepper
+        testID="kit-planet-calories"
+        label="Calories"
+        unit="kcal"
+        step={100}
+        max={4000}
+        value={calories}
+        onChange={setCalories}
+      />
+      <ChipGroup
+        testID="kit-planet-target"
+        label="Calorie target"
+        options={PLANET_TARGETS}
+        value={target}
+        onChange={setTarget}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -526,6 +563,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Skeleton',
     description: 'Shapes of the coming content. Static, with no shimmer.',
     Body: Skeletons,
+  },
+  {
+    title: 'Day planet',
+    description:
+      'The lit area is the share of the calorie target. A ring leaves once when it reaches 90%.',
+    Body: Planet,
   },
 ];
 
