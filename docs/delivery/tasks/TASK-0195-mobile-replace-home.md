@@ -63,4 +63,4 @@ Deviations to assess: `DaySection.tsx` (outside File Scope) narrows its data typ
 
 - [x] Independent review verdict: `PASS` (round 2; missing date rollover test resolved).
 
-AC-14 on web (2026-12-25): `390x844` in `umbra` and `aphelion`, `1280x800` in `umbra` and `aphelion`, and the other eight themes once at `390x844`. Open before merge: real phone and planet frame rate.
+AC-14 on web (2026-12-25): `390x844` in `umbra` and `aphelion`, `1280x800` in `umbra` and `aphelion`, and the other eight themes once at `390x844`. Real phone: tried by the user (2026-12-25). Planet frame rate: not recorded, skipped at the user's request.
