@@ -27,6 +27,7 @@ import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
+import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1581,6 +1582,33 @@ const KIT_CUSTOM_FOODS: readonly CustomFoodResponse[] = [
   },
 ];
 
+// The kit searches nothing over the network.
+const loadKitCustomFoods = async () => ({ data: { items: [...KIT_CUSTOM_FOODS] } });
+const searchKitFoods = async () => ({ data: { items: [KIT_LOG_FOOD] } });
+
+function SavedMealFoodPicker() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-saved-meal-picker-open"
+        variant="secondary"
+        label="Open food picker"
+        onPress={() => setOpen(true)}
+      />
+      <SavedMealFoodPickerSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onSelectFood={(food) => showToast({ message: `${food.food_name} added` })}
+        loadCustom={loadKitCustomFoods}
+        searchOff={searchKitFoods}
+      />
+    </View>
+  );
+}
+
 const LOOKUP_STATES = {
   ready: 'Loaded',
   offError: 'OFF unavailable',
@@ -1910,6 +1938,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Custom food form',
     description: 'The fields of a private food, per 100 g. Here it saves nothing.',
     Body: CustomFoodForm,
+  },
+  {
+    title: 'Saved meal food picker',
+    description: 'The sheet for adding a food to a saved meal. Here it searches sample foods.',
+    Body: SavedMealFoodPicker,
   },
 ];
 

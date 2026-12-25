@@ -3,7 +3,7 @@
 - **ID:** `TASK-0214`
 - **Tracking Issue:** `#325`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0203`
 - **Size estimate:** `2 files / ~230 lines`
@@ -16,7 +16,7 @@ Extract and build the First Light `SavedMealFoodPickerSheet` (`BottomSheet`) for
 ## File Scope
 
 - **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0032](../../requirements/user-stories/US-0032-first-light-nutrition.md) AC-8, AC-10, `apps/mobile/src/features/nutrition/SavedMealEditor.tsx` (`FoodPickerModal`)
-- **Files to create / modify:** `apps/mobile/src/features/nutrition/SavedMealFoodPickerSheet.tsx`, `apps/mobile/src/features/nutrition/__tests__/SavedMealFoodPickerSheet.test.tsx`, `apps/mobile/src/ui/kit/KitScreen.tsx`
+- **Files to create / modify:** `apps/mobile/src/features/nutrition/SavedMealFoodPickerSheet.tsx`, `apps/mobile/src/features/nutrition/__tests__/SavedMealFoodPickerSheet.test.tsx`, `apps/mobile/src/ui/kit/KitScreen.tsx` (plus `KitScreen.test.tsx`, `apps/mobile/README.md`, and `FoodLookupSections.tsx` exports, added during implementation and review)
 - **Files NOT to touch:** `apps/mobile/src/features/nutrition/SavedMealEditor.tsx`, `apps/mobile/src/components/**`
 
 ## Execution Plan
@@ -42,4 +42,4 @@ Extract and build the First Light `SavedMealFoodPickerSheet` (`BottomSheet`) for
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; duplicated row and skeleton reused from `FoodLookupSections.tsx`).

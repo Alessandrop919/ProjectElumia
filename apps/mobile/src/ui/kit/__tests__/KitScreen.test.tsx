@@ -61,7 +61,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -137,6 +137,17 @@ describe('Kit screen', () => {
     await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
 
     expect(screen.queryByTestId('apply-saved-meal-modal')).toBeNull();
+  });
+
+  it('opens the saved meal food picker and picks a sample food, without an account', async () => {
+    await renderKit();
+
+    await fireEvent.press(screen.getByTestId('kit-saved-meal-picker-open'));
+    await fireEvent.press(
+      await screen.findByTestId('saved-meal-picker-custom-item-kit-custom-oats'),
+    );
+
+    expect(screen.queryByTestId('saved-meal-food-picker-modal')).toBeNull();
   });
 
   it('previews food lookup states without network requests', async () => {
