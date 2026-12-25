@@ -3,7 +3,6 @@ import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
@@ -12,6 +11,7 @@ import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
+import { Sky } from '@/ui/celestial/Sky';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -30,7 +30,6 @@ import {
   MIN_TOUCH_TARGET,
   RADIUS,
   SCREEN_MARGIN,
-  SKY_GRADIENT,
   SPACING,
 } from '@/ui/tokens';
 import { heroRole, MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tokens/typography';
@@ -103,6 +102,16 @@ function SkySwatches() {
           <Text style={[TYPE_ROLES.caption, { color: palette.ink }]}>{name}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+function SkyScene() {
+  const { derived } = useTheme().firstLight;
+
+  return (
+    <View style={[styles.skyScene, { borderColor: derived.lineStrong }]}>
+      <Sky testID="kit-scene" />
     </View>
   );
 }
@@ -705,6 +714,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     Body: SkySwatches,
   },
   {
+    title: 'Sky background',
+    description:
+      'Fills a screen behind its content. Dark themes add 64 fixed stars, light themes add none.',
+    Body: SkyScene,
+  },
+  {
     title: 'Spectrum',
     description:
       'Data colors come from real stars and nebulae, one per meaning. A name always goes with the color.',
@@ -814,18 +829,7 @@ export function KitScreen() {
 
   return (
     <View testID="kit-screen" style={[styles.screen, { backgroundColor: palette.sky }]}>
-      <View style={styles.backdrop}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="kit-sky" x1="0" y1="0" x2="0" y2="1">
-              {SKY_GRADIENT.map((stop) => (
-                <Stop key={stop.offset} offset={stop.offset} stopColor={palette[stop.color]} />
-              ))}
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#kit-sky)" />
-        </Svg>
-      </View>
+      <Sky testID="kit-backdrop" />
       <SafeAreaView style={styles.screen}>
         <ScrollView
           testID="kit-scroll"
@@ -867,10 +871,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    pointerEvents: 'none',
-  },
   content: {
     paddingVertical: SPACING.xxl,
   },
@@ -911,6 +911,12 @@ const styles = StyleSheet.create({
   skyChip: {
     height: 84,
     borderRadius: RADIUS.control,
+    borderWidth: LINE_WIDTH,
+  },
+  skyScene: {
+    height: 264,
+    overflow: 'hidden',
+    borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
   },
   starCell: {
