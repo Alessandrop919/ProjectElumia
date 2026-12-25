@@ -2,7 +2,7 @@
 
 - **ID:** `US-0030`
 - **Tracking Issue:** `#288`
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.4 (as amended by this story)
