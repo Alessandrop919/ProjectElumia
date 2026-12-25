@@ -1,5 +1,9 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
-import type { NutritionDailySummaryResponse } from '@elumia/api-client';
+import type {
+  LastSessionSummary,
+  NutritionDailySummaryResponse,
+  WorkoutTemplateSummaryResponse,
+} from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -7,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySection } from '@/features/home/DaySection';
 import { type MealsDay, MealsSection } from '@/features/home/MealsSection';
+import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
@@ -1002,6 +1007,90 @@ function Meals() {
   );
 }
 
+const exercise = (name: string, set_count: number) => ({
+  equipment: 'barbell' as const,
+  exercise_id: name,
+  exercise_name: name,
+  exercise_slug: null,
+  modality: 'strength' as const,
+  muscle_group: 'chest' as const,
+  set_count,
+});
+const TEMPLATE: WorkoutTemplateSummaryResponse = {
+  id: 'push',
+  name: 'Push day',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  last_used_at: '2026-12-22T18:00:00Z',
+  set_count: 10,
+  exercises: [exercise('Bench press', 4), exercise('Incline press', 3), exercise('Cable fly', 3)],
+};
+const SESSION: LastSessionSummary = {
+  id: 'today',
+  title: 'Push day',
+  performed_at: '2026-12-25T08:00:00Z',
+  duration_seconds: 3600,
+  exercise_count: 3,
+  modalities: ['strength'],
+  set_count: 10,
+  total_volume_kg: 4200,
+  total_distance_km: 0,
+  pr_count: 2,
+};
+const WORKOUT_ERROR = 'Unable to load your templates. Check your connection and try again.';
+const WORKOUT_READY = {
+  templates: [TEMPLATE],
+  summary: { last_session: null },
+  loading: false,
+  error: null,
+};
+const WORKOUT_STATES = {
+  next: { label: 'Next', ...WORKOUT_READY },
+  done: { label: 'Done today', ...WORKOUT_READY, summary: { last_session: SESSION } },
+  none: { label: 'No template', ...WORKOUT_READY, templates: [] },
+  loading: { label: 'Loading', templates: null, summary: null, loading: true, error: null },
+  failed: {
+    label: 'Failed',
+    templates: null,
+    summary: null,
+    loading: false,
+    error: WORKOUT_ERROR,
+  },
+  stale: { label: 'Failed with data', ...WORKOUT_READY, error: WORKOUT_ERROR },
+};
+const WORKOUT_NOW = new Date('2026-12-25T12:00:00Z');
+
+function HomeWorkout() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof WORKOUT_STATES>('next');
+  const { templates, summary, loading, error } = WORKOUT_STATES[sample];
+
+  return (
+    <View style={styles.roles}>
+      <WorkoutSection
+        templates={templates}
+        summary={summary}
+        loading={loading}
+        error={error}
+        retry={() => setSample('next')}
+        now={WORKOUT_NOW}
+        timeZone="Europe/Rome"
+        unitSystem="metric"
+        onStart={() => showToast({ message: 'Opens the workout start' })}
+        onOpenSession={() => showToast({ message: 'Opens the session' })}
+        onLogWorkout={() => showToast({ message: 'Opens a new workout' })}
+      />
+      <ChipGroup
+        testID="kit-workout-state"
+        label="Workout state"
+        options={Object.entries(WORKOUT_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof WORKOUT_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1172,6 +1261,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The four meals of today with foods and calories. Each has its own button to add food.',
     Body: Meals,
+  },
+  {
+    title: 'Home workout',
+    description:
+      'The template used least recently, with a star per set, or what was done today.',
+    Body: HomeWorkout,
   },
 ];
 

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0193`
 - **Tracking Issue:** `#297`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0189`
 - **Size estimate:** `3 files / ~210 lines`
@@ -43,4 +43,10 @@ Build the next workout section and the rule that picks the template. It receives
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Deviations to assess: the kit header list test gained entries; ties go to the oldest `created_at`, then lower `id`; only used templates compete when used and unused are mixed (PHASE-3-PLAN.md); "today" reuses `quickLogMoment` from `ui/shell/QuickLogSheet.tsx`; some texts are not fixed by the story; with the summary failed and no data the next template is still proposed.
+
+Nice to have left open: `next-template.ts` imports `quickLogMoment` from a UI component.
+
+For TASK-0195: pass the templates request error/retry here (the summary error belongs to the week section); pass `error={null}` on 401; refresh `now` on focus reload; `home-history-button` has no equivalent; a future-dated session would hide one done today.
+
+- [x] Independent review verdict: `PASS`.
