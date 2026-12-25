@@ -3,7 +3,7 @@
 - **ID:** `TASK-0202`
 - **Tracking Issue:** `#310`
 - **Parent User Story:** `US-0031` (`#303`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0197, TASK-0198, TASK-0199, TASK-0200, TASK-0201`
 - **Size estimate:** `5 files / ~250 lines`
@@ -40,6 +40,24 @@ Replace the old briefing with the First Light sections in one step, and remove t
 - `home-shell.test.tsx`: the case that expects no dock sky on the briefing now expects it. `profile-flow.test.tsx`: one case renders the old modal and now renders the sheet.
 - `history-navigation.test.tsx`: no change expected; its only day is the last one, so it is selected.
 
+### Removed `testID` values
+
+- `weekly-briefing-ring`, and `alignment-ring-progress` inside it (the ring is removed).
+- `weekly-briefing-error-message` and `briefing-targets-error-message` (the message now carries `weekly-briefing-error`; `-retry` is kept).
+- The `-code` and `-telemetry` values of the three old cards.
+- `weekly-briefing-day-<date>`, `-score`, `-recovery`, `-history`, and `-diary` are kept, for the selected day only.
+
+### Removed or changed old test cases
+
+- `weekly-alignment-card.test.tsx` (all cases): tested only the removed `AlignmentRing`; scores and changes are covered by `ScoreSection.test.tsx`.
+- `weekly-briefing.test.tsx` now renders the screen, not the view alone. Every old view case is adapted to the new texts.
+- Old pillar details case: the nutrition and recovery texts are left to `PillarsSection.test.tsx`; sessions, volume, and distance stay, for the units.
+- Old recovery cases "explains a missing HRV score" (HRV `45`, `null`): merged into the unscored data case, which checks the same two texts.
+- Old targets cases "sends nothing" (two invalid fields at once), "saves the bounds", "flags only the invalid field", and "keeps the modal when saving fails": removed, covered one field at a time, with the exact limits, by `BriefingTargetsSheet.test.tsx`.
+- Old "saves only the name and both targets": the request body is covered by `BriefingTargetsSheet.test.tsx`; the case now checks the reload of the same week and the selected day.
+- `home-shell.test.tsx`: the dock sky on the briefing is now `true`.
+- `profile-flow.test.tsx`: renders `BriefingTargetsSheet` in place of the old modal.
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.
@@ -52,4 +70,6 @@ Replace the old briefing with the First Light sections in one step, and remove t
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (1 round, no blocking findings). Nice to have not applied: the `title` role for the screen title puts `Targets` on a second line at `390px`, so `heading` stays.
+
+AC-12 on web (2026-12-25), local test account: `390px` and desktop in `umbra` and `aphelion` with a full week, an empty week, and the open sheet; the other eight themes once with a full week at `390px`. Real phone: not tried. Images handed to the user before the merge.

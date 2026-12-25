@@ -494,7 +494,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
 
     it.each([
       [['(app)', 'home'], true],
-      [['(app)', 'home', 'weekly-briefing'], false],
+      [['(app)', 'home', 'weekly-briefing'], true],
       [['(app)', 'workouts'], false],
       [['(app)', 'profile'], false],
     ])('on %j sets the dock sky to %s', async (segments, sky) => {

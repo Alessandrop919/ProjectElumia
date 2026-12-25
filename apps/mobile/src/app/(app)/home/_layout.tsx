@@ -8,19 +8,14 @@ export const unstable_settings = {
 };
 
 export default function HomeStackLayout() {
-  const { colors, firstLight } = useTheme();
+  const { palette } = useTheme().firstLight;
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.void },
+        contentStyle: { backgroundColor: palette.sky },
       }}
-    >
-      <Stack.Screen
-        name="index"
-        options={{ contentStyle: { backgroundColor: firstLight.palette.sky } }}
-      />
-    </Stack>
+    />
   );
 }

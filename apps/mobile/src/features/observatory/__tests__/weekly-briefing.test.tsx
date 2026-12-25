@@ -1,10 +1,10 @@
 import type { WeeklyObservatoryBriefingResponse } from '@elumia/api-client';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import WeeklyBriefingScreen from '@/app/(app)/home/weekly-briefing';
 import { useAuth } from '@/features/auth/AuthProvider';
-
-import { WeeklyBriefingView } from '../WeeklyBriefingView';
 
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: jest.fn() }));
 
@@ -150,11 +150,14 @@ function makeJsonResponse(status: number, body: unknown): Response {
   } as unknown as Response;
 }
 
-describe('WeeklyBriefingView', () => {
+describe('Weekly Briefing', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let mockNavigate: jest.Mock;
   let mockDismissAll: jest.Mock;
+  let mockBack: jest.Mock;
+  let mockReplace: jest.Mock;
+  let canGoBack: boolean;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -162,9 +165,22 @@ describe('WeeklyBriefingView', () => {
     globalThis.fetch = mockFetch as unknown as typeof fetch;
     mockNavigate = jest.fn();
     mockDismissAll = jest.fn();
-    (useRouter as jest.Mock).mockReturnValue({ navigate: mockNavigate, dismissAll: mockDismissAll });
+    mockBack = jest.fn();
+    mockReplace = jest.fn();
+    canGoBack = true;
+    (useRouter as jest.Mock).mockReturnValue({
+      navigate: mockNavigate,
+      dismissAll: mockDismissAll,
+      back: mockBack,
+      replace: mockReplace,
+      canGoBack: () => canGoBack,
+    });
     (useNavigation as jest.Mock).mockReturnValue({ getParent: () => undefined });
     (useAuth as jest.Mock).mockReturnValue({ me: { profile: { unit_system: 'metric' } } });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   afterAll(() => {
@@ -172,27 +188,75 @@ describe('WeeklyBriefingView', () => {
   });
 
   const text = (testID: string) => screen.getByTestId(testID).props.children;
+  const part = (testID: string) => within(screen.getByTestId(`weekly-briefing-${testID}`));
   const requestedUrl = (call: number) => (mockFetch.mock.calls[call][0] as Request).url;
   const press = (testID: string) => fireEvent.press(screen.getByTestId(testID));
   const loaded = () => waitFor(() => screen.getByTestId('weekly-briefing-index'));
+  const answer = (status: number, body: unknown) =>
+    mockFetch.mockImplementationOnce(async () => makeJsonResponse(status, body));
+  const offline = { error: { code: 'unavailable', message: 'Briefing offline.', details: null } };
+
+  /** Keeps the next request open until the returned function answers it. */
+  function hold() {
+    let resolve!: (response: Response) => void;
+    mockFetch.mockImplementationOnce(() => new Promise<Response>((done) => (resolve = done)));
+    return (status: number, body: unknown) =>
+      act(async () => resolve(makeJsonResponse(status, body)));
+  }
+
+  /** What the screen does when it regains focus. */
+  const refocus = () => {
+    const effect = jest.mocked(useFocusEffect).mock.calls.at(-1)![0];
+    return act(async () => {
+      effect();
+    });
+  };
+
+  const renderScreen = () =>
+    render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        }}
+      >
+        <WeeklyBriefingScreen />
+      </SafeAreaProvider>,
+    );
 
   async function renderView(...briefings: Briefing[]) {
     for (const briefing of briefings) {
-      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, briefing));
+      answer(200, briefing);
     }
-    await render(<WeeklyBriefingView />);
+    await renderScreen();
     await loaded();
   }
 
+  it.each([
+    [true, 1, 0],
+    [false, 0, 1],
+  ])('goes back with a previous screen %s, or to Home', async (previous, backs, replaces) => {
+    canGoBack = previous;
+    await renderView(makeBriefing());
+
+    expect(screen.getByRole('header', { name: 'Weekly Briefing' })).toBeTruthy();
+    await press('weekly-briefing-back-button');
+
+    expect(mockBack).toHaveBeenCalledTimes(backs);
+    expect(mockReplace).toHaveBeenCalledTimes(replaces);
+    if (replaces) expect(mockReplace).toHaveBeenCalledWith('/(app)/home');
+  });
+
   it.each<[Scores, [number, number, number], string]>([
-    [[75, null, null], [100, 0, 0], 'FORMULA · 100% TRAIN'],
-    [[75, 82, null], [53.3, 46.7, 0], 'FORMULA · 53.3% TRAIN · 46.7% FUEL'],
-    [[75, 82, 60], [40, 35, 25], 'FORMULA · 40% TRAIN · 35% FUEL · 25% RECOV'],
-  ])('shows the formula for pillar scores %j', async (scores, weights, formula) => {
+    [[75, null, null], [100, 0, 0], 'Training 100%'],
+    [[75, 82, null], [53.3, 46.7, 0], 'Training 53.3%, nutrition 46.7%'],
+    [[75, 82, 60], [40, 35, 25], 'Training 40%, nutrition 35%, recovery 25%'],
+  ])('shows the weights for pillar scores %j', async (scores, weights, formula) => {
     await renderView(makeBriefing({}, scores, weights));
 
     expect(text('weekly-briefing-formula')).toBe(formula);
-    expect(text('weekly-briefing-change')).toBe('+6');
+    expect(text('weekly-briefing-score')).toBe(78);
+    expect(text('weekly-briefing-change')).toBe(', up 6');
   });
 
   it.each([
@@ -202,28 +266,24 @@ describe('WeeklyBriefingView', () => {
     (useAuth as jest.Mock).mockReturnValue({ me: { profile: { unit_system } } });
     await renderView(makeBriefing());
 
-    expect(text('weekly-briefing-sessions')).toBe('3 / 5');
-    expect(text('weekly-briefing-volume')).toBe(volume);
-    expect(text('weekly-briefing-distance')).toBe(distance);
-    expect(text('weekly-briefing-pr')).toBe('★ 2');
-    expect(text('weekly-briefing-logged-days')).toBe('3/4 days');
-    expect(text('weekly-briefing-calories')).toBe('2100 / 2000 kcal');
-    expect(text('weekly-briefing-protein')).toBe('140g / 150g');
-    expect(text('weekly-briefing-sleep')).toBe('7h 12m · 3/7 days');
-    expect(text('weekly-briefing-hrv')).toBe('52 ms vs 48 ms baseline · 2/7 days');
-    expect(text('weekly-briefing-steps')).toBe('8,000 / 9,000 · 4/7 days');
+    expect(part('sessions').getByText('3 of 5')).toBeTruthy();
+    expect(part('volume').getByText(volume)).toBeTruthy();
+    expect(part('distance').getByText(distance)).toBeTruthy();
   });
 
-  it('moves between weeks and disables next on the current week', async () => {
+  it('moves between weeks, with the dates in words', async () => {
     await renderView(makeBriefing(), makeBriefing(PAST), makeBriefing());
 
+    expect(screen.getByText('This week')).toBeTruthy();
+    expect(text('weekly-briefing-dates')).toBe('21 to 27 December');
     expect(screen.getByTestId('weekly-briefing-next-button')).toBeDisabled();
     expect(requestedUrl(0)).not.toContain('week_start');
 
     await press('weekly-briefing-previous-button');
     await loaded();
     expect(requestedUrl(1)).toContain('week_start=2026-12-14');
-    expect(text('weekly-briefing-dates')).toBe('2026-12-14 .. 2026-12-20');
+    expect(text('weekly-briefing-dates')).toBe('14 to 20 December');
+    expect(screen.queryByText('This week')).toBeNull();
     expect(screen.getByTestId('weekly-briefing-next-button')).toBeEnabled();
 
     await press('weekly-briefing-next-button');
@@ -232,39 +292,43 @@ describe('WeeklyBriefingView', () => {
     expect(screen.getByTestId('weekly-briefing-next-button')).toBeDisabled();
   });
 
-  it('never shows an older response after fast week changes', async () => {
+  it('never shows one week under the dates of another, or an older response', async () => {
     await renderView(makeBriefing());
 
-    let resolveOlder!: (response: Response) => void;
-    mockFetch.mockImplementationOnce(
-      () => new Promise<Response>((resolve) => (resolveOlder = resolve)),
-    );
-    mockFetch.mockImplementationOnce(async () =>
-      makeJsonResponse(200, makeBriefing({ ...PAST, alignment_score: 41 })),
-    );
+    const older = hold();
+    const newer = hold();
     await press('weekly-briefing-previous-button');
+    expect(screen.getByTestId('weekly-briefing-loading')).toBeTruthy();
+    expect(screen.queryByTestId('weekly-briefing-index')).toBeNull();
+    expect(screen.queryByTestId('weekly-briefing-days')).toBeNull();
     await press('weekly-briefing-previous-button');
-    await loaded();
+    expect(text('weekly-briefing-dates')).toBe('7 to 13 December');
     expect(requestedUrl(2)).toContain('week_start=2026-12-07');
 
-    await act(async () => {
-      resolveOlder(makeJsonResponse(200, makeBriefing({ ...PAST, alignment_score: 13 })));
-    });
-    expect(screen.getByText('41')).toBeTruthy();
-    expect(screen.queryByText('13')).toBeNull();
+    await older(200, makeBriefing({ ...PAST, alignment_score: 13 }));
+    expect(screen.queryByTestId('weekly-briefing-index')).toBeNull();
+
+    await newer(200, makeBriefing({ ...PAST, week_start_date: '2026-12-07', alignment_score: 41 }));
+    expect(text('weekly-briefing-score')).toBe(41);
   });
 
   it('offers the log buttons on an empty current week only', async () => {
+    // 20:00 UTC on Sunday is 10:00 on Monday there, so the food goes to breakfast.
+    jest.useFakeTimers({ now: new Date('2026-12-20T20:00:00Z') });
+    (useAuth as jest.Mock).mockReturnValue({
+      me: { profile: { unit_system: 'metric', timezone: 'Pacific/Kiritimati' } },
+    });
     await renderView(emptyBriefing(), emptyBriefing(PAST));
 
-    expect(screen.getByText('—')).toBeTruthy();
-    expect(screen.getByText('No data for this week')).toBeTruthy();
+    expect(screen.queryByTestId('weekly-briefing-score')).toBeNull();
+    expect(screen.getByTestId('weekly-briefing-empty')).toBeTruthy();
     await press('weekly-briefing-log-workout-button');
     expect(mockNavigate).toHaveBeenCalledWith('/(app)/workouts/new', { withAnchor: true });
     await press('weekly-briefing-log-food-button');
-    expect(mockNavigate).toHaveBeenCalledWith('/(app)/nutrition/lookup?slot=breakfast', {
-      withAnchor: true,
-    });
+    expect(mockNavigate).toHaveBeenCalledWith(
+      '/(app)/nutrition/lookup?date=2026-12-21&slot=breakfast',
+      { withAnchor: true },
+    );
 
     await press('weekly-briefing-previous-button');
     await loaded();
@@ -274,34 +338,28 @@ describe('WeeklyBriefingView', () => {
   });
 
   it.each([
-    [45, 'Baseline building · 0/7 days'],
-    [null, 'No HRV this week · 0/7 days'],
-  ])('explains a missing HRV score when a day has HRV %s', async (hrvMs, value) => {
-    await renderView(noHrvScore(hrvMs));
+    [45, null, 'Baseline building'],
+    [null, 3000, 'No HRV this week'],
+  ])(
+    'keeps the recovery details for unscored data (HRV %s, steps %s)',
+    async (hrvMs, steps, value) => {
+      const base = noHrvScore(hrvMs);
+      const [day] = base.days;
+      const none = { score: null, effective_weight_pct: 0, days_count: 0 };
+      await renderView({
+        ...base,
+        recovery: {
+          ...base.recovery,
+          sleep: { ...none, avg_minutes: null },
+          steps: { ...none, avg_steps: null, daily_step_target: 9000 },
+        },
+        days: [{ ...day, recovery: { ...day.recovery, steps } }],
+      });
 
-    expect(text('weekly-briefing-hrv')).toBe(value);
-  });
-
-  it.each([
-    [45, null, 'Baseline building · 0/7 days'],
-    [null, 3000, 'No HRV this week · 0/7 days'],
-  ])('keeps the recovery rows for unscored data (HRV %s, steps %s)', async (hrvMs, count, value) => {
-    const base = noHrvScore(hrvMs);
-    const [day] = base.days;
-    const none = { score: null, effective_weight_pct: 0, days_count: 0 };
-    await renderView({
-      ...base,
-      recovery: {
-        ...base.recovery,
-        sleep: { ...none, avg_minutes: null },
-        steps: { ...none, avg_steps: null, daily_step_target: 9000 },
-      },
-      days: [{ ...day, recovery: { ...day.recovery, steps: count } }],
-    });
-
-    expect(text('weekly-briefing-hrv')).toBe(value);
-    expect(screen.queryByTestId('weekly-briefing-integrations-button')).toBeNull();
-  });
+      expect(part('hrv').getByText(value)).toBeTruthy();
+      expect(screen.queryByTestId('weekly-briefing-integrations-button')).toBeNull();
+    },
+  );
 
   it('links to targets and integrations when data is missing', async () => {
     const base = makeBriefing();
@@ -323,57 +381,112 @@ describe('WeeklyBriefingView', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/(app)/profile/integrations', { withAnchor: true });
   });
 
-  it('shows loading, then an error, and retries the selected week', async () => {
+  it('keeps the week buttons usable after an error on the second week, and retries it', async () => {
     await renderView(makeBriefing());
 
-    let resolve!: (response: Response) => void;
-    mockFetch.mockImplementationOnce(() => new Promise<Response>((done) => (resolve = done)));
+    const respond = hold();
     await press('weekly-briefing-previous-button');
-    expect(screen.getByTestId('weekly-briefing-loading')).toBeTruthy();
+    await respond(503, offline);
 
-    await act(async () => {
-      resolve(
-        makeJsonResponse(503, {
-          error: { code: 'unavailable', message: 'Briefing offline.', details: null },
-        }),
-      );
-    });
-    expect(text('weekly-briefing-error-message')).toBe('Briefing offline.');
+    expect(screen.getByText('Briefing offline.')).toBeTruthy();
     expect(screen.queryByTestId('weekly-briefing-loading')).toBeNull();
+    expect(screen.queryByTestId('weekly-briefing-index')).toBeNull();
+    expect(text('weekly-briefing-dates')).toBe('14 to 20 December');
+    expect(screen.getByTestId('weekly-briefing-previous-button')).toBeEnabled();
+    expect(screen.getByTestId('weekly-briefing-next-button')).toBeEnabled();
 
-    mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, makeBriefing(PAST)));
+    answer(200, makeBriefing(PAST));
     await press('weekly-briefing-error-retry');
     await loaded();
     expect(requestedUrl(2)).toContain('week_start=2026-12-14');
     expect(screen.queryByTestId('weekly-briefing-error')).toBeNull();
   });
 
-  const row = (date: string) => within(screen.getByTestId(`weekly-briefing-day-${date}`));
+  it('drops the error of a week that was left', async () => {
+    await renderView(makeBriefing());
 
-  it('shows each day with its score, tags, and recovery line', async () => {
+    answer(503, offline);
+    await press('weekly-briefing-previous-button');
+    await waitFor(() => screen.getByTestId('weekly-briefing-error'));
+
+    hold();
+    await press('weekly-briefing-previous-button');
+    expect(screen.queryByTestId('weekly-briefing-error')).toBeNull();
+    expect(screen.getByTestId('weekly-briefing-loading')).toBeTruthy();
+  });
+
+  it('allows no week change until the current week is known', async () => {
+    answer(503, offline);
+    await renderScreen();
+    await waitFor(() => screen.getByTestId('weekly-briefing-error'));
+
+    expect(screen.getByTestId('weekly-briefing-previous-button')).toBeDisabled();
+    expect(screen.getByTestId('weekly-briefing-next-button')).toBeDisabled();
+    expect(screen.queryByTestId('weekly-briefing-dates')).toBeNull();
+  });
+
+  it('shows no error and no skeleton on a 401', async () => {
+    answer(401, offline);
+    await renderScreen();
+
+    await waitFor(() => expect(screen.queryByTestId('weekly-briefing-loading')).toBeNull());
+    expect(screen.queryByTestId('weekly-briefing-error')).toBeNull();
+  });
+
+  it('reloads on refocus, and keeps the data when that fails', async () => {
+    await renderView(makeBriefing(), makeBriefing({ alignment_score: 90 }));
+
+    await refocus();
+    await waitFor(() => expect(text('weekly-briefing-score')).toBe(90));
+
+    answer(503, offline);
+    await refocus();
+    await waitFor(() => screen.getByTestId('weekly-briefing-error'));
+    expect(text('weekly-briefing-score')).toBe(90);
+  });
+
+  const isSelected = (date: string) =>
+    expect(screen.getByTestId(`weekly-briefing-day-${date}`)).toBeTruthy();
+
+  it('keeps the selected day on refocus, and starts over in another week', async () => {
+    await renderView(
+      makeBriefing({ days: WEEK }),
+      makeBriefing({ days: WEEK }),
+      makeBriefing({ ...PAST, days: WEEK }),
+      makeBriefing({ days: WEEK }),
+    );
+
+    isSelected('2026-12-22');
+    await press('weekly-briefing-moon-2026-12-21');
+    await refocus();
+    isSelected('2026-12-21');
+
+    await press('weekly-briefing-previous-button');
+    await loaded();
+    await press('weekly-briefing-next-button');
+    await loaded();
+    isSelected('2026-12-22');
+  });
+
+  it('shows the selected day with its score and details', async () => {
     await renderView(makeBriefing({ days: WEEK }));
 
-    expect(row('2026-12-21').getByText('MON 2026-12-21')).toBeTruthy();
+    expect(text('weekly-briefing-day-2026-12-22-score')).toBe('No score');
+    expect(text('weekly-briefing-day-2026-12-22-recovery')).toBe(
+      'Rest day. 3,000 steps (not counted yet)',
+    );
+    expect(screen.getByText('Meals not counted yet')).toBeTruthy();
+
+    await press('weekly-briefing-moon-2026-12-21');
     expect(text('weekly-briefing-day-2026-12-21-score')).toBe(80);
     expect(text('weekly-briefing-day-2026-12-21-recovery')).toBe(
-      'SLEEP 7h 12m · HRV 45 ms · STEPS 8,000',
+      '7h 12m sleep, HRV 45 ms, 8,000 steps',
     );
-    expect(row('2026-12-21').getByText('[pr: ★ 2]')).toBeTruthy();
-    expect(row('2026-12-21').queryByText('[rest]')).toBeNull();
-    expect(row('2026-12-21').getByText(/Samsung Health · Walking · 30:00/)).toBeTruthy();
+    expect(screen.getByText('Samsung Health, Walking, 30:00')).toBeTruthy();
 
-    expect(row('2026-12-22').getByText('[rest]')).toBeTruthy();
-    expect(row('2026-12-22').getByText('[in progress]')).toBeTruthy();
-    expect(text('weekly-briefing-day-2026-12-22-score')).toBe('—');
-    expect(text('weekly-briefing-day-2026-12-22-recovery')).toBe(
-      'SLEEP — · HRV — · STEPS 3,000 (not counted yet)',
-    );
-    expect(row('2026-12-22').getByText('Meals not counted yet')).toBeTruthy();
-
-    expect(row('2026-12-23').getByText('[upcoming]')).toBeTruthy();
-    expect(row('2026-12-23').queryByText('[rest]')).toBeNull();
-    expect(row('2026-12-23').queryAllByRole('button')).toHaveLength(0);
-    expect(screen.getAllByText(/not counted yet/)).toHaveLength(2);
+    await press('weekly-briefing-moon-2026-12-23');
+    expect(text('weekly-briefing-day-2026-12-23-score')).toBe('Not here yet');
+    expect(screen.queryByTestId('weekly-briefing-day-2026-12-23-diary')).toBeNull();
   });
 
   it('does not mark meals as uncounted without targets', async () => {
@@ -386,6 +499,10 @@ describe('WeeklyBriefingView', () => {
   it('links each day to its workouts, activities, history, and diary', async () => {
     await renderView(makeBriefing({ days: WEEK }));
 
+    await press('weekly-briefing-day-2026-12-22-history');
+    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts?view=history');
+
+    await press('weekly-briefing-moon-2026-12-21');
     await press('weekly-briefing-workout-w2');
     expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/w2', { withAnchor: true });
     await press('weekly-briefing-external-x1');
@@ -393,11 +510,9 @@ describe('WeeklyBriefingView', () => {
       withAnchor: true,
     });
     expect(screen.queryByTestId('weekly-briefing-day-2026-12-21-history')).toBeNull();
-    await press('weekly-briefing-day-2026-12-22-history');
-    expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts?view=history');
     expect(screen.getByTestId('weekly-briefing-day-2026-12-21-diary')).toHaveProp(
       'accessibilityLabel',
-      'Open nutrition diary, 1850 kcal · 120g protein, 2026-12-21',
+      'Open nutrition diary, 1850 kcal, 120g protein, Monday 21 December',
     );
     await press('weekly-briefing-day-2026-12-21-diary');
     expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary&date=2026-12-21');
@@ -415,22 +530,11 @@ describe('WeeklyBriefingView', () => {
 
     await press('weekly-briefing-day-2026-12-22-history');
     expect(mockDismissAll).toHaveBeenCalledTimes(1);
-    await press('weekly-briefing-day-2026-12-21-diary');
+    await press('weekly-briefing-day-2026-12-22-diary');
     expect(mockDismissAll).toHaveBeenCalledTimes(2);
   });
 
-  it('reloads on refocus', async () => {
-    await renderView(makeBriefing(), makeBriefing({ alignment_score: 90 }));
-
-    const effect = jest.mocked(useFocusEffect).mock.calls.at(-1)![0];
-    await act(async () => {
-      effect();
-    });
-
-    await waitFor(() => expect(screen.getByText('90')).toBeTruthy());
-  });
-
-  describe('targets modal', () => {
+  describe('targets sheet', () => {
     let setMeProfile: jest.Mock;
 
     beforeEach(() => {
@@ -451,114 +555,38 @@ describe('WeeklyBriefingView', () => {
     const type = (testID: string, value: string) =>
       fireEvent.changeText(screen.getByTestId(testID), value);
 
-    it('saves only the name and both targets, then reloads the same week', async () => {
+    it('saves, then reloads the same week and keeps the selected day', async () => {
       const nextMe = { onboarding_state: 'completed' };
-      await renderView(makeBriefing(), makeBriefing(PAST));
+      const week = makeBriefing({ ...PAST, days: WEEK });
+      await renderView(makeBriefing(), week);
       await press('weekly-briefing-previous-button');
       await loaded();
+      await press('weekly-briefing-moon-2026-12-21');
 
       await press('weekly-briefing-targets-button');
-      expect(screen.getByTestId('briefing-targets-workout-input')).toHaveProp('value', '5');
-      expect(screen.getByTestId('briefing-targets-step-input')).toHaveProp('value', '9000');
       await type('briefing-targets-workout-input', '3');
       await type('briefing-targets-step-input', '12000');
-      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, nextMe));
-      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, makeBriefing(PAST)));
+      answer(200, nextMe);
+      answer(200, { ...week, alignment_score: 91 });
       await press('briefing-targets-save-button');
 
-      await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(4));
-      const request = mockFetch.mock.calls[2][0] as Request;
-      expect(request.method).toBe('PUT');
-      expect(await request.json()).toEqual({
-        display_name: 'Ada',
-        weekly_workout_target: 3,
-        daily_step_target: 12000,
-      });
+      await waitFor(() => expect(text('weekly-briefing-score')).toBe(91));
+      expect((mockFetch.mock.calls[2][0] as Request).method).toBe('PUT');
       expect(setMeProfile).toHaveBeenCalledWith(nextMe);
       expect(requestedUrl(3)).toContain('week_start=2026-12-14');
       expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
+      isSelected('2026-12-21');
     });
 
-    it.each([
-      ['0', '999'],
-      ['15', '50001'],
-      ['', ''],
-      ['3.5', '8000.5'],
-    ])('sends nothing for workouts "%s" and steps "%s"', async (workouts, steps) => {
+    it('closes on Cancel without saving or reloading', async () => {
       await renderView(makeBriefing());
 
       await press('weekly-briefing-targets-button');
-      await type('briefing-targets-workout-input', workouts);
-      await type('briefing-targets-step-input', steps);
-      await press('briefing-targets-save-button');
-
-      expect(text('briefing-targets-workout-input-error')).toBe(
-        'Enter a whole number from 1 to 14.',
-      );
-      expect(text('briefing-targets-step-input-error')).toBe(
-        'Enter a whole number from 1000 to 50000.',
-      );
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      ['1', '1000'],
-      ['14', '50000'],
-    ])('saves the bounds %s workouts and %s steps', async (workouts, steps) => {
-      await renderView(makeBriefing());
-
-      await press('weekly-briefing-targets-button');
-      await type('briefing-targets-workout-input', workouts);
-      await type('briefing-targets-step-input', steps);
-      mockFetch.mockImplementationOnce(async () =>
-        makeJsonResponse(200, { onboarding_state: 'completed' }),
-      );
-      mockFetch.mockImplementationOnce(async () => makeJsonResponse(200, makeBriefing()));
-      await press('briefing-targets-save-button');
-
-      await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
-      expect(await (mockFetch.mock.calls[1][0] as Request).json()).toEqual({
-        display_name: 'Ada',
-        weekly_workout_target: Number(workouts),
-        daily_step_target: Number(steps),
-      });
-    });
-
-    it('flags only the invalid field and sends nothing', async () => {
-      await renderView(makeBriefing());
-
-      await press('weekly-briefing-targets-button');
-      await type('briefing-targets-workout-input', '3');
-      await type('briefing-targets-step-input', '999');
-      await press('briefing-targets-save-button');
-
-      expect(screen.queryByTestId('briefing-targets-workout-input-error')).toBeNull();
-      expect(text('briefing-targets-step-input-error')).toBe(
-        'Enter a whole number from 1000 to 50000.',
-      );
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-    });
-
-    it('keeps the modal and its input when saving fails', async () => {
-      await renderView(makeBriefing());
-
-      await press('weekly-briefing-targets-button');
-      await type('briefing-targets-workout-input', '3');
-      mockFetch.mockImplementationOnce(async () =>
-        makeJsonResponse(503, {
-          error: { code: 'unavailable', message: 'Profile offline.', details: null },
-        }),
-      );
-      await press('briefing-targets-save-button');
-
-      await waitFor(() => screen.getByTestId('briefing-targets-error'));
-      expect(text('briefing-targets-error-message')).toBe('Profile offline.');
-      expect(screen.getByTestId('briefing-targets-workout-input')).toHaveProp('value', '3');
-      expect(setMeProfile).not.toHaveBeenCalled();
-      expect(mockFetch).toHaveBeenCalledTimes(2);
-
+      expect(screen.getByTestId('briefing-targets-workout-input')).toHaveProp('value', '5');
       await press('briefing-targets-cancel-button');
+
       expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
+      expect(mockFetch).toHaveBeenCalledTimes(1);
     });
   });
 });
