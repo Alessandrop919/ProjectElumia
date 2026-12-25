@@ -24,6 +24,7 @@ import {
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
 import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
+import { DiaryView } from '@/features/nutrition/DiaryView';
 import { EditDiaryEntrySheet } from '@/features/nutrition/EditDiaryEntrySheet';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
@@ -1500,8 +1501,9 @@ function LogFood() {
         // The kit logs nothing over the network.
         onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
       />
-      {/* No section of its own: it shares the diary logging one. */}
+      {/* No sections of their own: they share the diary logging one. */}
       <EditDiaryEntry />
+      <Diary />
     </View>
   );
 }
@@ -1530,6 +1532,46 @@ function EditDiaryEntry() {
         onDelete={async () => ({ response: { ok: true, status: 204 } })}
         onRestore={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
       />
+    </>
+  );
+}
+
+// The kit loads and changes nothing over the network. Stable, so the view does not reload forever.
+const loadKitDiaryDay = async (date = '2026-12-25') => ({
+  data: {
+    ...makeKitAppliedDay(date, 'breakfast'),
+    targets_configured: true,
+    targets: DAY_SUMMARY.targets,
+  },
+});
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function Diary() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        testID="kit-diary-view-toggle"
+        variant="secondary"
+        label={open ? 'Hide diary view' : 'Show diary view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <DiaryView
+            loadDay={loadKitDiaryDay}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+            onApplyMeal={(_date, slot) => showToast({ message: `Applies a meal to ${slot}` })}
+            entryRequests={{
+              onSubmit: async () => ({ data: KIT_LOG_FOOD_ENTRY }),
+              onDelete: async () => ({ response: { ok: true, status: 204 } }),
+              onRestore: async () => ({ data: KIT_LOG_FOOD_ENTRY }),
+            }}
+          />
+        </View>
+      ) : null}
     </>
   );
 }
@@ -2026,7 +2068,7 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Log food',
-    description: 'The sheets for logging a food and for editing a logged entry. Here they save nothing.',
+    description: 'The diary day, and the sheets to log and edit a food. Here they save nothing.',
     Body: LogFood,
   },
   {
@@ -2210,6 +2252,9 @@ const styles = StyleSheet.create({
   skeletonLines: {
     flex: 1,
     gap: SPACING.md,
+  },
+  fullWidth: {
+    width: '100%',
   },
   roles: {
     gap: SPACING.lg,

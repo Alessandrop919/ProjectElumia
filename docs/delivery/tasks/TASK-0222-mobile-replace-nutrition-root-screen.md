@@ -37,7 +37,7 @@ Replace `app/(app)/nutrition/index.tsx` and `app/(app)/nutrition/_layout.tsx` wi
 
 ## Risks and Rollback
 
-- **Known risks:** `Undo` on the apply toast (detail screen and meals list) deletes the entries, but the diary reloads only on focus or date change, so wire `ApplySavedMealSheet` `onUndone` to a diary reload signal. `testID` drift on removed Observatory wrappers (`diary-intake-*-{track,bar}`, `*-card`, `*-badge`); update tests explicitly per `US-0032` "Removed from Nutrition".
+- **Known risks:** Wiring `DiaryView`: use its render prop for `Screen`'s `side` without remounting `Screen`/`SegmentedControl` on view switches; bump `reloadKey` from the apply sheet's `onUndone` (detail screen and meals list, otherwise the diary stays stale until focus or date change); keep `DiaryView` mounted across view switches so a late `Undo` reaches it; keep `testID="diary-targets-button"` on the header. Also removed: `diary-error-message`, `diary-slot-*-code`. `testID` drift on removed Observatory wrappers (`diary-intake-*-{track,bar}`, `*-card`, `*-badge`); update tests explicitly per `US-0032` "Removed from Nutrition".
 - **Rollback strategy:** revert the task commit.
 
 ## Review

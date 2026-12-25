@@ -3,7 +3,7 @@
 - **ID:** `TASK-0219`
 - **Tracking Issue:** `#330`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0218`
 - **Size estimate:** `2 files / ~290 lines`
@@ -42,4 +42,13 @@ Build the First Light `DiaryView` (`features/nutrition/DiaryView.tsx`) with date
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Removed `testID`s: `diary-intake-card`, `diary-unconfigured-targets-banner`, `diary-intake-*-{target,delta,track,bar}`, `diary-error-message`, `diary-slot-*-code`.
+
+Deviations to assess:
+
+- Empty meal slots show one line of text, not `EmptyState` with `Orrery`.
+- Entry rows still show the brand, which the wireframe omits.
+- Macro cell and hero logic are copied from `features/home/DaySection.tsx`, which exports neither.
+- The kit preview is a toggle inside the "Log food" section.
+
+- [x] Independent review verdict: `PASS` (no Must fix). Maintainer decision: AC-10 `EmptyState` does not apply to empty meal slots. Follow-up outside File Scope: extract the hero and macro row shared with `features/home/DaySection.tsx`.
