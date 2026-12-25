@@ -58,7 +58,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field', 'Stepper']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -84,6 +84,16 @@ describe('Kit screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Clear Exercise' }));
     expect(screen.getByTestId('kit-field-clearable')).toHaveProp('value', '');
     expect(screen.queryByRole('button', { name: 'Clear Exercise' })).toBeNull();
+  });
+
+  it('shows weight, grams, and disabled steppers', async () => {
+    await renderKit();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Increase Weight' }));
+    expect(screen.getByTestId('kit-stepper-weight')).toHaveProp('value', '75');
+    await fireEvent.press(screen.getByRole('button', { name: 'Decrease Grams' }));
+    expect(screen.getByTestId('kit-stepper-grams')).toHaveProp('value', '90');
+    expect(screen.getByTestId('kit-stepper-disabled')).toBeDisabled();
   });
 
   it('offers the ten themes as touch targets, with the active one checked', async () => {

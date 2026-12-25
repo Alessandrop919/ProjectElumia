@@ -8,6 +8,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
 import {
   BREAKPOINTS,
@@ -266,6 +267,34 @@ function TextFields() {
   );
 }
 
+function Steppers() {
+  const [weight, setWeight] = useState(72.5);
+  const [grams, setGrams] = useState(100);
+
+  return (
+    <View style={styles.roles}>
+      <Stepper
+        testID="kit-stepper-weight"
+        label="Weight"
+        unit="kg"
+        step={2.5}
+        value={weight}
+        onChange={setWeight}
+      />
+      <Stepper
+        testID="kit-stepper-grams"
+        label="Grams"
+        unit="g"
+        step={10}
+        min={10}
+        value={grams}
+        onChange={setGrams}
+      />
+      <Stepper testID="kit-stepper-disabled" label="Reps" disabled value={8} onChange={noop} />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -301,6 +330,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Label above, radius 14, a 1px edge. The error takes the place of the hint and is linked to the field.',
     Body: TextFields,
+  },
+  {
+    title: 'Stepper',
+    description:
+      'One tap is one step, holding repeats. The number can be typed, with a comma or a point.',
+    Body: Steppers,
   },
 ];
 
