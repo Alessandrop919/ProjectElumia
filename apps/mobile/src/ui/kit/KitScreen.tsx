@@ -9,6 +9,7 @@ import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
 import {
@@ -319,6 +320,36 @@ function Chips() {
   );
 }
 
+const RANGES: SegmentOptions = [
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year', disabled: true },
+];
+
+function Segments() {
+  const [range, setRange] = useState('week');
+
+  return (
+    <View style={styles.roles}>
+      <SegmentedControl
+        testID="kit-segments"
+        label="Range"
+        options={RANGES}
+        value={range}
+        onChange={setRange}
+      />
+      <SegmentedControl
+        testID="kit-segments-disabled"
+        label="Range, disabled"
+        disabled
+        options={RANGES}
+        value="month"
+        onChange={noop}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -365,6 +396,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Chips',
     description: 'A row of pills with one selected. The selected chip is lit.',
     Body: Chips,
+  },
+  {
+    title: 'Segmented control',
+    description: 'Two to four equal segments in one pill. The selection slides to the choice.',
+    Body: Segments,
   },
 ];
 
