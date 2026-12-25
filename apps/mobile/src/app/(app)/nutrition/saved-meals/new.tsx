@@ -6,8 +6,8 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { firstRouteParam } from '@/features/nutrition/CustomFoodForm';
 import {
+  firstRouteParam,
   isMealSlot,
   isValidIsoDate,
   MEAL_SLOT_LABELS,

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0216`
 - **Tracking Issue:** `#327`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0214`, `TASK-0215`
 - **Size estimate:** `2 files / ~250 lines`
@@ -42,4 +42,6 @@ Build `SavedMealEditorView` and `useSavedMealDiscardGuard` using First Light `Te
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; three test gaps and the kit preview fixed).
+
+**Deviations to assess:** save error uses `LoadError` "Try again" instead of a dismissible banner; `saved-meal-discard-modal` testID is now `saved-meal-discard`, and `saved-meal-save-error-{message,dismiss}` no longer exist; `mode` prop removed; optional `loadCustom`/`searchOff` props added for the kit; `SavedMealItemDraft` moved out of the legacy editor (imports updated in `SavedMealItemsSection.tsx`, its test and `KitScreen.tsx`).

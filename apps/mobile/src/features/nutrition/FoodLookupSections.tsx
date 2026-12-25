@@ -86,14 +86,17 @@ interface CandidateRowProps {
   index: number;
   testID: string;
   badgeTestID: string;
+  /** First word of the accessible name: what pressing the row does. */
+  verb?: string;
   onPress: () => void;
 }
 
-function CandidateRow({
+export function CandidateRow({
   candidate,
   index,
   testID,
   badgeTestID,
+  verb = 'Log',
   onPress,
 }: CandidateRowProps) {
   const { palette, derived } = useTheme().firstLight;
@@ -110,7 +113,7 @@ function CandidateRow({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Log ${candidate.food_name}, ${sourceLabel}`}
+      accessibilityLabel={`${verb} ${candidate.food_name}, ${sourceLabel}`}
       onPress={onPress}
       {...focusProps}
       style={({ pressed }) => [
@@ -145,7 +148,7 @@ function CandidateRow({
   );
 }
 
-function ListSkeleton({ testID, label }: { testID: string; label: string }) {
+export function ListSkeleton({ testID, label }: { testID: string; label: string }) {
   return (
     <SkeletonGroup testID={testID} label={label} style={styles.skeletonGroup}>
       {[0, 1, 2].map((row) => (

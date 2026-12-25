@@ -37,7 +37,7 @@ Replace `saved-meals/new.tsx` and `saved-meals/[id].tsx` with First Light `Scree
 
 ## Risks and Rollback
 
-- **Known risks:** none.
+- **Known risks:** `saved-meal-picker-{custom,off}-error-message` `testID`s no longer exist in `SavedMealFoodPickerSheet` (`LoadError`); assert on `saved-meal-picker-{custom,off}-error` in `saved-meal-editor.test.tsx` (AC-12 removed `testID`s). `saved-meal-discard-modal` is now `saved-meal-discard` and `saved-meal-save-error-{message,dismiss}` no longer exist (`SavedMealEditorView`).
 - **Rollback strategy:** revert the task commit.
 
 ## Review

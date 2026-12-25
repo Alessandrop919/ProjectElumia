@@ -23,9 +23,16 @@ import {
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
+import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
+import {
+  type SavedMealItemDraft,
+  SavedMealEditorView,
+} from '@/features/nutrition/SavedMealEditorView';
+import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
+import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1580,6 +1587,103 @@ const KIT_CUSTOM_FOODS: readonly CustomFoodResponse[] = [
   },
 ];
 
+// The kit searches nothing over the network.
+const loadKitCustomFoods = async () => ({ data: { items: [...KIT_CUSTOM_FOODS] } });
+const searchKitFoods = async () => ({ data: { items: [KIT_LOG_FOOD] } });
+
+function SavedMealFoodPicker() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-saved-meal-picker-open"
+        variant="secondary"
+        label="Open food picker"
+        onPress={() => setOpen(true)}
+      />
+      <SavedMealFoodPickerSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onSelectFood={(food) => showToast({ message: `${food.food_name} added` })}
+        loadCustom={loadKitCustomFoods}
+        searchOff={searchKitFoods}
+      />
+    </View>
+  );
+}
+
+const kitSavedMealItem = (localId: string): SavedMealItemDraft => ({
+  localId,
+  sourceType: 'open_food_facts',
+  customFoodId: null,
+  offCode: KIT_LOG_FOOD.off_code,
+  foodName: KIT_LOG_FOOD.food_name,
+  brand: KIT_LOG_FOOD.brand,
+  barcode: KIT_LOG_FOOD.barcode,
+  caloriesKcal100g: KIT_LOG_FOOD.calories_kcal_100g,
+  proteinG100g: KIT_LOG_FOOD.protein_g_100g,
+  carbsG100g: KIT_LOG_FOOD.carbs_g_100g,
+  fatG100g: KIT_LOG_FOOD.fat_g_100g,
+  quantityInput: '150',
+});
+
+function SavedMealItems() {
+  const [items, setItems] = useState(() => [
+    kitSavedMealItem('kit-item-1'),
+    kitSavedMealItem('kit-item-2'),
+  ]);
+  const [added, setAdded] = useState(2);
+
+  return (
+    <SavedMealItemsSection
+      items={items}
+      onAddFood={() => {
+        setItems((prev) => [...prev, kitSavedMealItem(`kit-item-${added + 1}`)]);
+        setAdded(added + 1);
+      }}
+      onQuantityChange={(localId, quantityInput) =>
+        setItems((prev) =>
+          prev.map((item) => (item.localId === localId ? { ...item, quantityInput } : item)),
+        )
+      }
+      onMoveItem={(index, delta) =>
+        setItems((prev) => {
+          const next = [...prev];
+          const [moved] = next.splice(index, 1);
+          next.splice(index + delta, 0, moved);
+          return next;
+        })
+      }
+      onRemoveItem={(localId) =>
+        setItems((prev) => prev.filter((item) => item.localId !== localId))
+      }
+    />
+  );
+}
+
+function SavedMealEditorPreview() {
+  const showToast = useToast();
+
+  return (
+    <SavedMealEditorView
+      initialName="Morning oats"
+      initialItems={[kitSavedMealItem('kit-editor-item-1')]}
+      submitLabel="Create Meal"
+      saveErrorFallback="Unable to create saved meal."
+      // The kit saves nothing over the network.
+      onSubmit={async (payload) => ({
+        data: { ...KIT_SAVED_MEAL, name: payload.name, items: [] },
+      })}
+      onCancel={() => showToast({ message: 'Cancel pressed' })}
+      onSuccess={(meal) => showToast({ message: `${meal.name} saved` })}
+      loadCustom={loadKitCustomFoods}
+      searchOff={searchKitFoods}
+    />
+  );
+}
+
 const LOOKUP_STATES = {
   ready: 'Loaded',
   offError: 'OFF unavailable',
@@ -1656,6 +1760,30 @@ function FoodLookup() {
         onChange={(next) => setSample(next as keyof typeof LOOKUP_STATES)}
       />
     </View>
+  );
+}
+
+function CustomFoodForm() {
+  const showToast = useToast();
+
+  return (
+    <CustomFoodFormView
+      submitLabel="Create Food"
+      saveErrorFallback="Unable to create custom food. Check your connection and try again."
+      // The kit saves nothing over the network.
+      onSubmit={async (body) => ({
+        data: {
+          ...body,
+          brand: body.brand ?? null,
+          barcode: body.barcode ?? null,
+          id: 'kit-food',
+          created_at: '2026-12-25T08:00:00Z',
+          updated_at: '2026-12-25T08:00:00Z',
+        },
+      })}
+      onCancel={() => showToast({ message: 'Returns to Foods' })}
+      onSuccess={(food) => showToast({ message: `${food.name} saved` })}
+    />
   );
 }
 
@@ -1880,6 +2008,26 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Search, barcode lookup, Custom Foods, and Open Food Facts results kept independent.',
     Body: FoodLookup,
+  },
+  {
+    title: 'Custom food form',
+    description: 'The fields of a private food, per 100 g. Here it saves nothing.',
+    Body: CustomFoodForm,
+  },
+  {
+    title: 'Saved meal food picker',
+    description: 'The sheet for adding a food to a saved meal. Here it searches sample foods.',
+    Body: SavedMealFoodPicker,
+  },
+  {
+    title: 'Saved meal items',
+    description: 'Live macro totals and the foods of a saved meal, with reorder and remove.',
+    Body: SavedMealItems,
+  },
+  {
+    title: 'Saved meal editor',
+    description: 'The whole create and edit form of a saved meal. Here it saves nothing.',
+    Body: SavedMealEditorPreview,
   },
 ];
 
