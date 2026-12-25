@@ -242,7 +242,7 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 
 - Four sections and one action in the center: `Today`, `Workouts`, quick log, `Nutrition`, `Profile`. The `Today` section is the existing `home` route.
 - Pill `68` high, up to `440` wide, above the safe area. A short light on the top edge moves to the active section.
-- The center action opens a sheet to log food or start a workout. Food opens on the meal that fits the hour in `profiles.timezone`: breakfast `05–10`, lunch `11–15`, dinner `18–22`, snacks at any other hour. The user can change it.
+- The center action opens a sheet to log food or start a workout. Food opens on the meal that fits the hour in `profiles.timezone`: breakfast `05–10`, lunch `11–15`, dinner `18–22`, snacks at any other hour. The user can change it. The food view offers search, barcode scan, one-tap Saved Meals, and copying yesterday's same meal when present.
 - From `960px` the dock is a vertical bar on the left, and the light runs along its left edge.
 - **Reserved space:** the dock never covers content. It reserves its height at the bottom, or its width on the left from `960px`, on every screen, including those not yet migrated. The reserved area shows the screen background.
 - Where the dock is hidden today, it stays hidden.

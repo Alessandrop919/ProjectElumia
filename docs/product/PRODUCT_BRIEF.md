@@ -80,7 +80,7 @@ No unapproved domain module, entity, or workflow outside the active approved sco
 ### 3.4 Post-Login Application Shell, Generated Avatar, and Space Theme Personalization (`V1.1` / `US-0002` & `US-0003`)
 
 - **First Light (`US-0029`):** [DESIGN_SYSTEM.md](../designs/DESIGN_SYSTEM.md) decides the look of every screen. Names of Observatory components elsewhere in this brief (`ObservatoryCard`, `TelemetryTag`, `Constellation Workout Map`, `Precision Dock`, `[pr: ★]`) identify features already delivered, not their look.
-- **Unified cross-platform dock:** Authenticated, onboarded users on iOS, Android, and Web navigate through one dock: at the bottom on phones, vertical on the left on wide screens. It has four sections, `Today` (the `Home` screen), `Workouts`, `Nutrition`, and `Profile`, and a central action to log food or start a workout. The place of `Habits` is decided in `US-0006`. `Home` is the default post-login and post-onboarding landing screen.
+- **Unified cross-platform dock:** Authenticated, onboarded users on iOS, Android, and Web navigate through one dock: at the bottom on phones, vertical on the left on wide screens. It has four sections, `Today` (the `Home` screen), `Workouts`, `Nutrition`, and `Profile`, and a central action to log food or start a workout. In `Food` mode, the quick-log sheet also offers one-tap shortcuts for the user's Saved Meals and for copying the previous day's entries from the same meal slot, using the existing diary and saved-meal APIs. The place of `Habits` is decided in `US-0006`. `Home` is the default post-login and post-onboarding landing screen.
 - **Authenticated `Home` screen (`US-0030`):** Shows today on one screen: the date and the avatar, which opens `Profile`; calories and macros against the daily targets; the four meals of today with a direct action to log food in each; the next workout; and the week, with the alignment score, one moon phase for each day, and the training totals of `US-0004`. The three pillars, the formula, and the weekly targets are on the `Weekly Briefing`. Account details and preferences are on `Profile`.
 - **Next workout on `Home`:** The app proposes the least recently used template among those already used, or the first one created if none was used. After a session today it shows that session instead. This is a shortcut, not a training plan: nothing is scheduled or stored.
 - **Automatic illustrated avatar generation (DiceBear):** First-time onboarding remains fast and unchanged; upon profile creation (`PUT /v1/me/profile`), the backend automatically assigns a DiceBear `9.x` PNG avatar URL stored in `app.profiles.avatar_url` (with deterministic backfill for existing profiles). From `Profile`, users can switch among a curated whitelist of approved DiceBear styles and trigger "Regenerate" (new seed). FastAPI strictly validates/constructs `avatar_url` against the approved DiceBear whitelist (rejecting arbitrary external URLs), and the client renders a deterministic local initials fallback if offline or if image loading fails.
@@ -135,9 +135,9 @@ Samsung Health offers no cloud API to third parties: Galaxy Watch data reaches o
   - **RLS-isolated custom foods:** Authenticated users can create, update, and delete private custom foods isolated per user via PostgreSQL `FORCE ROW LEVEL SECURITY` (following the custom-exercise ownership pattern of `US-0004`).
 - **Cross-platform barcode lookup:** Native iOS and Android provide camera barcode scanning via `expo-camera`; Web provides text search plus manual `EAN`/`UPC` code entry.
 - **Saved Meals (`Meal Templates`):** Users create, edit, and delete private reusable lists of foods with predefined gram amounts (`g`), from scratch or from an already-logged meal slot. Applying a Saved Meal to a day and slot inserts an **independent, editable copy**; editing or deleting a Saved Meal never alters past diary logs (following the independent-copy principle of `US-0005`).
-- **Precision Dock `Nutrition` tab & `Home` Daily Summary:**
-  - Adds the `Nutrition` tab to the `(app)` Precision Dock (`Home · Workouts · Nutrition · Profile`).
-  - Adds a **Daily Macro/Calorie Summary** `ObservatoryCard` on `Home` showing today's (`profiles.timezone`) calories and macros against manual targets with direct navigation into `Nutrition`.
+- **`Nutrition` section & `Home` daily summary:**
+  - Reached from the `Nutrition` section of the dock, with `Diary`, `Meals`, and `Foods` views rebuilt in First Light (`US-0032`).
+  - `Home` shows today's (`profiles.timezone`) calories and macros against manual targets with direct navigation into `Nutrition` (`US-0030`).
 - **Approved dependencies:** `expo-camera` in `apps/mobile/` (`US-0020`, gated to story execution after technical design approval; `apps/api/` reuses existing `httpx` unless an approved design/ADR specifies otherwise).
 
 ### 3.9 Workout Insights (Planned — `US-0024`, `US-0025`, `US-0026`, `US-0027`)
@@ -281,6 +281,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0029: First Light Design System Foundations](../requirements/user-stories/US-0029-first-light-foundations.md) (`Ready`)
   - [US-0030: First Light Home](../requirements/user-stories/US-0030-first-light-home.md) (`Ready`)
   - [US-0031: First Light Weekly Briefing](../requirements/user-stories/US-0031-first-light-weekly-briefing.md) (`Ready`)
+  - [US-0032: First Light Nutrition](../requirements/user-stories/US-0032-first-light-nutrition.md) (`Ready`)
 - **Design Documents:**
   - [Design System: First Light](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

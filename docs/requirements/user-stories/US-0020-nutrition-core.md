@@ -1,6 +1,6 @@
 # US-0020: Nutrition Core & Saved Meals
 
-> **Note (Partially Superseded):** The content and layout of `Home` in AC-10 are replaced by [US-0030](US-0030-first-light-home.md). Data, rules, and endpoints are unchanged.
+> **Note (Partially Superseded):** The content and layout of `Home` in AC-10 are replaced by [US-0030](US-0030-first-light-home.md). The look and layout of the `Nutrition` screens and sheets in AC-3 and AC-6 through AC-10 are replaced by [US-0032](US-0032-first-light-nutrition.md). Data, validation rules, snapshot immutability, routes, and endpoints are unchanged.
 
 - **ID:** `US-0020`
 - **Tracking Issue:** `#144`
