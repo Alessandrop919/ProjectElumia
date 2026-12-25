@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
@@ -377,6 +378,39 @@ function Dialogs() {
   );
 }
 
+const SHEET_ROWS = Array.from({ length: 24 }, (_, index) => `Food ${index + 1}`);
+
+function Sheets() {
+  const { palette } = useTheme().firstLight;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-sheet-open"
+        variant="secondary"
+        label="Open sheet"
+        onPress={() => setOpen(true)}
+      />
+      <BottomSheet testID="kit-sheet" visible={open} label="Quick log" onClose={() => setOpen(false)}>
+        <TextField
+          testID="kit-sheet-field"
+          label="Search foods"
+          clearable
+          value={query}
+          onChangeText={setQuery}
+        />
+        {SHEET_ROWS.map((row) => (
+          <Text key={row} style={[TYPE_ROLES.body, { color: palette.ink }]}>
+            {row}
+          </Text>
+        ))}
+      </BottomSheet>
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -433,6 +467,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Dialog',
     description: 'Only for actions that lose data. The safe action comes first.',
     Body: Dialogs,
+  },
+  {
+    title: 'Bottom sheet',
+    description: 'Closes by dragging the handle, the backdrop, Back, or Escape. Centered from 960px.',
+    Body: Sheets,
   },
 ];
 
