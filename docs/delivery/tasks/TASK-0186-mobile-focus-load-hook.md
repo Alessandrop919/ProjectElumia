@@ -3,7 +3,7 @@
 - **ID:** `TASK-0186`
 - **Tracking Issue:** `#290`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `In Progress` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~130 lines`
@@ -43,4 +43,4 @@ Give screens one hook, `useFocusLoad`, for the loading logic now repeated in the
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (one Should fix, missing assertion on the offline error, resolved).
