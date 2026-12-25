@@ -3,7 +3,7 @@
 - **ID:** `TASK-0201`
 - **Tracking Issue:** `#309`
 - **Parent User Story:** `US-0031` (`#303`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0196`
 - **Size estimate:** `3 files / ~230 lines`
@@ -43,4 +43,5 @@ Build the sheet that edits the two weekly targets. `BottomSheet` gains an option
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (2 rounds; missing README entry and backdrop disabled state fixed).
+- Deviations to assess: the sheet has an accessible name but no visible title; Save does nothing when the profile has no `display_name`; the sheet file also exports `TargetsFormSheet`, used by the kit without an account.

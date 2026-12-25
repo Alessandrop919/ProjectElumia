@@ -18,8 +18,8 @@ export default function AppGroupLayout() {
   const dockLayout = useDockLayout();
   const [quickLogVisible, setQuickLogVisible] = useState(false);
   const segments: readonly string[] = useSegments();
-  // Only `Home` itself is a First Light screen: its briefing keeps the old background.
-  const sky = segments[1] === 'home' && segments.length === 2;
+  // Every screen of the `home` stack is a First Light screen.
+  const sky = segments[1] === 'home';
 
   return (
     // The dock has no background: this one shows in the space it reserves.

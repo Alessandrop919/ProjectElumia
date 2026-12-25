@@ -11,7 +11,7 @@ import AuthCallbackScreen from '@/app/(auth)/callback';
 import ResetPasswordScreen from '@/app/(auth)/reset-password';
 import ProfileSetupScreen from '@/app/(onboarding)/profile-setup';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
-import { BriefingTargetsModal } from '@/features/observatory/BriefingTargetsModal';
+import { BriefingTargetsSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES, DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
@@ -784,7 +784,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       });
     });
 
-    it('keeps unsaved edits and picks up new targets when the briefing modal saves', async () => {
+    it('keeps unsaved edits and picks up new targets when the briefing sheet saves', async () => {
       const savedByModal: MeResponse = {
         ...COMPLETED_ME,
         profile: {
@@ -807,7 +807,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await render(
         <TestProviders>
           <ProfileScreen />
-          <BriefingTargetsModal onClose={jest.fn()} onSaved={jest.fn()} />
+          <BriefingTargetsSheet visible onClose={jest.fn()} onSaved={jest.fn()} />
         </TestProviders>,
       );
       await waitFor(() => {
