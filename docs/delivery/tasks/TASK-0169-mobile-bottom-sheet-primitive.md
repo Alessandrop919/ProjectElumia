@@ -3,7 +3,7 @@
 - **ID:** `TASK-0169`
 - **Tracking Issue:** `#265`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0160, TASK-0163`
 - **Size estimate:** `2 files / ~260 lines`
@@ -43,4 +43,5 @@ Build the component: bottom sheet. Values and behavior are those of DESIGN_SYSTE
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2). Resolved: web called a focused-field method that react-native-web does not have.
+- Deviations to assess: drag closes over `120` distance or `800`/s velocity (DESIGN_SYSTEM.md gives no values); `onClose` is called at most once per opening, so later dismissals are ignored while the parent keeps `visible` true.

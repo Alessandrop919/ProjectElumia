@@ -3,7 +3,7 @@
 - **ID:** `TASK-0167`
 - **Tracking Issue:** `#263`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0160, TASK-0163`
 - **Size estimate:** `2 files / ~150 lines`
@@ -41,4 +41,4 @@ Build the component: segmented control. Values and behavior are those of DESIGN_
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2). Resolved: the label of a pressed, unselected segment fell below 4.5:1. Deferred (nice to have): share the radio keyboard code with `ChipGroup`.

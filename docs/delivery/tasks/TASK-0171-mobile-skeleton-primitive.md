@@ -3,7 +3,7 @@
 - **ID:** `TASK-0171`
 - **Tracking Issue:** `#267`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0161`
 - **Size estimate:** `2 files / ~70 lines`
@@ -41,4 +41,4 @@ Build the component: skeleton. Values and behavior are those of DESIGN_SYSTEM.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`, no findings.

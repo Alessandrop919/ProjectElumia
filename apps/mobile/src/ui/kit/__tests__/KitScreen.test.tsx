@@ -60,7 +60,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field', 'Stepper', 'Chips']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 

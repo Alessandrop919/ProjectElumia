@@ -6,11 +6,16 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
+import { Dialog } from '@/ui/primitives/Dialog';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
+import { useToast } from '@/ui/primitives/Toast';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -319,6 +324,136 @@ function Chips() {
   );
 }
 
+const RANGES: SegmentOptions = [
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year', disabled: true },
+];
+
+function Segments() {
+  const [range, setRange] = useState('week');
+
+  return (
+    <View style={styles.roles}>
+      <SegmentedControl
+        testID="kit-segments"
+        label="Range"
+        options={RANGES}
+        value={range}
+        onChange={setRange}
+      />
+      <SegmentedControl
+        testID="kit-segments-disabled"
+        label="Range, disabled"
+        disabled
+        options={RANGES}
+        value="month"
+        onChange={noop}
+      />
+    </View>
+  );
+}
+
+function Dialogs() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-dialog-open"
+        variant="secondary"
+        label="Open dialog"
+        onPress={() => setOpen(true)}
+      />
+      <Dialog
+        testID="kit-dialog"
+        visible={open}
+        title="Discard this workout?"
+        message="The sets you entered have not been saved."
+        cancelLabel="Keep going"
+        confirmLabel="Discard"
+        onCancel={close}
+        onConfirm={close}
+      />
+    </View>
+  );
+}
+
+const SHEET_ROWS = Array.from({ length: 24 }, (_, index) => `Food ${index + 1}`);
+
+function Sheets() {
+  const { palette } = useTheme().firstLight;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-sheet-open"
+        variant="secondary"
+        label="Open sheet"
+        onPress={() => setOpen(true)}
+      />
+      <BottomSheet testID="kit-sheet" visible={open} label="Quick log" onClose={() => setOpen(false)}>
+        <TextField
+          testID="kit-sheet-field"
+          label="Search foods"
+          clearable
+          value={query}
+          onChangeText={setQuery}
+        />
+        {SHEET_ROWS.map((row) => (
+          <Text key={row} style={[TYPE_ROLES.body, { color: palette.ink }]}>
+            {row}
+          </Text>
+        ))}
+      </BottomSheet>
+    </View>
+  );
+}
+
+function Toasts() {
+  const showToast = useToast();
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-toast-plain"
+        variant="secondary"
+        label="Show toast"
+        onPress={() => showToast({ message: 'Workout saved' })}
+      />
+      <Button
+        testID="kit-toast-undo"
+        variant="secondary"
+        label="Show toast with Undo"
+        onPress={() =>
+          showToast({
+            message: 'Greek yogurt added to breakfast',
+            action: {
+              label: 'Undo',
+              onPress: () => showToast({ message: 'Greek yogurt removed' }),
+            },
+          })
+        }
+      />
+    </View>
+  );
+}
+
+function Skeletons() {
+  return (
+    <SkeletonGroup testID="kit-skeleton" label="Loading" style={styles.skeleton}>
+      <Skeleton width={64} height={64} />
+      <View style={styles.skeletonLines}>
+        <Skeleton width="70%" height={18} radius="pill" />
+        <Skeleton width="45%" height={14} radius="pill" />
+      </View>
+    </SkeletonGroup>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -365,6 +500,32 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Chips',
     description: 'A row of pills with one selected. The selected chip is lit.',
     Body: Chips,
+  },
+  {
+    title: 'Segmented control',
+    description: 'Two to four equal segments in one pill. The selection slides to the choice.',
+    Body: Segments,
+  },
+  {
+    title: 'Dialog',
+    description: 'Only for actions that lose data. The safe action comes first.',
+    Body: Dialogs,
+  },
+  {
+    title: 'Bottom sheet',
+    description: 'Closes by dragging the handle, the backdrop, Back, or Escape. Centered from 960px.',
+    Body: Sheets,
+  },
+  {
+    title: 'Toast',
+    description:
+      'One at a time, for four seconds, announced politely. It stays while it has focus.',
+    Body: Toasts,
+  },
+  {
+    title: 'Skeleton',
+    description: 'Shapes of the coming content. Static, with no shimmer.',
+    Body: Skeletons,
   },
 ];
 
@@ -503,6 +664,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    gap: SPACING.md,
+  },
+  skeleton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
+  skeletonLines: {
+    flex: 1,
     gap: SPACING.md,
   },
   roles: {
