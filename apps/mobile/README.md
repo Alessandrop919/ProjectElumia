@@ -24,7 +24,7 @@ Governed by [ADR-0002](../../docs/architecture/adr/ADR-0002-session-persistence-
   - `src/features/home/` — `DaySection.tsx`, `MealsSection.tsx`, `WorkoutSection.tsx`, `WeekSection.tsx` (data by props), `next-template.ts`.
   - `src/features/nutrition/` — `DiaryPanel.tsx`, `EditDiaryEntryModal.tsx`, `CustomFoodsPanel.tsx`, `CustomFoodForm.tsx`, `SavedMealsPanel.tsx`, `SavedMealEditor.tsx`, `BarcodeScannerView.{native,web}.tsx`, `BarcodeScannerView.d.ts`, `formatting.ts`, `open-nutrition-diary.ts`.
   - `src/features/health/` — `useSamsungImport.ts`, `chunk-plan.ts`, `resume-store.ts`, `export-zip.ts`, `IntegrationsScreen.tsx`, `ConsentScreen.tsx`, `ExternalActivityDetail.tsx`.
-  - `src/features/observatory/` — `AlignmentRing.tsx`, `WeeklyBriefingView.tsx`, `BriefingTargetsModal.tsx`.
+  - `src/features/observatory/` — `AlignmentRing.tsx`, `WeeklyBriefingView.tsx`, `BriefingTargetsModal.tsx`, `DayPicker.tsx` and `week-text.ts` (day moons and week texts, shared with the `Home` week section), `ScoreSection.tsx`, `PillarsSection.tsx`, and `DaysSection.tsx` (First Light briefing score, pillars, and days, data by props, shown only in the kit).
   - `src/components/` — `Button.tsx`, `ElumiaLogo.tsx`, `ScreenContainer.tsx`, `ObservatoryCard.tsx`, `SelectField.tsx`, `UserAvatar.tsx`, `ErrorBanner.tsx`, `FormField.tsx`, `SegmentedControl.tsx`, `TelemetryTag.tsx` (10 primitives total).
 
 ## Invariants

@@ -15,6 +15,7 @@ import { MealsSection } from '@/features/home/MealsSection';
 import { WeekSection } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
+import { monthDayText, weekdayOf } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
 import { useFocusLoad } from '@/lib/useFocusLoad';
@@ -31,27 +32,10 @@ const loadBriefing = () => getWeeklyObservatoryBriefing({ client: apiClient });
 const loadSummary = () => getWorkoutSummary({ client: apiClient });
 const loadTemplates = () => listWorkoutTemplates({ client: apiClient });
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 /** Today in `timeZone`, such as "Friday, 25 December". */
 function dateText(now: Date, timeZone: string | null | undefined) {
-  // `YYYY-MM-DD` read as UTC, so no time zone can move it again.
-  const day = new Date(`${quickLogMoment(now, timeZone).date}T00:00:00Z`);
-  return `${WEEKDAYS[day.getUTCDay()]}, ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+  const { date } = quickLogMoment(now, timeZone);
+  return `${weekdayOf(date)}, ${monthDayText(date)}`;
 }
 
 export default function HomeScreen() {

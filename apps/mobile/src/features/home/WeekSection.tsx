@@ -7,19 +7,18 @@ import type {
   WorkoutSummaryResponse,
 } from '@elumia/api-client';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { DayPicker } from '@/features/observatory/DayPicker';
+import { changeText, sleepText, weekdayOf } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
-import { MoonPhase } from '@/ui/celestial/MoonPhase';
 import { Button } from '@/ui/primitives/Button';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { GEOLOGICA, TYPE_ROLES } from '@/ui/tokens/typography';
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** The part of a briefing day that the section reads. */
 export type WeekDay = Pick<BriefingDayResponse, 'date' | 'status' | 'alignment_score'> & {
@@ -65,26 +64,17 @@ export interface WeekSectionProps {
   onOpenSession: (sessionId: string) => void;
 }
 
-/** `date` is `YYYY-MM-DD`, so it is read as UTC and no time zone can move it. */
-const weekdayOf = (date: string) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
-
-function changeText(delta: number) {
-  if (delta === 0) return 'no change';
-  return delta > 0 ? `up ${delta}` : `down ${-delta}`;
-}
-
 /** Score, workouts, calories, and sleep of a day; what is missing is left out. */
 function noteOf(day: WeekDay) {
   if (day.status === 'future') return 'Not here yet';
   const { alignment_score: score, nutrition, recovery } = day;
-  const sleep = recovery.sleep_minutes === null ? null : Math.round(recovery.sleep_minutes);
   const details = [
     ...day.workouts.map(({ title }) => title),
     nutrition.entry_count > 0 &&
       `${Math.round(nutrition.consumed.calories_kcal).toLocaleString('en-US')} kcal${
         day.status === 'in_progress' ? ' so far' : ''
       }`,
-    sleep !== null && `${Math.floor(sleep / 60)}h ${String(sleep % 60).padStart(2, '0')}m sleep`,
+    recovery.sleep_minutes !== null && sleepText(recovery.sleep_minutes),
   ]
     .filter(Boolean)
     .join(', ');
@@ -99,59 +89,6 @@ function amountOf(session: LastSessionSummary, unitSystem: UnitSystem) {
     return formatDistance(session.total_distance_km, unitSystem);
   }
   return null;
-}
-
-function DayMoon({
-  day,
-  selected,
-  onPress,
-}: {
-  day: WeekDay;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  const { palette, derived } = useTheme().firstLight;
-  const { focusVisible, focusProps } = useFocusVisible();
-  const name = weekdayOf(day.date);
-  const today = day.status === 'in_progress';
-  const future = day.status === 'future';
-  const score = day.alignment_score === null ? 'no score' : `score ${day.alignment_score} out of 100`;
-  const label = `${name}, ${future ? 'not here yet' : `${today ? 'today, ' : ''}${score}`}`;
-
-  return (
-    <Pressable
-      testID={`home-week-day-${day.date}`}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      // A toggle button on the web; native has no "pressed" state.
-      {...(Platform.OS === 'web' ? { 'aria-pressed': selected } : { 'aria-selected': selected })}
-      onPress={onPress}
-      {...focusProps}
-      style={({ pressed }) => [
-        styles.day,
-        // The frame marks the selected day, so it does not depend on color.
-        { borderColor: selected ? derived.lineStrong : 'transparent' },
-        selected && { backgroundColor: derived.glass },
-        pressed && { backgroundColor: derived.pressed },
-        focusVisible && focusRing(palette.ink),
-      ]}
-    >
-      <MoonPhase
-        score={day.alignment_score}
-        day={future ? 'future' : today ? 'today' : 'past'}
-      />
-      <Text
-        style={[
-          TYPE_ROLES.caption,
-          selected
-            ? [styles.selectedLetter, { color: palette.ink }]
-            : { color: palette.inkSecondary },
-        ]}
-      >
-        {name[0]}
-      </Text>
-    </Pressable>
-  );
 }
 
 export function WeekSection({
@@ -217,16 +154,12 @@ export function WeekSection({
         />
         {week ? (
           <>
-            <View role="group" aria-label="Alignment by day" style={styles.days}>
-              {week.days.map((day) => (
-                <DayMoon
-                  key={day.date}
-                  day={day}
-                  selected={day === selected}
-                  onPress={() => setPicked(day === today ? null : day.date)}
-                />
-              ))}
-            </View>
+            <DayPicker
+              testIDPrefix="home-week-day"
+              days={week.days}
+              selectedDate={selected?.date}
+              onSelect={(date) => setPicked(date === today?.date ? null : date)}
+            />
             {selected && (
               <Text
                 testID="home-week-day-note"
@@ -332,23 +265,6 @@ const styles = StyleSheet.create({
   },
   block: {
     gap: SPACING.md,
-  },
-  // Seven targets of 44 fit a 390px screen; a narrower one wraps them.
-  days: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  day: {
-    flexGrow: 1,
-    flexBasis: MIN_TOUCH_TARGET,
-    minWidth: MIN_TOUCH_TARGET,
-    minHeight: MIN_TOUCH_TARGET,
-    alignItems: 'center',
-    gap: SPACING.xs,
-    paddingVertical: SPACING.sm,
-    borderWidth: LINE_WIDTH,
-    borderRadius: RADIUS.control,
-    ...NO_OUTLINE,
   },
   selectedLetter: {
     fontFamily: GEOLOGICA.medium,

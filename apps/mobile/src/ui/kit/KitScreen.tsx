@@ -17,6 +17,9 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
+import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
+import { ScoreSection } from '@/features/observatory/ScoreSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
@@ -1187,6 +1190,218 @@ function Week() {
   );
 }
 
+const off = { score: null, effective_weight_pct: 0 };
+const SCORE_WEEK = {
+  alignment_score: 80,
+  delta_vs_previous_week: 6,
+  is_current_week: true,
+  training: { score: 75, effective_weight_pct: 40 },
+  nutrition: { score: 82, effective_weight_pct: 35 },
+  recovery: { score: 86, effective_weight_pct: 25 },
+};
+const NO_SCORE_WEEK = {
+  alignment_score: null,
+  delta_vs_previous_week: null,
+  is_current_week: true,
+  training: off,
+  nutrition: off,
+  recovery: off,
+};
+const SCORE_STATES = {
+  scored: { label: 'With a score', data: SCORE_WEEK },
+  first: {
+    label: 'One pillar, no previous week',
+    data: {
+      ...SCORE_WEEK,
+      delta_vs_previous_week: null,
+      training: { score: 80, effective_weight_pct: 100 },
+      nutrition: off,
+      recovery: off,
+    },
+  },
+  empty: { label: 'Empty week', data: NO_SCORE_WEEK },
+  past: { label: 'Empty past week', data: { ...NO_SCORE_WEEK, is_current_week: false } },
+};
+
+function BriefingScore() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof SCORE_STATES>('scored');
+
+  return (
+    <View style={styles.roles}>
+      <ScoreSection
+        data={SCORE_STATES[sample].data}
+        onLogWorkout={() => showToast({ message: 'Opens a new workout' })}
+        onLogFood={() => showToast({ message: 'Opens food search' })}
+      />
+      <ChipGroup
+        testID="kit-score-state"
+        label="Score state"
+        options={Object.entries(SCORE_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof SCORE_STATES)}
+      />
+    </View>
+  );
+}
+
+const PILLARS_WEEK: PillarsData = {
+  training: {
+    ...off,
+    score: 75,
+    sessions_count: 3,
+    weekly_workout_target: 4,
+    total_volume_kg: 14280,
+    total_distance_km: 5.2,
+    pr_count: 2,
+  },
+  nutrition: {
+    ...off,
+    score: 82,
+    targets_configured: true,
+    logged_days: 4,
+    elapsed_days: 4,
+    avg_calories_kcal: 2380,
+    target_calories_kcal: 2230,
+    avg_protein_g: 124,
+    target_protein_g: 150,
+  },
+  recovery: {
+    ...off,
+    score: 86,
+    sleep: { ...off, days_count: 5, avg_minutes: 377 },
+    hrv: { ...off, score: 90, days_count: 5, avg_ms: 51, baseline_ms: 48 },
+    steps: { ...off, days_count: 4, avg_steps: 6943, daily_step_target: 8000 },
+  },
+  days: [],
+};
+const NO_WATCH: PillarsData['recovery'] = {
+  ...off,
+  sleep: { ...off, days_count: 0, avg_minutes: null },
+  hrv: { ...off, days_count: 0, avg_ms: null, baseline_ms: null },
+  steps: { ...off, days_count: 0, avg_steps: null, daily_step_target: 8000 },
+};
+const PILLARS_STATES: Record<'full' | 'building' | 'empty', { label: string; data: PillarsData }> = {
+  full: { label: 'Full week', data: PILLARS_WEEK },
+  building: {
+    label: 'HRV baseline building',
+    data: {
+      ...PILLARS_WEEK,
+      recovery: { ...PILLARS_WEEK.recovery, hrv: NO_WATCH.hrv },
+      days: [{ recovery: { hrv_ms: 51, sleep_minutes: 377, steps: 6943 } }],
+    },
+  },
+  empty: {
+    label: 'No data, no targets',
+    data: {
+      training: {
+        ...PILLARS_WEEK.training,
+        score: null,
+        sessions_count: 0,
+        total_volume_kg: 0,
+        total_distance_km: 0,
+        pr_count: 0,
+      },
+      nutrition: {
+        ...off,
+        targets_configured: false,
+        logged_days: 0,
+        elapsed_days: 1,
+        avg_calories_kcal: null,
+        target_calories_kcal: null,
+        avg_protein_g: null,
+        target_protein_g: null,
+      },
+      recovery: NO_WATCH,
+      days: [],
+    },
+  },
+};
+
+function BriefingPillars() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof PILLARS_STATES>('full');
+
+  return (
+    <View style={styles.roles}>
+      <PillarsSection
+        data={PILLARS_STATES[sample].data}
+        unitSystem="metric"
+        onSetTargets={() => showToast({ message: 'Opens the nutrition targets' })}
+        onConnectRecovery={() => showToast({ message: 'Opens the integrations' })}
+      />
+      <ChipGroup
+        testID="kit-pillars-state"
+        label="Pillars state"
+        options={Object.entries(PILLARS_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof PILLARS_STATES)}
+      />
+    </View>
+  );
+}
+
+const DAYS_WEEK: DaysData['days'] = [
+  { date: '2026-12-21', score: 93, sleep: 432, hrv: 51, steps: 8120, workout: 'Push day' },
+  { date: '2026-12-22', score: 71, sleep: 360, hrv: 49, steps: 6400, workout: null },
+  { date: '2026-12-23', score: 88, sleep: 390, hrv: 55, steps: 9050, workout: 'Run' },
+  { date: '2026-12-24', score: null, sleep: null, hrv: null, steps: null, workout: null },
+  { date: '2026-12-25', score: 98, sleep: 400, hrv: 53, steps: 2310, workout: 'Leg day' },
+  { date: '2026-12-26', score: null, sleep: null, hrv: null, steps: null, workout: null },
+  { date: '2026-12-27', score: null, sleep: null, hrv: null, steps: null, workout: null },
+].map(({ date, score, sleep, hrv, steps, workout }) => {
+  const today = date === '2026-12-25';
+  return {
+    date,
+    status: date > '2026-12-25' ? 'future' : today ? 'in_progress' : 'completed',
+    alignment_score: score,
+    training_score: null,
+    nutrition_score: null,
+    recovery_score: null,
+    workouts: workout
+      ? [
+          {
+            id: date,
+            title: workout,
+            duration_seconds: 3480,
+            modalities: ['strength'],
+            pr_count: today ? 1 : 0,
+          },
+        ]
+      : [],
+    external_activities:
+      date === '2026-12-23'
+        ? [{ record_id: 'walk', activity_type: 'walking', duration_seconds: 1440 }]
+        : [],
+    nutrition: {
+      entry_count: score === null ? 0 : 3,
+      consumed: {
+        calories_kcal: score === null ? 0 : 2180,
+        protein_g: score === null ? 0 : 142,
+        carbs_g: 0,
+        fat_g: 0,
+      },
+    },
+    recovery: { sleep_minutes: sleep, hrv_ms: hrv, steps, steps_counted: !today },
+  };
+});
+
+function BriefingDays() {
+  const showToast = useToast();
+
+  return (
+    <View style={styles.roles}>
+      <DaysSection
+        data={{ days: DAYS_WEEK, nutrition: { targets_configured: true } }}
+        onOpenWorkout={() => showToast({ message: 'Opens the workout' })}
+        onOpenExternalActivity={() => showToast({ message: 'Opens the activity' })}
+        onOpenHistory={() => showToast({ message: 'Opens the workout history' })}
+        onOpenDiary={(date) => showToast({ message: `Opens the diary of ${date}` })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1369,6 +1584,24 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The alignment score with a moon per day, then the training totals. Choose a day to read it.',
     Body: Week,
+  },
+  {
+    title: 'Briefing score',
+    description:
+      'The weekly score, its change, and the pillar weights, or what to log in a week without one.',
+    Body: BriefingScore,
+  },
+  {
+    title: 'Briefing pillars',
+    description:
+      'The score and details of the three pillars, or the action that fills what is missing.',
+    Body: BriefingPillars,
+  },
+  {
+    title: 'Briefing days',
+    description:
+      'A moon per day, then the chosen day with its links. A day to come has a text and no links.',
+    Body: BriefingDays,
   },
 ];
 
