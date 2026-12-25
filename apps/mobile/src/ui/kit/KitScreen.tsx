@@ -12,6 +12,7 @@ import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
 import { useToast } from '@/ui/primitives/Toast';
@@ -441,6 +442,18 @@ function Toasts() {
   );
 }
 
+function Skeletons() {
+  return (
+    <SkeletonGroup testID="kit-skeleton" label="Loading" style={styles.skeleton}>
+      <Skeleton width={64} height={64} />
+      <View style={styles.skeletonLines}>
+        <Skeleton width="70%" height={18} radius="pill" />
+        <Skeleton width="45%" height={14} radius="pill" />
+      </View>
+    </SkeletonGroup>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -508,6 +521,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'One at a time, for four seconds, announced politely. It stays while it has focus.',
     Body: Toasts,
+  },
+  {
+    title: 'Skeleton',
+    description: 'Shapes of the coming content. Static, with no shimmer.',
+    Body: Skeletons,
   },
 ];
 
@@ -646,6 +664,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    gap: SPACING.md,
+  },
+  skeleton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.lg,
+    paddingTop: SPACING.sm,
+  },
+  skeletonLines: {
+    flex: 1,
     gap: SPACING.md,
   },
   roles: {
