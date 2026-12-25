@@ -18,6 +18,7 @@ import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { Logo } from '@/ui/primitives/Logo';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
@@ -706,6 +707,15 @@ function Empty() {
   );
 }
 
+function Logos() {
+  return (
+    <View style={styles.roles}>
+      <Logo testID="kit-logo" />
+      <Logo testID="kit-logo-mark" showWordmark={false} />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -819,6 +829,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Empty state',
     description: 'An orrery with no planets yet. Says what is missing and how to add it.',
     Body: Empty,
+  },
+  {
+    title: 'Logo',
+    description: 'A four-point star in ink, with or without the wordmark.',
+    Body: Logos,
   },
 ];
 
