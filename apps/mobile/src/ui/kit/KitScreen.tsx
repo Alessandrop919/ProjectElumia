@@ -23,6 +23,7 @@ import {
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
+import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
@@ -1659,6 +1660,30 @@ function FoodLookup() {
   );
 }
 
+function CustomFoodForm() {
+  const showToast = useToast();
+
+  return (
+    <CustomFoodFormView
+      submitLabel="Create Food"
+      saveErrorFallback="Unable to create custom food. Check your connection and try again."
+      // The kit saves nothing over the network.
+      onSubmit={async (body) => ({
+        data: {
+          ...body,
+          brand: body.brand ?? null,
+          barcode: body.barcode ?? null,
+          id: 'kit-food',
+          created_at: '2026-12-25T08:00:00Z',
+          updated_at: '2026-12-25T08:00:00Z',
+        },
+      })}
+      onCancel={() => showToast({ message: 'Returns to Foods' })}
+      onSuccess={(food) => showToast({ message: `${food.name} saved` })}
+    />
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1880,6 +1905,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Search, barcode lookup, Custom Foods, and Open Food Facts results kept independent.',
     Body: FoodLookup,
+  },
+  {
+    title: 'Custom food form',
+    description: 'The fields of a private food, per 100 g. Here it saves nothing.',
+    Body: CustomFoodForm,
   },
 ];
 
