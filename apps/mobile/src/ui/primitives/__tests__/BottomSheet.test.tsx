@@ -5,6 +5,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import * as Reanimated from 'react-native-reanimated';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import * as motion from '@/ui/motion';
 import { BottomSheet, type BottomSheetProps } from '@/ui/primitives/BottomSheet';
 import { deriveColors, PALETTES } from '@/ui/tokens';
 
@@ -99,6 +100,33 @@ describe('BottomSheet', () => {
     await drag(121, 0);
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the backdrop', () => fireEvent.press(screen.getByRole('button', { name: 'Close' }))],
+    ['a close request', () => fireEvent(screen.getByTestId('s'), 'requestClose')],
+    ['the screen reader escape', () => fireEvent(screen.getByTestId('s-root'), 'accessibilityEscape')],
+    ['a drag', () => drag(121, 0)],
+  ])('ignores %s while it cannot be dismissed, and closes by it later', async (_name, dismiss) => {
+    const { rerender } = await render(sheet({ dismissible: false }));
+
+    await dismiss();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await rerender(sheet());
+    await dismiss();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to rest after a blocked drag', async () => {
+    const moveTo = jest.spyOn(motion, 'moveTo');
+    await render(sheet({ dismissible: false }));
+    moveTo.mockClear();
+
+    await drag(400, 2000);
+
+    expect(moveTo).toHaveBeenCalledWith(0, 'selection');
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('can be closed again after it reopens', async () => {

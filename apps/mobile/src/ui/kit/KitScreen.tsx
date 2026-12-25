@@ -17,6 +17,7 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
 import { ScoreSection } from '@/features/observatory/ScoreSection';
@@ -1402,6 +1403,31 @@ function BriefingDays() {
   );
 }
 
+function BriefingTargets() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-targets-open"
+        variant="secondary"
+        label="Open targets"
+        onPress={() => setOpen(true)}
+      />
+      <TargetsFormSheet
+        visible={open}
+        onClose={close}
+        // The kit saves nothing: a valid Save only closes the sheet.
+        save={async () => {
+          close();
+          return null;
+        }}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1602,6 +1628,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'A moon per day, then the chosen day with its links. A day to come has a text and no links.',
     Body: BriefingDays,
+  },
+  {
+    title: 'Briefing targets',
+    description: 'The sheet with the two weekly targets. Here it saves nothing.',
+    Body: BriefingTargets,
   },
 ];
 

@@ -35,6 +35,11 @@ export interface BottomSheetProps {
    * then set `visible` to false.
    */
   onClose: () => void;
+  /**
+   * `false` blocks those four ways of closing, as while saving: `onClose` is not called, and a
+   * drag returns to rest. The parent can still set `visible` to false.
+   */
+  dismissible?: boolean;
   children: ReactNode;
   testID?: string;
 }
@@ -68,7 +73,14 @@ type WebTextInputState = {
 };
 
 // Focus needs no code here: see `Dialog.tsx`.
-export function BottomSheet({ visible, label, onClose, children, testID }: BottomSheetProps) {
+export function BottomSheet({
+  visible,
+  label,
+  onClose,
+  dismissible = true,
+  children,
+  testID,
+}: BottomSheetProps) {
   const { palette, derived } = useTheme().firstLight;
   const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
@@ -88,7 +100,7 @@ export function BottomSheet({ visible, label, onClose, children, testID }: Botto
   }, [visible, translateY]);
 
   const close = () => {
-    if (!closed.current) {
+    if (dismissible && !closed.current) {
       closed.current = true;
       onClose();
     }
@@ -104,6 +116,7 @@ export function BottomSheet({ visible, label, onClose, children, testID }: Botto
     onDeactivate: (event) => {
       const down = event.translationY;
       if (
+        dismissible &&
         !event.canceled &&
         down > 0 &&
         (down > CLOSE_DISTANCE || event.velocityY > CLOSE_VELOCITY)
@@ -209,6 +222,7 @@ export function BottomSheet({ visible, label, onClose, children, testID }: Botto
             testID={testID && `${testID}-backdrop`}
             accessibilityRole="button"
             accessibilityLabel="Close"
+            disabled={!dismissible}
             focusable={false}
             onPress={close}
             style={styles.backdrop}

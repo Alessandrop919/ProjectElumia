@@ -61,7 +61,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -107,6 +107,16 @@ describe('Kit screen', () => {
     expect(screen.getByTestId('kit-chips-Snacks')).toBeChecked();
     expect(screen.getByTestId('kit-chips-Dinner')).not.toBeChecked();
     expect(screen.getByTestId('kit-chips-disabled-Lunch')).toBeDisabled();
+  });
+
+  it('opens the targets sheet and closes it on a valid save, without an account', async () => {
+    await renderKit();
+
+    await fireEvent.press(screen.getByTestId('kit-targets-open'));
+    expect(screen.getByTestId('briefing-targets-workout-input')).toHaveProp('value', '4');
+    await fireEvent.press(screen.getByTestId('briefing-targets-save-button'));
+
+    expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
   });
 
   it('offers the ten themes as touch targets, with the active one checked', async () => {
