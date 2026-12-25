@@ -183,7 +183,7 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 | **Stepper** | Pill with minus, editable number and unit, plus | One tap moves one step. Holding for `420ms` repeats every `90ms`. The number can be typed, accepts a comma or a point, and is limited to its range on blur |
 | **Chip group** | Row of pills, one selected | Single choice, exposed as a radio group |
 | **Segmented control** | Equal segments in one pill | Two to four views of the same content. Options can be disabled |
-| **Bottom sheet** | `sheet` surface, `22` top radius, drag handle | Closes by drag, backdrop, Android Back, or Escape. Focus moves in and returns on close. From `960px` it is centered, up to `560px` wide |
+| **Bottom sheet** | `sheet` surface, `22` top radius, drag handle | Closes by drag, backdrop, Android Back, or Escape. Focus moves in and returns on close. From `960px` it is centered, up to `560px` wide. While it saves, it cannot be closed |
 | **Dialog** | `raised` surface, title, one sentence, two actions | Only for actions that lose data. The backdrop does not close it. The safe action comes first |
 | **Toast** | `raised` pill above the dock, optional action | One at a time, `4s`, announced politely. Stays while it has focus. `Undo` is preferred to a confirmation dialog |
 | **Skeleton** | Shapes of the coming content in `skeleton` | Static. Replaces full-screen spinners. The container is announced as busy |
