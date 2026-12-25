@@ -24,6 +24,7 @@ import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
 import { useToast } from '@/ui/primitives/Toast';
+import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -716,6 +717,41 @@ function Logos() {
   );
 }
 
+const DOCK_ROUTES = ['home', 'workouts', 'nutrition', 'profile'];
+const DOCK_TITLES = ['Home', 'Workouts', 'Nutrition', 'Profile'];
+const DOCK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+
+function Docks() {
+  const [index, setIndex] = useState(0);
+  const showToast = useToast();
+
+  // Both layouts share the section, with their own testIDs, and no navigator behind them.
+  const dockProps = (layout: DockLayout) =>
+    ({
+      layout,
+      state: { index, routes: DOCK_ROUTES.map((name) => ({ key: name, name })) },
+      descriptors: Object.fromEntries(
+        DOCK_ROUTES.map((name, i) => [
+          name,
+          {
+            options: { title: DOCK_TITLES[i], tabBarButtonTestID: `kit-${layout}-tab-${name}` },
+          },
+        ]),
+      ),
+      emitter: { emit: () => ({ defaultPrevented: false }) },
+      navigateToTab: (key: string) => setIndex(DOCK_ROUTES.indexOf(key)),
+      insets: DOCK_INSETS,
+      onQuickLog: () => showToast({ message: 'Quick log pressed' }),
+    }) as unknown as DockProps;
+
+  return (
+    <View style={styles.roles}>
+      <Dock {...dockProps('bottom')} />
+      <Dock {...dockProps('left')} />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -834,6 +870,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Logo',
     description: 'A four-point star in ink, with or without the wordmark.',
     Body: Logos,
+  },
+  {
+    title: 'Dock',
+    description:
+      'Four sections and one action. The light moves to the active one. A vertical bar from 960px.',
+    Body: Docks,
   },
 ];
 
