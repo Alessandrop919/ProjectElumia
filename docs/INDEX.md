@@ -44,6 +44,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0029: First Light Foundations | [US-0029-first-light-foundations.md](requirements/user-stories/US-0029-first-light-foundations.md) | Story: tokens, primitives, drawings, and shell of the First Light redesign |
 | US-0030: First Light Home | [US-0030-first-light-home.md](requirements/user-stories/US-0030-first-light-home.md) | Story: `Home` rebuilt with First Light: day, next workout, week, and meals |
 | US-0031: First Light Weekly Briefing | [US-0031-first-light-weekly-briefing.md](requirements/user-stories/US-0031-first-light-weekly-briefing.md) | Story: Weekly Briefing rebuilt with First Light: score, pillars, days, and targets |
+| US-0032: First Light Nutrition | [US-0032-first-light-nutrition.md](requirements/user-stories/US-0032-first-light-nutrition.md) | Story: Nutrition diary, lookup, scanner, saved meals, custom foods, targets, and quick-log shortcuts rebuilt with First Light |
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |

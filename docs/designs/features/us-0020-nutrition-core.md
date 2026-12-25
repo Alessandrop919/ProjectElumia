@@ -1,5 +1,7 @@
 # ProjectElumia US-0020 Technical Design: Nutrition Core & Saved Meals
 
+> **Note (Partially Superseded):** The Observatory look and layout in Sections 4.2–4.4 are replaced by [US-0030](../../requirements/user-stories/US-0030-first-light-home.md) and [US-0032](../../requirements/user-stories/US-0032-first-light-nutrition.md). Schema, `FORCE RLS`, Open Food Facts proxy (`ADR-0004`), barcode normalization, routes, and API contracts are unchanged.
+
 - **Author:** Alessandro Petrini
 - **Status:** Approved
 - **Date:** 2026-12-19

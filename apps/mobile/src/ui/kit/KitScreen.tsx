@@ -1,7 +1,11 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import type {
+  FoodCandidateResponse,
   LastSessionSummary,
   NutritionDailySummaryResponse,
+  NutritionDiaryDayResponse,
+  NutritionDiaryEntryResponse,
+  SavedMealSummaryResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
@@ -17,6 +21,9 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
+import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
+import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1428,6 +1435,134 @@ function BriefingTargets() {
   );
 }
 
+const KIT_LOG_FOOD: FoodCandidateResponse = {
+  source_type: 'open_food_facts',
+  custom_food_id: null,
+  off_code: '4006381333931',
+  food_name: 'Greek yogurt 0%',
+  brand: 'Fage',
+  barcode: '4006381333931',
+  calories_kcal_100g: 59,
+  protein_g_100g: 10.3,
+  carbs_g_100g: 3.6,
+  fat_g_100g: 0.4,
+};
+
+const KIT_LOG_FOOD_ENTRY: NutritionDiaryEntryResponse = {
+  id: 'kit-entry',
+  entry_date: '2026-12-25',
+  meal_slot: 'breakfast',
+  source_type: 'open_food_facts',
+  custom_food_id: null,
+  off_code: '4006381333931',
+  food_name: 'Greek yogurt 0%',
+  brand: 'Fage',
+  barcode: '4006381333931',
+  quantity_g: 100,
+  calories_kcal_100g: 59,
+  protein_g_100g: 10.3,
+  carbs_g_100g: 3.6,
+  fat_g_100g: 0.4,
+  consumed: { calories_kcal: 59, protein_g: 10.3, carbs_g: 3.6, fat_g: 0.4 },
+  created_at: '2026-12-25T08:00:00Z',
+  updated_at: '2026-12-25T08:00:00Z',
+};
+
+function LogFood() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-log-food-open"
+        variant="secondary"
+        label="Open log food"
+        onPress={() => setOpen(true)}
+      />
+      <LogFoodSheet
+        visible={open}
+        food={KIT_LOG_FOOD}
+        entryDate="2026-12-25"
+        initialSlot="breakfast"
+        onClose={close}
+        onLogged={close}
+        // The kit logs nothing over the network.
+        onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
+      />
+    </View>
+  );
+}
+
+const KIT_SAVED_MEAL: SavedMealSummaryResponse = {
+  id: 'kit-meal',
+  name: 'Morning oats bowl',
+  item_count: 2,
+  totals: { calories_kcal: 420, protein_g: 28, carbs_g: 52, fat_g: 10 },
+  created_at: '2026-12-25T08:00:00Z',
+  updated_at: '2026-12-25T08:00:00Z',
+};
+
+function makeKitAppliedDay(date: string, targetSlot: MealSlot): NutritionDiaryDayResponse {
+  return {
+    date,
+    today_date: '2026-12-25',
+    timezone: 'Europe/Rome',
+    targets_configured: false,
+    targets: null,
+    consumed: KIT_SAVED_MEAL.totals,
+    slots: MEAL_SLOTS.map(({ id }) => ({
+      meal_slot: id,
+      entries:
+        id === targetSlot
+          ? [
+              { ...KIT_LOG_FOOD_ENTRY, id: 'kit-applied-1', entry_date: date, meal_slot: id },
+              {
+                ...KIT_LOG_FOOD_ENTRY,
+                id: 'kit-applied-2',
+                food_name: 'Rolled oats',
+                entry_date: date,
+                meal_slot: id,
+              },
+            ]
+          : [],
+      subtotal:
+        id === targetSlot
+          ? KIT_SAVED_MEAL.totals
+          : { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+    })),
+  };
+}
+
+function ApplySavedMeal() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-apply-saved-meal-open"
+        variant="secondary"
+        label="Open apply saved meal"
+        onPress={() => setOpen(true)}
+      />
+      <ApplySavedMealSheet
+        visible={open}
+        meal={KIT_SAVED_MEAL}
+        defaultDate="2026-12-25"
+        defaultSlot="breakfast"
+        onClose={close}
+        onApplied={close}
+        // The kit applies and undoes nothing over the network.
+        onSubmit={async (_mealId, body) => ({
+          data: makeKitAppliedDay(body.entry_date, body.meal_slot),
+        })}
+        onUndoDelete={async () => ({ response: { ok: true, status: 204 } })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1633,6 +1768,16 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Briefing targets',
     description: 'The sheet with the two weekly targets. Here it saves nothing.',
     Body: BriefingTargets,
+  },
+  {
+    title: 'Log food',
+    description: 'The sheet for logging a food into a meal slot. Here it saves nothing.',
+    Body: LogFood,
+  },
+  {
+    title: 'Apply saved meal',
+    description: 'The sheet for applying a saved meal to a date and slot. Here it saves nothing.',
+    Body: ApplySavedMeal,
   },
 ];
 
