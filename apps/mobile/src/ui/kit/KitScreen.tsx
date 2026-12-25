@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DaySection } from '@/features/home/DaySection';
+import { type MealsDay, MealsSection } from '@/features/home/MealsSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
@@ -940,6 +941,67 @@ function Day() {
   );
 }
 
+const MEALS_SAMPLE: MealsDay = {
+  today_date: '2026-12-25',
+  consumed: { calories_kcal: 1360 },
+  slots: [
+    {
+      meal_slot: 'breakfast',
+      entries: [{ food_name: 'Greek yogurt' }, { food_name: 'Oats' }, { food_name: 'Banana' }],
+      subtotal: { calories_kcal: 420 },
+    },
+    {
+      meal_slot: 'lunch',
+      entries: [
+        { food_name: 'Chicken breast, grilled' },
+        { food_name: 'Wholegrain basmati rice with vegetables and extra virgin olive oil' },
+      ],
+      subtotal: { calories_kcal: 790 },
+    },
+    { meal_slot: 'dinner', entries: [], subtotal: { calories_kcal: 0 } },
+    { meal_slot: 'snacks', entries: [{ food_name: 'Whey' }], subtotal: { calories_kcal: 150 } },
+  ],
+};
+const MEALS_ERROR = 'Unable to load your meals. Check your connection and try again.';
+const MEALS_STATES = {
+  logged: { label: 'Logged', data: MEALS_SAMPLE, loading: false, error: null },
+  empty: {
+    label: 'Empty day',
+    data: { ...MEALS_SAMPLE, consumed: { calories_kcal: 0 }, slots: [] },
+    loading: false,
+    error: null,
+  },
+  loading: { label: 'Loading', data: null, loading: true, error: null },
+  failed: { label: 'Failed', data: null, loading: false, error: MEALS_ERROR },
+  stale: { label: 'Failed with data', data: MEALS_SAMPLE, loading: false, error: MEALS_ERROR },
+};
+
+function Meals() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof MEALS_STATES>('logged');
+  const { data, loading, error } = MEALS_STATES[sample];
+
+  return (
+    <View style={styles.roles}>
+      <MealsSection
+        data={data}
+        loading={loading}
+        error={error}
+        retry={() => setSample('logged')}
+        onLogFood={(meal) => showToast({ message: `Opens food search for ${meal}` })}
+        onOpenDiary={() => showToast({ message: 'Opens the diary' })}
+      />
+      <ChipGroup
+        testID="kit-meals-state"
+        label="Meals state"
+        options={Object.entries(MEALS_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof MEALS_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1104,6 +1166,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Calories left or over, with a moon and a cell per macro. Choose one to make it the main number.',
     Body: Day,
+  },
+  {
+    title: 'Home meals',
+    description:
+      'The four meals of today with foods and calories. Each has its own button to add food.',
+    Body: Meals,
   },
 ];
 
