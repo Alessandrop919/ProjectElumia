@@ -3,7 +3,7 @@
 - **ID:** `TASK-0182`
 - **Tracking Issue:** `#278`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0163, TASK-0169`
 - **Size estimate:** `2 files / ~90 lines`
@@ -42,4 +42,4 @@ Build the component: quick log sheet with two links. Values and behavior are tho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (one Should fix, stale choice after reopening, resolved with a regression test).

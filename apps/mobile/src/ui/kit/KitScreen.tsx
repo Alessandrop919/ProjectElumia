@@ -25,6 +25,7 @@ import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
 import { useToast } from '@/ui/primitives/Toast';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
+import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -752,6 +753,30 @@ function Docks() {
   );
 }
 
+function QuickLog() {
+  const [open, setOpen] = useState(false);
+  const showToast = useToast();
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-quick-log-open"
+        variant="secondary"
+        label="Open quick log"
+        onPress={() => setOpen(true)}
+      />
+      <QuickLogSheet
+        testID="kit-quick-log"
+        visible={open}
+        onClose={() => setOpen(false)}
+        timeZone={undefined}
+        // The kit stays where it is and says what would open.
+        onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -876,6 +901,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Four sections and one action. The light moves to the active one. A vertical bar from 960px.',
     Body: Docks,
+  },
+  {
+    title: 'Quick log sheet',
+    description:
+      'Food or a workout, opened once the sheet has closed. Food takes the meal that fits the hour.',
+    Body: QuickLog,
   },
 ];
 
