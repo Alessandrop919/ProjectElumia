@@ -8,6 +8,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
+import { SetStars } from '@/ui/celestial/SetStars';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
@@ -561,6 +562,60 @@ function Macros() {
   );
 }
 
+/** Two strength exercises and a cardio one, whose sets have no weight or repetitions. */
+const WORKOUT: readonly (readonly { weight?: number; reps?: number }[])[] = [
+  [
+    { weight: 60, reps: 10 },
+    { weight: 70, reps: 8 },
+    { weight: 75, reps: 8 },
+    { weight: 75, reps: 6 },
+  ],
+  [
+    { weight: 24, reps: 12 },
+    { weight: 24, reps: 12 },
+    { weight: 24, reps: 10 },
+  ],
+  [{}, {}, {}],
+];
+/** Every set in workout order: the first one that is not done is the current one. */
+const WORKOUT_ORDER = WORKOUT.flatMap((sets, group) => sets.map((_, set) => ({ group, set })));
+const WORKOUT_SIZE = WORKOUT_ORDER.length;
+
+function Stars() {
+  const { palette } = useTheme().firstLight;
+  const [done, setDone] = useState(2);
+  // Sets are completed in that order, so the first `done` of them are done.
+  const groups = WORKOUT.map((sets, group) => {
+    const before = WORKOUT.slice(0, group).flat().length;
+    return sets.map((entry, set) => ({ ...entry, done: before + set < done }));
+  });
+  const current = WORKOUT_ORDER[done] ?? null;
+
+  return (
+    <View style={styles.roles}>
+      <SetStars testID="kit-set-stars" groups={groups} current={current} />
+      <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+        {`${done} of ${WORKOUT_SIZE} sets done. The last exercise is cardio.`}
+      </Text>
+      <View style={styles.buttons}>
+        <Button
+          testID="kit-set-stars-complete"
+          label="Complete set"
+          disabled={done === WORKOUT_SIZE}
+          onPress={() => setDone(done + 1)}
+        />
+        <Button
+          testID="kit-set-stars-undo"
+          variant="secondary"
+          label="Undo set"
+          disabled={done === 0}
+          onPress={() => setDone(done - 1)}
+        />
+      </View>
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -645,6 +700,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'One moon per macro on the front half. Choose a moon or a name to make it the main number.',
     Body: Macros,
+  },
+  {
+    title: 'Set stars',
+    description:
+      'One node per set, grouped by exercise. Height is its volume. A completed set becomes a star.',
+    Body: Stars,
   },
 ];
 
