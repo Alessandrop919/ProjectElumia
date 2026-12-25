@@ -1,0 +1,153 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { useRouter, useSegments } from 'expo-router';
+import * as ReactNative from 'react-native';
+
+import RootLayout from '@/app/_layout';
+import KitRoute from '@/app/(auth)/kit';
+import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/appearance-storage';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { PALETTES, SPECTRUM } from '@/ui/tokens';
+
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    Redirect: ({ href }: { href: string }) => <Text testID="redirect">{href}</Text>,
+    Slot: () => null,
+    useRouter: jest.fn(),
+    useSegments: jest.fn(),
+    usePathname: jest.fn(() => '/kit'),
+  };
+});
+
+// The provider renders its children only after the native side reports insets.
+jest.mock('react-native-safe-area-context', () =>
+  jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
+const THEME_IDS = Object.keys(PALETTES);
+
+async function renderKit() {
+  await render(
+    <ThemeProvider>
+      <KitRoute />
+    </ThemeProvider>,
+  );
+}
+
+const originalWindow = ReactNative.Dimensions.get('window');
+
+const setWindowWidth = (width: number) =>
+  ReactNative.Dimensions.set({ window: { ...originalWindow, width } });
+
+const styleOf = (testID: string) =>
+  ReactNative.StyleSheet.flatten(screen.getByTestId(testID).props.style);
+
+describe('Kit screen', () => {
+  beforeEach(async () => {
+    await clearCachedAppearance();
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
+    setWindowWidth(390);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('shows the header and the sections in order, with all nine type roles', async () => {
+    await renderKit();
+
+    expect(
+      screen.getAllByRole('header').map((header) => header.props.children),
+    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography']);
+    expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
+  });
+
+  it('offers the ten themes as touch targets, with the active one checked', async () => {
+    await renderKit();
+
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(10);
+    for (const id of THEME_IDS) {
+      expect(screen.getByTestId(`kit-theme-${id}`)).toHaveStyle({ minHeight: 44, minWidth: 44 });
+    }
+    expect(screen.getByRole('radio', { checked: true })).toHaveProp(
+      'accessibilityLabel',
+      'Aphelion, light theme',
+    );
+  });
+
+  it.each(THEME_IDS as (keyof typeof PALETTES)[])(
+    'previews %s without saving it',
+    async (id) => {
+      const saved = readCachedAppearance();
+      await renderKit();
+
+      await fireEvent.press(screen.getByTestId(`kit-theme-${id}`));
+
+      expect(screen.getByTestId(`kit-theme-${id}`)).toBeChecked();
+      expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(1);
+      expect(styleOf('kit-sky-zenith').backgroundColor).toBe(PALETTES[id].zenith);
+      expect(styleOf('kit-star-protein').backgroundColor).toBe(
+        SPECTRUM[PALETTES[id].scheme].protein,
+      );
+      expect(readCachedAppearance()).toEqual(saved);
+    },
+  );
+
+  it.each([
+    [959, 20, 80],
+    [960, 48, 112],
+    [961, 48, 112],
+  ])('sizes margin and hero at width %i', async (width, margin, heroSize) => {
+    setWindowWidth(width);
+    await renderKit();
+
+    expect(
+      ReactNative.StyleSheet.flatten(
+        screen.getByTestId('kit-scroll').props.contentContainerStyle,
+      ).paddingHorizontal,
+    ).toBe(margin);
+    expect(styleOf('kit-type-hero').fontSize).toBe(heroSize);
+  });
+});
+
+describe('Kit route', () => {
+  const dev = globalThis as unknown as { __DEV__: boolean };
+  const replace = jest.fn();
+
+  beforeEach(() => {
+    replace.mockClear();
+    (useRouter as jest.Mock).mockReturnValue({ replace });
+  });
+
+  afterEach(() => {
+    dev.__DEV__ = true;
+  });
+
+  it('renders the kit in development', async () => {
+    await renderKit();
+
+    expect(screen.getByTestId('kit-screen')).toBeOnTheScreen();
+    expect(screen.queryByTestId('redirect')).toBeNull();
+  });
+
+  it('redirects to login in production', async () => {
+    dev.__DEV__ = false;
+    await renderKit();
+
+    expect(screen.getByTestId('redirect')).toHaveTextContent('/(auth)/login');
+    expect(screen.queryByTestId('kit-screen')).toBeNull();
+  });
+
+  it.each([
+    [['(auth)', 'kit'], 0],
+    [['(app)', 'home'], 1],
+  ])('lets the root guard treat a signed-out user at %j', async (segments, redirects) => {
+    (useSegments as jest.Mock).mockReturnValue(segments);
+    await render(<RootLayout />);
+
+    await waitFor(() => expect(screen.queryByTestId('bootstrap-loading')).toBeNull());
+    expect(screen.queryByTestId('bootstrap-network-error-screen')).toBeNull();
+    expect(replace).toHaveBeenCalledTimes(redirects);
+  });
+});
