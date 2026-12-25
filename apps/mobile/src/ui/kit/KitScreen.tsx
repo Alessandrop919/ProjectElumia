@@ -1,9 +1,11 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
+import type { NutritionDailySummaryResponse } from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { DaySection } from '@/features/home/DaySection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
@@ -884,6 +886,60 @@ function ScreenSample() {
   );
 }
 
+const DAY_SUMMARY: NutritionDailySummaryResponse = {
+  date: '2026-12-25',
+  timezone: 'Europe/Rome',
+  entry_count: 7,
+  targets_configured: true,
+  consumed: { calories_kcal: 1360, protein_g: 92, carbs_g: 140, fat_g: 48 },
+  targets: {
+    calories_kcal: 2000,
+    protein_g: 150,
+    carbs_g: 220,
+    fat_g: 70,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+};
+const DAY_ERROR = 'Unable to load daily nutrition. Check your connection and try again.';
+const DAY_STATES = {
+  targets: { label: 'With targets', data: DAY_SUMMARY, loading: false, error: null },
+  none: {
+    label: 'No targets',
+    data: { ...DAY_SUMMARY, targets_configured: false, targets: null },
+    loading: false,
+    error: null,
+  },
+  loading: { label: 'Loading', data: null, loading: true, error: null },
+  failed: { label: 'Failed', data: null, loading: false, error: DAY_ERROR },
+  stale: { label: 'Failed with data', data: DAY_SUMMARY, loading: false, error: DAY_ERROR },
+};
+
+function Day() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof DAY_STATES>('targets');
+  const { data, loading, error } = DAY_STATES[sample];
+
+  return (
+    <View style={styles.roles}>
+      <DaySection
+        data={data}
+        loading={loading}
+        error={error}
+        retry={() => setSample('targets')}
+        onSetTargets={() => showToast({ message: 'Opens the targets screen' })}
+      />
+      <ChipGroup
+        testID="kit-day-state"
+        label="Day state"
+        options={Object.entries(DAY_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof DAY_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1042,6 +1098,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Sky, safe areas, and one scroll. One column; from 960px the side content is a second one.',
     Body: ScreenSample,
+  },
+  {
+    title: 'Home day',
+    description:
+      'Calories left or over, with a moon and a cell per macro. Choose one to make it the main number.',
+    Body: Day,
   },
 ];
 

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0191`
 - **Tracking Issue:** `#295`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0189`
 - **Size estimate:** `2 files / ~220 lines`
@@ -43,4 +43,6 @@ Build the section with the planet, the main number, and the macro row. It receiv
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Deviations to assess: the kit header list test gained two entries ("Home day" and the visually hidden section heading "Calories and macros today"); some texts ("Set targets", "kcal eaten", "g protein eaten", "Loading today's nutrition") are not in the preview; macro testIDs sit on the whole cell; `home-nutrition-kcal*` testIDs have no equivalent.
+
+- [x] Independent review verdict: `PASS` (testID notes carried to TASK-0195).
