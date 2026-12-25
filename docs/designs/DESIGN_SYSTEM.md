@@ -188,6 +188,10 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 | **Toast** | `raised` pill above the dock, optional action | One at a time, `4s`, announced politely. Stays while it has focus. `Undo` is preferred to a confirmation dialog |
 | **Skeleton** | Shapes of the coming content in `skeleton` | Static. Replaces full-screen spinners. The container is announced as busy |
 | **Empty state** | Orrery line figure, title, one sentence, one action | Says what is missing and how to add it |
+| **Icon button** | Circle of `44`, `fill` background, one icon | Always has an accessible name that says the action and its object, such as `Add to dinner` |
+| **Load error** | One sentence in `ink` with a `Try again` button, in place of the content that failed | Announced politely. Data already on screen stays, with the sentence above it |
+| **Avatar** | Circle, image or initials on `fill` | Initials show while the image loads or when it fails |
+| **Screen** | Sky, safe areas, scrolling content, margins and columns of Section 5 | The sky continues in the space reserved for the dock |
 
 **Orrery figure:** an isometric line drawing (azimuth `45°`) with `1px` lines and no color. A round two-step base (radii `36` and `20`) carries a post `58` high with a sun of radius `19` on top. Three horizontal arms, `34`, `56`, and `80` long, leave the post at heights `46`, `30`, and `14`, at angles of `-69°`, `143°`, and `18°`. Each ends in an open, empty cup of radius `7`, `8.5`, and `11`. It does not move.
 
@@ -228,6 +232,7 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 ### 8.5 Moon Phases
 
 - The lit area is the daily score out of 100, with the same geometry as the planet. Today has an outer ring. Future days are a dashed outline. A day without a score is an outline and reads "no score".
+- The outline of a future day or of a day without a score is the only mark of that day, so it uses `controlBorder`.
 
 ---
 

@@ -18,6 +18,8 @@ import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
 import { Logo } from '@/ui/primitives/Logo';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -27,6 +29,7 @@ import { useToast } from '@/ui/primitives/Toast';
 import { ActiveWorkoutPill } from '@/ui/shell/ActiveWorkoutPill';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
 import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
+import { Screen } from '@/ui/shell/Screen';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -240,6 +243,21 @@ function Buttons() {
         <Button testID="kit-button-disabled" label="Disabled" disabled onPress={noop} />
         <Button testID="kit-button-loading" label="Saving" loading onPress={noop} />
       </View>
+    </View>
+  );
+}
+
+function IconButtons() {
+  return (
+    <View style={styles.buttons}>
+      <IconButton testID="kit-icon-button" icon="plus" label="Add to dinner" onPress={noop} />
+      <IconButton
+        testID="kit-icon-button-disabled"
+        icon="next"
+        label="Next week"
+        disabled
+        onPress={noop}
+      />
     </View>
   );
 }
@@ -471,6 +489,28 @@ function Skeletons() {
         <Skeleton width="45%" height={14} radius="pill" />
       </View>
     </SkeletonGroup>
+  );
+}
+
+function LoadErrors() {
+  const [failed, setFailed] = useState(true);
+
+  return (
+    <View style={styles.roles}>
+      <LoadError
+        testID="kit-load-error"
+        message={failed ? 'Unable to load your meals. Check your connection.' : null}
+        onRetry={() => setFailed(false)}
+      />
+      {failed ? null : (
+        <Button
+          testID="kit-load-error-again"
+          variant="secondary"
+          label="Fail again"
+          onPress={() => setFailed(true)}
+        />
+      )}
+    </View>
   );
 }
 
@@ -809,6 +849,22 @@ function Pills() {
   );
 }
 
+function ScreenSample() {
+  const { palette, derived } = useTheme().firstLight;
+  const line = (text: string) => (
+    <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{text}</Text>
+  );
+
+  return (
+    // A fixed height: the screen scrolls inside it, not against the kit page.
+    <View style={[styles.screenSample, { borderColor: derived.lineStrong }]}>
+      <Screen testID="kit-layout" side={line('Side content')}>
+        {line('Main content')}
+      </Screen>
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -844,6 +900,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'A pill in four variants and three sizes. Small is drawn at 36 and touched at 44. Loading keeps the width.',
     Body: Buttons,
+  },
+  {
+    title: 'Icon button',
+    description: 'A circle of 44 with one icon. Its name says the action and its object.',
+    Body: IconButtons,
   },
   {
     title: 'Text field',
@@ -887,6 +948,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Skeleton',
     description: 'Shapes of the coming content. Static, with no shimmer.',
     Body: Skeletons,
+  },
+  {
+    title: 'Load error',
+    description: 'Takes the place of what failed to load and is announced politely.',
+    Body: LoadErrors,
   },
   {
     title: 'Day planet',
@@ -945,6 +1011,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The ring shows the rest left, or the sets done without one. The name gives way to the time.',
     Body: Pills,
+  },
+  {
+    title: 'Screen',
+    description:
+      'Sky, safe areas, and one scroll. One column; from 960px the side content is a second one.',
+    Body: ScreenSample,
   },
 ];
 
@@ -1037,6 +1109,12 @@ const styles = StyleSheet.create({
   skyChip: {
     height: 84,
     borderRadius: RADIUS.control,
+    borderWidth: LINE_WIDTH,
+  },
+  screenSample: {
+    height: 264,
+    overflow: 'hidden',
+    borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
   },
   skyScene: {

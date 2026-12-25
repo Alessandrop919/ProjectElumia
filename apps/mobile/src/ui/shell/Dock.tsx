@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { Sky } from '@/ui/celestial/Sky';
 import { moveTo } from '@/ui/motion';
 import { Icon, type IconName } from '@/ui/primitives/Icon';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
@@ -43,6 +44,16 @@ export function dockReservedSpace(layout: DockLayout, insets: { bottom: number; 
     : { bottom: SPACING.sm + DOCK_SIZE.height + Math.max(insets.bottom, SPACING.md), left: 0 };
 }
 
+/** The loggers, editors, and details own a sticky action footer: no dock under it. */
+export function dockHidden(segments: readonly string[]) {
+  const leaf = segments[segments.length - 1];
+  return (
+    (segments.includes('workouts') &&
+      (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')) ||
+    (segments[0] === '(app)' && segments[1] === 'nutrition' && segments.length > 2)
+  );
+}
+
 /** The dock decides these; route names and testIDs stay as the navigator has them. */
 const SECTIONS: Record<string, { icon: IconName; label?: string }> = {
   home: { icon: 'today', label: 'Today' },
@@ -56,6 +67,8 @@ export type DockProps = BottomTabBarProps & {
   onQuickLog: () => void;
   /** Overrides the layout chosen from the window width. */
   layout?: DockLayout;
+  /** Continues the sky of the screen in the reserved space. */
+  sky?: boolean;
 };
 
 export function Dock({
@@ -66,19 +79,14 @@ export function Dock({
   insets,
   onQuickLog,
   layout: forcedLayout,
+  sky = false,
 }: DockProps) {
   const { palette, derived } = useTheme().firstLight;
-  const windowLayout = useDockLayout();
-  const layout = forcedLayout ?? windowLayout;
+  const { width: windowWidth } = useWindowDimensions();
+  const layout = forcedLayout ?? dockLayout(windowWidth);
   const segments: readonly string[] = useSegments();
 
-  // The loggers, editors, and details own a sticky action footer: no dock under it.
-  const leaf = segments[segments.length - 1];
-  if (
-    (segments.includes('workouts') &&
-      (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')) ||
-    (segments[0] === '(app)' && segments[1] === 'nutrition' && segments.length > 2)
-  ) {
+  if (dockHidden(segments)) {
     return null;
   }
 
@@ -126,7 +134,7 @@ export function Dock({
   tabs.splice(middle, 0, <View key="action-slot" style={styles.slot} />);
 
   return (
-    // No background: the reserved area shows the screen behind it.
+    // No background unless `sky` is on: the reserved area shows the screen behind it.
     <View
       testID="precision-dock-wrapper"
       style={
@@ -145,9 +153,19 @@ export function Dock({
                 paddingLeft: Math.max(insets.left, SPACING.md),
                 paddingRight: Math.max(insets.right, SPACING.md),
               },
+              // The sky gradient ends with this color.
+              sky && { backgroundColor: palette.horizon },
             ]
       }
     >
+      {sky && left ? (
+        <View style={styles.skyClip}>
+          {/* As wide as the window: a narrow sky would crowd all its stars here. */}
+          <View testID="precision-dock-sky-area" style={[styles.skyArea, { width: windowWidth }]}>
+            <Sky testID="precision-dock-sky" />
+          </View>
+        </View>
+      ) : null}
       <View style={left ? styles.leftFrame : styles.bottomFrame}>
         <View
           testID="precision-dock"
@@ -316,6 +334,17 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     paddingTop: SPACING.sm,
+  },
+  skyClip: {
+    ...StyleSheet.absoluteFill,
+    overflow: 'hidden',
+    pointerEvents: 'none',
+  },
+  skyArea: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
   },
   leftWrapper: {
     alignSelf: 'stretch',
