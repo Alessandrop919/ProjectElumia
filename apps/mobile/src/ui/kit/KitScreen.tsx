@@ -24,6 +24,7 @@ import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
 import { useToast } from '@/ui/primitives/Toast';
+import { ActiveWorkoutPill } from '@/ui/shell/ActiveWorkoutPill';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
 import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
 import {
@@ -777,6 +778,37 @@ function QuickLog() {
   );
 }
 
+const PILLS = [
+  { id: 'rest', name: 'Push day', setsDone: 5, restRemaining: 45, elapsed: 1260 },
+  { id: 'elapsed', name: 'Pull day', setsDone: 7, restRemaining: 0, elapsed: 2585 },
+  {
+    id: 'long',
+    name: 'Upper body hypertrophy with arm accessories',
+    setsDone: 0,
+    restRemaining: 0,
+    elapsed: 3725,
+  },
+];
+
+function Pills() {
+  const showToast = useToast();
+
+  return (
+    <View style={styles.roles}>
+      {PILLS.map(({ id, ...pill }) => (
+        <ActiveWorkoutPill
+          key={id}
+          testID={`kit-pill-${id}`}
+          {...pill}
+          setsTotal={12}
+          restTotal={90}
+          onPress={() => showToast({ message: 'Opens the workout' })}
+        />
+      ))}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -907,6 +939,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Food or a workout, opened once the sheet has closed. Food takes the meal that fits the hour.',
     Body: QuickLog,
+  },
+  {
+    title: 'Active workout pill',
+    description:
+      'The ring shows the rest left, or the sets done without one. The name gives way to the time.',
+    Body: Pills,
   },
 ];
 
