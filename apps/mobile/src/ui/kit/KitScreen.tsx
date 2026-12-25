@@ -1,11 +1,16 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
-import type { ComponentType } from 'react';
+import { type ComponentType, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
+import { ChipGroup } from '@/ui/primitives/ChipGroup';
+import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
+import { Stepper } from '@/ui/primitives/Stepper';
+import { TextField } from '@/ui/primitives/TextField';
 import {
   BREAKPOINTS,
   LAYOUT,
@@ -157,6 +162,163 @@ function TypeRoles() {
   );
 }
 
+function Icons() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.grid}>
+      {(Object.keys(ICON_PATHS) as IconName[]).map((name) => (
+        <View key={name} testID={`kit-icon-${name}`} style={styles.iconCell}>
+          <Icon name={name} />
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const BUTTON_VARIANTS: readonly [ButtonVariant, string][] = [
+  ['primary', 'Start workout'],
+  ['secondary', 'Add food'],
+  ['ghost', 'Skip'],
+  ['danger', 'Delete'],
+];
+
+const BUTTON_SIZES: readonly [ButtonSize, string][] = [
+  ['sm', 'Small'],
+  ['md', 'Medium'],
+  ['lg', 'Large'],
+];
+
+const noop = () => {};
+
+function Buttons() {
+  return (
+    <View style={styles.roles}>
+      <View style={styles.buttons}>
+        {BUTTON_VARIANTS.map(([variant, label]) => (
+          <Button
+            key={variant}
+            testID={`kit-button-${variant}`}
+            variant={variant}
+            label={label}
+            onPress={noop}
+          />
+        ))}
+      </View>
+      <View style={styles.buttons}>
+        {BUTTON_SIZES.map(([size, label]) => (
+          <Button key={size} testID={`kit-button-${size}`} size={size} label={label} onPress={noop} />
+        ))}
+      </View>
+      <View style={styles.buttons}>
+        <Button testID="kit-button-disabled" label="Disabled" disabled onPress={noop} />
+        <Button testID="kit-button-loading" label="Saving" loading onPress={noop} />
+      </View>
+    </View>
+  );
+}
+
+function TextFields() {
+  const [name, setName] = useState('');
+  const [search, setSearch] = useState('Bench press');
+  const [email, setEmail] = useState('name@');
+  const [password, setPassword] = useState('moonlight');
+
+  return (
+    <View style={styles.roles}>
+      <TextField
+        testID="kit-field-hint"
+        label="Name"
+        placeholder="Your name"
+        helperText="Shown on your profile."
+        value={name}
+        onChangeText={setName}
+      />
+      <TextField
+        testID="kit-field-clearable"
+        label="Exercise"
+        clearable
+        value={search}
+        onChangeText={setSearch}
+      />
+      <TextField
+        testID="kit-field-error"
+        label="Email"
+        keyboardType="email-address"
+        error="Enter a full email address."
+        value={email}
+        onChangeText={setEmail}
+      />
+      <TextField
+        testID="kit-field-disabled"
+        label="Account ID"
+        editable={false}
+        value="EL-2048"
+        onChangeText={noop}
+      />
+      <TextField
+        testID="kit-field-secure"
+        label="Password"
+        secureTextEntry
+        value={password}
+        onChangeText={setPassword}
+      />
+    </View>
+  );
+}
+
+function Steppers() {
+  const [weight, setWeight] = useState(72.5);
+  const [grams, setGrams] = useState(100);
+
+  return (
+    <View style={styles.roles}>
+      <Stepper
+        testID="kit-stepper-weight"
+        label="Weight"
+        unit="kg"
+        step={2.5}
+        value={weight}
+        onChange={setWeight}
+      />
+      <Stepper
+        testID="kit-stepper-grams"
+        label="Grams"
+        unit="g"
+        step={10}
+        min={10}
+        value={grams}
+        onChange={setGrams}
+      />
+      <Stepper testID="kit-stepper-disabled" label="Reps" disabled value={8} onChange={noop} />
+    </View>
+  );
+}
+
+const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'].map((meal) => ({
+  value: meal,
+  label: meal,
+}));
+
+function Chips() {
+  const [meal, setMeal] = useState('Dinner');
+
+  return (
+    <View style={styles.roles}>
+      <ChipGroup testID="kit-chips" label="Meal" options={MEALS} value={meal} onChange={setMeal} />
+      <ChipGroup
+        testID="kit-chips-disabled"
+        label="Meal, disabled"
+        disabled
+        options={MEALS}
+        value="Lunch"
+        onChange={noop}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -175,6 +337,34 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Geologica. Light weights for large numbers, medium for actions. Figures are always tabular.',
     Body: TypeRoles,
+  },
+  {
+    title: 'Icons',
+    description: 'One thin stroked path each. Hidden from screen readers unless it has a label.',
+    Body: Icons,
+  },
+  {
+    title: 'Button',
+    description:
+      'A pill in four variants and three sizes. Small is drawn at 36 and touched at 44. Loading keeps the width.',
+    Body: Buttons,
+  },
+  {
+    title: 'Text field',
+    description:
+      'Label above, radius 14, a 1px edge. The error takes the place of the hint and is linked to the field.',
+    Body: TextFields,
+  },
+  {
+    title: 'Stepper',
+    description:
+      'One tap is one step, holding repeats. The number can be typed, with a comma or a point.',
+    Body: Steppers,
+  },
+  {
+    title: 'Chips',
+    description: 'A row of pills with one selected. The selected chip is lit.',
+    Body: Chips,
   },
 ];
 
@@ -200,6 +390,8 @@ export function KitScreen() {
       <SafeAreaView style={styles.screen}>
         <ScrollView
           testID="kit-scroll"
+          // A first tap on a button, such as "clear", is not spent on closing the keyboard.
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, { paddingHorizontal: margin }]}
         >
           <View style={styles.column}>
@@ -301,6 +493,17 @@ const styles = StyleSheet.create({
     width: MIN_TOUCH_TARGET,
     height: MIN_TOUCH_TARGET,
     borderRadius: RADIUS.pill,
+  },
+  iconCell: {
+    width: '20%',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  buttons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: SPACING.md,
   },
   roles: {
     gap: SPACING.lg,

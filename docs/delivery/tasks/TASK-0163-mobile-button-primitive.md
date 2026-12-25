@@ -3,7 +3,7 @@
 - **ID:** `TASK-0163`
 - **Tracking Issue:** `#259`
 - **Parent User Story:** `US-0029` (`#249`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0160, TASK-0162`
 - **Size estimate:** `2 files / ~170 lines`
@@ -42,4 +42,6 @@ Build the component: button. Values and behavior are those of DESIGN_SYSTEM.md S
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; one `Nice to have`, a missing test for loading while held, added). Kit section checked at `390px` dark and desktop light, keyboard focus ring included.
+
+Added beyond the File Scope: `apps/mobile/src/ui/primitives/states.ts` (focus and disabled states shared by all primitives).
