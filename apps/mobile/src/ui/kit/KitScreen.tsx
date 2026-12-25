@@ -17,6 +17,7 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { ScoreSection } from '@/features/observatory/ScoreSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
@@ -1187,6 +1188,61 @@ function Week() {
   );
 }
 
+const off = { score: null, effective_weight_pct: 0 };
+const SCORE_WEEK = {
+  alignment_score: 80,
+  delta_vs_previous_week: 6,
+  is_current_week: true,
+  training: { score: 75, effective_weight_pct: 40 },
+  nutrition: { score: 82, effective_weight_pct: 35 },
+  recovery: { score: 86, effective_weight_pct: 25 },
+};
+const NO_SCORE_WEEK = {
+  alignment_score: null,
+  delta_vs_previous_week: null,
+  is_current_week: true,
+  training: off,
+  nutrition: off,
+  recovery: off,
+};
+const SCORE_STATES = {
+  scored: { label: 'With a score', data: SCORE_WEEK },
+  first: {
+    label: 'One pillar, no previous week',
+    data: {
+      ...SCORE_WEEK,
+      delta_vs_previous_week: null,
+      training: { score: 80, effective_weight_pct: 100 },
+      nutrition: off,
+      recovery: off,
+    },
+  },
+  empty: { label: 'Empty week', data: NO_SCORE_WEEK },
+  past: { label: 'Empty past week', data: { ...NO_SCORE_WEEK, is_current_week: false } },
+};
+
+function BriefingScore() {
+  const showToast = useToast();
+  const [sample, setSample] = useState<keyof typeof SCORE_STATES>('scored');
+
+  return (
+    <View style={styles.roles}>
+      <ScoreSection
+        data={SCORE_STATES[sample].data}
+        onLogWorkout={() => showToast({ message: 'Opens a new workout' })}
+        onLogFood={() => showToast({ message: 'Opens food search' })}
+      />
+      <ChipGroup
+        testID="kit-score-state"
+        label="Score state"
+        options={Object.entries(SCORE_STATES).map(([value, { label }]) => ({ value, label }))}
+        value={sample}
+        onChange={(next) => setSample(next as keyof typeof SCORE_STATES)}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -1369,6 +1425,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The alignment score with a moon per day, then the training totals. Choose a day to read it.',
     Body: Week,
+  },
+  {
+    title: 'Briefing score',
+    description:
+      'The weekly score, its change, and the pillar weights, or what to log in a week without one.',
+    Body: BriefingScore,
   },
 ];
 

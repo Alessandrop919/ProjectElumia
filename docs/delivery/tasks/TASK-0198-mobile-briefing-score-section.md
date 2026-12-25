@@ -3,7 +3,7 @@
 - **ID:** `TASK-0198`
 - **Tracking Issue:** `#306`
 - **Parent User Story:** `US-0031` (`#303`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0197`
 - **Size estimate:** `2 files / ~170 lines`
@@ -42,4 +42,4 @@ Build the section with the weekly score, its change, and the pillar weights, or 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).
