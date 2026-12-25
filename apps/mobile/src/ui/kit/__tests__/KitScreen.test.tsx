@@ -58,7 +58,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -70,6 +70,20 @@ describe('Kit screen', () => {
     }
     expect(screen.getByTestId('kit-button-disabled')).toBeDisabled();
     expect(screen.getByTestId('kit-button-loading')).toBeBusy();
+  });
+
+  it('shows text fields at rest, clearable, in error, disabled, and secure', async () => {
+    await renderKit();
+
+    expect(screen.getByText('Shown on your profile.')).toBeOnTheScreen();
+    expect(screen.getByTestId('kit-field-error-error')).toHaveTextContent(
+      'Enter a full email address.',
+    );
+    expect(screen.getByTestId('kit-field-disabled')).toBeDisabled();
+    expect(screen.getByTestId('kit-field-secure')).toHaveProp('secureTextEntry', true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear Exercise' }));
+    expect(screen.getByTestId('kit-field-clearable')).toHaveProp('value', '');
+    expect(screen.queryByRole('button', { name: 'Clear Exercise' })).toBeNull();
   });
 
   it('offers the ten themes as touch targets, with the active one checked', async () => {
