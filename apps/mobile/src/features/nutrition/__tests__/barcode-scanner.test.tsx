@@ -10,7 +10,7 @@ import { Appearance, Platform, View as mockView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BarcodeScannerScreen from '@/app/(app)/nutrition/scanner';
-import { BarcodeScannerView as WebBarcodeScannerView } from '@/features/nutrition/BarcodeScannerView.web';
+import { ScannerView as WebScannerView } from '@/features/nutrition/ScannerView.web';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
@@ -22,6 +22,7 @@ jest.mock('expo-router', () => ({
   useIsFocused: () => mockUseIsFocused(),
   useRouter: jest.fn(),
   useLocalSearchParams: jest.fn(() => ({})),
+  useSegments: jest.fn(() => ['(app)', 'nutrition', 'scanner']),
 }));
 
 jest.mock('expo-camera', () => ({
@@ -33,6 +34,8 @@ const INITIAL_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
+
+const INVALID_BARCODE_ERROR = 'Scanned code must be an 8, 12, 13, or 14-digit EAN/UPC barcode.';
 
 interface CapturedRequest {
   url: string;
@@ -205,6 +208,30 @@ describe('BarcodeScannerScreen & platform views', () => {
     globalThis.fetch = originalFetch;
   });
 
+  it('renders First Light header without Observatory telemetry and handles back fallback', async () => {
+    await render(
+      <TestProviders>
+        <BarcodeScannerScreen />
+      </TestProviders>,
+    );
+
+    expect(screen.getByTestId('nutrition-scanner-screen')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Scan barcode' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Back to food lookup' })).toBe(
+      screen.getByTestId('scanner-back-button'),
+    );
+    expect(screen.getByText('Lunch · 2026-12-20')).toBeOnTheScreen();
+    expect(screen.queryByTestId('scanner-target-tag')).toBeNull();
+    expect(screen.queryByText(/SCN\.01|SCN\.02|LOG\.01|NUTRITION \/\/ BARCODE SCANNER/)).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('scanner-back-button'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+
+    mockCanGoBack.mockReturnValue(false);
+    await fireEvent.press(screen.getByTestId('scanner-back-button'));
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition/lookup?date=2026-12-20&slot=lunch');
+  });
+
   it('mounts CameraView with EAN/UPC types when focused + permitted and unmounts CameraView on blur', async () => {
     const { rerender } = await render(
       <TestProviders>
@@ -228,11 +255,8 @@ describe('BarcodeScannerScreen & platform views', () => {
     expect(screen.getByTestId('scanner-camera-unmounted')).toBeTruthy();
   });
 
-  it('renders Observatory fallback card on denied permission and camera mount failure', async () => {
-    mockUseCameraPermissions.mockReturnValue([
-      { granted: false, canAskAgain: true, status: 'undetermined' },
-      mockRequestPermission,
-    ]);
+  it('shows Skeleton while checking permission and handles denied permission and camera mount failure', async () => {
+    mockUseCameraPermissions.mockReturnValue([null, mockRequestPermission]);
 
     const { rerender } = await render(
       <TestProviders>
@@ -241,7 +265,22 @@ describe('BarcodeScannerScreen & platform views', () => {
     );
 
     expect(screen.queryByTestId('scanner-camera-view')).toBeNull();
-    expect(screen.getByTestId('scanner-fallback-card')).toBeTruthy();
+    expect(screen.getByTestId('scanner-permission-skeleton')).toBeBusy();
+
+    mockUseCameraPermissions.mockReturnValue([
+      { granted: false, canAskAgain: true, status: 'undetermined' },
+      mockRequestPermission,
+    ]);
+    await rerender(
+      <TestProviders>
+        <BarcodeScannerScreen />
+      </TestProviders>,
+    );
+
+    expect(screen.queryByTestId('scanner-camera-view')).toBeNull();
+    expect(screen.getByTestId('scanner-fallback-message')).toHaveTextContent(
+      'Allow camera access to scan EAN/UPC food barcodes, or use one of the options below.',
+    );
     expect(screen.getByTestId('scanner-enable-camera-button')).toBeTruthy();
     expect(screen.getByTestId('scanner-manual-toggle-button')).toBeTruthy();
     expect(screen.getByTestId('scanner-search-by-name-button')).toBeTruthy();
@@ -250,7 +289,6 @@ describe('BarcodeScannerScreen & platform views', () => {
     await fireEvent.press(screen.getByTestId('scanner-enable-camera-button'));
     expect(mockRequestPermission).toHaveBeenCalledTimes(1);
 
-    // Permanently denied hides Enable Camera and keeps manual/search/create fallbacks functional
     mockUseCameraPermissions.mockReturnValue([
       { granted: false, canAskAgain: false, status: 'denied' },
       mockRequestPermission,
@@ -270,7 +308,6 @@ describe('BarcodeScannerScreen & platform views', () => {
       '/(app)/nutrition/custom-foods/new?return_to=%2F%28app%29%2Fnutrition%2Flookup%3Fdate%3D2026-12-20%26slot%3Dlunch',
     );
 
-    // Granted permission whose CameraView reports mount error transitions to unavailable fallback
     mockUseCameraPermissions.mockReturnValue([
       { granted: true, canAskAgain: true, status: 'granted' },
       mockRequestPermission,
@@ -285,11 +322,8 @@ describe('BarcodeScannerScreen & platform views', () => {
     await fireEvent(cameraView, 'mountError', { message: 'Camera hardware unavailable' });
 
     expect(screen.queryByTestId('scanner-camera-view')).toBeNull();
-    expect(screen.getByTestId('scanner-fallback-card-code').props.children).toBe(
-      'SCN.01 // CAMERA UNAVAILABLE',
-    );
+    expect(screen.getByRole('header', { name: 'Camera unavailable' })).toBeOnTheScreen();
 
-    // Manual EAN/UPC fallback inside native card resolves barcode
     mockFetch.mockResolvedValueOnce(
       makeJsonResponse(200, {
         barcode: '4006381333931',
@@ -309,7 +343,7 @@ describe('BarcodeScannerScreen & platform views', () => {
     });
   });
 
-  it('deduplicates rapid camera scan triggers and unlocks after cancelling the log sheet', async () => {
+  it('deduplicates rapid camera scan triggers, shows Skeleton while loading, and unlocks after cancelling LogFoodSheet', async () => {
     let resolveLookup!: (res: Response) => void;
     mockFetch.mockImplementation(
       () =>
@@ -333,6 +367,9 @@ describe('BarcodeScannerScreen & platform views', () => {
     await waitFor(() => {
       expect(captured.filter((req) => req.url.includes('/foods/barcode/')).length).toBe(1);
     });
+    expect(screen.getByTestId('scanner-lookup-loading')).toBeOnTheScreen();
+    expect(screen.getByTestId('scanner-lookup-skeleton')).toBeBusy();
+    expect(screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBeUndefined();
 
     await act(async () => {
       resolveLookup(
@@ -349,8 +386,8 @@ describe('BarcodeScannerScreen & platform views', () => {
     await waitFor(() => {
       expect(screen.getByTestId('log-food-modal')).toBeTruthy();
     });
+    expect(screen.queryByTestId('scanner-lookup-loading')).toBeNull();
 
-    // Closing the log modal unlocks scanning for a new scan
     await fireEvent.press(screen.getByTestId('log-food-cancel-button'));
     await waitFor(() => {
       expect(screen.queryByTestId('log-food-modal')).toBeNull();
@@ -378,7 +415,7 @@ describe('BarcodeScannerScreen & platform views', () => {
     });
   });
 
-  it('logs a matched scanned food with localized quantity and dismisses to Diary', async () => {
+  it('logs a matched scanned food with shared LogFoodSheet and returns to Diary via dismissTo or replace', async () => {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
       if (url.includes('/v1/nutrition/foods/barcode/4006381333931')) {
@@ -412,10 +449,11 @@ describe('BarcodeScannerScreen & platform views', () => {
     await waitFor(() => {
       expect(screen.getByTestId('log-food-modal')).toBeTruthy();
     });
-    expect(screen.getByTestId('log-food-name').props.children).toBe('Greek Yogurt 2%');
+    expect(screen.getByTestId('log-food-name')).toHaveTextContent('Greek Yogurt 2%');
+    expect(screen.getByText('Open Food Facts · 2026-12-20')).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByTestId('log-food-quantity-input'), '125,5');
-    expect(screen.getByTestId('log-food-preview-kcal').props.children).toBe('92');
+    expect(screen.getByTestId('log-food-preview-kcal')).toHaveTextContent('92');
 
     await fireEvent.press(screen.getByTestId('log-food-submit-button'));
 
@@ -443,9 +481,33 @@ describe('BarcodeScannerScreen & platform views', () => {
       },
     });
     expect(mockDismissTo).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+
+    // Also verifies router.replace fallback when dismissTo is unavailable
+    (useRouter as jest.Mock).mockReturnValue({
+      push: mockPush,
+      replace: mockReplace,
+      navigate: jest.fn(),
+      back: mockBack,
+      canGoBack: mockCanGoBack,
+    });
+
+    await act(async () => {
+      screen.getByTestId('scanner-camera-view').props.onBarcodeScanned({
+        type: 'ean13',
+        data: '4006381333931',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('log-food-modal')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+    });
   });
 
-  it('offers pre-filled Create Custom Food when found === false and retryable ErrorBanner on 503', async () => {
+  it('offers pre-filled Create custom food and Scan again on not-found, and retries LoadError on 503', async () => {
     let attempts = 0;
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
@@ -484,21 +546,22 @@ describe('BarcodeScannerScreen & platform views', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('scanner-lookup-error-message').props.children).toBe(
-        'Open Food Facts is temporarily unavailable.',
-      );
+      expect(screen.getByTestId('scanner-lookup-error')).toBeOnTheScreen();
     });
+    expect(screen.getByText('Open Food Facts is temporarily unavailable.')).toBeOnTheScreen();
+    expect(screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBeUndefined();
 
     await fireEvent.press(screen.getByTestId('scanner-lookup-error-retry'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('scanner-not-found-text').props.children).toBe(
+      expect(screen.getByTestId('scanner-not-found-text')).toHaveTextContent(
         'Barcode 00001234 not found',
       );
     });
-    expect(screen.getByTestId('scanner-prefill-hint').props.children).toBe(
+    expect(screen.getByTestId('scanner-prefill-hint')).toHaveTextContent(
       'Protein Crisp · Elumia Labs',
     );
+    expect(screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBeUndefined();
 
     await fireEvent.press(screen.getByTestId('scanner-create-custom-button'));
     expect(mockPush).toHaveBeenCalledTimes(1);
@@ -509,7 +572,113 @@ describe('BarcodeScannerScreen & platform views', () => {
     expect(pushedParams.get('name')).toBe('Protein Crisp');
     expect(pushedParams.get('brand')).toBe('Elumia Labs');
     expect(pushedParams.get('return_to')).toBe('/(app)/nutrition/lookup?date=2026-12-20&slot=lunch');
+
+    await fireEvent.press(screen.getByTestId('scanner-scan-again-button'));
+    expect(screen.queryByTestId('scanner-not-found-card')).toBeNull();
+    expect(typeof screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBe(
+      'function',
+    );
   });
+
+  it('allows resetting lookup error via Scan again', async () => {
+    mockFetch.mockRejectedValueOnce(new Error('Network offline'));
+
+    await render(
+      <TestProviders>
+        <BarcodeScannerScreen />
+      </TestProviders>,
+    );
+
+    await act(async () => {
+      screen.getByTestId('scanner-camera-view').props.onBarcodeScanned({
+        type: 'ean13',
+        data: '4006381333931',
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('scanner-lookup-error')).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Network offline')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('scanner-lookup-scan-again-button'));
+    expect(screen.queryByTestId('scanner-lookup-error')).toBeNull();
+    expect(typeof screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBe(
+      'function',
+    );
+  });
+
+  it.each([
+    ['7 digits', '1234567'],
+    ['9 digits', '123456789'],
+    ['11 digits', '12345678901'],
+    ['15 digits', '123456789012345'],
+    ['non-digits', '1234abcd'],
+  ])(
+    'rejects invalid scanned barcode (%s: %s) without calling API and unpauses on Scan again',
+    async (_label, invalidCode) => {
+      await render(
+        <TestProviders>
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+
+      await act(async () => {
+        screen.getByTestId('scanner-camera-view').props.onBarcodeScanned({
+          type: 'ean13',
+          data: invalidCode,
+        });
+      });
+
+      expect(captured).toEqual([]);
+      expect(screen.getByTestId('scanner-validation-error')).toBeOnTheScreen();
+      expect(screen.getByTestId('scanner-validation-error-message')).toHaveTextContent(
+        INVALID_BARCODE_ERROR,
+      );
+      expect(screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBeUndefined();
+
+      await fireEvent.press(screen.getByTestId('scanner-validation-scan-again-button'));
+      expect(screen.queryByTestId('scanner-validation-error')).toBeNull();
+      expect(typeof screen.getByTestId('scanner-camera-view').props.onBarcodeScanned).toBe(
+        'function',
+      );
+    },
+  );
+
+  it.each(['12345678', '123456789012', '4006381333931', '12345678901234'])(
+    'accepts valid %s barcode boundary for API lookup',
+    async (validCode) => {
+      mockFetch.mockResolvedValueOnce(
+        makeJsonResponse(200, {
+          barcode: validCode,
+          found: false,
+          food: null,
+          prefill_name: null,
+          prefill_brand: null,
+        } satisfies BarcodeLookupResponse),
+      );
+
+      await render(
+        <TestProviders>
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+
+      await act(async () => {
+        screen.getByTestId('scanner-camera-view').props.onBarcodeScanned({
+          type: 'ean13',
+          data: validCode,
+        });
+      });
+
+      await waitFor(() => {
+        expect(
+          captured.some((req) => req.url.includes(`/v1/nutrition/foods/barcode/${validCode}`)),
+        ).toBe(true);
+      });
+      expect(screen.queryByTestId('scanner-validation-error')).toBeNull();
+    },
+  );
 
   it('ignores 401 barcode lookup responses during logout transitions', async () => {
     mockFetch.mockResolvedValueOnce(
@@ -532,23 +701,103 @@ describe('BarcodeScannerScreen & platform views', () => {
     });
 
     await waitFor(() => {
-      expect(captured.some((req) => req.url.includes('/v1/nutrition/foods/barcode/4006381333931'))).toBe(
-        true,
-      );
+      expect(
+        captured.some((req) => req.url.includes('/v1/nutrition/foods/barcode/4006381333931')),
+      ).toBe(true);
     });
+    expect(screen.queryByTestId('scanner-lookup-loading')).toBeNull();
     expect(screen.queryByTestId('scanner-lookup-error')).toBeNull();
     expect(screen.queryByTestId('scanner-not-found-card')).toBeNull();
+    expect(screen.queryByTestId('log-food-modal')).toBeNull();
+  });
+
+  it('ignores stale lookup responses when a newer lookup is started', async () => {
+    let resolveFirst!: (res: Response) => void;
+    let resolveSecond!: (res: Response) => void;
+    let callIndex = 0;
+
+    mockFetch.mockImplementation(() => {
+      callIndex += 1;
+      if (callIndex === 1) {
+        return new Promise<Response>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return new Promise<Response>((resolve) => {
+        resolveSecond = resolve;
+      });
+    });
+
+    await render(
+      <TestProviders>
+        <BarcodeScannerScreen />
+      </TestProviders>,
+    );
+
+    // Open manual panel and queue a second lookup in the same frame before paused/loading locks it
+    await fireEvent.press(screen.getByTestId('scanner-manual-toggle-button'));
+    await fireEvent.changeText(screen.getByTestId('scanner-manual-input'), '00001234');
+
+    await act(async () => {
+      screen.getByTestId('scanner-camera-view').props.onBarcodeScanned({
+        type: 'ean13',
+        data: '4006381333931',
+      });
+      fireEvent.press(screen.getByTestId('scanner-manual-submit-button'));
+    });
+
+    await waitFor(() => {
+      expect(resolveFirst).toBeDefined();
+      expect(resolveSecond).toBeDefined();
+    });
+
+    // Second request resolves with not-found first
+    await act(async () => {
+      resolveSecond(
+        makeJsonResponse(200, {
+          barcode: '00001234',
+          found: false,
+          food: null,
+          prefill_name: null,
+          prefill_brand: null,
+        } satisfies BarcodeLookupResponse),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('scanner-not-found-text')).toHaveTextContent(
+        'Barcode 00001234 not found',
+      );
+    });
+
+    // Late first response arrives with a found food; must NOT overwrite the newer state
+    await act(async () => {
+      resolveFirst(
+        makeJsonResponse(200, {
+          barcode: '4006381333931',
+          found: true,
+          food: makeOffCandidate(),
+          prefill_name: null,
+          prefill_brand: null,
+        } satisfies BarcodeLookupResponse),
+      );
+    });
+
+    expect(screen.queryByTestId('log-food-modal')).toBeNull();
+    expect(screen.getByTestId('scanner-not-found-text')).toHaveTextContent(
+      'Barcode 00001234 not found',
+    );
   });
 
   it('renders Web manual EAN/UPC panel directly with zero expo-camera dependency', async () => {
     jest.isolateModules(() => {
       jest.doMock('expo-camera', () => {
-        throw new Error('expo-camera must not be imported in BarcodeScannerView.web.tsx');
+        throw new Error('expo-camera must not be imported in ScannerView.web.tsx');
       });
-      const webMod = jest.requireActual('@/features/nutrition/BarcodeScannerView.web') as {
-        BarcodeScannerView: unknown;
+      const webMod = jest.requireActual('@/features/nutrition/ScannerView.web') as {
+        ScannerView: unknown;
       };
-      expect(typeof webMod.BarcodeScannerView).toBe('function');
+      expect(typeof webMod.ScannerView).toBe('function');
     });
 
     const onBarcodeDetected = jest.fn();
@@ -557,7 +806,7 @@ describe('BarcodeScannerScreen & platform views', () => {
 
     await render(
       <TestProviders>
-        <WebBarcodeScannerView
+        <WebScannerView
           onBarcodeDetected={onBarcodeDetected}
           onSearchByName={onSearchByName}
           onCreateCustomFood={onCreateCustomFood}
@@ -565,12 +814,12 @@ describe('BarcodeScannerScreen & platform views', () => {
       </TestProviders>,
     );
 
-    expect(screen.getByTestId('scanner-web-card')).toBeTruthy();
-    expect(screen.getByTestId('scanner-manual-input')).toBeTruthy();
+    expect(screen.getByTestId('scanner-web-notice')).toBeOnTheScreen();
+    expect(screen.getByTestId('scanner-manual-input')).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByTestId('scanner-manual-input'), '123456789');
     await fireEvent.press(screen.getByTestId('scanner-manual-submit-button'));
-    expect(screen.getByTestId('scanner-manual-input-error')).toBeTruthy();
+    expect(screen.getByTestId('scanner-manual-input-error')).toBeOnTheScreen();
     expect(onBarcodeDetected).not.toHaveBeenCalled();
 
     await fireEvent.changeText(screen.getByTestId('scanner-manual-input'), '4006381333931');
