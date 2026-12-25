@@ -7,6 +7,7 @@ import type {
 import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import {
+  router,
   useFocusEffect,
   useLocalSearchParams,
   usePathname,
@@ -19,7 +20,7 @@ import { Appearance, Dimensions, Platform, Pressable, StyleSheet, Text } from 'r
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RootLayout from '@/app/_layout';
-import AppGroupLayout, { PrecisionDock, unstable_settings } from '@/app/(app)/_layout';
+import AppGroupLayout, { unstable_settings } from '@/app/(app)/_layout';
 import HomeScreen from '@/app/(app)/home';
 import { unstable_settings as nutritionUnstableSettings } from '@/app/(app)/nutrition/_layout';
 import NutritionScreen from '@/app/(app)/nutrition/index';
@@ -28,6 +29,7 @@ import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/a
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { Dock } from '@/ui/shell/Dock';
 
 jest.mock('expo-router/js-tabs', () => ({
   Tabs: Object.assign(
@@ -204,14 +206,14 @@ function buildMockTabBarProps(
     options: {
       title: string;
       tabBarButtonTestID: string;
-      tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
+      tabBarIcon?: (args: { focused: boolean; color: string; size: number }) => ReactNode;
     };
   },
   profileProps: {
     options: {
       title: string;
       tabBarButtonTestID: string;
-      tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
+      tabBarIcon?: (args: { focused: boolean; color: string; size: number }) => ReactNode;
     };
   },
   activeIndex = 0,
@@ -249,7 +251,7 @@ function buildMockTabBarProps(
   return { props, emitMock, navigateToTabMock };
 }
 
-describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
+describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
   const originalOS = Platform.OS;
   const originalWindow = Dimensions.get('window');
   const originalFetch = globalThis.fetch;
@@ -395,149 +397,88 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
     });
   });
 
-  describe('(app)/_layout.tsx Style A Precision Dock configuration', () => {
-    it('exports unstable_settings with initialRouteName home, registers 4 approved tabs, and renders Precision Dock tokens', async () => {
-      expect(unstable_settings).toEqual({ initialRouteName: 'home' });
-      writeCachedAppearance({
-        themeMode: 'dark',
-        darkTheme: 'kepler',
-        lightTheme: 'aurora',
+  describe('(app)/_layout.tsx dock and quick log wiring', () => {
+    function mockSignedIn() {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
       });
+    }
+
+    function setWidth(width: number) {
+      Dimensions.set({ window: { width, height: 844, scale: 1, fontScale: 1 } });
+    }
+
+    type ScreenOptions = { options: { title: string; tabBarButtonTestID: string } };
+    type TabsMockProps = {
+      initialRouteName?: unknown;
+      tabBar: (props: BottomTabBarProps) => ReactNode;
+      screenOptions: {
+        headerShown: boolean;
+        sceneStyle: { backgroundColor: string };
+        tabBarPosition: string;
+      };
+      children?: ReactNode;
+    };
+
+    afterEach(async () => {
+      await act(async () => Dimensions.set({ window: originalWindow }));
+    });
+
+    it('registers the 4 approved tabs and renders the dock over the screen background', async () => {
+      expect(unstable_settings).toEqual({ initialRouteName: 'home' });
+      writeCachedAppearance({ themeMode: 'dark', darkTheme: 'kepler', lightTheme: 'aurora' });
       const palette = DARK_THEME_PALETTES.kepler;
+      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
+      mockSignedIn();
+      setWidth(390);
 
       await render(
-        <ThemeProvider>
+        <HomeTestProviders>
           <AppGroupLayout />
-        </ThemeProvider>,
+        </HomeTestProviders>,
       );
 
-      const container = screen.getByTestId('app-tabs-container');
-      expect(StyleSheet.flatten(container.props.style)).toMatchObject({
-        backgroundColor: palette.void,
-      });
+      expect(StyleSheet.flatten(screen.getByTestId('app-tabs-container').props.style)).toMatchObject(
+        { backgroundColor: palette.void },
+      );
 
-      const tabsMock = Tabs as unknown as jest.Mock;
-      const screenMock = Tabs.Screen as unknown as jest.Mock;
-      expect(tabsMock).toHaveBeenCalledTimes(1);
-      const tabsProps = tabsMock.mock.calls[0][0] as {
-        initialRouteName?: unknown;
-        tabBar: (props: BottomTabBarProps) => ReactNode;
-        screenOptions: {
-          headerShown: boolean;
-          sceneStyle: { backgroundColor: string };
-          tabBarActiveTintColor: string;
-          tabBarInactiveTintColor: string;
-        };
-      };
-
+      const tabsProps = (Tabs as unknown as jest.Mock).mock.lastCall![0] as TabsMockProps;
       expect('initialRouteName' in tabsProps).toBe(false);
       expect(tabsProps.screenOptions.headerShown).toBe(false);
       expect(tabsProps.screenOptions.sceneStyle).toEqual({ backgroundColor: palette.void });
-      expect(tabsProps.screenOptions.tabBarActiveTintColor).toBe(palette.brandAmber);
-      expect(tabsProps.screenOptions.tabBarInactiveTintColor).toBe(palette.inkSecondary);
-      expect(typeof tabsProps.tabBar).toBe('function');
 
-      expect(screenMock).toHaveBeenCalledTimes(4);
-      const homeProps = screenMock.mock.calls[0][0] as {
-        name: string;
-        options: {
-          title: string;
-          tabBarButtonTestID: string;
-          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
-        };
-      };
-      const workoutsProps = screenMock.mock.calls[1][0] as {
-        name: string;
-        options: {
-          title: string;
-          tabBarButtonTestID: string;
-          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
-        };
-      };
-      const nutritionProps = screenMock.mock.calls[2][0] as {
-        name: string;
-        options: {
-          title: string;
-          tabBarButtonTestID: string;
-          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
-        };
-      };
-      const profileProps = screenMock.mock.calls[3][0] as {
-        name: string;
-        options: {
-          title: string;
-          tabBarButtonTestID: string;
-          tabBarIcon: (args: { focused: boolean; color: string; size: number }) => ReactNode;
-        };
-      };
+      const screens = (Tabs.Screen as unknown as jest.Mock).mock.calls
+        .slice(0, 4)
+        .map(([props]) => props as ScreenOptions & { name: string });
+      expect(screens.map((s) => [s.name, s.options.title, s.options.tabBarButtonTestID])).toEqual([
+        ['home', 'Home', 'tab-home'],
+        ['workouts', 'Workouts', 'tab-workouts'],
+        ['nutrition', 'Nutrition', 'tab-nutrition'],
+        ['profile', 'Profile', 'tab-profile'],
+      ]);
 
-      expect(homeProps.name).toBe('home');
-      expect(homeProps.options.title).toBe('Home');
-      expect(homeProps.options.tabBarButtonTestID).toBe('tab-home');
-
-      expect(workoutsProps.name).toBe('workouts');
-      expect(workoutsProps.options.title).toBe('Workouts');
-      expect(workoutsProps.options.tabBarButtonTestID).toBe('tab-workouts');
-
-      expect(nutritionProps.name).toBe('nutrition');
-      expect(nutritionProps.options.title).toBe('Nutrition');
-      expect(nutritionProps.options.tabBarButtonTestID).toBe('tab-nutrition');
-      expect(typeof nutritionProps.options.tabBarIcon).toBe('function');
-
-      expect(profileProps.name).toBe('profile');
-      expect(profileProps.options.title).toBe('Profile');
-      expect(profileProps.options.tabBarButtonTestID).toBe('tab-profile');
-
-      const { props: tabBarProps, emitMock, navigateToTabMock } = buildMockTabBarProps(
-        homeProps,
-        profileProps,
+      const [home, workouts, nutrition, profile] = screens;
+      const { props, emitMock, navigateToTabMock } = buildMockTabBarProps(
+        home,
+        profile,
         0,
-        workoutsProps.options,
-        nutritionProps.options,
+        workouts.options,
+        nutrition.options,
       );
+      await render(<ThemeProvider>{tabsProps.tabBar(props)}</ThemeProvider>);
 
-      await render(
-        <ThemeProvider>
-          <PrecisionDock {...tabBarProps} />
-        </ThemeProvider>,
-      );
+      expect(screen.getByTestId('tab-home')).toBeSelected();
+      expect(screen.getByTestId('tab-home-label')).toHaveTextContent('Today');
+      expect(
+        screen.getByTestId('tab-home-active-indicator', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(
+        screen.queryByTestId('tab-profile-active-indicator', { includeHiddenElements: true }),
+      ).toBeNull();
+      expect(screen.getByTestId('precision-dock-action')).toBeTruthy();
 
-      const dock = screen.getByTestId('precision-dock');
-      expect(StyleSheet.flatten(dock.props.style)).toMatchObject({
-        height: 56,
-        backgroundColor: palette.surface,
-      });
-
-      const homeTab = screen.getByTestId('tab-home');
-      expect(homeTab.props.accessibilityState).toMatchObject({ selected: true });
-      expect(StyleSheet.flatten(homeTab.props.style)).toMatchObject({
-        backgroundColor: palette.brandAmberTint,
-        paddingHorizontal: 4,
-      });
-      const activeIndicator = screen.getByTestId('tab-home-active-indicator');
-      expect(StyleSheet.flatten(activeIndicator.props.style)).toMatchObject({
-        height: 2,
-        backgroundColor: palette.brandAmber,
-      });
-
-      const nutritionTab = screen.getByTestId('tab-nutrition');
-      expect(nutritionTab.props.accessibilityState).toMatchObject({ selected: false });
-      expect(screen.getByTestId('tab-nutrition-label').props.children).toBe('Nutrition');
-      expect(StyleSheet.flatten(nutritionTab.props.style)).toMatchObject({
-        paddingHorizontal: 4,
-        borderLeftWidth: 1,
-        borderLeftColor: palette.hairline,
-      });
-
-      const profileTab = screen.getByTestId('tab-profile');
-      expect(profileTab.props.accessibilityState).toMatchObject({ selected: false });
-      expect(StyleSheet.flatten(profileTab.props.style)).toMatchObject({
-        borderLeftWidth: 1,
-        borderLeftColor: palette.hairline,
-      });
-      expect(screen.queryByTestId('tab-profile-active-indicator')).toBeNull();
-
-      await fireEvent.press(profileTab);
+      await fireEvent.press(screen.getByTestId('tab-profile'));
       expect(emitMock).toHaveBeenCalledWith({
         type: 'tabPress',
         target: 'profile-key',
@@ -546,72 +487,64 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
       expect(navigateToTabMock).toHaveBeenCalledWith('profile-key');
     });
 
-    it('centers Precision Dock cleanly on wide Web viewports only', async () => {
-      Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    it.each([
+      [959, 'bottom'],
+      [960, 'left'],
+      [961, 'left'],
+    ])('at %ipx places the tab bar at the %s', async (width, position) => {
+      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
+      mockSignedIn();
+      setWidth(width);
+
+      await render(
+        <HomeTestProviders>
+          <AppGroupLayout />
+        </HomeTestProviders>,
+      );
+
+      const tabsProps = (Tabs as unknown as jest.Mock).mock.lastCall![0] as TabsMockProps;
+      expect(tabsProps.screenOptions.tabBarPosition).toBe(position);
+    });
+
+    it('opens quick log from the dock and dates the food entry in the profile timezone', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-20T20:00:00Z') });
+      const tabsMock = Tabs as unknown as jest.Mock;
+      const original = tabsMock.getMockImplementation()!;
+      const options = { title: 'Home', tabBarButtonTestID: 'tab-home', tabBarIcon: () => null };
+      const { props } = buildMockTabBarProps({ options }, { options });
+      tabsMock.mockImplementation((tabs: TabsMockProps) => tabs.tabBar(props));
+      // UTC+14: the next morning there.
+      mockHomeApi(
+        { ...COMPLETED_ME, profile: { ...COMPLETED_ME.profile!, timezone: 'Pacific/Kiritimati' } },
+        () => makeJsonResponse(200, makeSummary()),
+      );
+      mockSignedIn();
+
       try {
-        Dimensions.set({
-          window: {
-            width: 1024,
-            height: 768,
-            scale: 1,
-            fontScale: 1,
-          },
-        });
-
         await render(
-          <ThemeProvider>
+          <HomeTestProviders>
             <AppGroupLayout />
-          </ThemeProvider>,
+          </HomeTestProviders>,
         );
+        await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+        await act(async () => {});
+        expect(screen.queryByTestId('quick-log-food')).toBeNull();
 
-        const screenMock = Tabs.Screen as unknown as jest.Mock;
-        const homeProps = screenMock.mock.calls[0][0];
-        const profileProps = screenMock.mock.calls[3][0];
-        const { props: tabBarProps } = buildMockTabBarProps(homeProps, profileProps, 3);
+        await fireEvent.press(screen.getByTestId('precision-dock-action'));
+        await fireEvent.press(screen.getByTestId('quick-log-food'));
 
-        const wideDockRender = await render(
-          <ThemeProvider>
-            <PrecisionDock {...tabBarProps} />
-          </ThemeProvider>,
+        expect(screen.queryByTestId('quick-log-food')).toBeNull();
+        expect(router.navigate).toHaveBeenCalledWith(
+          '/(app)/nutrition/lookup?date=2026-12-21&slot=breakfast',
+          { withAnchor: true },
         );
-
-        expect(StyleSheet.flatten(screen.getByTestId('precision-dock').props.style)).toMatchObject({
-          maxWidth: 600,
-          alignSelf: 'center',
-          borderWidth: 1,
-          borderRadius: 2,
-          height: 56,
-        });
-        await wideDockRender.unmount();
-
-        Dimensions.set({
-          window: {
-            width: 390,
-            height: 844,
-            scale: 1,
-            fontScale: 1,
-          },
-        });
-
-        const narrowDockRender = await render(
-          <ThemeProvider>
-            <PrecisionDock {...tabBarProps} />
-          </ThemeProvider>,
-        );
-
-        const narrowStyle = StyleSheet.flatten(screen.getByTestId('precision-dock').props.style);
-        expect(narrowStyle).toMatchObject({
-          borderTopWidth: 1,
-          height: 56,
-        });
-        expect(narrowStyle.maxWidth).toBeUndefined();
-        await narrowDockRender.unmount();
       } finally {
-        Dimensions.set({ window: originalWindow });
+        tabsMock.mockImplementation(original);
+        jest.useRealTimers();
       }
     });
 
-    it('hides the Precision Dock on workout detail/logger routes and nested nutrition routes only', async () => {
+    it('hides the dock on workout detail/logger routes and nested nutrition routes only', async () => {
       const options = {
         title: 'Home',
         tabBarButtonTestID: 'tab-home',
@@ -634,10 +567,12 @@ describe('Unified (app) Precision Dock, Root Guard, and HomeScreen', () => {
         (useSegments as jest.Mock).mockReturnValue(segments);
         const view = await render(
           <ThemeProvider>
-            <PrecisionDock {...props} />
+            <Dock {...props} onQuickLog={() => {}} />
           </ThemeProvider>,
         );
         expect(Boolean(screen.queryByTestId('precision-dock'))).toBe(visible);
+        // Hidden: nothing is left that would reserve space.
+        expect(Boolean(screen.queryByTestId('precision-dock-wrapper'))).toBe(visible);
         await view.unmount();
       }
     });
