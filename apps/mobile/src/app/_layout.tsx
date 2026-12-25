@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { GEOLOGICA } from '@/ui/tokens/typography';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -26,6 +27,10 @@ const FONT_ASSETS = {
   [FONT_FAMILIES.monoRegular]: require('../../assets/fonts/JetBrainsMono-Regular.ttf'),
   [FONT_FAMILIES.monoMedium]: require('../../assets/fonts/JetBrainsMono-Medium.ttf'),
   [FONT_FAMILIES.monoSemiBold]: require('../../assets/fonts/JetBrainsMono-SemiBold.ttf'),
+  [GEOLOGICA.extraLight]: require('../../assets/fonts/Geologica-ExtraLight.ttf'),
+  [GEOLOGICA.light]: require('../../assets/fonts/Geologica-Light.ttf'),
+  [GEOLOGICA.regular]: require('../../assets/fonts/Geologica-Regular.ttf'),
+  [GEOLOGICA.medium]: require('../../assets/fonts/Geologica-Medium.ttf'),
 } as const;
 
 function AppearanceProfileSync() {
