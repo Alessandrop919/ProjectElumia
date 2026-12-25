@@ -3,7 +3,7 @@
 - **ID:** `TASK-0207`
 - **Tracking Issue:** `#318`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0203`
 - **Size estimate:** `2 files / ~240 lines`
@@ -42,4 +42,4 @@ Replace `apps/mobile/src/app/(app)/nutrition/targets.tsx` with First Light (`Scr
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS`.

@@ -1,17 +1,20 @@
 import { getNutritionTargets, upsertNutritionTargets } from '@elumia/api-client';
 import { type Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { parseBoundedDecimal } from '@/features/nutrition/formatting';
+import { parseDecimalInput, roundNutritionValue } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { Button } from '@/ui/primitives/Button';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { TextField } from '@/ui/primitives/TextField';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load daily targets. Check your connection and try again.';
 const SAVE_ERROR = 'Unable to save daily targets. Check your connection and try again.';
@@ -41,15 +44,27 @@ function parseCaloriesInput(raw: string): number | null {
   return value;
 }
 
+function parseMacroInput(raw: string): number | null {
+  const normalized = raw.trim().replace(/,/g, '.');
+  const parsed = parseDecimalInput(normalized);
+  if (parsed === null || parsed < MIN_MACRO_G || parsed > MAX_MACRO_G) {
+    return null;
+  }
+  const dotIndex = normalized.indexOf('.');
+  if (dotIndex !== -1 && normalized.length - dotIndex - 1 > 1) {
+    return null;
+  }
+  return roundNutritionValue(parsed, 1);
+}
+
 export default function NutritionTargetsScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
 
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
-  const [configured, setConfigured] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [loadedOnce, setLoadedOnce] = useState(false);
@@ -70,7 +85,6 @@ export default function NutritionTargetsScreen() {
         return;
       }
       if (result.data) {
-        setConfigured(result.data.configured);
         if (result.data.targets) {
           setCalories(String(result.data.targets.calories_kcal));
           setProtein(String(result.data.targets.protein_g));
@@ -103,11 +117,17 @@ export default function NutritionTargetsScreen() {
     void loadTargets();
   };
 
-  const goBack = () => {
+  const navigateBack = () => {
     if (typeof router.canGoBack === 'function' ? router.canGoBack() : false) {
       router.back();
     } else {
       router.replace('/(app)/nutrition?view=diary' as Href);
+    }
+  };
+
+  const handleCancel = () => {
+    if (!saveLockRef.current) {
+      navigateBack();
     }
   };
 
@@ -117,22 +137,22 @@ export default function NutritionTargetsScreen() {
     }
 
     const parsedCalories = parseCaloriesInput(calories);
-    const parsedProtein = parseBoundedDecimal(protein, MIN_MACRO_G, MAX_MACRO_G, 1);
-    const parsedCarbs = parseBoundedDecimal(carbs, MIN_MACRO_G, MAX_MACRO_G, 1);
-    const parsedFat = parseBoundedDecimal(fat, MIN_MACRO_G, MAX_MACRO_G, 1);
+    const parsedProtein = parseMacroInput(protein);
+    const parsedCarbs = parseMacroInput(carbs);
+    const parsedFat = parseMacroInput(fat);
 
     const nextErrors: TargetFieldErrors = {};
     if (parsedCalories === null) {
       nextErrors.calories_kcal = 'Enter whole calories between 500 and 15,000 kcal.';
     }
     if (parsedProtein === null) {
-      nextErrors.protein_g = 'Enter protein between 0 and 2,000 g.';
+      nextErrors.protein_g = 'Enter protein between 0 and 2,000 g (max 1 decimal).';
     }
     if (parsedCarbs === null) {
-      nextErrors.carbs_g = 'Enter carbs between 0 and 2,000 g.';
+      nextErrors.carbs_g = 'Enter carbs between 0 and 2,000 g (max 1 decimal).';
     }
     if (parsedFat === null) {
-      nextErrors.fat_g = 'Enter fat between 0 and 2,000 g.';
+      nextErrors.fat_g = 'Enter fat between 0 and 2,000 g (max 1 decimal).';
     }
 
     if (
@@ -167,8 +187,7 @@ export default function NutritionTargetsScreen() {
       }
 
       if (result.data) {
-        setConfigured(true);
-        goBack();
+        navigateBack();
         return;
       }
 
@@ -189,54 +208,50 @@ export default function NutritionTargetsScreen() {
   };
 
   return (
-    <ScreenContainer centered={false} testID="nutrition-targets-screen">
+    <Screen testID="nutrition-targets-screen">
       <View style={styles.header}>
-        <Button
-          label="← Back"
-          variant="ghost"
-          size="sm"
-          disabled={saving}
+        <IconButton
           testID="targets-back-button"
-          onPress={goBack}
+          icon="back"
+          label="Back to nutrition"
+          disabled={saving}
+          onPress={handleCancel}
         />
-        <View style={styles.titleBlock}>
-          <Text style={[styles.kicker, { color: colors.inkMuted }]}>NUTRITION // TARGETS</Text>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.inkPrimary }]}>
-            Daily Targets
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+        >
+          Daily Targets
+        </Text>
       </View>
 
-      {loadError ? (
-        <ErrorBanner
-          message={loadError}
-          onRetry={retryLoad}
-          testID="nutrition-targets-load-error"
-        />
-      ) : null}
+      <LoadError
+        testID="nutrition-targets-load-error"
+        message={loadError}
+        onRetry={retryLoad}
+      />
 
       {loading && !loadedOnce ? (
-        <View style={styles.loadingRow} testID="nutrition-targets-loading">
-          <ActivityIndicator size="small" color={colors.brandAmber} />
-          <Text style={[styles.hintText, { color: colors.inkSecondary }]}>
-            SYNCING TARGETS...
-          </Text>
-        </View>
-      ) : loadedOnce ? (
-        <ObservatoryCard
-          code="NUT.00 // DAILY TARGETS"
-          telemetry={configured ? 'CONFIGURED' : 'UNCONFIGURED'}
-          testID="nutrition-targets-card"
+        <SkeletonGroup
+          testID="nutrition-targets-loading"
+          label="Loading daily targets"
+          style={styles.skeleton}
         >
-          <Text style={[styles.hintText, { color: colors.inkSecondary }]}>
+          <Skeleton width="80%" height={20} />
+          <Skeleton height={76} />
+          <Skeleton height={76} />
+          <Skeleton height={76} />
+          <Skeleton height={76} />
+        </SkeletonGroup>
+      ) : loadedOnce ? (
+        <View style={styles.form}>
+          <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>
             Set fixed daily calorie and macronutrient targets. Decimals accept dot or comma.
           </Text>
 
-          <FormField
-            label="Calories"
-            variant="boxed"
-            unit="kcal"
-            monospace
+          <TextField
+            testID="targets-calories-input"
+            label="Calories (kcal)"
             keyboardType="number-pad"
             placeholder="2200"
             helperText="Whole calories · 500–15,000 kcal"
@@ -249,14 +264,11 @@ export default function NutritionTargetsScreen() {
             }}
             error={fieldErrors.calories_kcal}
             editable={!saving}
-            testID="targets-calories-input"
           />
 
-          <FormField
-            label="Protein"
-            variant="boxed"
-            unit="g"
-            monospace
+          <TextField
+            testID="targets-protein-input"
+            label="Protein (g)"
             keyboardType="decimal-pad"
             placeholder="160"
             helperText="0–2,000 g (max 1 decimal place)"
@@ -269,14 +281,11 @@ export default function NutritionTargetsScreen() {
             }}
             error={fieldErrors.protein_g}
             editable={!saving}
-            testID="targets-protein-input"
           />
 
-          <FormField
-            label="Carbs"
-            variant="boxed"
-            unit="g"
-            monospace
+          <TextField
+            testID="targets-carbs-input"
+            label="Carbs (g)"
             keyboardType="decimal-pad"
             placeholder="220"
             helperText="0–2,000 g (max 1 decimal place)"
@@ -289,14 +298,11 @@ export default function NutritionTargetsScreen() {
             }}
             error={fieldErrors.carbs_g}
             editable={!saving}
-            testID="targets-carbs-input"
           />
 
-          <FormField
-            label="Fat"
-            variant="boxed"
-            unit="g"
-            monospace
+          <TextField
+            testID="targets-fat-input"
+            label="Fat (g)"
             keyboardType="decimal-pad"
             placeholder="70"
             helperText="0–2,000 g (max 1 decimal place)"
@@ -309,34 +315,33 @@ export default function NutritionTargetsScreen() {
             }}
             error={fieldErrors.fat_g}
             editable={!saving}
-            testID="targets-fat-input"
           />
 
-          <ErrorBanner
+          <LoadError
+            testID="targets-save-error"
             message={saveError}
             onRetry={() => void save()}
-            testID="targets-save-error"
           />
 
           <View style={styles.actions}>
             <Button
-              label="Cancel"
-              variant="ghost"
-              disabled={saving}
               testID="targets-cancel-button"
-              onPress={goBack}
+              label="Cancel"
+              variant="secondary"
+              disabled={saving}
+              onPress={handleCancel}
             />
             <Button
+              testID="targets-save-button"
               label="Save Targets"
               loading={saving}
-              testID="targets-save-button"
               onPress={() => void save()}
               style={styles.saveButton}
             />
           </View>
-        </ObservatoryCard>
+        </View>
       ) : null}
-    </ScreenContainer>
+    </Screen>
   );
 }
 
@@ -344,38 +349,22 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  titleBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  kicker: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.7,
-    ...TABULAR_NUMS,
+    gap: SPACING.md,
   },
   title: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 22,
-    lineHeight: 28,
+    flex: 1,
+    flexShrink: 1,
   },
-  loadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  skeleton: {
+    gap: SPACING.lg,
   },
-  hintText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
+  form: {
+    gap: SPACING.lg,
   },
   actions: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
+    gap: SPACING.md,
+    marginTop: SPACING.xs,
   },
   saveButton: {
     flex: 1,
