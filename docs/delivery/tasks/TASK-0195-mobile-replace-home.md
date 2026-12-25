@@ -3,7 +3,7 @@
 - **ID:** `TASK-0195`
 - **Tracking Issue:** `#299`
 - **Parent User Story:** `US-0030` (`#288`)
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0186, TASK-0187, TASK-0190, TASK-0191, TASK-0192, TASK-0193, TASK-0194`
 - **Size estimate:** `4 files / ~250 lines`
@@ -44,4 +44,23 @@ Replace the old `Home` with the First Light sections in one step, and remove the
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Removed `testID` values:
+
+- Header: `home-greeting`, `home-email`, `home-preferences-line`.
+- Alignment: `home-alignment-{ring,status-tag,train,fuel,recov,formula,targets}` and `home-alignment-{train,fuel,recov}-bar`.
+- Nutrition: `home-log-food-button` (now `home-meals-add-<slot>`), `home-nutrition-{kcal,kcal-tag,targets-tag,entries-tag}`, `home-nutrition-{kcal,protein,carbs,fat}-{target,bar,track}`.
+- Weekly: `home-history-button`, `home-weekly-status-tag`.
+- The `-code`, `-telemetry`, `-text`, and `-dot` IDs of the old cards and tags.
+
+Removed test cases, with the reason:
+
+- `home-shell.test.tsx`: greeting, preferences line, live theme name, and the UTC/Metric fallback (removed from Home by US-0030). The other Home cases are rewritten for the new sections.
+- `targets-and-home-card.test.tsx`: the four `DailyNutritionCard` cases (card removed). Values and colors are covered by `DaySection.test.tsx`; navigation, error, `401`, and refocus moved to `home-shell.test.tsx`.
+- `weekly-alignment-card.test.tsx`: the `WeeklyAlignmentHeroCard` cases (card removed). Pillars, formula, and targets stay covered by `weekly-briefing.test.tsx`; the rest by `WeekSection.test.tsx` and `home-shell.test.tsx`. `AlignmentRing` cases are unchanged.
+- `history-navigation.test.tsx`: no case dropped; they enter History from the Weekly Briefing day link.
+
+Deviations to assess: `DaySection.tsx` (outside File Scope) narrows its data type so both diary sections share one request; a failed diary request shows its error in both of those sections; the header sits in the main column, so on desktop the avatar is not at the right edge of the whole layout as in the preview; the header date is the section's heading; the home Stack sets the sky color for `index` only; the dock `sky` is off on the Weekly Briefing.
+
+- [x] Independent review verdict: `PASS` (round 2; missing date rollover test resolved).
+
+AC-14 on web (2026-12-25): `390x844` in `umbra` and `aphelion`, `1280x800` in `umbra` and `aphelion`, and the other eight themes once at `390x844`. Real phone: tried by the user (2026-12-25). Planet frame rate: not recorded, skipped at the user's request.

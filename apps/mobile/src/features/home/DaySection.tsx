@@ -1,6 +1,6 @@
 // Home day section (US-0030 AC-2 to AC-4): the planet, the main number, and the macro row.
 // The data comes by props; the section asks for nothing.
-import type { NutritionDailySummaryResponse } from '@elumia/api-client';
+import type { NutritionDiaryDayResponse } from '@elumia/api-client';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -107,9 +107,15 @@ function MacroCell({
   );
 }
 
+/** The part of the diary day that the section reads. */
+export type DayData = Pick<
+  NutritionDiaryDayResponse,
+  'date' | 'targets_configured' | 'targets' | 'consumed'
+>;
+
 export interface DaySectionProps {
-  /** The diary summary of today, or `null` before the first load. */
-  data: NutritionDailySummaryResponse | null;
+  /** The diary of today, or `null` before the first load. */
+  data: DayData | null;
   loading: boolean;
   /** Shown above the data when there is some. */
   error: string | null;
@@ -119,7 +125,7 @@ export interface DaySectionProps {
 
 export function DaySection({ data, loading, error, retry, onSetTargets }: DaySectionProps) {
   const { palette, derived, spectrum } = useTheme().firstLight;
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [selected, setSelected] = useState<MacroKey | null>(null);
 
   const targets = data?.targets_configured ? data.targets : null;
@@ -172,7 +178,7 @@ export function DaySection({ data, loading, error, retry, onSetTargets }: DaySec
             >
               {format(goal === null ? eaten : Math.abs(goal - eaten))}
             </Text>
-            <View style={styles.reading}>
+            <View style={[styles.reading, { flexBasis: READING_WIDTH * fontScale }]}>
               <Text testID="home-day-caption" style={[TYPE_ROLES.label, { color: palette.ink }]}>
                 {caption}
               </Text>
@@ -226,6 +232,8 @@ export function DaySection({ data, loading, error, retry, onSetTargets }: DaySec
   );
 }
 
+// The room the reading needs beside the number; with less, or with large text, it goes under.
+const READING_WIDTH = 96;
 const DOT_SIZE = 9;
 const MARK_HEIGHT = 2;
 
@@ -247,6 +255,7 @@ const styles = StyleSheet.create({
     columnGap: SPACING.lg,
   },
   reading: {
+    flexGrow: 1,
     flexShrink: 1,
     paddingBottom: SPACING.sm,
   },
