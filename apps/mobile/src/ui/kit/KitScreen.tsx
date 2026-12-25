@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
+import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
@@ -295,6 +296,29 @@ function Steppers() {
   );
 }
 
+const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'].map((meal) => ({
+  value: meal,
+  label: meal,
+}));
+
+function Chips() {
+  const [meal, setMeal] = useState('Dinner');
+
+  return (
+    <View style={styles.roles}>
+      <ChipGroup testID="kit-chips" label="Meal" options={MEALS} value={meal} onChange={setMeal} />
+      <ChipGroup
+        testID="kit-chips-disabled"
+        label="Meal, disabled"
+        disabled
+        options={MEALS}
+        value="Lunch"
+        onChange={noop}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -336,6 +360,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'One tap is one step, holding repeats. The number can be typed, with a comma or a point.',
     Body: Steppers,
+  },
+  {
+    title: 'Chips',
+    description: 'A row of pills with one selected. The selected chip is lit.',
+    Body: Chips,
   },
 ];
 

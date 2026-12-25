@@ -25,6 +25,8 @@ jest.mock('react-native-safe-area-context', () =>
 );
 
 const THEME_IDS = Object.keys(PALETTES);
+// Other sections have radios too.
+const THEME_RADIO = / theme$/;
 
 async function renderKit() {
   await render(
@@ -58,7 +60,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field', 'Stepper']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Spectrum', 'Typography', 'Icons', 'Button', 'Text field', 'Stepper', 'Chips']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -96,15 +98,25 @@ describe('Kit screen', () => {
     expect(screen.getByTestId('kit-stepper-disabled')).toBeDisabled();
   });
 
+  it('shows the meal chips and a disabled group', async () => {
+    await renderKit();
+
+    expect(screen.getByTestId('kit-chips-Dinner')).toBeChecked();
+    await fireEvent.press(screen.getByTestId('kit-chips-Snacks'));
+    expect(screen.getByTestId('kit-chips-Snacks')).toBeChecked();
+    expect(screen.getByTestId('kit-chips-Dinner')).not.toBeChecked();
+    expect(screen.getByTestId('kit-chips-disabled-Lunch')).toBeDisabled();
+  });
+
   it('offers the ten themes as touch targets, with the active one checked', async () => {
     await renderKit();
 
-    const radios = screen.getAllByRole('radio');
+    const radios = screen.getAllByRole('radio', { name: THEME_RADIO });
     expect(radios).toHaveLength(10);
     for (const id of THEME_IDS) {
       expect(screen.getByTestId(`kit-theme-${id}`)).toHaveStyle({ minHeight: 44, minWidth: 44 });
     }
-    expect(screen.getByRole('radio', { checked: true })).toHaveProp(
+    expect(screen.getByRole('radio', { name: THEME_RADIO, checked: true })).toHaveProp(
       'accessibilityLabel',
       'Aphelion, light theme',
     );
@@ -119,7 +131,7 @@ describe('Kit screen', () => {
       await fireEvent.press(screen.getByTestId(`kit-theme-${id}`));
 
       expect(screen.getByTestId(`kit-theme-${id}`)).toBeChecked();
-      expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(1);
+      expect(screen.getAllByRole('radio', { name: THEME_RADIO, checked: true })).toHaveLength(1);
       expect(styleOf('kit-sky-zenith').backgroundColor).toBe(PALETTES[id].zenith);
       expect(styleOf('kit-star-protein').backgroundColor).toBe(
         SPECTRUM[PALETTES[id].scheme].protein,
