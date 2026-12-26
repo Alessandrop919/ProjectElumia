@@ -32,6 +32,8 @@ Replace session detail (read and edit), with delete `Dialog` and a three-button 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 - **Expected verification outcomes:** Adapted tests pass. Record in this file every removed `testID` value, following the `testID` rule of the story (AC-13). Before the PR is merged, check the swapped screens at `390px` and desktop in `umbra` and `aphelion`.
 
+- **From TASK-0229:** removed picker `testID` values: `custom-exercise-error-banner-message`, `custom-exercise-error-banner-dismiss`, and the `SelectField` `-label` and `-option-<value>` ids.
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.

@@ -43,6 +43,7 @@ import { type PillarsData, PillarsSection } from '@/features/observatory/Pillars
 import { ScoreSection } from '@/features/observatory/ScoreSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
@@ -1989,6 +1990,40 @@ function Artworks() {
   );
 }
 
+function CustomExercise() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-custom-exercise-open"
+        variant="secondary"
+        label="Open new exercise"
+        onPress={() => setOpen(true)}
+      />
+      <CustomExerciseSheet
+        visible={open}
+        exercise={null}
+        onClose={close}
+        onSaved={close}
+        // The kit saves nothing over the network.
+        onSubmit={async (body) => ({
+          data: {
+            ...body,
+            id: 'kit-exercise',
+            slug: null,
+            is_custom: true,
+            is_in_use: false,
+            created_at: '2026-12-25T08:00:00Z',
+            updated_at: '2026-12-25T08:00:00Z',
+          },
+        })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2236,6 +2271,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Exercise artwork',
     description: 'The drawing of an exercise, in ink only. A custom exercise has a simple glyph.',
     Body: Artworks,
+  },
+  {
+    title: 'Custom exercise',
+    description: 'The sheet to create or edit a custom exercise. Here it saves nothing.',
+    Body: CustomExercise,
   },
 ];
 

@@ -31,6 +31,8 @@ Rebuild `workouts/exercises` with First Light, using `CustomExerciseSheet` and `
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 - **Expected verification outcomes:** Adapted tests pass; no import from `@/components` or `@/features/theme/tokens`. Record in this file every removed `testID` value, following the `testID` rule of the story (AC-13).
 
+- **From TASK-0229:** keep passing `CustomExerciseSheet` the last `exercise` and toggle only `visible`. Removed `testID` values: `exercise-form-error-message`, `exercise-form-error-dismiss`, and the `SelectField` `-label` and `-option-<value>` ids (chips are `<id>-<value>`).
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.

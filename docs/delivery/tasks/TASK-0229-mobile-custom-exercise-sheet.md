@@ -3,7 +3,7 @@
 - **ID:** `TASK-0229`
 - **Tracking Issue:** `#346`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0227`
 - **Size estimate:** `2 files / ~220 lines`
@@ -43,4 +43,4 @@ Build `CustomExerciseSheet`: create or edit a custom exercise with name, modalit
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: `PASS` (round 1, two missing tests added).
