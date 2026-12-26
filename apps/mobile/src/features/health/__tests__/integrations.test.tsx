@@ -205,6 +205,23 @@ describe('Integrations and consent', () => {
     expect(screen.queryByTestId('integrations-import')).toBeNull();
   });
 
+  it('shows the version 2 consent text', async () => {
+    mockApi(() => json(200, EMPTY));
+    await renderScreen(<ConsentScreen />);
+
+    for (const paragraph of [
+      'Health data consent',
+      'Elumia stores a copy of the health data in your Samsung Health export in a private archive linked to your account: workouts with their GPS routes and heart rate, heart rate, sleep and snoring, heart rate variability, blood oxygen, breathing rate, skin temperature, stress, steps and movement, food and nutrition, and any other health category in the export, with the original records.',
+      'Elumia uses this data to show your workouts and to calculate the Recovery score in your Weekly Briefing. Other users cannot see it.',
+      'Elumia does not store the export file, app settings, badges, social data, reports, food favorites, your Samsung Health profile, ECG, or Health Monitor data.',
+      'You can delete everything you imported at any time with Delete imported data in Profile, Integrations. Your Elumia workouts are not affected. Without this consent nothing is imported, and the rest of Elumia works as usual.',
+    ]) {
+      expect(screen.getByText(paragraph)).toBeTruthy();
+    }
+    expect(screen.getByText('Accept')).toBeTruthy();
+    expect(screen.getByText('Cancel')).toBeTruthy();
+  });
+
   it('accepts consent once and returns; Cancel changes nothing', async () => {
     mockApi(() => json(200, { consented_at: '2026-12-17T10:00:00Z' }));
     await renderScreen(<ConsentScreen />);
@@ -216,6 +233,10 @@ describe('Integrations and consent', () => {
     await fireEvent.press(screen.getByTestId('health-consent-accept'));
     await waitFor(() => expect(back).toHaveBeenCalledTimes(2));
     expect(calls).toEqual([{ method: 'PUT', path: '/v1/health/consent' }]);
+    const [request] = (globalThis.fetch as jest.Mock).mock.calls
+      .map(([input]) => input as Request)
+      .filter((input) => input.url.endsWith('/v1/health/consent'));
+    expect(JSON.parse(await request.text())).toEqual({ version: 2 });
   });
 
   it('keeps the consent screen and offers Retry when saving fails', async () => {

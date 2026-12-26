@@ -2,7 +2,7 @@
 
 - **ID:** `US-0037`
 - **Tracking Issue:** `#388`
-- **Status:** `Ready` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.7; [US-0034](US-0034-first-light-profile-integrations.md) decision 2 (2026-12-26)

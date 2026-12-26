@@ -3,7 +3,7 @@
 - **ID:** `TASK-0265`
 - **Tracking Issue:** `#392`
 - **Parent User Story:** `US-0037` (`#388`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0264`
 - **Size estimate:** `2 files / ~40 lines`
@@ -42,4 +42,4 @@ Show the version 2 text on the consent screen and send `CONSENT_VERSION = 2` on 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no blocking findings, one Nice to have resolved).
