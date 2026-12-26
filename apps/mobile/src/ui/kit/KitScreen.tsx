@@ -9,6 +9,8 @@ import type {
   NutritionDiaryDayResponse,
   NutritionDiaryEntryResponse,
   SavedMealSummaryResponse,
+  WorkoutSessionDetailResponse,
+  WorkoutSetResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
@@ -49,6 +51,7 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import { SessionDetailView } from '@/features/workouts/SessionDetailView';
 import {
   hydrateBlocks,
   nextLocalId,
@@ -2393,8 +2396,9 @@ function WorkoutBlocks() {
           }
         />
       ))}
-      {/* No section of its own: it shares the exercise block one. */}
+      {/* No sections of their own: they share the exercise block one. */}
       <WorkoutEditor />
+      <SessionDetail />
     </View>
   );
 }
@@ -2430,6 +2434,97 @@ function WorkoutEditor() {
             onSubmit={async (payload) => showToast({ message: `${payload.title} saved` })}
             loadExercises={loadKitExercises}
             createExercise={createKitExercise}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const kitDetailSet = (
+  id: string,
+  values: Partial<WorkoutSetResponse>,
+): WorkoutSetResponse => ({
+  id,
+  exercise_id: 'barbell-bench-press',
+  exercise_slug: 'barbell-bench-press',
+  exercise_name: 'Barbell bench press',
+  modality: 'strength',
+  muscle_group: 'chest',
+  equipment: 'barbell',
+  entry_order: 0,
+  set_number: 1,
+  reps: null,
+  weight_kg: null,
+  duration_seconds: null,
+  distance_km: null,
+  rpe: null,
+  is_pr: false,
+  ...values,
+});
+const kitRun: Partial<WorkoutSetResponse> = {
+  exercise_id: 'kit-treadmill',
+  exercise_slug: null,
+  exercise_name: 'Treadmill run',
+  modality: 'cardio',
+  muscle_group: 'cardio',
+  equipment: 'cardio_machine',
+  entry_order: 1,
+};
+
+/** A strength exercise with a record, then a cardio one. */
+const KIT_SESSION: WorkoutSessionDetailResponse = {
+  id: 'kit-session',
+  title: 'Push day',
+  performed_at: '2026-12-25T18:30:00Z',
+  duration_seconds: 3900,
+  notes: 'Slow on the way down.',
+  total_volume_kg: 1200,
+  total_distance_km: 5,
+  pr_count: 1,
+  template_id: null,
+  created_at: '2026-12-25T19:35:00Z',
+  updated_at: '2026-12-25T19:35:00Z',
+  sets: [
+    kitDetailSet('kit-detail-1', { reps: 8, weight_kg: 70 }),
+    kitDetailSet('kit-detail-2', {
+      set_number: 2,
+      reps: 8,
+      weight_kg: 80,
+      rpe: 8.5,
+      is_pr: true,
+    }),
+    kitDetailSet('kit-detail-3', { ...kitRun, duration_seconds: 1500, distance_km: 5 }),
+  ],
+};
+
+/** Closed until asked for, like the editor views. */
+function SessionDetail() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-session-detail-toggle"
+        variant="secondary"
+        label={open ? 'Hide session detail view' : 'Show session detail view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.editorSample}>
+          <SessionDetailView
+            testID="kit-session-detail"
+            session={KIT_SESSION}
+            unitSystem="metric"
+            justSaved
+            // The kit changes nothing over the network.
+            onBack={() => showToast({ message: 'Leaves the session' })}
+            onEdit={() => showToast({ message: 'Opens the editor' })}
+            onDuplicate={() => showToast({ message: 'Duplicates the session' })}
+            onDelete={() => showToast({ message: 'Asks to delete the session' })}
+            onSaveAsTemplate={() => showToast({ message: 'Opens a new template' })}
+            onOpenExercise={() => showToast({ message: 'Opens the exercise insights' })}
           />
         </View>
       ) : null}

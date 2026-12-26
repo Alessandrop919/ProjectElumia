@@ -89,6 +89,18 @@ describe('Kit screen', () => {
     expect(screen.queryByTestId('workout-save-button')).toBeNull();
   });
 
+  it('opens and closes the session detail view', async () => {
+    await renderKit();
+    expect(screen.queryByTestId('workout-detail-title')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('kit-session-detail-toggle'));
+    expect(screen.getByTestId('workout-detail-title')).toHaveTextContent('Push day');
+    expect(screen.getByTestId('workout-detail-pr-badge-0-1')).toHaveTextContent('★ 80 kg');
+
+    await fireEvent.press(screen.getByTestId('kit-session-detail-toggle'));
+    expect(screen.queryByTestId('workout-detail-title')).toBeNull();
+  });
+
   it('shows the four button variants, three sizes, disabled, and loading', async () => {
     await renderKit();
 
