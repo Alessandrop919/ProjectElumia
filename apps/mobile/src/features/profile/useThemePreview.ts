@@ -101,6 +101,12 @@ export function useThemePreview(savedProfile: ProfileResponse | null) {
       setLightTheme(nextLight);
       preview({ themeMode, darkTheme, lightTheme: nextLight });
     },
+    /** Drops the drafts for the saved values, without touching the preview. */
+    resetDrafts: () => {
+      resetThemeMode();
+      resetDarkTheme();
+      resetLightTheme();
+    },
     /** The current preview stays: it was saved, or the session is gone. */
     keepPreview: () => {
       hasUnsavedThemePreviewRef.current = false;

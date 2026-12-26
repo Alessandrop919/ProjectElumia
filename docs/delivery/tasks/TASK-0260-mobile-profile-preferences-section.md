@@ -3,7 +3,7 @@
 - **ID:** `TASK-0260`
 - **Tracking Issue:** `#383`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0251, TASK-0254`
 - **Size estimate:** `2 files / ~200 lines`
@@ -43,4 +43,4 @@ Build the preferences section: display name, locale, timezone, units, the two ta
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (round 2; one missing test and two minor points fixed).

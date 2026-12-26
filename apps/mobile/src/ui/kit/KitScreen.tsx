@@ -44,7 +44,11 @@ import {
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
+import { DEFAULT_DICEBEAR_STYLE, type DiceBearStyle } from '@/features/profile/avatar';
+import { AvatarSection } from '@/features/profile/AvatarSection';
+import { PreferencesSection } from '@/features/profile/PreferencesSection';
 import { LOCALE_OPTIONS, TIMEZONE_OPTIONS } from '@/features/profile/preferences';
+import { ThemeTiles } from '@/features/profile/ThemeTiles';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -2766,6 +2770,79 @@ function ImportStates() {
   );
 }
 
+function ProfileThemeTiles() {
+  const [dark, setDark] = useState<(typeof DARK_THEMES)[number]['id']>('umbra');
+
+  return (
+    <View style={styles.roles}>
+      <ThemeTiles
+        testID="kit-tiles-dark"
+        label="Dark theme"
+        themes={DARK_THEMES}
+        value={dark}
+        onChange={setDark}
+      />
+      <ThemeTiles
+        testID="kit-tiles-light"
+        label="Light theme, disabled with an error"
+        themes={LIGHT_THEMES}
+        value="aphelion"
+        onChange={noop}
+        disabled
+        error="Choose a theme."
+      />
+    </View>
+  );
+}
+
+function ProfileAvatar() {
+  const showToast = useToast();
+  const [avatarStyle, setAvatarStyle] = useState<DiceBearStyle>(DEFAULT_DICEBEAR_STYLE);
+
+  return (
+    <View style={styles.roles}>
+      <AvatarSection
+        avatarUrl=""
+        displayName="Ada Lovelace"
+        email="ada@example.com"
+        avatarStyle={avatarStyle}
+        onSelectStyle={setAvatarStyle}
+        onRegenerate={() => showToast({ message: 'Draws a new avatar' })}
+        error="Disallowed avatar URL"
+      />
+    </View>
+  );
+}
+
+function ProfilePreferences() {
+  const [displayName, setDisplayName] = useState('Ada Lovelace');
+  const [locale, setLocale] = useState('it-IT');
+  const [timezone, setTimezone] = useState('Europe/Rome');
+  const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>('metric');
+  const [workoutTarget, setWorkoutTarget] = useState('20');
+  const [stepTarget, setStepTarget] = useState('10000');
+
+  return (
+    <View style={styles.roles}>
+      <PreferencesSection
+        displayName={displayName}
+        setDisplayName={setDisplayName}
+        locale={locale}
+        setLocale={setLocale}
+        timezone={timezone}
+        setTimezone={setTimezone}
+        unitSystem={unitSystem}
+        setUnitSystem={setUnitSystem}
+        workoutTarget={workoutTarget}
+        setWorkoutTarget={setWorkoutTarget}
+        stepTarget={stepTarget}
+        setStepTarget={setStepTarget}
+        fieldErrors={{ weekly_workout_target: 'Enter a whole number from 1 to 14.' }}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -3059,6 +3136,21 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'A Samsung Health import: progress by category and overall, its notes, errors, and counts.',
     Body: ImportStates,
+  },
+  {
+    title: 'Theme tiles',
+    description: 'The themes of one scheme, each with its sky and light. Here it saves nothing.',
+    Body: ProfileThemeTiles,
+  },
+  {
+    title: 'Avatar section',
+    description: 'The account and its avatar choice. Here it draws initials only.',
+    Body: ProfileAvatar,
+  },
+  {
+    title: 'Preferences section',
+    description: 'Name, region, units, and targets. Here it saves nothing.',
+    Body: ProfilePreferences,
   },
 ];
 

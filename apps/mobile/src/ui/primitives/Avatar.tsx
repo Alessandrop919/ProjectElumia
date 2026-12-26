@@ -12,10 +12,12 @@ export interface AvatarProps {
   uri: string | null | undefined;
   /** Whose avatar it is: it gives the initials and the accessible name. */
   name: string;
+  /** Diameter; the default is the smallest touch target. */
+  size?: number;
   testID?: string;
 }
 
-export function Avatar({ uri, name, testID }: AvatarProps) {
+export function Avatar({ uri, name, size = MIN_TOUCH_TARGET, testID }: AvatarProps) {
   const { derived } = useTheme().firstLight;
   const source = uri?.trim();
   const owner = name.trim();
@@ -26,15 +28,28 @@ export function Avatar({ uri, name, testID }: AvatarProps) {
       accessible
       accessibilityRole="image"
       accessibilityLabel={owner ? `${owner} avatar` : 'User avatar'}
-      style={[styles.circle, { backgroundColor: derived.fill }]}
+      style={[styles.circle, { width: size, height: size, backgroundColor: derived.fill }]}
     >
       {/* Keyed by the URL, so a new one starts loading afresh, also after a failure. */}
-      <Picture key={source} uri={source} initials={extractDisplayInitials(owner)} testID={testID} />
+      <Picture
+        key={source}
+        uri={source}
+        initials={extractDisplayInitials(owner)}
+        large={size > MIN_TOUCH_TARGET}
+        testID={testID}
+      />
     </View>
   );
 }
 
-function Picture({ uri, initials, testID }: { uri?: string; initials: string; testID?: string }) {
+interface PictureProps {
+  uri?: string;
+  initials: string;
+  large: boolean;
+  testID?: string;
+}
+
+function Picture({ uri, initials, large, testID }: PictureProps) {
   const { palette } = useTheme().firstLight;
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
 
@@ -56,7 +71,7 @@ function Picture({ uri, initials, testID }: { uri?: string; initials: string; te
           testID={testID && `${testID}-initials`}
           numberOfLines={1}
           adjustsFontSizeToFit
-          style={[TYPE_ROLES.label, { color: palette.ink }]}
+          style={[large ? TYPE_ROLES.title : TYPE_ROLES.label, { color: palette.ink }]}
         >
           {initials}
         </Text>
@@ -67,8 +82,6 @@ function Picture({ uri, initials, testID }: { uri?: string; initials: string; te
 
 const styles = StyleSheet.create({
   circle: {
-    width: MIN_TOUCH_TARGET,
-    height: MIN_TOUCH_TARGET,
     flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',

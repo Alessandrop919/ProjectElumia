@@ -498,7 +498,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       [['(app)', 'home', 'weekly-briefing'], true],
       [['(app)', 'nutrition'], true],
       [['(app)', 'workouts'], true],
-      [['(app)', 'profile'], false],
+      [['(app)', 'profile'], true],
     ])('on %j sets the dock sky to %s', async (segments, sky) => {
       mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
       mockSignedIn();

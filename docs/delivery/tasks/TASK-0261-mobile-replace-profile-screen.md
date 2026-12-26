@@ -3,7 +3,7 @@
 - **ID:** `TASK-0261`
 - **Tracking Issue:** `#384`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0252, TASK-0254, TASK-0258, TASK-0259, TASK-0260`
 - **Size estimate:** `5 files / ~300 lines`
@@ -27,6 +27,10 @@ Replace the `Profile` screen with First Light (appearance, `Integrations` row, s
 4. Adapt the Profile, integrations entry, and shell tests.
 5. Record removed `testID` values here and update the README.
 
+Removed `testID` values: `profile-screen-dot-matrix` (old screen container); `profile-logo`; `profile-identity-card`, `profile-avatar-card`, `profile-theme-card`, `profile-preferences-card`, `profile-integrations-card`, each with `-corner-tl`, `-header`, `-code`, `-telemetry`, `-body`, `-corner-br` (Observatory card wrappers); `profile-unit-system`; `profile-error-banner-message`; `profile-dark-theme-<id>-active-dot`, `profile-light-theme-<id>-active-dot`; `profile-display-name-input-prompt`, `profile-workout-target-input-prompt`, `profile-step-target-input-prompt` (old field prompt); `profile-avatar-preview-fallback` (`Avatar` uses `profile-avatar-preview-initials` for both).
+
+Beyond the listed files: `useProfileForm.ts` and `useThemePreview.ts` drop the drafts after a save, because remounting the form, as before, would remount the whole `Screen` and scroll it back to the top; `features/profile/FieldGroup.tsx` links the server errors of the avatar, theme, and unit controls.
+
 ## Verification and Test Plan
 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
@@ -44,4 +48,4 @@ Replace the `Profile` screen with First Light (appearance, `Integrations` row, s
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (round 2; one missing test and two minor points fixed).

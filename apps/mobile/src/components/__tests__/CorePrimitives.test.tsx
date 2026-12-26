@@ -11,7 +11,6 @@ import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TelemetryTag } from '@/components/TelemetryTag';
-import { UserAvatar } from '@/components/UserAvatar';
 import { writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES, FONT_FAMILIES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
@@ -409,7 +408,7 @@ describe('Core Design System UI Primitives', () => {
     });
   });
 
-  describe('ErrorBanner & UserAvatar', () => {
+  describe('ErrorBanner', () => {
     it('renders ErrorBanner with semantic danger tokens, retry/dismiss actions, and parseApiError support', async () => {
       const onRetry = jest.fn();
       const onDismiss = jest.fn();
@@ -446,23 +445,5 @@ describe('Core Design System UI Primitives', () => {
       expect(onDismiss).toHaveBeenCalledTimes(1);
     });
 
-    it('renders UserAvatar with Design System tokens and initials fallback', async () => {
-      await renderWithTheme(
-        <UserAvatar avatarUrl={null} displayName="Ada Lovelace" size={56} testID="avatar" />,
-        { themeMode: 'dark', darkTheme: 'umbra' },
-      );
-
-      const palette = DARK_THEME_PALETTES.umbra;
-      expect(StyleSheet.flatten(screen.getByTestId('avatar').props.style)).toMatchObject({
-        backgroundColor: palette.elevated,
-        borderColor: palette.borderStrong,
-      });
-      const fallback = screen.getByTestId('avatar-fallback');
-      expect(fallback.props.children).toBe('AL');
-      expect(StyleSheet.flatten(fallback.props.style)).toMatchObject({
-        fontFamily: FONT_FAMILIES.monoSemiBold,
-        color: palette.brandAmber,
-      });
-    });
   });
 });
