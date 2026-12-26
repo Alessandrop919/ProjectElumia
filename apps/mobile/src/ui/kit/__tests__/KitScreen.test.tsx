@@ -77,6 +77,18 @@ describe('Kit screen', () => {
     expect(screen.queryByTestId('template-save-button')).toBeNull();
   });
 
+  it('opens and closes the workout editor view', async () => {
+    await renderKit();
+    expect(screen.queryByTestId('workout-save-button')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('kit-workout-editor-toggle'));
+    expect(screen.getByTestId('workout-title-input')).toHaveProp('value', 'Push day');
+    expect(screen.getByTestId('workout-save-button')).toBeEnabled();
+
+    await fireEvent.press(screen.getByTestId('kit-workout-editor-toggle'));
+    expect(screen.queryByTestId('workout-save-button')).toBeNull();
+  });
+
   it('shows the four button variants, three sizes, disabled, and loading', async () => {
     await renderKit();
 

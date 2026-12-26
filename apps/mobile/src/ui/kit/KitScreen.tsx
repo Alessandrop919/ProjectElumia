@@ -61,6 +61,7 @@ import {
   type EditableExerciseBlock as WorkoutBlock,
   validateWorkout,
 } from '@/features/workouts/workout-form';
+import { WorkoutEditorView } from '@/features/workouts/WorkoutEditorView';
 import { WorkoutExerciseBlock } from '@/features/workouts/WorkoutExerciseBlock';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
@@ -2392,6 +2393,46 @@ function WorkoutBlocks() {
           }
         />
       ))}
+      {/* No section of its own: it shares the exercise block one. */}
+      <WorkoutEditor />
+    </View>
+  );
+}
+
+/** Closed until asked for, like the template editor view. */
+function WorkoutEditor() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-workout-editor-toggle"
+        variant="secondary"
+        label={open ? 'Hide workout editor view' : 'Show workout editor view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.editorSample}>
+          <WorkoutEditorView
+            testID="kit-workout-editor"
+            title="Log workout"
+            unitSystem="metric"
+            // Started from a template, to show hints and missing-weight warnings.
+            template={{
+              ...KIT_TEMPLATE_DRAFT,
+              id: 'kit-template',
+              created_at: '2026-12-25T08:00:00Z',
+              updated_at: '2026-12-25T08:00:00Z',
+            }}
+            onBack={() => showToast({ message: 'Leaves the editor' })}
+            // The kit saves nothing over the network.
+            onSubmit={async (payload) => showToast({ message: `${payload.title} saved` })}
+            loadExercises={loadKitExercises}
+            createExercise={createKitExercise}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

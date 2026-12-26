@@ -3,7 +3,7 @@
 - **ID:** `TASK-0242`
 - **Tracking Issue:** `#359`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0230, TASK-0241`
 - **Size estimate:** `2 files / ~290 lines`
@@ -42,4 +42,10 @@ Build the workout editor view: title, date, time, duration, notes, blocks, and f
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS after round 2 (two Should fix test gaps resolved: session seeding and exercise reorder).
+
+### Deviations to assess
+
+- View size (about 700 lines) against the estimate of about 290.
+- The footer is not sticky; two add-exercise buttons remain (`workout-inline-add-exercise-button`, `workout-add-exercise-button`).
+- `workout-editor` marks the form container; the screen takes the `testID` prop.
