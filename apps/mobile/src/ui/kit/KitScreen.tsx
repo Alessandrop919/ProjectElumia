@@ -49,6 +49,13 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import {
+  hydrateBlocks,
+  nextLocalId,
+  type TemplateDraft,
+  validateTemplate,
+} from '@/features/workouts/template-form';
+import { TemplateExerciseBlock } from '@/features/workouts/TemplateExerciseBlock';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
@@ -2137,6 +2144,99 @@ function ExerciseHistory() {
   );
 }
 
+const KIT_TEMPLATE_DRAFT: TemplateDraft = {
+  name: 'Push day',
+  exercises: [
+    {
+      exercise_id: 'barbell-bench-press',
+      exercise_slug: 'barbell-bench-press',
+      exercise_name: 'Barbell bench press',
+      modality: 'strength',
+      muscle_group: 'chest',
+      equipment: 'barbell',
+      sets: [8, 6].map((reps) => ({
+        target_reps_min: reps,
+        target_reps_max: 8,
+        target_duration_seconds: null,
+        target_distance_km: null,
+        suggested_weight_kg: null,
+      })),
+    },
+    {
+      exercise_id: 'kit-row',
+      exercise_slug: null,
+      exercise_name: 'Rowing machine',
+      modality: 'cardio',
+      muscle_group: 'cardio',
+      equipment: 'cardio_machine',
+      // Neither a duration nor a distance, to show the error of a set.
+      sets: [
+        {
+          target_reps_min: null,
+          target_reps_max: null,
+          target_duration_seconds: null,
+          target_distance_km: null,
+          suggested_weight_kg: null,
+        },
+      ],
+    },
+  ],
+};
+
+function TemplateBlocks() {
+  const [blocks, setBlocks] = useState(() => hydrateBlocks(KIT_TEMPLATE_DRAFT, 'metric'));
+  const { setErrors } = validateTemplate(KIT_TEMPLATE_DRAFT.name, blocks, 'metric');
+  const updateSets = (
+    blockId: string,
+    update: (sets: (typeof blocks)[number]['sets']) => (typeof blocks)[number]['sets'],
+  ) =>
+    setBlocks((prev) =>
+      prev.map((block) =>
+        block.localId === blockId ? { ...block, sets: update(block.sets) } : block,
+      ),
+    );
+
+  return (
+    <View>
+      {blocks.map((block, index) => (
+        <TemplateExerciseBlock
+          key={block.localId}
+          block={block}
+          index={index}
+          blockCount={blocks.length}
+          unitSystem="metric"
+          setErrors={setErrors}
+          onMove={(direction) =>
+            setBlocks((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(index, 1);
+              next.splice(index + direction, 0, moved);
+              return next;
+            })
+          }
+          onRemove={() =>
+            setBlocks((prev) => prev.filter((item) => item.localId !== block.localId))
+          }
+          onAddSet={() =>
+            updateSets(block.localId, (sets) => [
+              ...sets,
+              { ...sets[sets.length - 1], localId: nextLocalId() },
+            ])
+          }
+          onRemoveSet={(setId) =>
+            updateSets(block.localId, (sets) => sets.filter((set) => set.localId !== setId))
+          }
+          onChangeSet={(setId, field, value) =>
+            updateSets(block.localId, (sets) =>
+              sets.map((set) => (set.localId === setId ? { ...set, [field]: value } : set)),
+            )
+          }
+        />
+      ))}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2399,6 +2499,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Exercise history',
     description: 'The sessions of one exercise, newest first. Here it loads samples.',
     Body: ExerciseHistory,
+  },
+  {
+    title: 'Template exercise block',
+    description: 'The target sets of one exercise in the template editor. Here it saves nothing.',
+    Body: TemplateBlocks,
   },
 ];
 
