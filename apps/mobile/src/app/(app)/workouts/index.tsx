@@ -2,13 +2,16 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { SegmentedControl } from '@/components/SegmentedControl';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
-import { type DuplicateLock, HistoryPanel } from '@/features/workouts/HistoryPanel';
-import { TemplatesPanel } from '@/features/workouts/TemplatesPanel';
+import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
+import { TemplatesSection } from '@/features/workouts/TemplatesSection';
+import { Button } from '@/ui/primitives/Button';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { SegmentedControl } from '@/ui/primitives/SegmentedControl';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 type WorkoutsView = 'history' | 'templates';
 
@@ -19,40 +22,39 @@ const VIEW_OPTIONS = [
 
 export default function WorkoutHistoryScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { me } = useAuth();
+  const { palette } = useTheme().firstLight;
   // A route parameter, not state: this screen stays mounted and History links must reset it.
   const params = useLocalSearchParams<{ view?: string }>();
   const view: WorkoutsView = params.view === 'templates' ? 'templates' : 'history';
   const duplicateLockRef = useRef<DuplicateLock>('idle');
 
-  const logWorkout = () => router.push('/(app)/workouts/new' as Href);
-
   return (
-    <ScreenContainer centered={false} testID="workout-history-screen">
+    <Screen testID="workout-history-screen" grid>
       <View style={styles.header}>
-        <View style={styles.titleBlock}>
-          <Text style={[styles.kicker, { color: colors.inkMuted }]}>PRECISION LOG // HISTORY</Text>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.inkPrimary }]}>
-            Workouts
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.title, styles.title, { color: palette.ink }]}
+        >
+          Workouts
+        </Text>
         <Button
+          testID="history-catalog-button"
           label="Catalog"
           variant="secondary"
           size="sm"
-          testID="history-catalog-button"
           onPress={() => router.push('/(app)/workouts/exercises' as Href)}
         />
-        <Button
-          label="+ Log Workout"
-          size="sm"
+        <IconButton
           testID="history-log-workout-button"
-          onPress={logWorkout}
+          icon="plus"
+          label="Log workout"
+          onPress={() => router.push('/(app)/workouts/new' as Href)}
         />
       </View>
 
       <SegmentedControl<WorkoutsView>
-        accessibilityLabel="Workouts view"
+        label="Workouts view"
         value={view}
         onChange={(next) => router.setParams({ view: next })}
         options={VIEW_OPTIONS}
@@ -60,11 +62,14 @@ export default function WorkoutHistoryScreen() {
       />
 
       {view === 'templates' ? (
-        <TemplatesPanel />
+        <TemplatesSection />
       ) : (
-        <HistoryPanel duplicateLockRef={duplicateLockRef} />
+        <HistorySection
+          duplicateLockRef={duplicateLockRef}
+          unitSystem={me?.profile?.unit_system ?? 'metric'}
+        />
       )}
-    </ScreenContainer>
+    </Screen>
   );
 }
 
@@ -73,22 +78,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
-  },
-  titleBlock: {
-    flexGrow: 1,
-    gap: 2,
-  },
-  kicker: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.7,
-    ...TABULAR_NUMS,
+    gap: SPACING.sm,
   },
   title: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 22,
-    lineHeight: 28,
+    flexGrow: 1,
   },
 });

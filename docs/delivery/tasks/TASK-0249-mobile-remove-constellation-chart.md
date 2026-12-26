@@ -3,7 +3,7 @@
 - **ID:** `TASK-0249`
 - **Tracking Issue:** `#366`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0239, TASK-0245, TASK-0248`
 - **Size estimate:** `3 files / ~0 lines` (removals only, plus README)
@@ -31,6 +31,13 @@ Remove `ConstellationChart` and the legacy `ExerciseArtworkThumbnail`, keeping t
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 - **Expected verification outcomes:** Typecheck, lint, and tests pass. Record in this file every removed `testID` value, following the `testID` rule of the story (AC-13).
 
+### Removed `testID` values
+
+- The `constellation-chart` default id of `ConstellationChart` and its suffixes; the on-screen ids are listed in TASK-0243, TASK-0245, and TASK-0248.
+- The `-bar` and `-image` suffixes of `ExerciseArtworkThumbnail` (`ExerciseArtwork` keeps `-image`).
+
+The `ConstellationChart` case of `workouts-flow.test.tsx` is removed because the component no longer exists.
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.
@@ -43,4 +50,4 @@ Remove `ConstellationChart` and the legacy `ExerciseArtworkThumbnail`, keeping t
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (3 Nice to have across TASK-0246..0249: template card heading fixed, native heading check and a stale API docstring deferred).

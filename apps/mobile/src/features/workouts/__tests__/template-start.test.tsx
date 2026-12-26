@@ -15,7 +15,7 @@ import StartTemplateScreen from '@/app/(app)/workouts/templates/[id]/start';
 import TemplateDetailScreen from '@/app/(app)/workouts/templates/[id]/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { TemplatesPanel } from '@/features/workouts/TemplatesPanel';
+import { TemplatesSection } from '@/features/workouts/TemplatesSection';
 import { supabase } from '@/lib/supabase';
 import { Dock } from '@/ui/shell/Dock';
 
@@ -402,7 +402,7 @@ describe('Start a template in the pre-filled logger', () => {
   });
 
   it('starts from a template card', async () => {
-    await renderScreen(<TemplatesPanel />, 'template-start-tpl-1');
+    await renderScreen(<TemplatesSection />, 'template-start-tpl-1');
     await press('template-start-tpl-1');
     expect(router.push).toHaveBeenCalledWith('/(app)/workouts/templates/tpl-1/start');
   });

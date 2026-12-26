@@ -1,5 +1,6 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import type {
+  ActivityHistoryListResponse,
   CustomFoodResponse,
   ExerciseHistoryEntry,
   ExerciseResponse,
@@ -13,7 +14,7 @@ import type {
   WorkoutSetResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
-import { type ComponentType, useState } from 'react';
+import { type ComponentType, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -51,6 +52,7 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
 import { SessionDetailView } from '@/features/workouts/SessionDetailView';
 import {
   hydrateBlocks,
@@ -60,6 +62,7 @@ import {
 } from '@/features/workouts/template-form';
 import { TemplateEditorView } from '@/features/workouts/TemplateEditorView';
 import { TemplateExerciseBlock } from '@/features/workouts/TemplateExerciseBlock';
+import { TemplatesSection } from '@/features/workouts/TemplatesSection';
 import {
   type EditableExerciseBlock as WorkoutBlock,
   validateWorkout,
@@ -2532,6 +2535,134 @@ function SessionDetail() {
   );
 }
 
+const KIT_ACTIVITY_HISTORY: ActivityHistoryListResponse = {
+  items: [
+    {
+      kind: 'workout',
+      workout: {
+        id: 'kit-history-session',
+        title: 'Push day',
+        performed_at: '2026-12-25T18:30:00Z',
+        duration_seconds: 3900,
+        set_count: 3,
+        exercise_count: 1,
+        modalities: ['strength'],
+        total_volume_kg: 1920,
+        total_distance_km: 0,
+        pr_count: 1,
+        created_at: '2026-12-25T18:30:00Z',
+        updated_at: '2026-12-25T18:30:00Z',
+        exercises: [
+          {
+            entry_order: 0,
+            exercise_id: 'barbell-bench-press',
+            exercise_slug: 'barbell-bench-press',
+            exercise_name: 'Barbell bench press',
+            modality: 'strength',
+            muscle_group: 'chest',
+            equipment: 'barbell',
+            set_count: 3,
+            min_reps: 6,
+            max_reps: 8,
+            top_weight_kg: 80,
+            top_distance_km: null,
+            top_duration_seconds: null,
+            has_pr: true,
+            sets: [8, 8, 6].map((reps, index) => ({
+              set_number: index + 1,
+              reps,
+              weight_kg: index === 2 ? 80 : 75,
+              duration_seconds: null,
+              distance_km: null,
+              is_pr: index === 2,
+            })),
+          },
+        ],
+      },
+    },
+    {
+      kind: 'external_activity',
+      external_activity: {
+        record_id: 'kit-run',
+        activity_type: 'running',
+        channel: 'export',
+        source: 'samsung_health',
+        source_type_code: 1002,
+        start_at: '2026-12-24T07:10:00Z',
+        end_at: '2026-12-24T07:42:00Z',
+        utc_offset_minutes: 60,
+        duration_seconds: 1920,
+        distance_km: 5.2,
+        calories_kcal: null,
+        heart_rate_avg: null,
+        heart_rate_max: null,
+        heart_rate_min: null,
+      },
+    },
+  ],
+  total: 2,
+  limit: 20,
+  offset: 0,
+  has_more: true,
+};
+
+// Stable, as the sections require: a new function restarts their lists.
+const loadKitActivity = async () => ({ data: KIT_ACTIVITY_HISTORY });
+const loadKitTemplates = async () => ({ data: [TEMPLATE] });
+
+function WorkoutHistory() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+  const duplicateLock = useRef<DuplicateLock>('idle');
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-workout-history-toggle"
+        variant="secondary"
+        label={open ? 'Hide workout history' : 'Show workout history'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <HistorySection
+            duplicateLockRef={duplicateLock}
+            unitSystem="metric"
+            loadHistory={loadKitActivity}
+            // Never answers with a session, so nothing is written over the network.
+            duplicate={async () => ({ error: null })}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function WorkoutTemplates() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-workout-templates-toggle"
+        variant="secondary"
+        label={open ? 'Hide workout templates' : 'Show workout templates'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <TemplatesSection
+            loadTemplates={loadKitTemplates}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2804,6 +2935,16 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Workout exercise block',
     description: 'The sets of one exercise in the logger, with optional RPE. Here it saves nothing.',
     Body: WorkoutBlocks,
+  },
+  {
+    title: 'Workout history',
+    description: 'Sessions and External Activities with their set stars. Here it loads samples.',
+    Body: WorkoutHistory,
+  },
+  {
+    title: 'Workout templates',
+    description: 'The saved templates, each ready to start. Here it loads samples.',
+    Body: WorkoutTemplates,
   },
 ];
 

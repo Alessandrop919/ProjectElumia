@@ -3,7 +3,7 @@
 - **ID:** `TASK-0246`
 - **Tracking Issue:** `#363`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0227, TASK-0228`
 - **Size estimate:** `2 files / ~300 lines`
@@ -42,4 +42,4 @@ Build the history section: type filters, session and External Activity cards, se
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (3 Nice to have across TASK-0246..0249: template card heading fixed, native heading check and a stale API docstring deferred).

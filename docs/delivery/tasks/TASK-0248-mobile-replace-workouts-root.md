@@ -3,7 +3,7 @@
 - **ID:** `TASK-0248`
 - **Tracking Issue:** `#365`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0246, TASK-0247`
 - **Size estimate:** `5 files / ~200 lines`
@@ -31,6 +31,21 @@ Replace the root screen, turn on the sky behind the dock for `Workouts`, and rem
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 - **Expected verification outcomes:** Adapted tests pass. Record in this file every removed `testID` value, following the `testID` rule of the story (AC-13). Before the PR is merged, check the swapped screens at `390px` and desktop in `umbra` and `aphelion`, and once in the other 8 themes.
 
+### Removed `testID` values
+
+Compared with the legacy root, `HistoryPanel`, and `TemplatesPanel`. "Card ids" means the `-header`, `-code`, `-telemetry` (where the card had one), `-body`, `-corner-tl`, and `-corner-br` suffixes.
+
+- Card ids of `history-session-<id>`, `history-external-<id>`, `history-empty`, `history-empty-filter`, `templates-empty`, and `template-card-<id>`.
+- `history-external-badge-<id>` and its `-dot` (the text stays as `history-external-badge-<id>-text`).
+- `history-pr-<id>` and its `-dot` (the text stays as `history-pr-<id>-text`).
+- `history-chart-<id>`, with `-svg`, `-line-<n>`, `-node-<n>-<m>`, `-pr-ring-<n>-<m>`, and `-axis-row` (set stars are `history-stars-<id>`).
+- `history-load-error-message`, `history-more-error-message`, and `templates-load-error-message` (each message is inside the error container).
+- `workout-history-screen-dot-matrix` (the screen has `workout-history-screen-sky`).
+
+### Scope note
+
+`apps/mobile/src/ui/shell/Screen.tsx` also changed: a `grid` prop gives the root the wide width as one column, so that the cards of AC-1's story layout can sit in two columns from `960px`.
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.
@@ -43,4 +58,9 @@ Replace the root screen, turn on the sky behind the dock for `Workouts`, and rem
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (3 Nice to have across TASK-0246..0249: template card heading fixed, native heading check and a stale API docstring deferred).
+
+## Visual check
+
+- Root at `390px` and desktop in `umbra` and `aphelion`.
+- AC-13 pass at `390px` in the other 8 themes: root (both views), session detail, logger, exercise picker, template detail and editor, catalog, insights, and external activity detail. No defect found.

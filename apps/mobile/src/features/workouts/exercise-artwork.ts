@@ -1,11 +1,7 @@
 import type { ExerciseResponse } from '@elumia/api-client';
-import { Image, type ImageSource } from 'expo-image';
+import type { ImageSource } from 'expo-image';
 import { createElement } from 'react';
-import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
-
-import { useTheme } from '@/features/theme/ThemeProvider';
-import type { ThemeColors } from '@/features/theme/tokens';
 
 export type ExerciseMuscleGroup = ExerciseResponse['muscle_group'];
 export type ExerciseEquipment = ExerciseResponse['equipment'];
@@ -129,28 +125,6 @@ export function getExerciseArtworkSource(slug: string | null | undefined): Image
   return null;
 }
 
-/**
- * Deterministic Observatory chart series color palette derived strictly from
- * active Space Theme tokens so exercise color bars and ConstellationChart
- * trajectories match across sessions and themes.
- */
-export function getSeriesPalette(colors: ThemeColors): readonly string[] {
-  return [
-    colors.accentPrimary,
-    colors.accentSecondary,
-    colors.warn,
-    colors.inkPrimary,
-    colors.brandAmber,
-    colors.inkSecondary,
-  ];
-}
-
-export function getSeriesColor(colors: ThemeColors, index: number): string {
-  const palette = getSeriesPalette(colors);
-  const safeIndex = ((index % palette.length) + palette.length) % palette.length;
-  return palette[safeIndex];
-}
-
 /** The only source of the custom glyph shapes, shared with `ExerciseArtwork`. */
 export function renderCustomSvgGlyph(
   muscleGroup: ExerciseMuscleGroup,
@@ -249,89 +223,3 @@ export function renderCustomSvgGlyph(
     createElement(Circle, { cx: 12, cy: 12, r: 2.2, fill: accentColor }),
   );
 }
-
-export interface ExerciseArtworkThumbnailProps {
-  slug: string | null | undefined;
-  muscleGroup: ExerciseMuscleGroup;
-  equipment: ExerciseEquipment;
-  accentColor?: string;
-  size?: number;
-  testID?: string;
-}
-
-/**
- * Framed Observatory movement thumbnail with a left color bar in the
- * caller-provided `accentColor` (chart series color in the logger, detail and
- * history; muscle group color in the catalog and picker). Standard catalog
- * exercises render their local movement asset; custom exercises
- * (`slug == null`) render a vector Observatory SVG fallback keyed by muscle
- * group and equipment.
- */
-export function ExerciseArtworkThumbnail({
-  slug,
-  muscleGroup,
-  equipment,
-  accentColor,
-  size = 36,
-  testID,
-}: ExerciseArtworkThumbnailProps) {
-  const { colors } = useTheme();
-  const barColor = accentColor ?? colors.accentPrimary;
-  const artworkSource = getExerciseArtworkSource(slug);
-
-  return createElement(
-    View,
-    {
-      testID,
-      style: [
-        styles.frame,
-        {
-          width: size,
-          height: size,
-          backgroundColor: colors.surface,
-          borderColor: colors.hairline,
-        },
-      ],
-    },
-    createElement(View, {
-      testID: testID ? `${testID}-bar` : undefined,
-      style: [styles.colorBar, { backgroundColor: barColor }],
-    }),
-    createElement(
-      View,
-      { style: styles.artworkSlot },
-      artworkSource
-        ? createElement(Image, {
-            testID: testID ? `${testID}-image` : undefined,
-            source: artworkSource,
-            contentFit: 'contain',
-            style: styles.image,
-          })
-        : renderCustomSvgGlyph(muscleGroup, equipment, colors.inkSecondary, barColor),
-    ),
-  );
-}
-
-const styles = StyleSheet.create({
-  frame: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 2,
-    overflow: 'hidden',
-    flexShrink: 0,
-  },
-  colorBar: {
-    width: 3,
-    height: '100%',
-  },
-  artworkSlot: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 3,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-});

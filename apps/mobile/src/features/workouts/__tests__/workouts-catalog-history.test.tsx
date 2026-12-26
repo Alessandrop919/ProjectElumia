@@ -227,9 +227,9 @@ describe('Workout history and exercise catalog', () => {
     await waitFor(() => expect(screen.getByTestId('history-session-s1')).toBeTruthy());
     expect(calls[0].query.get('session_type')).toBe('all');
     expect(calls[0].query.get('limit')).toBe('20');
-    expect(screen.getByTestId('history-pr-s1-text').props.children).toBe('[pr: ★ 1]');
+    expect(screen.getByTestId('history-pr-s1-text').props.children).toBe('★ 1 record');
     expect(screen.getByText('2 sets · 8–10 reps')).toBeTruthy();
-    expect(screen.getByTestId('history-chart-s1')).toBeTruthy();
+    expect(screen.getByTestId('history-stars-s1')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('history-load-more'));
     await waitFor(() => expect(screen.getByTestId('history-session-s2')).toBeTruthy());
