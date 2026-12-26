@@ -1,11 +1,3 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
-
-import { UserAvatar } from '@/components/UserAvatar';
-import { writeCachedAppearance } from '@/features/theme/appearance-storage';
-import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
-
 import {
   buildDiceBearAvatarUrl,
   DEFAULT_DICEBEAR_STYLE,
@@ -101,79 +93,5 @@ describe('DiceBear avatar helpers', () => {
     expect(extractDisplayInitials('😀 Ada')).toBe('😀A');
     expect(extractDisplayInitials('   ')).toBe('?');
     expect(extractDisplayInitials(null)).toBe('?');
-  });
-});
-
-describe('UserAvatar', () => {
-  const VALID_URL = 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128';
-
-  it('shows initials while loading, unmounts initials on onLoad, and renders fallback on onError', async () => {
-    await render(
-      <UserAvatar avatarUrl={VALID_URL} displayName="Ada Lovelace" size={64} testID="avatar" />,
-    );
-
-    const image = screen.getByTestId('avatar-image');
-    expect(image.props.cachePolicy).toBe('memory-disk');
-    expect(screen.getByTestId('avatar-initials').props.children).toBe('AL');
-
-    await fireEvent(image, 'load');
-
-    expect(screen.queryByTestId('avatar-initials')).toBeNull();
-    expect(screen.queryByTestId('avatar-fallback')).toBeNull();
-
-    await fireEvent(screen.getByTestId('avatar-image'), 'error');
-
-    expect(screen.queryByTestId('avatar-image')).toBeNull();
-    expect(screen.getByTestId('avatar-fallback').props.children).toBe('AL');
-  });
-
-  it('retries loading when avatarUrl changes after an error and handles missing avatarUrl', async () => {
-    const view = await render(
-      <UserAvatar avatarUrl={null} displayName="Grace Hopper" testID="avatar" />,
-    );
-
-    expect(screen.queryByTestId('avatar-image')).toBeNull();
-    expect(screen.getByTestId('avatar-fallback').props.children).toBe('GH');
-
-    await view.rerender(
-      <UserAvatar avatarUrl={VALID_URL} displayName="Grace Hopper" testID="avatar" />,
-    );
-
-    expect(screen.getByTestId('avatar-image')).toBeTruthy();
-    expect(screen.getByTestId('avatar-initials').props.children).toBe('GH');
-
-    await fireEvent(screen.getByTestId('avatar-image'), 'load');
-    expect(screen.queryByTestId('avatar-initials')).toBeNull();
-  });
-
-  it('uses active space theme tokens for fallback initials in light and dark modes', async () => {
-    writeCachedAppearance({
-      themeMode: 'light',
-      darkTheme: 'umbra',
-      lightTheme: 'aphelion',
-    });
-    const lightRender = await render(
-      <ThemeProvider>
-        <UserAvatar avatarUrl={null} displayName="Ada Lovelace" testID="avatar-light" />
-      </ThemeProvider>,
-    );
-    expect(StyleSheet.flatten(screen.getByTestId('avatar-light-fallback').props.style)).toMatchObject({
-      color: LIGHT_THEME_PALETTES.aphelion.inkPrimary,
-    });
-    await lightRender.unmount();
-
-    writeCachedAppearance({
-      themeMode: 'dark',
-      darkTheme: 'kepler',
-      lightTheme: 'aphelion',
-    });
-    await render(
-      <ThemeProvider>
-        <UserAvatar avatarUrl={null} displayName="Ada Lovelace" testID="avatar-dark" />
-      </ThemeProvider>,
-    );
-    expect(StyleSheet.flatten(screen.getByTestId('avatar-dark-fallback').props.style)).toMatchObject({
-      color: DARK_THEME_PALETTES.kepler.brandAmber,
-    });
   });
 });

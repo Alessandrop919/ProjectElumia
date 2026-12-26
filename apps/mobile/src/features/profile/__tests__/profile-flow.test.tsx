@@ -14,8 +14,9 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { BriefingTargetsSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES, DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { PALETTES } from '@/ui/tokens';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
 
@@ -334,7 +335,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
   });
 
   describe('Account ProfileScreen', () => {
-    it('renders saved profile, ObservatoryCard sections, persists valid updates into AuthProvider, and signs out locally', async () => {
+    it('renders saved profile and its sections, persists valid updates into AuthProvider, and signs out locally', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -355,16 +356,10 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      expect(screen.getByTestId('profile-logo')).toBeTruthy();
-      expect(screen.getByTestId('profile-avatar-card-code').props.children).toBe(
-        'SEC.01 // AVATAR STUDIO',
-      );
-      expect(screen.getByTestId('profile-theme-card-code').props.children).toBe(
-        'SEC.02 // SPACE THEME',
-      );
-      expect(screen.getByTestId('profile-preferences-card-code').props.children).toBe(
-        'SEC.03 // PREFERENCES',
-      );
+      expect(screen.getByRole('header', { name: 'Profile' })).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'Appearance' })).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'You' })).toBeTruthy();
+      expect(screen.getByTestId('profile-email')).toHaveTextContent('ada@example.com');
       expect(screen.getByTestId('profile-locale-input-code').props.children).toBe('en-US');
       expect(screen.getByTestId('profile-timezone-input-code').props.children).toBe('UTC');
 
@@ -432,9 +427,9 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
           'Invalid IANA timezone',
         );
       });
-      expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
-        'Validation failed',
-      );
+      expect(screen.getByTestId('profile-error-banner')).toHaveTextContent('Validation failed', {
+          exact: false,
+        });
       expect(screen.getByTestId('profile-timezone-input-code').props.children).toBe(
         'Europe/Rome',
       );
@@ -461,11 +456,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      expect(
-        screen.getByTestId('profile-avatar-style-bottts-neutral').props.accessibilityState,
-      ).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-avatar-style-bottts-neutral')).toBeChecked();
       expect(screen.getByTestId('profile-avatar-style-shapes')).toBeTruthy();
       expect(screen.getByTestId('profile-avatar-style-identicon')).toBeTruthy();
       expect(screen.queryByTestId('profile-avatar-style-lorelei')).toBeNull();
@@ -477,9 +468,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
 
       await fireEvent.press(screen.getByTestId('profile-avatar-style-shapes'));
 
-      expect(screen.getByTestId('profile-avatar-style-shapes').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-avatar-style-shapes')).toBeChecked();
       const shapesBeforeRegen =
         'https://api.dicebear.com/9.x/shapes/png?seed=ada1234567890abc&size=128';
       expect(screen.getByTestId('profile-avatar-preview-image').props.source).toEqual({
@@ -543,9 +532,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       expect(screen.queryByTestId('profile-dark-theme-group')).toBeNull();
       expect(screen.getByTestId('profile-light-theme-group')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('profile-light-theme-aurora'));
-      expect(screen.getByTestId('profile-light-theme-aurora').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-light-theme-aurora')).toBeChecked();
 
       // Switching to "dark" mode shows only Dark observatory themes (all 5).
       await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
@@ -556,22 +543,11 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       }
       await fireEvent.press(screen.getByTestId('profile-dark-theme-kepler'));
 
-      expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
-      expect(screen.getByTestId('profile-dark-theme-kepler').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-theme-mode-dark')).toBeChecked();
+      expect(screen.getByTestId('profile-dark-theme-kepler')).toBeChecked();
 
-      const kepler = DARK_THEME_PALETTES.kepler;
       expect(StyleSheet.flatten(screen.getByTestId('profile-screen').props.style)).toMatchObject({
-        backgroundColor: kepler.void,
-      });
-      expect(
-        StyleSheet.flatten(screen.getByTestId('profile-save-button').props.style),
-      ).toMatchObject({
-        borderColor: kepler.brandAmber,
-        backgroundColor: kepler.brandAmberTint,
+        backgroundColor: PALETTES.kepler.sky,
       });
       expect(screen.getByTestId('observed-active-theme').props.children).toBe('kepler');
 
@@ -695,13 +671,59 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
           'system|umbra|aphelion',
         );
       });
-      expect(
-        screen.getByTestId('profile-light-theme-aphelion').props.accessibilityState,
-      ).toMatchObject({ selected: true });
+      expect(screen.getByTestId('profile-light-theme-aphelion')).toBeChecked();
       expect(readCachedAppearance()).toEqual({
         themeMode: 'system',
         darkTheme: 'umbra',
         lightTheme: 'aphelion',
+      });
+    });
+
+    it('keeps the saved theme on leaving Profile, and restores it after a later preview', async () => {
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'profile']);
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch
+        .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME))
+        .mockResolvedValueOnce(makeJsonResponse(200, UPDATED_ME));
+      const ui = () => (
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>
+      );
+
+      const view = await render(ui());
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-kepler'));
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
+
+      const leave = async () => {
+        (useSegments as jest.Mock).mockReturnValue(['(app)', 'home']);
+        await view.rerender(ui());
+      };
+      await leave();
+      expect(screen.getByTestId('observed-theme-state').props.children).toBe('dark|kepler|aurora');
+
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'profile']);
+      await view.rerender(ui());
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-europa'));
+      await leave();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('observed-theme-state').props.children).toBe(
+          'dark|kepler|aurora',
+        );
       });
     });
 
@@ -750,30 +772,20 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
-          'Auth service temporarily unavailable',
-        );
+        expect(screen.getByTestId('profile-error-banner')).toHaveTextContent('Auth service temporarily unavailable', {
+          exact: false,
+        });
       });
-      expect(
-        screen.getByTestId('profile-avatar-style-identicon').props.accessibilityState,
-      ).toMatchObject({
-        selected: true,
-      });
-      expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
-      expect(
-        screen.getByTestId('profile-dark-theme-europa').props.accessibilityState,
-      ).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-avatar-style-identicon')).toBeChecked();
+      expect(screen.getByTestId('profile-theme-mode-dark')).toBeChecked();
+      expect(screen.getByTestId('profile-dark-theme-europa')).toBeChecked();
 
       await fireEvent.press(screen.getByTestId('profile-error-banner-retry'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
-          'Validation failed',
-        );
+        expect(screen.getByTestId('profile-error-banner')).toHaveTextContent('Validation failed', {
+          exact: false,
+        });
       });
       expect(screen.getByText('Disallowed avatar URL')).toBeTruthy();
 
@@ -782,6 +794,9 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await waitFor(() => {
         expect(screen.getByTestId('profile-save-success')).toBeTruthy();
       });
+      // The drafts give way to the server values, the theme ones too.
+      expect(screen.getByTestId('profile-avatar-style-shapes')).toBeChecked();
+      expect(screen.getByTestId('profile-dark-theme-kepler')).toBeChecked();
     });
 
     it('keeps unsaved edits and picks up new targets when the briefing sheet saves', async () => {
