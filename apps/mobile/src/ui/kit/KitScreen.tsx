@@ -42,6 +42,7 @@ import {
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
+import { LOCALE_OPTIONS, TIMEZONE_OPTIONS } from '@/features/profile/preferences';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -85,6 +86,7 @@ import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Logo } from '@/ui/primitives/Logo';
+import { SelectField } from '@/ui/primitives/SelectField';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
@@ -421,6 +423,42 @@ function Chips() {
         options={MEALS}
         value="Lunch"
         onChange={noop}
+      />
+    </View>
+  );
+}
+
+function SelectFields() {
+  const [locale, setLocale] = useState('it-IT');
+  const [timezone, setTimezone] = useState('Europe/Rome');
+
+  return (
+    <View style={styles.roles}>
+      <SelectField
+        testID="kit-select-locale"
+        label="Locale"
+        value={locale}
+        options={LOCALE_OPTIONS}
+        onChange={setLocale}
+        helperText="Country and language preference."
+        searchable
+      />
+      <SelectField
+        testID="kit-select-timezone"
+        label="Timezone"
+        value={timezone}
+        options={TIMEZONE_OPTIONS}
+        onChange={setTimezone}
+        error="Choose a timezone."
+        searchable
+      />
+      <SelectField
+        testID="kit-select-disabled"
+        label="Locale, disabled"
+        value="en"
+        options={LOCALE_OPTIONS}
+        onChange={noop}
+        disabled
       />
     </View>
   );
@@ -2709,6 +2747,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'Label above, radius 14, a 1px edge. The error takes the place of the hint and is linked to the field.',
     Body: TextFields,
+  },
+  {
+    title: 'Select field',
+    description: 'One value from a long list, chosen in a bottom sheet with a filter.',
+    Body: SelectFields,
   },
   {
     title: 'Stepper',
