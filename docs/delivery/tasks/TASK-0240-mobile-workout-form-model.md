@@ -3,7 +3,7 @@
 - **ID:** `TASK-0240`
 - **Tracking Issue:** `#357`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0226`
 - **Size estimate:** `2 files / ~300 lines`
@@ -42,4 +42,4 @@ Move workout draft types, hydration, validation, and payload into `workout-form.
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (round 1), no findings.
