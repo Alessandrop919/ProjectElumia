@@ -13,10 +13,12 @@ export interface ScreenProps {
   children: ReactNode;
   /** From `BREAKPOINTS.wide` it is a second column; below, it follows `children`. */
   side?: ReactNode;
+  /** For a grid of cards: the wide width, as one column. */
+  grid?: boolean;
   testID?: string;
 }
 
-export function Screen({ children, side, testID = 'screen' }: ScreenProps) {
+export function Screen({ children, side, grid = false, testID = 'screen' }: ScreenProps) {
   const { palette } = useTheme().firstLight;
   const insets = useSafeAreaInsets();
   const segments: readonly string[] = useSegments();
@@ -58,7 +60,11 @@ export function Screen({ children, side, testID = 'screen' }: ScreenProps) {
             {/* One tree in both layouts, so a resize does not remount what was typed. */}
             <View
               testID={`${testID}-columns`}
-              style={[styles.columns, twoColumns && styles.twoColumns]}
+              style={[
+                styles.columns,
+                wide && grid && styles.grid,
+                twoColumns && styles.twoColumns,
+              ]}
             >
               <View testID={`${testID}-main`} style={[styles.column, twoColumns && styles.main]}>
                 {children}
@@ -89,6 +95,9 @@ const styles = StyleSheet.create({
     maxWidth: LAYOUT.phoneMaxWidth,
     alignSelf: 'center',
     gap: SPACING.lg,
+  },
+  grid: {
+    maxWidth: LAYOUT.wideMaxWidth,
   },
   twoColumns: {
     maxWidth: LAYOUT.wideMaxWidth,

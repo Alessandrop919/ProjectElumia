@@ -172,7 +172,7 @@ describe('External Activities in History and detail', () => {
     expect(queries[0].get('limit')).toBe('20');
     expect(screen.getByText('Running')).toBeTruthy();
     expect(screen.getByTestId('history-external-badge-e1-text').props.children).toBe(
-      '[Samsung Health]',
+      'Samsung Health',
     );
     expect(screen.getByTestId('history-session-w1')).toBeTruthy();
     // 23:30 UTC at +02:00 is 01:30 the next day; 1800 s; 5.2 km.

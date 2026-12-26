@@ -18,8 +18,8 @@ export default function AppGroupLayout() {
   const dockLayout = useDockLayout();
   const [quickLogVisible, setQuickLogVisible] = useState(false);
   const segments: readonly string[] = useSegments();
-  // Every screen of the `home` and `nutrition` stacks is a First Light screen.
-  const sky = segments[1] === 'home' || segments[1] === 'nutrition';
+  // Every screen of these stacks is a First Light screen.
+  const sky = ['home', 'workouts', 'nutrition'].includes(segments[1]);
 
   return (
     // The dock has no background: this one shows in the space it reserves.
