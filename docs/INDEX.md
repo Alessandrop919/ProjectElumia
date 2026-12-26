@@ -47,6 +47,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0032: First Light Nutrition | [US-0032-first-light-nutrition.md](requirements/user-stories/US-0032-first-light-nutrition.md) | Story: Nutrition diary, lookup, scanner, saved meals, custom foods, targets, and quick-log shortcuts rebuilt with First Light |
 | US-0033: First Light Workouts | [US-0033-first-light-workouts.md](requirements/user-stories/US-0033-first-light-workouts.md) | Story: workout history, templates, logger, session detail, catalog, and insights rebuilt with First Light |
 | US-0034: First Light Profile and Integrations | [US-0034-first-light-profile-integrations.md](requirements/user-stories/US-0034-first-light-profile-integrations.md) | Story: `Profile`, `Integrations`, health data consent, and the select field rebuilt with First Light |
+| US-0037: Versioned Health Data Consent | [US-0037-health-consent-versioning.md](requirements/user-stories/US-0037-health-consent-versioning.md) | Story: versioned health data consent with a text that matches what is stored |
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
@@ -59,7 +60,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Design System: First Light | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, ten themes, data spectrum, typography, motion, components |
 | ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Auth boundary, JWKS verification, RLS role |
 | ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
-| ADR-0003: Health Data Archive, Source Rules, Consent & Upload | [ADR-0003-health-data-archive-source-rules-consent-upload.md](architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) | Per-user JSONB archive, source and overlap rules, consent, client-driven upload |
+| ADR-0003: Health Data Archive, Source Rules, Consent & Upload | [ADR-0003-health-data-archive-source-rules-consent-upload.md](architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) | Per-user JSONB archive, source and overlap rules, versioned consent, client-driven upload |
 | ADR-0004: Open Food Facts Proxy, In-Process Cache & Snapshots | [ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md](architecture/adr/ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) | Application-plane Open Food Facts proxy, bounded in-process LRU/TTL cache, and immutable per-user snapshots |
 
 ## Delivery & Tasks

@@ -80,7 +80,14 @@ export const getExternalActivity = <ThrowOnError extends boolean = false>(option
 /**
  * Accept Health Consent
  */
-export const acceptHealthConsent = <ThrowOnError extends boolean = false>(options?: Options<AcceptHealthConsentData, ThrowOnError>): RequestResult<AcceptHealthConsentResponses, AcceptHealthConsentErrors, ThrowOnError> => (options?.client ?? client).put<AcceptHealthConsentResponses, AcceptHealthConsentErrors, ThrowOnError>({ url: '/v1/health/consent', ...options });
+export const acceptHealthConsent = <ThrowOnError extends boolean = false>(options: Options<AcceptHealthConsentData, ThrowOnError>): RequestResult<AcceptHealthConsentResponses, AcceptHealthConsentErrors, ThrowOnError> => (options.client ?? client).put<AcceptHealthConsentResponses, AcceptHealthConsentErrors, ThrowOnError>({
+    url: '/v1/health/consent',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Delete Health Data

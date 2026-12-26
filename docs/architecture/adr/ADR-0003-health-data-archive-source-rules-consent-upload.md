@@ -82,11 +82,14 @@ Adopt **Option A**, with the following rules binding on `US-0014`, `US-0019`, an
 - Workout sessions near the boundary are deduplicated by normalized activity type and start time within two minutes, keeping the Health Connect row.
 - Until `US-0018` is delivered no `health_connect` row exists, so the rule has no effect in `US-0014` and `US-0019`. `US-0018` defines the exact matching of Health Connect data types to export data types.
 
-### 4. Consent
+### 4. Consent *(amended 2026-12-26 by [US-0037](../../requirements/user-stories/US-0037-health-consent-versioning.md))*
 
-- Consent is one row per user in `app.health_data_consents` with its acceptance time, inserted once and never updated. It is removed only by account deletion; `Delete imported data` keeps it.
-- Every health data write requires consent, checked twice: the API returns `403 health_consent_required` before parsing or writing, and the `INSERT` and `UPDATE` policies of `app.health_records` require a consent row for `auth.uid()`.
-- A change to the consent text that widens what is stored requires a new ADR or an amendment that adds consent versioning.
+- The consent text has an integer version. Version 1 named workout sessions only; version 2 covers every archived category of the Samsung Health export.
+- `app.health_data_consents` holds one row per user and accepted version, with its acceptance time, inserted once and never updated. Rows are removed only by account deletion; `Delete imported data` keeps them.
+- The client sends the version of the text it showed. The API accepts only the current version.
+- Every health data write requires an acceptance of the current version or later, checked twice: the API returns `403 health_consent_required` before parsing or writing, and the `INSERT` and `UPDATE` policies of `app.health_records` require that row for `auth.uid()`.
+- Reading and deleting stored health data does not depend on the version.
+- A change to the text that widens what is stored or how it is used raises the version through an ADR amendment and a migration.
 
 ### 5. Client-driven upload without a worker
 
@@ -130,3 +133,4 @@ Adopt **Option A**, with the following rules binding on `US-0014`, `US-0019`, an
 - A later story needs to query payload fields at scale (for example heart rate charts in `US-0016`), which may justify a new typed projection or index.
 - A second health source beyond Samsung Health is approved in the product brief.
 - Samsung Health or Health Connect changes record identifiers so that `datauuid` or the Health Connect record id is no longer stable across exports or syncs.
+- Before the first external user: consent withdrawal is reviewed.
