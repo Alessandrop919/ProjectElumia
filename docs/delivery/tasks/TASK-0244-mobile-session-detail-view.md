@@ -3,7 +3,7 @@
 - **ID:** `TASK-0244`
 - **Tracking Issue:** `#361`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0227, TASK-0228`
 - **Size estimate:** `2 files / ~280 lines`
@@ -42,4 +42,4 @@ Build the read view of a session: summary, set stars, exercise blocks with every
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS after round 2 (two Should fix resolved: exercise heading outside the insights link; repeated-exercise test).

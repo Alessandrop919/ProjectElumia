@@ -2,21 +2,25 @@ import type { WorkoutTemplateDetailResponse } from '@elumia/api-client';
 import { getWorkoutTemplate } from '@elumia/api-client';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { WorkoutLogger } from '@/features/workouts/WorkoutLogger';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { EmptyState } from '@/ui/primitives/EmptyState';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load template. Check your connection and try again.';
 
 export default function StartTemplateScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const params = useLocalSearchParams<{ id: string }>();
   const templateId = (Array.isArray(params.id) ? params.id[0] : params.id) ?? '';
 
@@ -74,80 +78,53 @@ export default function StartTemplateScreen() {
   };
 
   return (
-    <SafeAreaView
-      testID="template-start-screen"
-      style={[styles.safeArea, { backgroundColor: colors.void }]}
-    >
-      <View style={[styles.topBar, { borderBottomColor: colors.hairline }]}>
-        <View style={styles.topBarInner}>
-          <Button
-            label="← Back"
-            variant="ghost"
-            size="sm"
-            testID="template-start-back-button"
-            onPress={leave}
-          />
-        </View>
+    <Screen testID="template-start-screen">
+      <View style={styles.header}>
+        <IconButton testID="template-start-back-button" icon="back" label="Back" onPress={leave} />
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.fill, { color: palette.ink }]}
+        >
+          Start template
+        </Text>
       </View>
 
+      <LoadError
+        testID="template-start-load-error"
+        message={loadError}
+        onRetry={() => void load()}
+      />
+
       {notFound ? (
-        <View style={styles.state} testID="template-start-not-found">
-          <Text style={[styles.title, { color: colors.inkPrimary }]}>Template not found</Text>
-          <Text style={[styles.body, { color: colors.inkSecondary }]}>
-            It may have been deleted.
-          </Text>
-        </View>
-      ) : loadError ? (
-        <View style={styles.state}>
-          <ErrorBanner
-            message={loadError}
-            onRetry={() => void load()}
-            testID="template-start-load-error"
-          />
-        </View>
-      ) : (
-        <View style={styles.state} testID="template-start-loading">
-          <ActivityIndicator size="small" color={colors.brandAmber} />
-        </View>
+        <EmptyState
+          testID="template-start-not-found"
+          title="Template not found"
+          description="It may have been deleted."
+        />
+      ) : loadError ? null : (
+        <SkeletonGroup
+          testID="template-start-loading"
+          label="Loading template"
+          style={styles.skeleton}
+        >
+          <Skeleton height={120} />
+          <Skeleton height={120} />
+        </SkeletonGroup>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  fill: {
     flex: 1,
   },
-  topBar: {
-    borderBottomWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  topBarInner: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: SPACING.sm,
   },
-  state: {
-    flex: 1,
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    padding: 16,
-  },
-  title: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  body: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
+  skeleton: {
+    gap: SPACING.lg,
   },
 });

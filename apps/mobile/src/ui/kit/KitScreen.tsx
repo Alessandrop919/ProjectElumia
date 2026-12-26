@@ -9,6 +9,8 @@ import type {
   NutritionDiaryDayResponse,
   NutritionDiaryEntryResponse,
   SavedMealSummaryResponse,
+  WorkoutSessionDetailResponse,
+  WorkoutSetResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
 import { type ComponentType, useState } from 'react';
@@ -49,6 +51,7 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import { SessionDetailView } from '@/features/workouts/SessionDetailView';
 import {
   hydrateBlocks,
   nextLocalId,
@@ -57,6 +60,12 @@ import {
 } from '@/features/workouts/template-form';
 import { TemplateEditorView } from '@/features/workouts/TemplateEditorView';
 import { TemplateExerciseBlock } from '@/features/workouts/TemplateExerciseBlock';
+import {
+  type EditableExerciseBlock as WorkoutBlock,
+  validateWorkout,
+} from '@/features/workouts/workout-form';
+import { WorkoutEditorView } from '@/features/workouts/WorkoutEditorView';
+import { WorkoutExerciseBlock } from '@/features/workouts/WorkoutExerciseBlock';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
@@ -2278,6 +2287,251 @@ function TemplateEditor() {
   );
 }
 
+const kitSet = (localId: string, values: Partial<WorkoutBlock['sets'][number]>) => ({
+  localId,
+  repsInput: '',
+  weightInput: '',
+  durationInput: '',
+  distanceInput: '',
+  rpeInput: '',
+  ...values,
+});
+
+/** A dumbbell exercise with a hint and a set without weight, then a cardio one with a bad time. */
+const KIT_WORKOUT_BLOCKS: WorkoutBlock[] = [
+  {
+    localId: 'kit-incline',
+    exerciseId: 'incline',
+    exerciseSlug: null,
+    exerciseName: 'Incline dumbbell press',
+    modality: 'strength',
+    muscleGroup: 'chest',
+    equipment: 'dumbbell',
+    showRpe: true,
+    sets: [
+      kitSet('kit-incline-1', { repsInput: '8', weightInput: '24', rpeInput: '8.5' }),
+      kitSet('kit-incline-2', { repsHint: '6-8' }),
+    ],
+  },
+  {
+    localId: 'kit-treadmill',
+    exerciseId: 'treadmill',
+    exerciseSlug: null,
+    exerciseName: 'Treadmill run',
+    modality: 'cardio',
+    muscleGroup: 'cardio',
+    equipment: 'cardio_machine',
+    showRpe: false,
+    sets: [kitSet('kit-treadmill-1', { durationInput: '25', distanceInput: '5' })],
+  },
+];
+
+function WorkoutBlocks() {
+  const [blocks, setBlocks] = useState(KIT_WORKOUT_BLOCKS);
+  const { setErrors } = validateWorkout(
+    {
+      title: 'Push day',
+      dateInput: '',
+      timeInput: '',
+      performedAtTouched: false,
+      durationMinutesInput: '',
+      notes: '',
+      blocks,
+    },
+    'metric',
+  );
+  const update = (id: string, change: (block: WorkoutBlock) => WorkoutBlock) =>
+    setBlocks((prev) => prev.map((block) => (block.localId === id ? change(block) : block)));
+
+  return (
+    <View testID="kit-workout-blocks">
+      {blocks.map((block, index) => (
+        <WorkoutExerciseBlock
+          key={block.localId}
+          block={block}
+          index={index}
+          blockCount={blocks.length}
+          unitSystem="metric"
+          setErrors={setErrors}
+          warnMissingWeight
+          onMove={(direction) =>
+            setBlocks((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(index, 1);
+              next.splice(index + direction, 0, moved);
+              return next;
+            })
+          }
+          onRemove={() =>
+            setBlocks((prev) => prev.filter((item) => item.localId !== block.localId))
+          }
+          onToggleRpe={() =>
+            update(block.localId, (item) => ({ ...item, showRpe: !item.showRpe }))
+          }
+          onAddSet={() =>
+            update(block.localId, (item) => ({
+              ...item,
+              sets: [
+                ...item.sets,
+                {
+                  ...item.sets[item.sets.length - 1],
+                  localId: `${item.localId}-${Date.now()}`,
+                },
+              ],
+            }))
+          }
+          onRemoveSet={(setId) =>
+            update(block.localId, (item) => ({
+              ...item,
+              sets: item.sets.filter((set) => set.localId !== setId),
+            }))
+          }
+          onChangeSet={(setId, field, value) =>
+            update(block.localId, (item) => ({
+              ...item,
+              sets: item.sets.map((set) =>
+                set.localId === setId ? { ...set, [field]: value } : set,
+              ),
+            }))
+          }
+        />
+      ))}
+      {/* No sections of their own: they share the exercise block one. */}
+      <WorkoutEditor />
+      <SessionDetail />
+    </View>
+  );
+}
+
+/** Closed until asked for, like the template editor view. */
+function WorkoutEditor() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-workout-editor-toggle"
+        variant="secondary"
+        label={open ? 'Hide workout editor view' : 'Show workout editor view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.editorSample}>
+          <WorkoutEditorView
+            testID="kit-workout-editor"
+            title="Log workout"
+            unitSystem="metric"
+            // Started from a template, to show hints and missing-weight warnings.
+            template={{
+              ...KIT_TEMPLATE_DRAFT,
+              id: 'kit-template',
+              created_at: '2026-12-25T08:00:00Z',
+              updated_at: '2026-12-25T08:00:00Z',
+            }}
+            onBack={() => showToast({ message: 'Leaves the editor' })}
+            // The kit saves nothing over the network.
+            onSubmit={async (payload) => showToast({ message: `${payload.title} saved` })}
+            loadExercises={loadKitExercises}
+            createExercise={createKitExercise}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const kitDetailSet = (
+  id: string,
+  values: Partial<WorkoutSetResponse>,
+): WorkoutSetResponse => ({
+  id,
+  exercise_id: 'barbell-bench-press',
+  exercise_slug: 'barbell-bench-press',
+  exercise_name: 'Barbell bench press',
+  modality: 'strength',
+  muscle_group: 'chest',
+  equipment: 'barbell',
+  entry_order: 0,
+  set_number: 1,
+  reps: null,
+  weight_kg: null,
+  duration_seconds: null,
+  distance_km: null,
+  rpe: null,
+  is_pr: false,
+  ...values,
+});
+const kitRun: Partial<WorkoutSetResponse> = {
+  exercise_id: 'kit-treadmill',
+  exercise_slug: null,
+  exercise_name: 'Treadmill run',
+  modality: 'cardio',
+  muscle_group: 'cardio',
+  equipment: 'cardio_machine',
+  entry_order: 1,
+};
+
+/** A strength exercise with a record, then a cardio one. */
+const KIT_SESSION: WorkoutSessionDetailResponse = {
+  id: 'kit-session',
+  title: 'Push day',
+  performed_at: '2026-12-25T18:30:00Z',
+  duration_seconds: 3900,
+  notes: 'Slow on the way down.',
+  total_volume_kg: 1200,
+  total_distance_km: 5,
+  pr_count: 1,
+  template_id: null,
+  created_at: '2026-12-25T19:35:00Z',
+  updated_at: '2026-12-25T19:35:00Z',
+  sets: [
+    kitDetailSet('kit-detail-1', { reps: 8, weight_kg: 70 }),
+    kitDetailSet('kit-detail-2', {
+      set_number: 2,
+      reps: 8,
+      weight_kg: 80,
+      rpe: 8.5,
+      is_pr: true,
+    }),
+    kitDetailSet('kit-detail-3', { ...kitRun, duration_seconds: 1500, distance_km: 5 }),
+  ],
+};
+
+/** Closed until asked for, like the editor views. */
+function SessionDetail() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-session-detail-toggle"
+        variant="secondary"
+        label={open ? 'Hide session detail view' : 'Show session detail view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.editorSample}>
+          <SessionDetailView
+            testID="kit-session-detail"
+            session={KIT_SESSION}
+            unitSystem="metric"
+            justSaved
+            // The kit changes nothing over the network.
+            onBack={() => showToast({ message: 'Leaves the session' })}
+            onEdit={() => showToast({ message: 'Opens the editor' })}
+            onDuplicate={() => showToast({ message: 'Duplicates the session' })}
+            onDelete={() => showToast({ message: 'Asks to delete the session' })}
+            onSaveAsTemplate={() => showToast({ message: 'Opens a new template' })}
+            onOpenExercise={() => showToast({ message: 'Opens the exercise insights' })}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2545,6 +2799,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Template exercise block',
     description: 'The target sets of one exercise in the template editor. Here it saves nothing.',
     Body: TemplateBlocks,
+  },
+  {
+    title: 'Workout exercise block',
+    description: 'The sets of one exercise in the logger, with optional RPE. Here it saves nothing.',
+    Body: WorkoutBlocks,
   },
 ];
 
