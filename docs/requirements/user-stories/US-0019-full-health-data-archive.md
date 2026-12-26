@@ -1,5 +1,7 @@
 # US-0019: Full Health Data Archive from the Samsung Health Export
 
+> **Note (Partially Superseded):** The look and layout of the `Integrations` and consent screens are replaced by [US-0034](US-0034-first-light-profile-integrations.md). Data, rules, routes, endpoints, and the consent text are unchanged.
+
 - **ID:** `US-0019`
 - **Tracking Issue:** `#82`
 - **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
