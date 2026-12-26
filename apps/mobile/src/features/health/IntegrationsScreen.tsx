@@ -1,3 +1,4 @@
+// First Light Integrations: US-0034 AC-4, AC-5, AC-6, AC-8, AC-9.
 import {
   deleteHealthData,
   getSamsungHealthIntegration,
@@ -5,41 +6,40 @@ import {
 } from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { TelemetryTag } from '@/components/TelemetryTag';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
-import { ConfirmModal } from '@/features/workouts/ConfirmModal';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { Button } from '@/ui/primitives/Button';
+import { Dialog } from '@/ui/primitives/Dialog';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
-import { CONSENT_ERROR, SUPERSEDED_MESSAGE, useSamsungImport } from './useSamsungImport';
+import { ImportStatus } from './ImportStatus';
+import { useSamsungImport } from './useSamsungImport';
 
 const LOAD_ERROR = 'Unable to load your integrations. Check your connection and try again.';
 const DELETE_ERROR = 'Unable to delete imported data. Check your connection and try again.';
 const CONSENT_HREF = '/(app)/profile/integrations/consent' as Href;
 
 function formatTimestamp(iso: string | null): string {
-  if (!iso) {
-    return '—';
-  }
-  const date = new Date(iso);
+  const date = new Date(iso ?? '');
   if (Number.isNaN(date.getTime())) {
-    return iso;
+    return iso || '—';
   }
   const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} · ${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
+  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${day} · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export function IntegrationsScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette, spectrum } = useTheme().firstLight;
   const importer = useSamsungImport();
   const [data, setData] = useState<SamsungHealthIntegrationResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -95,6 +95,13 @@ export function IntegrationsScreen() {
     }
   }, [importDone, load]);
 
+  // iOS has no live regions; web and Android announce the region around the error.
+  useEffect(() => {
+    if (deleteError && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibilityWithOptions(deleteError, { queue: true });
+    }
+  }, [deleteError]);
+
   const pressImport = () => {
     if (!data) {
       return;
@@ -140,57 +147,87 @@ export function IntegrationsScreen() {
     data.archived_record_count === 0 &&
     !data.last_import_at;
 
-  return (
-    <ScreenContainer
-      centered={false}
-      title="Integrations"
-      subtitle="Bring your workout history from other apps."
-      testID="integrations-screen"
-    >
-      <Button
-        label="Back"
-        variant="ghost"
-        size="sm"
-        testID="integrations-back"
-        onPress={() => router.back()}
-        style={styles.back}
-      />
+  const secondary = [TYPE_ROLES.body, { color: palette.inkSecondary }];
+  const rows = data
+    ? [
+        {
+          testID: 'integrations-last-import',
+          label: 'Last import',
+          value: formatTimestamp(data.last_import_at),
+        },
+        {
+          testID: 'integrations-count',
+          label: 'Activities',
+          value: data.external_activity_count.toLocaleString('en-US'),
+        },
+        {
+          testID: 'integrations-archived-count',
+          label: 'Archived records',
+          value: data.archived_record_count.toLocaleString('en-US'),
+        },
+      ]
+    : [];
 
-      <ErrorBanner message={loadError} onRetry={() => void load()} testID="integrations-error" />
+  return (
+    <Screen testID="integrations-screen">
+      <View style={styles.header}>
+        <IconButton
+          testID="integrations-back"
+          icon="back"
+          label="Back to profile"
+          onPress={() => router.back()}
+        />
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.title, styles.fill, { color: palette.ink }]}
+        >
+          Integrations
+        </Text>
+      </View>
+
+      <LoadError message={loadError} onRetry={() => void load()} testID="integrations-error" />
 
       {data === null && !loadError ? (
-        <View style={styles.loading} testID="integrations-loading">
-          <ActivityIndicator size="small" color={colors.brandAmber} />
-        </View>
+        <SkeletonGroup
+          testID="integrations-loading"
+          label="Loading your integrations"
+          style={styles.section}
+        >
+          <Skeleton width="55%" height={27} radius="pill" />
+          <Skeleton height={88} />
+          <Skeleton height={44} radius="pill" />
+        </SkeletonGroup>
       ) : null}
 
       {data ? (
-        <ObservatoryCard
-          code="SAMSUNG HEALTH"
-          testID="integrations-samsung-card"
-          headerRight={
-            <TelemetryTag
-              label="consent"
-              value={data.consented_at ? 'given' : 'none'}
-              tone={data.consented_at ? 'amber' : 'muted'}
-              testID="integrations-consent-tag"
-            />
-          }
-        >
+        <View testID="integrations-samsung-card" style={styles.section}>
+          <View style={styles.spread}>
+            <Text
+              accessibilityRole="header"
+              style={[TYPE_ROLES.heading, { color: palette.ink }]}
+            >
+              Samsung Health
+            </Text>
+            <Text testID="integrations-consent-tag-text" style={secondary}>
+              {data.consented_at ? 'Consent given' : 'Consent not given'}
+            </Text>
+          </View>
+
           {empty ? (
-            <Text style={[styles.body, { color: colors.inkSecondary }]} testID="integrations-empty">
+            <Text testID="integrations-empty" style={secondary}>
               No data imported yet
             </Text>
           ) : null}
-          <Text style={[styles.meta, { color: colors.inkPrimary }]} testID="integrations-last-import">
-            Last import: {formatTimestamp(data.last_import_at)}
-          </Text>
-          <Text style={[styles.meta, { color: colors.inkPrimary }]} testID="integrations-count">
-            Imported activities: {data.external_activity_count}
-          </Text>
-          <Text style={[styles.meta, { color: colors.inkPrimary }]} testID="integrations-archived-count">
-            Archived records: {data.archived_record_count}
-          </Text>
+          <View>
+            {rows.map(({ testID, label, value }) => (
+              <View key={testID} style={styles.spread}>
+                <Text style={secondary}>{label}</Text>
+                <Text testID={testID} style={[TYPE_ROLES.value, { color: palette.ink }]}>
+                  {value}
+                </Text>
+              </View>
+            ))}
+          </View>
 
           {canImport ? (
             <Button
@@ -201,89 +238,46 @@ export function IntegrationsScreen() {
               onPress={pressImport}
             />
           ) : (
-            <Text style={[styles.body, { color: colors.inkSecondary }]} testID="integrations-ios-note">
+            <Text testID="integrations-ios-note" style={secondary}>
               Importing runs on Android or Web. Your imported activities are shown here on iOS too.
             </Text>
           )}
 
-          {state.status === 'reading' ? (
-            <Text style={[styles.body, { color: colors.inkSecondary }]}>Reading the export…</Text>
-          ) : null}
-          {state.status === 'uploading' || state.status === 'cancelled' ? (
-            <View style={styles.result} testID="integrations-progress">
-              <Text
-                style={[styles.meta, { color: colors.inkPrimary }]}
-                accessibilityRole="progressbar"
-                accessibilityLabel={`Import progress: ${state.progress.committed} of ${state.progress.total} chunks`}
-                accessibilityValue={{ min: 0, max: state.progress.total, now: state.progress.committed }}
-                testID="integrations-progress-overall"
-              >
-                {state.status === 'cancelled' ? 'Import cancelled' : 'Importing'}: {state.progress.committed} of{' '}
-                {state.progress.total} chunks
-              </Text>
-              {state.progress.categories.map((row) => (
-                <Text
-                  key={row.category}
-                  style={[styles.meta, { color: colors.inkSecondary }]}
-                  accessibilityLabel={`${row.category}: ${row.committed} of ${row.total} chunks`}
-                  testID={`integrations-progress-${row.category}`}
-                >
-                  {row.category}: {row.committed}/{row.total}
-                </Text>
-              ))}
-              {state.status === 'uploading' ? (
-                <Button
-                  label="Cancel"
-                  variant="ghost"
-                  size="sm"
-                  accessibilityLabel="Cancel import"
-                  testID="integrations-cancel"
-                  onPress={importer.cancel}
-                />
-              ) : (
-                <Text style={[styles.body, { color: colors.inkSecondary }]} testID="integrations-cancelled">
-                  Progress is saved. Press Import to resume from the first missing chunk.
-                </Text>
-              )}
-            </View>
-          ) : null}
-          {state.status === 'superseded' ? (
-            <ErrorBanner message={SUPERSEDED_MESSAGE} testID="integrations-superseded" />
-          ) : null}
-
-          {state.status === 'error' ? (
-            <ErrorBanner
-              message={state.consentRequired ? CONSENT_ERROR : state.message}
-              onRetry={() => (state.consentRequired ? pressImport() : void importer.start())}
-              testID="integrations-import-error"
-            />
-          ) : null}
-
-          {state.status === 'done' ? (
-            <View style={styles.result} testID="integrations-import-result">
-              {state.result.categories.map((row) => (
-                <Text
-                  key={row.category}
-                  style={[styles.meta, { color: colors.inkPrimary }]}
-                  testID={`integrations-result-${row.category}`}
-                >
-                  {row.category} · Added: {row.added} · Updated: {row.updated} · Unchanged: {row.unchanged} ·
-                  Skipped: {row.skipped}
-                </Text>
-              ))}
-              {state.result.notSent > 0 ? (
-                <Text style={[styles.meta, { color: colors.inkSecondary }]} testID="integrations-result-not-sent">
-                  Too large to send: {state.result.notSent}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-
-          <ErrorBanner
-            message={deleteError}
-            onDismiss={() => setDeleteError(null)}
-            testID="integrations-delete-error"
+          <ImportStatus
+            state={state}
+            onCancel={importer.cancel}
+            onRetry={() =>
+              state.status === 'error' && state.consentRequired
+                ? pressImport()
+                : void importer.start()
+            }
           />
+
+          {/* Mounted before its text, so that the error is announced. */}
+          <View
+            collapsable={false}
+            role="status"
+            aria-live="polite"
+            style={!deleteError && styles.outOfFlow}
+          >
+            {deleteError ? (
+              <View testID="integrations-delete-error" style={styles.header}>
+                <Text
+                  testID="integrations-delete-error-message"
+                  style={[TYPE_ROLES.body, styles.fill, { color: spectrum.dangerText }]}
+                >
+                  {deleteError}
+                </Text>
+                <IconButton
+                  testID="integrations-delete-error-dismiss"
+                  icon="close"
+                  label="Dismiss error"
+                  onPress={() => setDeleteError(null)}
+                />
+              </View>
+            ) : null}
+          </View>
+
           <Button
             label="Delete imported data"
             variant="danger"
@@ -292,37 +286,45 @@ export function IntegrationsScreen() {
             testID="integrations-delete"
             onPress={() => setConfirmVisible(true)}
           />
-        </ObservatoryCard>
+        </View>
       ) : null}
 
-      <ConfirmModal
+      <Dialog
+        testID="integrations-delete-confirm"
         visible={confirmVisible}
-        code="DELETE // IMPORTED DATA"
         title="Delete imported data?"
-        body="This permanently deletes everything imported from Samsung Health. Your consent and your Elumia workouts are kept."
-        confirmLabel="Delete"
+        message="This permanently deletes everything imported from Samsung Health. Your consent and your Elumia workouts are kept."
         cancelLabel="Cancel"
+        confirmLabel="Delete"
         onConfirm={() => void confirmDelete()}
         onCancel={() => setConfirmVisible(false)}
-        testIDPrefix="integrations-delete-confirm"
       />
-    </ScreenContainer>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start' },
-  loading: { alignItems: 'center', paddingVertical: 32 },
-  body: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
   },
-  meta: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    ...TABULAR_NUMS,
+  fill: {
+    flexGrow: 1,
+    flexShrink: 1,
   },
-  result: { gap: 2 },
+  section: {
+    gap: SPACING.md,
+  },
+  // Wraps at large text sizes instead of clipping.
+  spread: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  outOfFlow: {
+    position: 'absolute',
+  },
 });

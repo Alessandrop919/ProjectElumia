@@ -3,7 +3,7 @@
 - **ID:** `TASK-0257`
 - **Tracking Issue:** `#380`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0255, TASK-0256`
 - **Size estimate:** `4 files / ~290 lines`
@@ -27,6 +27,8 @@ Rebuild `Integrations` with First Light: header with back, status, `Import` (Web
 4. Adapt the integrations and import tests and add a failed delete test.
 5. Record removed `testID` values here and update the README.
 
+Removed `testID` values: `integrations-screen-dot-matrix` (old screen container); `integrations-samsung-card-corner-tl`, `-header`, `-code`, `-telemetry`, `-body`, `-corner-br` (Observatory card wrapper); `integrations-consent-tag`, `integrations-consent-tag-dot` (telemetry tag); `integrations-error-message`, `integrations-import-error-message`, `integrations-superseded-message` (old error banners); `integrations-delete-confirm-modal`, `integrations-delete-confirm-modal-corner-tl`, `-header`, `-code`, `-body`, `-corner-br` (old `ConfirmModal`).
+
 ## Verification and Test Plan
 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
@@ -44,4 +46,4 @@ Rebuild `Integrations` with First Light: header with back, status, `Import` (Web
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (one nit on the removed `testID` list, fixed).
