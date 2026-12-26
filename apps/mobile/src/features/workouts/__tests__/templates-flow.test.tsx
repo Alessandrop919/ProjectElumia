@@ -6,7 +6,13 @@ import type {
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import {
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import type { ReactElement } from 'react';
 import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -532,6 +538,123 @@ describe('Workout template editor and detail', () => {
       expect(router.dismissTo).toHaveBeenCalledWith('/(app)/workouts?view=templates'),
     );
     expect(writes.map((write) => write.method)).toEqual(['DELETE', 'DELETE']);
+  });
+
+  const serverError = () =>
+    makeJsonResponse(500, { error: { code: 'internal_error', message: 'Something went wrong.' } });
+  const refocus = () =>
+    act(async () => {
+      (useFocusEffect as jest.Mock).mock.lastCall?.[0]();
+    });
+
+  it('retries a failed first load of the detail', async () => {
+    readResponses = [serverError()];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-load-error');
+    expect(screen.queryByTestId('template-detail-loading')).toBeNull();
+    expect(screen.queryByTestId('template-detail-delete-button')).toBeNull();
+
+    await press('template-detail-load-error-retry');
+
+    await waitFor(() => expect(screen.getByTestId('template-detail-name')).toBeTruthy());
+    expect(screen.queryByTestId('template-detail-load-error')).toBeNull();
+  });
+
+  it('keeps the detail when a reload fails', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+
+    readResponses = [serverError()];
+    await refocus();
+
+    await waitFor(() => expect(screen.getByTestId('template-detail-load-error')).toBeTruthy());
+    expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Push Day');
+  });
+
+  it('keeps the detail on screen while retrying a failed reload', async () => {
+    let resolveRead!: (response: Response) => void;
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+    readResponses = [serverError()];
+    await refocus();
+    await waitFor(() => expect(screen.getByTestId('template-detail-load-error')).toBeTruthy());
+
+    readResponses = [
+      new Promise<Response>((resolve) => {
+        resolveRead = resolve;
+      }),
+    ];
+    await press('template-detail-load-error-retry');
+
+    expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Push Day');
+    expect(screen.queryByTestId('template-detail-loading')).toBeNull();
+    await act(async () => {
+      resolveRead(makeJsonResponse(200, makeTemplate({ name: 'Reloaded' })));
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Reloaded'),
+    );
+    expect(screen.queryByTestId('template-detail-load-error')).toBeNull();
+  });
+
+  it('drops a detail answer older than the latest load', async () => {
+    let resolveRead!: (response: Response) => void;
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+
+    readResponses = [
+      new Promise<Response>((resolve) => {
+        resolveRead = resolve;
+      }),
+      makeJsonResponse(200, makeTemplate({ name: 'Newer' })),
+    ];
+    await refocus();
+    await refocus();
+    await waitFor(() =>
+      expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Newer'),
+    );
+    await act(async () => {
+      resolveRead(makeJsonResponse(200, makeTemplate({ name: 'Older' })));
+    });
+
+    expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Newer');
+  });
+
+  it('shows no error when the detail load answers 401', async () => {
+    readResponses = [unauthorized()];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-loading');
+    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+    expect(screen.getByTestId('template-detail-loading')).toBeTruthy();
+    expect(screen.queryByTestId('template-detail-load-error')).toBeNull();
+  });
+
+  it('locks the detail while deleting and shows no error on 401', async () => {
+    let resolveWrite!: (response: Response) => void;
+    writeResponses = [
+      new Promise<Response>((resolve) => {
+        resolveWrite = resolve;
+      }),
+    ];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+
+    await press('template-detail-delete-button');
+    await press('template-delete-confirm');
+    for (const id of ['back', 'start', 'edit', 'duplicate', 'delete']) {
+      expect(screen.getByTestId(`template-detail-${id}-button`)).toBeDisabled();
+    }
+    await act(async () => {
+      resolveWrite(unauthorized());
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('template-detail-start-button')).toBeEnabled(),
+    );
+    expect(screen.queryByTestId('template-detail-delete-error')).toBeNull();
+    expect(router.dismissTo).not.toHaveBeenCalled();
   });
 
   it('sends one write and swallows hardware Back while a save is in flight', async () => {
