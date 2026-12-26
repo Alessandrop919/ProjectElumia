@@ -407,7 +407,8 @@ const styles = StyleSheet.create({
   },
   tile: {
     flexGrow: 1,
-    flexBasis: 88,
+    // Wide enough for a `YYYY-MM-DD` date on one line: two tiles per row on a phone.
+    flexBasis: 128,
     gap: SPACING.xs,
   },
   recordRow: {
