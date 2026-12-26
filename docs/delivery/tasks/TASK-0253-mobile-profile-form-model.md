@@ -3,7 +3,7 @@
 - **ID:** `TASK-0253`
 - **Tracking Issue:** `#376`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0252`
 - **Size estimate:** `2 files / ~160 lines`
@@ -43,4 +43,4 @@ Move the `Profile` validation and the request body into pure functions, with no 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (one Nice to have on a test fixture, fixed).

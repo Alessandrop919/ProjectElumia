@@ -1,4 +1,4 @@
-import type { MeResponse, ProfileResponse, ProfileUpsertRequest } from '@elumia/api-client';
+import type { MeResponse, ProfileResponse } from '@elumia/api-client';
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,15 +29,18 @@ import {
   TIMEZONE_OPTIONS,
   withCurrentOption,
 } from '@/features/profile/preferences';
-import { parseTarget, STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
+import {
+  buildProfileBody,
+  MAX_DISPLAY_NAME_LENGTH,
+  type ProfileFormValues,
+  validateProfileForm,
+} from '@/features/profile/profile-form';
+import { STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
 import { useDraft } from '@/features/profile/useDraft';
 import { useThemePreview } from '@/features/profile/useThemePreview';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
   DARK_THEMES,
-  DEFAULT_DARK_THEME,
-  DEFAULT_LIGHT_THEME,
-  DEFAULT_THEME_MODE,
   FONT_FAMILIES,
   getSpaceThemeMeta,
   LIGHT_THEMES,
@@ -46,8 +49,6 @@ import {
   THEME_MODES,
 } from '@/features/theme/tokens';
 import { apiClient, upsertMyProfile } from '@/lib/api';
-
-const MAX_DISPLAY_NAME_LENGTH = 80;
 
 interface ThemeOptionCardProps {
   theme: SpaceThemeMeta;
@@ -186,21 +187,19 @@ function ProfileForm({
   };
 
   const handleSave = async () => {
-    const trimmedName = displayName.trim();
-    const nextWorkoutTarget = parseTarget(workoutTarget, WORKOUT_TARGET);
-    const nextStepTarget = parseTarget(stepTarget, STEP_TARGET);
-    const errors: Record<string, string> = {};
-    if (trimmedName.length === 0) {
-      errors.display_name = 'Display name is required.';
-    } else if (trimmedName.length > MAX_DISPLAY_NAME_LENGTH) {
-      errors.display_name = `Display name must be ${MAX_DISPLAY_NAME_LENGTH} characters or fewer.`;
-    }
-    if (nextWorkoutTarget === null) {
-      errors.weekly_workout_target = WORKOUT_TARGET.errorText;
-    }
-    if (nextStepTarget === null) {
-      errors.daily_step_target = STEP_TARGET.errorText;
-    }
+    const values: ProfileFormValues = {
+      displayName,
+      locale,
+      timezone,
+      unitSystem,
+      workoutTarget,
+      stepTarget,
+      avatarUrl: currentAvatarUrl,
+      themeMode,
+      darkTheme,
+      lightTheme,
+    };
+    const errors = validateProfileForm(values);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       onClearSuccess();
@@ -212,48 +211,7 @@ function ProfileForm({
     onClearSuccess();
     setSaving(true);
 
-    // Omit unchanged or empty optional keys rather than passing explicit `null`.
-    const body: ProfileUpsertRequest = {
-      display_name: trimmedName,
-    };
-
-    const trimmedLocale = locale.trim();
-    if (trimmedLocale.length > 0 && trimmedLocale !== savedProfile?.locale) {
-      body.locale = trimmedLocale;
-    }
-
-    const trimmedTimezone = timezone.trim();
-    if (trimmedTimezone.length > 0 && trimmedTimezone !== savedProfile?.timezone) {
-      body.timezone = trimmedTimezone;
-    }
-
-    if (unitSystem !== savedProfile?.unit_system) {
-      body.unit_system = unitSystem;
-    }
-
-    if (nextWorkoutTarget !== null && nextWorkoutTarget !== savedWorkoutTarget) {
-      body.weekly_workout_target = nextWorkoutTarget;
-    }
-
-    if (nextStepTarget !== null && nextStepTarget !== savedStepTarget) {
-      body.daily_step_target = nextStepTarget;
-    }
-
-    if ((parsedAvatar !== null || avatarTouched) && currentAvatarUrl !== savedProfile?.avatar_url) {
-      body.avatar_url = currentAvatarUrl;
-    }
-
-    if (themeMode !== (savedProfile?.theme_mode ?? DEFAULT_THEME_MODE)) {
-      body.theme_mode = themeMode;
-    }
-
-    if (darkTheme !== (savedProfile?.dark_theme ?? DEFAULT_DARK_THEME)) {
-      body.dark_theme = darkTheme;
-    }
-
-    if (lightTheme !== (savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME)) {
-      body.light_theme = lightTheme;
-    }
+    const body = buildProfileBody(values, savedProfile, parsedAvatar !== null || avatarTouched);
 
     try {
       const result = await upsertMyProfile({
