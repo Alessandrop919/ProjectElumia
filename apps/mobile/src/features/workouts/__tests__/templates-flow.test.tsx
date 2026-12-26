@@ -6,7 +6,13 @@ import type {
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import {
+  Stack,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import type { ReactElement } from 'react';
 import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -16,7 +22,7 @@ import TemplateDetailScreen from '@/app/(app)/workouts/templates/[id]/index';
 import NewTemplateScreen from '@/app/(app)/workouts/templates/new';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { findFreeCopyName } from '@/features/workouts/TemplateEditor';
+import { findFreeCopyName } from '@/features/workouts/template-form';
 import { supabase } from '@/lib/supabase';
 import { Dock } from '@/ui/shell/Dock';
 
@@ -148,8 +154,13 @@ describe('Workout template editor and detail', () => {
   /** Answers for POST / PUT / DELETE, in order; a success once it runs out. */
   let writeResponses: (Response | Error | Promise<Response>)[];
   let writes: { method: string; path: string; body: WorkoutTemplateWriteRequest | undefined }[];
+  /** Answers for the GET of one template, in order; `stored` once it runs out. */
+  let readResponses: (Response | Promise<Response>)[];
+  /** Answers for the GET of the template list, in order; `takenNames` once it runs out. */
+  let listResponses: Response[];
   let router: Record<'push' | 'replace' | 'back' | 'dismissTo' | 'canGoBack', jest.Mock>;
   let hardwareBack: (() => boolean) | null;
+  let screenOptions: jest.SpyInstance;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -158,7 +169,10 @@ describe('Workout template editor and detail', () => {
     takenNames = ['Push Day'];
     writeResponses = [];
     writes = [];
+    readResponses = [];
+    listResponses = [];
     hardwareBack = null;
+    screenOptions = jest.spyOn(Stack, 'Screen');
 
     jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
       hardwareBack = listener as () => boolean;
@@ -192,11 +206,12 @@ describe('Workout template editor and detail', () => {
       }
       if (request.method === 'GET') {
         return path === '/v1/workout-templates'
-          ? makeJsonResponse(
+          ? (listResponses.shift() ??
+            makeJsonResponse(
               200,
               takenNames.map((name, index) => ({ id: `tpl-${index}`, name })),
-            )
-          : makeJsonResponse(200, stored);
+            ))
+          : (readResponses.shift() ?? makeJsonResponse(200, stored));
       }
       const text = await request.clone().text();
       writes.push({
@@ -525,6 +540,123 @@ describe('Workout template editor and detail', () => {
     expect(writes.map((write) => write.method)).toEqual(['DELETE', 'DELETE']);
   });
 
+  const serverError = () =>
+    makeJsonResponse(500, { error: { code: 'internal_error', message: 'Something went wrong.' } });
+  const refocus = () =>
+    act(async () => {
+      (useFocusEffect as jest.Mock).mock.lastCall?.[0]();
+    });
+
+  it('retries a failed first load of the detail', async () => {
+    readResponses = [serverError()];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-load-error');
+    expect(screen.queryByTestId('template-detail-loading')).toBeNull();
+    expect(screen.queryByTestId('template-detail-delete-button')).toBeNull();
+
+    await press('template-detail-load-error-retry');
+
+    await waitFor(() => expect(screen.getByTestId('template-detail-name')).toBeTruthy());
+    expect(screen.queryByTestId('template-detail-load-error')).toBeNull();
+  });
+
+  it('keeps the detail when a reload fails', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+
+    readResponses = [serverError()];
+    await refocus();
+
+    await waitFor(() => expect(screen.getByTestId('template-detail-load-error')).toBeTruthy());
+    expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Push Day');
+  });
+
+  it('keeps the detail on screen while retrying a failed reload', async () => {
+    let resolveRead!: (response: Response) => void;
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+    readResponses = [serverError()];
+    await refocus();
+    await waitFor(() => expect(screen.getByTestId('template-detail-load-error')).toBeTruthy());
+
+    readResponses = [
+      new Promise<Response>((resolve) => {
+        resolveRead = resolve;
+      }),
+    ];
+    await press('template-detail-load-error-retry');
+
+    expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Push Day');
+    expect(screen.queryByTestId('template-detail-loading')).toBeNull();
+    await act(async () => {
+      resolveRead(makeJsonResponse(200, makeTemplate({ name: 'Reloaded' })));
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Reloaded'),
+    );
+    expect(screen.queryByTestId('template-detail-load-error')).toBeNull();
+  });
+
+  it('drops a detail answer older than the latest load', async () => {
+    let resolveRead!: (response: Response) => void;
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+
+    readResponses = [
+      new Promise<Response>((resolve) => {
+        resolveRead = resolve;
+      }),
+      makeJsonResponse(200, makeTemplate({ name: 'Newer' })),
+    ];
+    await refocus();
+    await refocus();
+    await waitFor(() =>
+      expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Newer'),
+    );
+    await act(async () => {
+      resolveRead(makeJsonResponse(200, makeTemplate({ name: 'Older' })));
+    });
+
+    expect(screen.getByTestId('template-detail-name')).toHaveTextContent('Newer');
+  });
+
+  it('shows no error when the detail load answers 401', async () => {
+    readResponses = [unauthorized()];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-loading');
+    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+    expect(screen.getByTestId('template-detail-loading')).toBeTruthy();
+    expect(screen.queryByTestId('template-detail-load-error')).toBeNull();
+  });
+
+  it('locks the detail while deleting and shows no error on 401', async () => {
+    let resolveWrite!: (response: Response) => void;
+    writeResponses = [
+      new Promise<Response>((resolve) => {
+        resolveWrite = resolve;
+      }),
+    ];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    await renderScreen(<TemplateDetailScreen />, 'template-detail-name');
+
+    await press('template-detail-delete-button');
+    await press('template-delete-confirm');
+    for (const id of ['back', 'start', 'edit', 'duplicate', 'delete']) {
+      expect(screen.getByTestId(`template-detail-${id}-button`)).toBeDisabled();
+    }
+    await act(async () => {
+      resolveWrite(unauthorized());
+    });
+
+    await waitFor(() =>
+      expect(screen.getByTestId('template-detail-start-button')).toBeEnabled(),
+    );
+    expect(screen.queryByTestId('template-detail-delete-error')).toBeNull();
+    expect(router.dismissTo).not.toHaveBeenCalled();
+  });
+
   it('sends one write and swallows hardware Back while a save is in flight', async () => {
     let resolveWrite!: (response: Response) => void;
     // The fetch mock returns it from an async function, which waits for it.
@@ -547,6 +679,116 @@ describe('Workout template editor and detail', () => {
     });
     await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
     expect(writes).toHaveLength(1);
+  });
+
+  const unauthorized = () =>
+    makeJsonResponse(401, { error: { code: 'unauthorized', message: 'Token expired.' } });
+  const gestureEnabled = () => screenOptions.mock.lastCall?.[0].options.gestureEnabled;
+
+  it.each([
+    ['edit', EditTemplateScreen, { id: 'tpl-1' }, 'read'],
+    ['duplicate', NewTemplateScreen, { from_template: 'tpl-1' }, 'read'],
+    ['duplicate list', NewTemplateScreen, { from_template: 'tpl-1' }, 'list'],
+    ['save from a session', NewTemplateScreen, { from_session: 'sess-1' }, 'read'],
+  ])('shows no error when the %s load answers 401', async (_label, Screen, params, request) => {
+    (request === 'list' ? listResponses : readResponses).push(unauthorized());
+    (useLocalSearchParams as jest.Mock).mockReturnValue(params);
+    await renderScreen(<Screen />, 'template-editor-loading');
+    // The sign-out shows that the 401 arrived; a macrotask lets the loader finish with it.
+    await waitFor(() => expect(supabase.auth.signOut).toHaveBeenCalled());
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
+    expect(screen.getByTestId('template-editor-loading')).toBeTruthy();
+    expect(screen.queryByTestId('template-editor-load-error')).toBeNull();
+    expect(screen.queryByTestId('template-editor-not-found')).toBeNull();
+    expect(screen.queryByTestId('template-name-input')).toBeNull();
+  });
+
+  it('shows no error when a save answers 401 and unlocks the form', async () => {
+    writeResponses = [unauthorized()];
+    await renderEdit();
+
+    await press('template-save-button');
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await act(async () => {});
+
+    expect(screen.queryByTestId('template-editor-error-banner')).toBeNull();
+    await press('template-save-button');
+    await waitFor(() => expect(router.dismissTo).toHaveBeenCalled());
+  });
+
+  it('reloads the form for another template and saves to it', async () => {
+    const tree = () => (
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ThemeProvider>
+          <AuthProvider>
+            <EditTemplateScreen />
+          </AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    );
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-1' });
+    const view = await render(tree());
+    await waitFor(() => expect(value('template-name-input')).toBe('Push Day'));
+
+    readResponses = [
+      makeJsonResponse(
+        200,
+        makeTemplate({
+          id: 'tpl-2',
+          name: 'Pull Day',
+          exercises: [makeBlock(BENCH, strengthSets(1))],
+        }),
+      ),
+    ];
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'tpl-2' });
+    await view.rerender(tree());
+    await waitFor(() => expect(value('template-name-input')).toBe('Pull Day'));
+
+    await press('template-save-button');
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toEqual({
+      method: 'PUT',
+      path: '/v1/workout-templates/tpl-2',
+      body: {
+        name: 'Pull Day',
+        exercises: [
+          { exercise_id: 'ex-bench', sets: [{ target_reps_min: 5, target_reps_max: null }] },
+        ],
+      },
+    });
+  });
+
+  it('locks Back and the swipe while unsaved or saving', async () => {
+    let resolveWrite!: (response: Response) => void;
+    writeResponses = [
+      new Promise<Response>((resolve) => {
+        resolveWrite = resolve;
+      }),
+    ];
+    await renderEdit();
+    expect(gestureEnabled()).toBe(true);
+
+    await press('template-save-button');
+    expect(gestureEnabled()).toBe(false);
+    await press('template-editor-back-button');
+    expect(router.back).not.toHaveBeenCalled();
+    await act(async () => {
+      resolveWrite(conflict);
+    });
+    expect(gestureEnabled()).toBe(true);
+
+    await type('template-name-input', 'Changed');
+    expect(gestureEnabled()).toBe(false);
+  });
+
+  it('goes to the detail on Back from a direct URL', async () => {
+    router.canGoBack.mockReturnValue(false);
+    await renderEdit();
+
+    await press('template-editor-back-button');
+
+    expect(router.replace).toHaveBeenCalledWith('/(app)/workouts/templates/tpl-1');
   });
 
   it('hides the dock on the template editor', async () => {

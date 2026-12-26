@@ -14,7 +14,7 @@ import WorkoutDetailScreen from '@/app/(app)/workouts/[id]';
 import NewTemplateScreen from '@/app/(app)/workouts/templates/new';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { draftFromSession } from '@/features/workouts/TemplateEditor';
+import { draftFromSession } from '@/features/workouts/template-form';
 import { supabase } from '@/lib/supabase';
 
 const METRICS = {
@@ -283,7 +283,7 @@ describe('Save a session as a template', () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ from_session: 'sess-1' });
     await renderScreen(<NewTemplateScreen />, 'template-editor-not-found');
     expect(screen.getByTestId('template-editor-not-found')).toHaveTextContent(/Session not found/);
-    expect(screen.queryByText('Retry')).toBeNull();
+    expect(screen.queryByTestId('template-editor-load-error-retry')).toBeNull();
     expect(screen.queryByTestId('template-name-input')).toBeNull();
     expect(writes()).toHaveLength(0);
   });
@@ -294,7 +294,7 @@ describe('Save a session as a template', () => {
     await renderScreen(<NewTemplateScreen />, 'template-editor-load-error');
     expect(screen.queryByTestId('template-name-input')).toBeNull();
 
-    fireEvent.press(screen.getByText('Retry'));
+    fireEvent.press(screen.getByTestId('template-editor-load-error-retry'));
     await waitFor(() => expect(screen.getByTestId('template-name-input')).toBeTruthy());
     expect(writes()).toHaveLength(0);
   });

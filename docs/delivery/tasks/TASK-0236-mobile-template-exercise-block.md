@@ -3,7 +3,7 @@
 - **ID:** `TASK-0236`
 - **Tracking Issue:** `#353`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0228, TASK-0235`
 - **Size estimate:** `2 files / ~260 lines`
@@ -43,4 +43,12 @@ Build the template exercise block: target rows, add, remove, reorder, and errors
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (round 2). Round 1: distance unit missing from the accessible name (Must fix, resolved), plus four Nice to have items, all applied.
+
+Deviations to assess:
+
+- Sentence-case texts and column headers replace the legacy uppercase ones; `Remove Exercise` is a named icon button; per-input unit tags removed.
+- The add button is named `Add set to <exercise>`.
+- Move up rotates the `down` icon by 180 degrees (`Icon` has no `up` path).
+- A local `SetInput` is used instead of `TextField`.
+- Above font scale 1.3 the column headers hide and inputs stack with captions.

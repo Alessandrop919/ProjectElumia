@@ -3,7 +3,7 @@
 - **ID:** `TASK-0239`
 - **Tracking Issue:** `#356`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0228`
 - **Size estimate:** `1 files / ~260 lines`
@@ -31,6 +31,15 @@ Rebuild template detail with First Light: `Start`, `Edit`, `Duplicate`, and `Del
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 - **Expected verification outcomes:** Adapted tests pass. Record in this file every removed `testID` value, following the `testID` rule of the story (AC-13). Before the PR is merged, check the swapped screens at `390px` and desktop in `umbra` and `aphelion`.
 
+### Removed `testID` values
+
+Compared with the legacy detail screen.
+
+- `template-delete-modal` and its card ids `-header`, `-code`, `-body`, `-corner-tl`, `-corner-br` (the `Dialog` uses `template-delete` and `-backdrop`, `-surface`).
+- Card ids `-header`, `-code`, `-body`, `-corner-tl`, `-corner-br` of `template-detail-block-<n>`.
+- `template-detail-thumb-<n>-bar` (artwork is drawn in `ink` only).
+- `template-detail-load-error-message` (`template-detail-load-error` is now on the message wrapper of `LoadError`).
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.
@@ -43,4 +52,10 @@ Rebuild template detail with First Light: `Start`, `Edit`, `Duplicate`, and `Del
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (round 2). Round 1: the screen duplicated `useFocusLoad` (Should fix, resolved).
+
+Deviations to assess:
+
+- No sticky footer and no top-bar Delete (described in `us-0005-workout-templates.md` line 350): Start, Edit, Duplicate, and Delete sit in the `Screen` side area, after the list on phone.
+- Loading uses `useFocusLoad`: the latest request wins, and an answer is no longer dropped on blur.
+- Added an `EmptyState` for a template with no exercises; new summary and per-exercise texts in sentence case.

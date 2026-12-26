@@ -61,8 +61,20 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker', 'Saved meal items', 'Macro totals', 'Items', 'Saved meal editor', 'Macro totals', 'Items', 'Exercise artwork', 'Custom exercise', 'Exercise picker', 'Exercise history', 'History']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker', 'Saved meal items', 'Macro totals', 'Items', 'Saved meal editor', 'Macro totals', 'Items', 'Exercise artwork', 'Custom exercise', 'Exercise picker', 'Exercise history', 'History', 'Template exercise block', 'Barbell bench press', 'Rowing machine']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
+  });
+
+  it('opens and closes the template editor view', async () => {
+    await renderKit();
+    expect(screen.queryByTestId('template-save-button')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('kit-template-editor-toggle'));
+    expect(screen.getByTestId('template-name-input')).toHaveProp('value', 'Push day');
+    expect(screen.getByTestId('template-save-button')).toBeEnabled();
+
+    await fireEvent.press(screen.getByTestId('kit-template-editor-toggle'));
+    expect(screen.queryByTestId('template-save-button')).toBeNull();
   });
 
   it('shows the four button variants, three sizes, disabled, and loading', async () => {

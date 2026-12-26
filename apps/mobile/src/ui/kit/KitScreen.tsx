@@ -49,6 +49,14 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import {
+  hydrateBlocks,
+  nextLocalId,
+  type TemplateDraft,
+  validateTemplate,
+} from '@/features/workouts/template-form';
+import { TemplateEditorView } from '@/features/workouts/TemplateEditorView';
+import { TemplateExerciseBlock } from '@/features/workouts/TemplateExerciseBlock';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
@@ -2056,6 +2064,15 @@ const loadKitExercises = async () => ({
   ],
 });
 
+// The kit saves nothing over the network.
+const createKitExercise = async (body: {
+  name: string;
+  muscle_group: ExerciseResponse['muscle_group'];
+  equipment: ExerciseResponse['equipment'];
+}) => ({
+  data: kitExercise('kit-new', body.name, body.muscle_group, body.equipment, true),
+});
+
 function ExercisePicker() {
   const showToast = useToast();
   const [open, setOpen] = useState(false);
@@ -2073,10 +2090,7 @@ function ExercisePicker() {
         onClose={() => setOpen(false)}
         onSelectExercise={(item) => showToast({ message: `${item.name} added` })}
         loadExercises={loadKitExercises}
-        // The kit saves nothing over the network.
-        createExercise={async (body) => ({
-          data: kitExercise('kit-new', body.name, body.muscle_group, body.equipment, true),
-        })}
+        createExercise={createKitExercise}
       />
     </View>
   );
@@ -2134,6 +2148,133 @@ function ExerciseHistory() {
       loadHistory={loadKitHistory}
       onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
     />
+  );
+}
+
+const KIT_TEMPLATE_DRAFT: TemplateDraft = {
+  name: 'Push day',
+  exercises: [
+    {
+      exercise_id: 'barbell-bench-press',
+      exercise_slug: 'barbell-bench-press',
+      exercise_name: 'Barbell bench press',
+      modality: 'strength',
+      muscle_group: 'chest',
+      equipment: 'barbell',
+      sets: [8, 6].map((reps) => ({
+        target_reps_min: reps,
+        target_reps_max: 8,
+        target_duration_seconds: null,
+        target_distance_km: null,
+        suggested_weight_kg: null,
+      })),
+    },
+    {
+      exercise_id: 'kit-row',
+      exercise_slug: null,
+      exercise_name: 'Rowing machine',
+      modality: 'cardio',
+      muscle_group: 'cardio',
+      equipment: 'cardio_machine',
+      // Neither a duration nor a distance, to show the error of a set.
+      sets: [
+        {
+          target_reps_min: null,
+          target_reps_max: null,
+          target_duration_seconds: null,
+          target_distance_km: null,
+          suggested_weight_kg: null,
+        },
+      ],
+    },
+  ],
+};
+
+function TemplateBlocks() {
+  const [blocks, setBlocks] = useState(() => hydrateBlocks(KIT_TEMPLATE_DRAFT, 'metric'));
+  const { setErrors } = validateTemplate(KIT_TEMPLATE_DRAFT.name, blocks, 'metric');
+  const updateSets = (
+    blockId: string,
+    update: (sets: (typeof blocks)[number]['sets']) => (typeof blocks)[number]['sets'],
+  ) =>
+    setBlocks((prev) =>
+      prev.map((block) =>
+        block.localId === blockId ? { ...block, sets: update(block.sets) } : block,
+      ),
+    );
+
+  return (
+    <View>
+      {blocks.map((block, index) => (
+        <TemplateExerciseBlock
+          key={block.localId}
+          block={block}
+          index={index}
+          blockCount={blocks.length}
+          unitSystem="metric"
+          setErrors={setErrors}
+          onMove={(direction) =>
+            setBlocks((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(index, 1);
+              next.splice(index + direction, 0, moved);
+              return next;
+            })
+          }
+          onRemove={() =>
+            setBlocks((prev) => prev.filter((item) => item.localId !== block.localId))
+          }
+          onAddSet={() =>
+            updateSets(block.localId, (sets) => [
+              ...sets,
+              { ...sets[sets.length - 1], localId: nextLocalId() },
+            ])
+          }
+          onRemoveSet={(setId) =>
+            updateSets(block.localId, (sets) => sets.filter((set) => set.localId !== setId))
+          }
+          onChangeSet={(setId, field, value) =>
+            updateSets(block.localId, (sets) =>
+              sets.map((set) => (set.localId === setId ? { ...set, [field]: value } : set)),
+            )
+          }
+        />
+      ))}
+      {/* No section of its own: it shares the exercise block one. */}
+      <TemplateEditor />
+    </View>
+  );
+}
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function TemplateEditor() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-template-editor-toggle"
+        variant="secondary"
+        label={open ? 'Hide template editor view' : 'Show template editor view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.editorSample}>
+          <TemplateEditorView
+            testID="kit-template-editor"
+            title="Edit template"
+            unitSystem="metric"
+            draft={KIT_TEMPLATE_DRAFT}
+            onBack={() => showToast({ message: 'Leaves the editor' })}
+            // The kit saves nothing over the network.
+            onSave={(payload) => showToast({ message: `${payload.name} saved` })}
+            loadExercises={loadKitExercises}
+            createExercise={createKitExercise}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -2400,6 +2541,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description: 'The sessions of one exercise, newest first. Here it loads samples.',
     Body: ExerciseHistory,
   },
+  {
+    title: 'Template exercise block',
+    description: 'The target sets of one exercise in the template editor. Here it saves nothing.',
+    Body: TemplateBlocks,
+  },
 ];
 
 export function KitScreen() {
@@ -2498,6 +2644,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
+  },
+  // A fixed height, as for the screen sample: the editor scrolls inside it.
+  editorSample: {
+    width: '100%',
+    height: 640,
   },
   skyScene: {
     height: 264,

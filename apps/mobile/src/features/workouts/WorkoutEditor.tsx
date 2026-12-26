@@ -2,7 +2,6 @@ import type {
   ExerciseResponse,
   WorkoutSessionDetailResponse,
   WorkoutSessionCreateRequest,
-  WorkoutSetInput,
   WorkoutTemplateDetailResponse,
 } from '@elumia/api-client';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -30,19 +29,25 @@ import { ExerciseBlockCard } from './ExerciseBlockCard';
 import { ExercisePickerModal } from './ExercisePickerModal';
 import { NumericCell } from './NumericCell';
 import {
-  distanceInputToKm,
-  formatDuration,
   getDistanceUnitLabel,
   getWeightUnitLabel,
-  kgToWeightInput,
-  kmToDistanceInput,
-  minutesInputToSeconds,
-  parseDecimalInput,
-  parseDurationInput,
   secondsToMinutesInput,
   type UnitSystem,
-  weightInputToKg,
 } from './units';
+import {
+  type EditableExerciseBlock,
+  type EditableSetRow,
+  formatLocalDatePart,
+  formatLocalTimePart,
+  hydrateBlocksFromSession,
+  hydrateBlocksFromTemplate,
+  isWeightMissing,
+  MAX_NOTES_LENGTH,
+  MAX_TITLE_LENGTH,
+  nextLocalId,
+  resolveInitialDate,
+  validateWorkout,
+} from './workout-form';
 
 export interface WorkoutEditorProps {
   mode: 'create' | 'edit';
@@ -58,198 +63,6 @@ export interface WorkoutEditorProps {
   onDirtyChange?: (dirty: boolean) => void;
   topSlot?: React.ReactNode;
   testID?: string;
-}
-
-interface EditableSetRow {
-  localId: string;
-  repsInput: string;
-  weightInput: string;
-  durationInput: string;
-  distanceInput: string;
-  rpeInput: string;
-  /** Template target shown as the reps placeholder, e.g. `5` or `8-12`. */
-  repsHint?: string;
-  originalWeightKg?: number | null;
-  initialWeightInput?: string;
-  originalDistanceKm?: number | null;
-  initialDistanceInput?: string;
-}
-
-interface EditableExerciseBlock {
-  localId: string;
-  exerciseId: string;
-  exerciseSlug: string | null;
-  exerciseName: string;
-  modality: 'strength' | 'cardio';
-  muscleGroup: ExerciseResponse['muscle_group'];
-  equipment: ExerciseResponse['equipment'];
-  showRpe: boolean;
-  sets: EditableSetRow[];
-}
-
-const MAX_TITLE_LENGTH = 120;
-const MAX_NOTES_LENGTH = 2000;
-const MAX_SETS_PER_SESSION = 200;
-const MAX_FUTURE_CLOCK_SKEW_MS = 5 * 60 * 1000;
-
-function formatLocalDatePart(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function formatLocalTimePart(date: Date): string {
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
-
-function parseLocalDateTimeInputs(dateStr: string, timeStr: string): Date | null {
-  const dateMatch = dateStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const timeMatch = timeStr.trim().match(/^(\d{2}):(\d{2})$/);
-  if (!dateMatch || !timeMatch) {
-    return null;
-  }
-
-  const year = Number.parseInt(dateMatch[1], 10);
-  const month = Number.parseInt(dateMatch[2], 10);
-  const day = Number.parseInt(dateMatch[3], 10);
-  const hours = Number.parseInt(timeMatch[1], 10);
-  const minutes = Number.parseInt(timeMatch[2], 10);
-
-  if (month < 1 || month > 12 || day < 1 || day > 31 || hours > 23 || minutes > 59) {
-    return null;
-  }
-
-  const parsed = new Date(year, month - 1, day, hours, minutes, 0, 0);
-  if (
-    parsed.getFullYear() !== year ||
-    parsed.getMonth() !== month - 1 ||
-    parsed.getDate() !== day ||
-    parsed.getHours() !== hours ||
-    parsed.getMinutes() !== minutes
-  ) {
-    return null;
-  }
-  return parsed;
-}
-
-let localIdCounter = 0;
-
-function nextLocalId(): string {
-  localIdCounter += 1;
-  return `wk-${localIdCounter}`;
-}
-
-function resolveInitialDate(performedAt: string | undefined): Date {
-  if (performedAt) {
-    const parsed = new Date(performedAt);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed;
-    }
-  }
-  return new Date();
-}
-
-function hydrateBlocksFromSession(
-  session: WorkoutSessionDetailResponse | undefined,
-  unitSystem: UnitSystem,
-): EditableExerciseBlock[] {
-  if (!session || session.sets.length === 0) {
-    return [];
-  }
-
-  const sorted = [...session.sets].sort((a, b) =>
-    a.entry_order !== b.entry_order
-      ? a.entry_order - b.entry_order
-      : a.set_number - b.set_number,
-  );
-
-  const grouped = new Map<string, EditableExerciseBlock>();
-  for (const row of sorted) {
-    const key = `${row.entry_order}:${row.exercise_id}`;
-    let block = grouped.get(key);
-    if (!block) {
-      block = {
-        localId: nextLocalId(),
-        exerciseId: row.exercise_id,
-        exerciseSlug: row.exercise_slug,
-        exerciseName: row.exercise_name,
-        modality: row.modality,
-        muscleGroup: row.muscle_group,
-        equipment: row.equipment,
-        showRpe: false,
-        sets: [],
-      };
-      grouped.set(key, block);
-    }
-
-    if (row.rpe != null) {
-      block.showRpe = true;
-    }
-
-    const initialWeightInput = kgToWeightInput(row.weight_kg, unitSystem);
-    const initialDistanceInput = kmToDistanceInput(row.distance_km, unitSystem);
-
-    block.sets.push({
-      localId: nextLocalId(),
-      repsInput: row.reps != null ? String(row.reps) : '',
-      weightInput: initialWeightInput,
-      durationInput: row.duration_seconds != null ? formatDuration(row.duration_seconds) : '',
-      distanceInput: initialDistanceInput,
-      rpeInput: row.rpe != null ? String(row.rpe) : '',
-      originalWeightKg: row.weight_kg,
-      initialWeightInput,
-      originalDistanceKm: row.distance_km,
-      initialDistanceInput,
-    });
-  }
-
-  return Array.from(grouped.values());
-}
-
-function hydrateBlocksFromTemplate(
-  template: WorkoutTemplateDetailResponse,
-  unitSystem: UnitSystem,
-): EditableExerciseBlock[] {
-  return template.exercises.map((exercise) => ({
-    localId: nextLocalId(),
-    exerciseId: exercise.exercise_id,
-    exerciseSlug: exercise.exercise_slug,
-    exerciseName: exercise.exercise_name,
-    modality: exercise.modality,
-    muscleGroup: exercise.muscle_group,
-    equipment: exercise.equipment,
-    showRpe: false,
-    sets: exercise.sets.map((target) => {
-      const initialWeightInput = kgToWeightInput(target.suggested_weight_kg, unitSystem);
-      const initialDistanceInput = kmToDistanceInput(target.target_distance_km, unitSystem);
-      const { target_reps_min: min, target_reps_max: max } = target;
-      return {
-        localId: nextLocalId(),
-        // Reps are logged, not copied: the target is only a hint.
-        repsInput: '',
-        repsHint: min == null ? undefined : max != null && max !== min ? `${min}-${max}` : `${min}`,
-        weightInput: initialWeightInput,
-        durationInput:
-          target.target_duration_seconds != null
-            ? formatDuration(target.target_duration_seconds)
-            : '',
-        distanceInput: initialDistanceInput,
-        rpeInput: '',
-        originalWeightKg: target.suggested_weight_kg,
-        initialWeightInput,
-        originalDistanceKm: target.target_distance_km,
-        initialDistanceInput,
-      };
-    }),
-  }));
-}
-
-function isWeightMissing(weightInput: string): boolean {
-  const trimmed = weightInput.trim();
-  return trimmed.length === 0 || parseDecimalInput(trimmed) === 0;
 }
 
 export function WorkoutEditor({
@@ -487,214 +300,29 @@ export function WorkoutEditor({
       return;
     }
 
-    let hasError = false;
-    const nextSetErrors: Record<string, string> = {};
-
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle) {
-      setTitleError('Enter a workout title.');
-      hasError = true;
-    } else if (trimmedTitle.length > MAX_TITLE_LENGTH) {
-      setTitleError(`Title must be ${MAX_TITLE_LENGTH} characters or fewer.`);
-      hasError = true;
-    } else {
-      setTitleError(null);
-    }
-
-    let resolvedPerformedAt: string | undefined;
-    if (performedAtTouched) {
-      const parsedDate = parseLocalDateTimeInputs(dateInput, timeInput);
-      if (!parsedDate) {
-        setDateTimeError('Use YYYY-MM-DD and 24-hour HH:MM format.');
-        setMetadataExpanded(true);
-        hasError = true;
-      } else if (parsedDate.getTime() > Date.now() + MAX_FUTURE_CLOCK_SKEW_MS) {
-        setDateTimeError('Workout date/time cannot be more than 5 minutes in the future.');
-        setMetadataExpanded(true);
-        hasError = true;
-      } else {
-        setDateTimeError(null);
-        resolvedPerformedAt = parsedDate.toISOString();
-      }
-    } else {
-      setDateTimeError(null);
-    }
-
-    let resolvedDurationSeconds: number | null = null;
-    if (durationMinutesInput.trim().length > 0) {
-      const parsedMins = minutesInputToSeconds(durationMinutesInput);
-      if (parsedMins === null) {
-        setDurationError('Enter whole minutes between 0 and 1440.');
-        setMetadataExpanded(true);
-        hasError = true;
-      } else {
-        setDurationError(null);
-        resolvedDurationSeconds = parsedMins;
-      }
-    } else {
-      setDurationError(null);
-    }
-
-    const trimmedNotes = notes.trim();
-    if (trimmedNotes.length > MAX_NOTES_LENGTH) {
-      setNotesError(`Notes must be ${MAX_NOTES_LENGTH} characters or fewer.`);
+    const result = validateWorkout(
+      { title, dateInput, timeInput, performedAtTouched, durationMinutesInput, notes, blocks },
+      unitSystem,
+      template?.id,
+    );
+    setTitleError(result.titleError);
+    setDateTimeError(result.dateTimeError);
+    setDurationError(result.durationError);
+    setNotesError(result.notesError);
+    setBlocksError(result.blocksError);
+    setSetErrors(result.setErrors);
+    if (result.dateTimeError || result.durationError || result.notesError) {
       setMetadataExpanded(true);
-      hasError = true;
-    } else {
-      setNotesError(null);
     }
 
-    if (blocks.length === 0) {
-      setBlocksError('Add at least one exercise before saving.');
-      hasError = true;
-    } else {
-      const totalSets = blocks.reduce((acc, blk) => acc + blk.sets.length, 0);
-      if (totalSets > MAX_SETS_PER_SESSION) {
-        setBlocksError(`A workout cannot exceed ${MAX_SETS_PER_SESSION} total sets.`);
-        hasError = true;
-      } else {
-        setBlocksError(null);
-      }
-    }
-
-    const serializedSets: WorkoutSetInput[] = [];
-
-    blocks.forEach((block, blockIndex) => {
-      block.sets.forEach((row, setIndex) => {
-        let rpeValue: number | null = null;
-        if (block.showRpe && row.rpeInput.trim().length > 0) {
-          const parsedRpe = parseDecimalInput(row.rpeInput);
-          if (
-            parsedRpe === null ||
-            parsedRpe < 1 ||
-            parsedRpe > 10 ||
-            Math.round(parsedRpe * 2) !== parsedRpe * 2
-          ) {
-            nextSetErrors[row.localId] = 'RPE must be between 1.0 and 10.0 in 0.5 steps.';
-            hasError = true;
-          } else {
-            rpeValue = Math.round(parsedRpe * 10) / 10;
-          }
-        }
-
-        if (block.modality === 'strength') {
-          const repsTrimmed = row.repsInput.trim();
-          const repsValidInt = /^\d+$/.test(repsTrimmed);
-          const repsNum = repsValidInt ? Number.parseInt(repsTrimmed, 10) : Number.NaN;
-          if (!repsValidInt || !Number.isSafeInteger(repsNum) || repsNum < 1 || repsNum > 1000) {
-            nextSetErrors[row.localId] =
-              nextSetErrors[row.localId] ?? 'Reps must be a whole number from 1 to 1000.';
-            hasError = true;
-          }
-
-          let weightKg: number | null = null;
-          const weightTrimmed = row.weightInput.trim();
-          if (
-            row.originalWeightKg !== undefined &&
-            weightTrimmed === (row.initialWeightInput ?? '').trim()
-          ) {
-            weightKg = row.originalWeightKg;
-          } else if (weightTrimmed.length > 0) {
-            const parsedWeight = parseDecimalInput(weightTrimmed);
-            if (parsedWeight === null || parsedWeight < 0) {
-              nextSetErrors[row.localId] =
-                nextSetErrors[row.localId] ??
-                `Enter a valid ${weightUnitLabel} value (0 or blank for BW).`;
-              hasError = true;
-            } else {
-              const convertedKg = weightInputToKg(parsedWeight, unitSystem);
-              if (convertedKg !== null && convertedKg > 2000) {
-                nextSetErrors[row.localId] =
-                  nextSetErrors[row.localId] ?? 'Weight cannot exceed 2000 kg.';
-                hasError = true;
-              } else {
-                weightKg = convertedKg;
-              }
-            }
-          }
-
-          if (!nextSetErrors[row.localId]) {
-            serializedSets.push({
-              exercise_id: block.exerciseId,
-              entry_order: blockIndex,
-              set_number: setIndex + 1,
-              reps: repsNum,
-              weight_kg: weightKg,
-              rpe: rpeValue,
-            });
-          }
-        } else {
-          const durationSeconds = parseDurationInput(row.durationInput);
-          if (durationSeconds === null) {
-            nextSetErrors[row.localId] =
-              nextSetErrors[row.localId] ?? 'Duration must use MM:SS or H:MM:SS (1s..24h).';
-            hasError = true;
-          }
-
-          let distanceKm: number | null = null;
-          const distanceTrimmed = row.distanceInput.trim();
-          if (
-            row.originalDistanceKm !== undefined &&
-            distanceTrimmed === (row.initialDistanceInput ?? '').trim()
-          ) {
-            distanceKm = row.originalDistanceKm;
-          } else if (distanceTrimmed.length > 0) {
-            const parsedDist = parseDecimalInput(distanceTrimmed);
-            if (parsedDist === null || parsedDist < 0) {
-              nextSetErrors[row.localId] =
-                nextSetErrors[row.localId] ??
-                `Enter a valid ${distanceUnitLabel} value (0 or blank for duration-only).`;
-              hasError = true;
-            } else {
-              const convertedKm = distanceInputToKm(parsedDist, unitSystem);
-              if (convertedKm !== null && convertedKm > 1000) {
-                nextSetErrors[row.localId] =
-                  nextSetErrors[row.localId] ?? 'Distance cannot exceed 1000 km.';
-                hasError = true;
-              } else {
-                distanceKm = convertedKm;
-              }
-            }
-          }
-
-          if (!nextSetErrors[row.localId] && durationSeconds !== null) {
-            serializedSets.push({
-              exercise_id: block.exerciseId,
-              entry_order: blockIndex,
-              set_number: setIndex + 1,
-              duration_seconds: durationSeconds,
-              distance_km: distanceKm,
-              rpe: rpeValue,
-            });
-          }
-        }
-      });
-    });
-
-    setSetErrors(nextSetErrors);
-
-    if (hasError) {
+    const { payload } = result;
+    if (!payload) {
       onDismissBannerError?.();
       setLocalErrorBanner('Fix the highlighted fields before saving.');
       return;
     }
 
     setLocalErrorBanner(null);
-
-    const payload: WorkoutSessionCreateRequest = {
-      title: trimmedTitle,
-      duration_seconds: resolvedDurationSeconds,
-      notes: trimmedNotes ? trimmedNotes : null,
-      sets: serializedSets,
-    };
-
-    if (resolvedPerformedAt) {
-      payload.performed_at = resolvedPerformedAt;
-    }
-
-    if (template) {
-      payload.template_id = template.id;
-    }
 
     submitInFlightRef.current = true;
     try {

@@ -3,7 +3,7 @@ import { getWorkoutTemplate, updateWorkoutTemplate } from '@elumia/api-client';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
-import { TemplateEditorScreen } from '@/features/workouts/TemplateEditor';
+import { TemplateEditorScreen } from '@/features/workouts/TemplateEditorScreen';
 import { apiClient } from '@/lib/api';
 
 export default function EditTemplateScreen() {
@@ -17,6 +17,9 @@ export default function EditTemplateScreen() {
       client: apiClient,
       path: { template_id: templateId },
     });
+    if (result.response?.status === 401) {
+      return null;
+    }
     if (!result.data) {
       throw result.error;
     }
@@ -25,9 +28,9 @@ export default function EditTemplateScreen() {
 
   return (
     <TemplateEditorScreen
+      key={templateId}
       testID="edit-template-screen"
-      kicker="TEMPLATE // EDIT"
-      title="Edit Template"
+      title="Edit template"
       discardTitle="Discard your changes?"
       discardBody="The saved template stays as it was."
       loadDraft={loadDraft}
