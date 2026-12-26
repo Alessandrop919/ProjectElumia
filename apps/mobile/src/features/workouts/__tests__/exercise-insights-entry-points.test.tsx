@@ -372,7 +372,7 @@ describe('Exercise insights entry points', () => {
     await fireEvent.press(screen.getByTestId('exercise-form-cancel'));
 
     await fireEvent.press(screen.getByTestId(`catalog-delete-${CUSTOM_EXERCISE.id}`));
-    expect(screen.getByTestId('exercise-delete-modal')).toBeTruthy();
+    expect(screen.getByTestId('exercise-delete-surface')).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('exercise-delete-cancel'));
 

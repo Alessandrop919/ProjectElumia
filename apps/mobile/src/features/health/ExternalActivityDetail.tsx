@@ -1,18 +1,20 @@
+// First Light external activity detail: US-0033 AC-10, AC-11, AC-12.
 import { type ExternalActivityResponse, getExternalActivity } from '@elumia/api-client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { TelemetryTag } from '@/components/TelemetryTag';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { formatDistance, formatDuration } from '@/features/workouts/units';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { Screen } from '@/ui/shell/Screen';
+import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { getActivityLabel, SAMSUNG_HEALTH_LABEL } from './activity-labels';
 import { formatOffsetDateTime } from './format-offset-time';
@@ -28,11 +30,11 @@ function formatOffset(minutes: number): string {
 }
 
 function Row({ label, value, testID }: { label: string; value: string; testID: string }) {
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   return (
     <View style={styles.row}>
-      <Text style={[styles.label, { color: colors.inkMuted }]}>{label}</Text>
-      <Text style={[styles.value, { color: colors.inkPrimary }]} testID={testID}>
+      <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{label}</Text>
+      <Text testID={testID} style={[TYPE_ROLES.body, { color: palette.ink }]}>
         {value}
       </Text>
     </View>
@@ -43,6 +45,7 @@ function Row({ label, value, testID }: { label: string; value: string; testID: s
 export function ExternalActivityDetail() {
   const router = useRouter();
   const { me } = useAuth();
+  const { palette, derived } = useTheme().firstLight;
   const { id } = useLocalSearchParams<{ id: string }>();
   const unitSystem = me?.profile?.unit_system ?? 'metric';
   const [activity, setActivity] = useState<ExternalActivityResponse | null>(null);
@@ -77,38 +80,48 @@ export function ExternalActivityDetail() {
     value == null ? EMPTY : `${value}${suffix}`;
 
   return (
-    <ScreenContainer
-      centered={false}
-      title={activity ? getActivityLabel(activity.activity_type) : 'Activity'}
-      testID="external-activity-screen"
-    >
-      <Button
-        label="Back"
-        variant="ghost"
-        size="sm"
-        testID="external-activity-back"
-        onPress={() => router.back()}
-        style={styles.back}
-      />
+    <Screen testID="external-activity-screen">
+      <View style={styles.header}>
+        <IconButton
+          testID="external-activity-back"
+          icon="back"
+          label="Back to workouts"
+          onPress={() => router.back()}
+        />
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+        >
+          {activity ? getActivityLabel(activity.activity_type) : 'Activity'}
+        </Text>
+      </View>
 
-      <ErrorBanner message={error} onRetry={() => void load()} testID="external-activity-error" />
+      <LoadError testID="external-activity-error" message={error} onRetry={() => void load()} />
 
       {!activity && !error ? (
-        <ActivityIndicator testID="external-activity-loading" size="small" />
+        <SkeletonGroup
+          testID="external-activity-loading"
+          label="Loading activity"
+          style={styles.skeletons}
+        >
+          <Skeleton height={MIN_TOUCH_TARGET} />
+          <Skeleton height={240} />
+        </SkeletonGroup>
       ) : null}
 
       {activity ? (
-        <ObservatoryCard
-          code="EXTERNAL ACTIVITY"
+        <View
           testID="external-activity-card"
-          headerRight={
-            <TelemetryTag
-              value={SAMSUNG_HEALTH_LABEL}
-              tone="accent"
-              testID="external-activity-source"
-            />
-          }
+          style={[styles.card, { backgroundColor: derived.glass, borderColor: derived.lineStrong }]}
         >
+          <View testID="external-activity-source">
+            <Text
+              testID="external-activity-source-text"
+              style={[TYPE_ROLES.label, { color: palette.ink }]}
+            >
+              {SAMSUNG_HEALTH_LABEL}
+            </Text>
+          </View>
           <Row
             label="Type"
             value={getActivityLabel(activity.activity_type)}
@@ -168,24 +181,27 @@ export function ExternalActivityDetail() {
             value={number(activity.heart_rate_max, ' bpm')}
             testID="external-activity-hr-max"
           />
-        </ObservatoryCard>
+        </View>
       ) : null}
-    </ScreenContainer>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  label: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
+  header: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
+  title: { flex: 1 },
+  skeletons: { gap: SPACING.md },
+  card: {
+    padding: SPACING.lg,
+    gap: SPACING.md,
+    borderRadius: RADIUS.card,
+    borderWidth: LINE_WIDTH,
   },
-  value: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 13,
-    lineHeight: 18,
-    ...TABULAR_NUMS,
+  // Wraps at large text sizes instead of clipping.
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
   },
 });

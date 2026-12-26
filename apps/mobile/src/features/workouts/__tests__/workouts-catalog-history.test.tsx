@@ -5,7 +5,7 @@ import type {
   WorkoutSessionSummaryResponse,
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
 import { StyleSheet } from 'react-native';
@@ -124,6 +124,17 @@ function makeExercise(overrides: Partial<ExerciseResponse>): ExerciseResponse {
     updated_at: '2026-12-15T00:00:00Z',
     ...overrides,
   };
+}
+
+function muscleGroupCatalog(): ExerciseResponse[] {
+  const standard = (id: string, name: string, muscle_group: ExerciseResponse['muscle_group']) =>
+    makeExercise({ id, name, muscle_group, is_custom: false });
+  return [
+    standard('bench', 'Bench Press', 'chest'),
+    standard('fly', 'Cable Fly', 'chest'),
+    standard('row', 'Barbell Row', 'back'),
+    makeExercise({ id: 'mine', name: 'My Press', muscle_group: 'chest' }),
+  ];
 }
 
 function json(status: number, body?: unknown): Response {
@@ -562,36 +573,16 @@ describe('Workout history and exercise catalog', () => {
     });
   });
 
-  describe.each([
-    {
-      surface: 'Exercises page',
-      element: <ExerciseCatalogScreen />,
-      search: 'catalog-search',
-      thumb: 'catalog-thumb',
-    },
-    {
-      surface: 'exercise picker',
-      element: <ExercisePickerModal visible onClose={jest.fn()} onSelectExercise={jest.fn()} />,
-      search: 'exercise-picker-search',
-      thumb: 'exercise-picker-thumb',
-    },
-  ])('muscle group rows on the $surface', ({ element, search, thumb }) => {
-    const standard = (id: string, name: string, muscle_group: ExerciseResponse['muscle_group']) =>
-      makeExercise({ id, name, muscle_group, is_custom: false });
-
+  describe('muscle group rows on the exercise picker', () => {
     const barColor = (id: string) =>
-      StyleSheet.flatten(screen.getByTestId(`${thumb}-${id}-bar`).props.style).backgroundColor;
+      StyleSheet.flatten(screen.getByTestId(`exercise-picker-thumb-${id}-bar`).props.style)
+        .backgroundColor;
 
     beforeEach(async () => {
-      mockApi(() =>
-        json(200, [
-          standard('bench', 'Bench Press', 'chest'),
-          standard('fly', 'Cable Fly', 'chest'),
-          standard('row', 'Barbell Row', 'back'),
-          makeExercise({ id: 'mine', name: 'My Press', muscle_group: 'chest' }),
-        ]),
+      mockApi(() => json(200, muscleGroupCatalog()));
+      await renderScreen(
+        <ExercisePickerModal visible onClose={jest.fn()} onSelectExercise={jest.fn()} />,
       );
-      await renderScreen(element);
       await waitFor(() => expect(screen.getByText('Bench Press')).toBeTruthy());
     });
 
@@ -608,10 +599,109 @@ describe('Workout history and exercise catalog', () => {
       expect(barColor('mine')).toBe(chest);
       expect(back).not.toBe(chest);
 
-      await fireEvent.changeText(screen.getByTestId(search), 'row');
+      await fireEvent.changeText(screen.getByTestId('exercise-picker-search'), 'row');
       expect(screen.queryByText('Bench Press')).toBeNull();
       expect(barColor('row')).toBe(back);
     });
+  });
+
+  it('names the muscle group on catalog rows, and shows the empty state for no match', async () => {
+    mockApi(() => json(200, muscleGroupCatalog()));
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByText('Bench Press')).toBeTruthy());
+
+    expect(screen.getAllByText('Chest · Barbell')).toHaveLength(3);
+    expect(screen.getByText('Back · Barbell')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('catalog-search'), 'row');
+    expect(screen.queryByText('Bench Press')).toBeNull();
+    expect(screen.getByText('Barbell Row')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('catalog-search'), 'nothing');
+    expect(screen.getByTestId('catalog-empty')).toBeTruthy();
+    expect(screen.getByTestId('catalog-empty-figure', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('shows a skeleton, then a retryable load error, and no error on 401', async () => {
+    let status = 503;
+    mockApi(() => (status === 200 ? json(200, [makeExercise({})]) : apiError(status, 'Offline.')));
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-load-error')).toBeTruthy());
+    expect(screen.queryByTestId('catalog-loading')).toBeNull();
+    expect(screen.queryByTestId('catalog-empty')).toBeNull();
+
+    status = 401;
+    await fireEvent.press(screen.getByTestId('catalog-load-error-retry'));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(screen.queryByTestId('catalog-load-error')).toBeNull();
+    expect(screen.getByTestId('catalog-loading')).toBeTruthy();
+  });
+
+  it('keeps the loaded list when the reload after a delete fails', async () => {
+    let deleted = false;
+    mockApi(({ method }) => {
+      if (method === 'DELETE') {
+        deleted = true;
+        return json(204);
+      }
+      return deleted ? apiError(503, 'Offline.') : json(200, [makeExercise({})]);
+    });
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-delete-ex-custom')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('catalog-delete-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
+    await waitFor(() => expect(screen.getByTestId('catalog-load-error')).toBeTruthy());
+    expect(screen.getByTestId('catalog-item-ex-custom')).toBeTruthy();
+  });
+
+  it('asks again when a failed delete is retried, unless the exercise is now in use', async () => {
+    let inUse = false;
+    mockApi(({ method }) => {
+      if (method === 'DELETE') return apiError(inUse ? 409 : 503, 'Not deleted.');
+      return json(200, [makeExercise({ is_in_use: inUse })]);
+    });
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-delete-ex-custom')).toBeTruthy());
+    const deletes = () => calls.filter((call) => call.method === 'DELETE');
+
+    await fireEvent.press(screen.getByTestId('catalog-delete-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
+    await waitFor(() => expect(screen.getByTestId('catalog-delete-error')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('catalog-delete-error-retry'));
+    expect(deletes()).toHaveLength(1);
+
+    inUse = true;
+    await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
+    await waitFor(() => expect(screen.getByTestId('catalog-in-use-ex-custom')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('catalog-delete-error-retry'));
+    expect(screen.queryByTestId('exercise-delete-confirm')).toBeNull();
+    expect(screen.queryByTestId('catalog-delete-error')).toBeNull();
+    expect(deletes()).toHaveLength(2);
+  });
+
+  it('shows a failed delete only after the list has reloaded', async () => {
+    let release: (value: Response) => void = () => {};
+    let reload: Promise<Response> | null = null;
+    mockApi(({ method }) => {
+      if (method === 'DELETE') {
+        reload = new Promise<Response>((resolve) => {
+          release = resolve;
+        });
+        return apiError(409, 'Not deleted.');
+      }
+      return reload ?? json(200, [makeExercise({})]);
+    });
+    await renderScreen(<ExerciseCatalogScreen />);
+    await waitFor(() => expect(screen.getByTestId('catalog-delete-ex-custom')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('catalog-delete-ex-custom'));
+    await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
+    await waitFor(() => expect(calls.filter((call) => call.method === 'GET')).toHaveLength(2));
+    expect(screen.queryByTestId('catalog-delete-error')).toBeNull();
+
+    release(json(200, [makeExercise({ is_in_use: true })]));
+    await waitFor(() => expect(screen.getByTestId('catalog-delete-error')).toBeTruthy());
   });
 
   it('gives every muscle group a different bar color', () => {
@@ -626,11 +716,10 @@ describe('Workout history and exercise catalog', () => {
     await waitFor(() => expect(screen.getByTestId('catalog-edit-ex-custom')).toBeTruthy());
 
     await fireEvent.press(screen.getByTestId('catalog-edit-ex-custom'));
-    await fireEvent.press(screen.getByTestId('exercise-form-muscle-group'));
-    await fireEvent.press(screen.getByTestId('exercise-form-muscle-group-option-back'));
+    await fireEvent.press(screen.getByTestId('exercise-form-muscle-group-back'));
     await fireEvent.press(screen.getByTestId('exercise-form-modality-strength'));
 
-    expect(screen.getByTestId('exercise-form-muscle-group-label').props.children).toBe('Back');
+    expect(screen.getByTestId('exercise-form-muscle-group-back')).toBeChecked();
   });
 
   it('reloads the catalog on a save conflict and picks up a new modality lock', async () => {
@@ -652,10 +741,10 @@ describe('Workout history and exercise catalog', () => {
     await waitFor(() =>
       expect(screen.getByTestId('exercise-form-modality-cardio')).toBeDisabled(),
     );
-    expect(screen.getByTestId('exercise-form-muscle-group-label').props.children).toBe('Legs');
-    expect(screen.getByTestId('exercise-form-error-message').props.children).toBe(
-      'Modality is locked.',
-    );
+    expect(screen.getByTestId('exercise-form-muscle-group-legs')).toBeChecked();
+    expect(
+      within(screen.getByTestId('exercise-form-error')).getByText('Modality is locked.'),
+    ).toBeTruthy();
   });
 
   it('surfaces backend 409 conflicts for delete and save', async () => {
@@ -670,18 +759,22 @@ describe('Workout history and exercise catalog', () => {
     await fireEvent.press(screen.getByTestId('catalog-delete-ex-custom'));
     await fireEvent.press(screen.getByTestId('exercise-delete-confirm'));
     await waitFor(() =>
-      expect(screen.getByTestId('catalog-delete-error-message').props.children).toBe(
-        'Exercise is used in existing sessions.',
-      ),
+      expect(
+        within(screen.getByTestId('catalog-delete-error')).getByText(
+          '"Zercher Squat": Exercise is used in existing sessions.',
+        ),
+      ).toBeTruthy(),
     );
 
     await fireEvent.press(screen.getByTestId('catalog-add-button'));
     await fireEvent.changeText(screen.getByTestId('exercise-form-name'), 'Zercher Squat');
     await fireEvent.press(screen.getByTestId('exercise-form-submit'));
     await waitFor(() =>
-      expect(screen.getByTestId('exercise-form-error-message').props.children).toBe(
-        'You already have an exercise with this name.',
-      ),
+      expect(
+        within(screen.getByTestId('exercise-form-error')).getByText(
+          'You already have an exercise with this name.',
+        ),
+      ).toBeTruthy(),
     );
     expect(screen.getByTestId('exercise-form')).toBeTruthy();
   });

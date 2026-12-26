@@ -3,7 +3,7 @@
 - **ID:** `TASK-0233`
 - **Tracking Issue:** `#350`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0228, TASK-0232`
 - **Size estimate:** `2 files / ~290 lines`
@@ -31,6 +31,17 @@ Rebuild `ExerciseInsightsView` with First Light and remove `ExerciseHistoryList.
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
 - **Expected verification outcomes:** Adapted tests pass. Record in this file every removed `testID` value, following the `testID` rule of the story (AC-13).
 
+### Removed `testID` values
+
+"Card ids" below are the `ObservatoryCard` suffixes `-header`, `-code`, `-body`, `-corner-tl`, `-corner-br`.
+
+- `exercise-insights-screen-dot-matrix` and `insights-exercise-thumb-bar` (artwork is drawn in `ink` only).
+- `insights-load-error-message`, `insights-history-load-error-message`, `insights-history-more-error-message`.
+- The card ids of `insights-not-found`, `insights-empty`, and `insights-history-empty`.
+- The card ids and `-telemetry` of `insights-summary-card` and `insights-records-card`.
+- `insights-history-observatory-<sessionId>` and its card ids.
+- `insights-history-pr-<sessionId>-dot` and `-text`.
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.
@@ -43,4 +54,4 @@ Rebuild `ExerciseInsightsView` with First Light and remove `ExerciseHistoryList.
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (no blocking findings).

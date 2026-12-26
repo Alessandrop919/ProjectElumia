@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ExerciseInsightsScreen from '@/app/(app)/workouts/insights/[exerciseId]';
 import { AuthProvider } from '@/features/auth/AuthProvider';
-import { DEFAULT_THEME_CONTEXT_VALUE, ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 
 const METRICS = {
@@ -500,7 +500,7 @@ describe('ExerciseInsightsScreen', () => {
     await waitFor(() => expect(screen.getByTestId('insights-history-card-sess-3')).toBeTruthy());
 
     expect(screen.getByTestId('insights-exercise-name').props.children).toBe('Barbell Bench Press');
-    expect(screen.getByTestId('insights-exercise-meta').props.children).toBe('CHEST · Barbell');
+    expect(screen.getByTestId('insights-exercise-meta').props.children).toBe('Chest · Barbell');
     expect(screen.getByTestId('insights-summary-sessions').props.children).toBe('3');
     expect(screen.getByTestId('insights-summary-first').props.children).toBe('2026-12-01');
     expect(screen.getByTestId('insights-summary-last').props.children).toBe('2026-12-15');
@@ -513,13 +513,10 @@ describe('ExerciseInsightsScreen', () => {
     expect(screen.getByTestId('insights-record-date-1').props.children).toBe('2026-12-15');
     expect(screen.getByTestId('insights-record-value-1').props.children).toBe('100 kg × 5');
 
-    const star = screen.getByTestId('insights-record-star-0');
-    expect(star.props.children).toBe('★');
-    expect(star.props.style).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ color: DEFAULT_THEME_CONTEXT_VALUE.colors.brandAmber }),
-      ]),
-    );
+    expect(screen.getByTestId('insights-record-star-0').props.children).toBe('★');
+    expect(
+      screen.getByLabelText('Open Push A, 2026-12-01, 80 kg × 8, personal record'),
+    ).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('insights-record-1'));
     expect(push).toHaveBeenCalledWith('/(app)/workouts/sess-3');
@@ -736,7 +733,7 @@ describe('ExerciseInsightsScreen', () => {
     expect(calls).toBe(2);
   });
 
-  it('renders history cards newest first with BEST, [pr: ★] only on record events, and card navigation', async () => {
+  it('renders history cards newest first with Best, ★ Record only on record events, and card navigation', async () => {
     mockInsightsAndHistory('metric', STRENGTH_INSIGHTS, STRENGTH_HISTORY);
 
     await render(
@@ -759,8 +756,8 @@ describe('ExerciseInsightsScreen', () => {
       '2026-12-15',
     );
     expect(within(card3).getByTestId('insights-history-pr-sess-3')).toBeTruthy();
-    expect(within(card3).getByText('[pr: ★]')).toBeTruthy();
-    expect(within(card3).getAllByText('BEST')).toHaveLength(1);
+    expect(within(card3).getByText('★ Record')).toBeTruthy();
+    expect(within(card3).getAllByText('Best')).toHaveLength(1);
     expect(screen.getByTestId('insights-history-set-value-sess-3-0').props.children).toBe(
       '80 kg × 8',
     );
@@ -771,22 +768,11 @@ describe('ExerciseInsightsScreen', () => {
       '90 kg × 6',
     );
 
-    expect(screen.getByTestId('insights-history-set-value-sess-3-1').props.style).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ color: DEFAULT_THEME_CONTEXT_VALUE.colors.inkPrimary }),
-      ]),
-    );
-    expect(screen.getByTestId('insights-history-set-value-sess-3-0').props.style).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ color: DEFAULT_THEME_CONTEXT_VALUE.colors.inkSecondary }),
-      ]),
-    );
-
     const card2 = screen.getByTestId('insights-history-card-sess-2');
     expect(within(card2).getByText('Push Volume')).toBeTruthy();
     expect(within(card2).queryByTestId('insights-history-pr-sess-2')).toBeNull();
-    expect(within(card2).queryByText('[pr: ★]')).toBeNull();
-    expect(within(card2).getAllByText('BEST')).toHaveLength(1);
+    expect(within(card2).queryByText('★ Record')).toBeNull();
+    expect(within(card2).getAllByText('Best')).toHaveLength(1);
 
     await fireEvent.press(card2);
     expect(push).toHaveBeenCalledWith('/(app)/workouts/sess-2');
