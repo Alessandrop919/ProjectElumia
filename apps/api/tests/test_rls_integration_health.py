@@ -1,6 +1,6 @@
 import json
 from datetime import timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 import pytest
@@ -230,6 +230,107 @@ async def test_health_data_archive_rls_isolation_and_consent() -> None:
                     assert await cur.fetchone() == (0,)
         finally:
             await delete_auth_user(admin_conn, intruder)
+            await delete_auth_user(admin_conn, owner)
+
+
+_INSERT_CONSENT_VERSION = (
+    "INSERT INTO app.health_data_consents (user_id, version) VALUES (%s, %s)"
+)
+
+
+async def test_health_consent_versions_gate_archive_writes() -> None:
+    """Only the caller's own version 2 consent allows archive writes."""
+    owner = uuid4()
+    other = uuid4()
+    record_id = uuid4()
+    other_record_id = uuid4()
+    update_record = "UPDATE app.health_records SET end_at = end_at WHERE id = %s"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=owner)
+        await seed_auth_user(admin_conn, user_id=other)
+        try:
+            # Rows written before the version 2 gate, for the UPDATE policy.
+            for existing_id, user_id in ((record_id, owner), (other_record_id, other)):
+                await admin_conn.execute(
+                    _INSERT_HEALTH_RECORD, _health_record_params(existing_id, user_id)
+                )
+
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+
+                async def assert_writes_rejected(user_id: UUID, existing_id: UUID) -> None:
+                    for sql, params in (
+                        (_INSERT_HEALTH_RECORD, _health_record_params(uuid4(), user_id)),
+                        (update_record, (existing_id,)),
+                    ):
+                        with pytest.raises(
+                            pg_errors.InsufficientPrivilege,
+                            match="row-level security policy",
+                        ):
+                            async with conn.transaction():
+                                await conn.execute(sql, params)
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, owner)
+                    with pytest.raises(pg_errors.CheckViolation) as check_info:
+                        async with conn.transaction():
+                            await conn.execute(_INSERT_CONSENT_VERSION, (owner, 0))
+                    assert (
+                        check_info.value.diag.constraint_name
+                        == "health_data_consents_version_check"
+                    )
+                    # The backfill default is gone: a version must be stated.
+                    with pytest.raises(pg_errors.NotNullViolation) as null_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.health_data_consents (user_id) VALUES (%s)",
+                                (owner,),
+                            )
+                    assert null_info.value.diag.column_name == "version"
+
+                    await conn.execute(_INSERT_CONSENT_VERSION, (owner, 1))
+                    await assert_writes_rejected(owner, record_id)
+
+                    await conn.execute(_INSERT_CONSENT_VERSION, (owner, 2))
+                    await conn.execute(
+                        _INSERT_HEALTH_RECORD, _health_record_params(uuid4(), owner)
+                    )
+                    updated = await conn.execute(update_record, (record_id,))
+                    assert updated.rowcount == 1
+
+                    with pytest.raises(pg_errors.UniqueViolation) as unique_info:
+                        async with conn.transaction():
+                            await conn.execute(_INSERT_CONSENT_VERSION, (owner, 2))
+                    assert (
+                        unique_info.value.diag.constraint_name
+                        == "health_data_consents_pkey"
+                    )
+                    cur = await conn.execute(
+                        "SELECT user_id, version FROM app.health_data_consents "
+                        "ORDER BY version"
+                    )
+                    assert await cur.fetchall() == [(owner, 1), (owner, 2)]
+
+                # Another user's version 2 is hidden and does not open the gate.
+                async with conn.transaction():
+                    await _set_rls_context(conn, other)
+                    await conn.execute(_INSERT_CONSENT_VERSION, (other, 1))
+                    cur = await conn.execute(
+                        "SELECT user_id, version FROM app.health_data_consents"
+                    )
+                    assert await cur.fetchall() == [(other, 1)]
+                    await assert_writes_rejected(other, other_record_id)
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege, match="row-level security policy"
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(_INSERT_CONSENT_VERSION, (owner, 3))
+        finally:
+            await delete_auth_user(admin_conn, other)
             await delete_auth_user(admin_conn, owner)
 
 

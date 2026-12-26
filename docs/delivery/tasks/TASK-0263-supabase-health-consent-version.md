@@ -3,7 +3,7 @@
 - **ID:** `TASK-0263`
 - **Tracking Issue:** `#390`
 - **Parent User Story:** `US-0037` (`#388`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0262`
 - **Size estimate:** `2 files / ~60 lines`
@@ -44,4 +44,4 @@ Add a consent version to `app.health_data_consents`, key it by `(user_id, versio
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no blocking findings, one Nice to have resolved).
