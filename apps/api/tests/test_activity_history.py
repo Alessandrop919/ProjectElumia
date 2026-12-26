@@ -122,7 +122,9 @@ def test_activity_history_openapi_operations_parameters_and_union() -> None:
 
 
 async def _accept_consent(api: _TemplatesApi, user_index: int) -> None:
-    resp = await api.client.put(_CONSENT_PATH, headers=api.headers[user_index])
+    resp = await api.client.put(
+        _CONSENT_PATH, json={"version": 2}, headers=api.headers[user_index]
+    )
     assert resp.status_code == 200
 
 

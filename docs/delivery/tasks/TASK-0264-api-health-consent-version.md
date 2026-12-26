@@ -3,7 +3,7 @@
 - **ID:** `TASK-0264`
 - **Tracking Issue:** `#391`
 - **Parent User Story:** `US-0037` (`#388`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0263`
 - **Size estimate:** `3 files / ~60 lines`
@@ -43,4 +43,4 @@
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no findings).

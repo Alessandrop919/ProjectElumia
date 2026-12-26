@@ -3,6 +3,7 @@
 import json
 import logging
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -16,6 +17,7 @@ from test_health_import import (  # noqa: F401 - unit_api_factory is a fixture
     _csv,
     _requires_local_supabase,
     _row,
+    _store_consent,
     unit_api_factory,
 )
 
@@ -147,6 +149,31 @@ async def _payload(api: _TemplatesApi, user_id: UUID, source_id: str) -> dict[st
     )
     row = await cur.fetchone()
     return None if row is None else row[0]
+
+
+@_requires_local_supabase
+@pytest.mark.parametrize("version", [1, 3])
+async def test_archive_import_with_only_another_consent_version_is_403(
+    templates_api: _TemplatesApi,  # noqa: F811
+    version: int,
+) -> None:
+    api = templates_api
+    owner = api.users[0]
+    await _store_consent(api, owner, version, datetime(2026, 12, 1, tzinfo=UTC))
+    start = await api.client.post(_BASE, headers=api.headers[0])
+    chunk = await _chunk(api, uuid4(), _csv_chunk([_cat_row(0)]))
+    complete = await api.client.post(f"{_BASE}/{uuid4()}/complete", headers=api.headers[0])
+    for resp in (start, chunk, complete):
+        assert resp.status_code == 403
+        assert resp.json()["error"]["code"] == "health_consent_required"
+    assert await _count(api, "app.health_archive_imports", owner) == 0
+    assert await _count(api, "app.health_records", owner) == 0
+
+    # Holding both versions, the caller may import.
+    await _consent(api, 0)
+    allowed = await _chunk(api, await _start(api), _csv_chunk([_cat_row(0)]))
+    assert allowed.status_code == 200
+    assert allowed.json()["added"] == 1
 
 
 @pytest.fixture

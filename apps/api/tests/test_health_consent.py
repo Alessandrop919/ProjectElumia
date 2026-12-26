@@ -20,6 +20,7 @@ from rls_helpers import (  # noqa: F401 - templates_api is a fixture
     _TemplatesApi,
     templates_api,
 )
+from test_health_import import _store_consent
 from test_workouts import (
     _auth_headers,
     _build_test_app,
@@ -28,10 +29,12 @@ from test_workouts import (
 )
 
 from api.main import app
+from api.schemas.health import HEALTH_CONSENT_VERSION
 
 _STATUS_PATH = "/v1/health/integrations/samsung-health"
 _CONSENT_PATH = "/v1/health/consent"
 _DATA_PATH = "/v1/health/data"
+_CONSENT_BODY = {"version": 2}
 
 _requires_local_supabase = pytest.mark.skipif(
     not is_local_supabase_postgres_reachable(),
@@ -81,7 +84,12 @@ def test_health_openapi_operations_and_documented_errors() -> None:
         operation = paths[path][method]
         assert operation["operationId"] == operation_id
         assert set(operation["responses"]) == {success} | common
-        assert "requestBody" not in operation
+        assert ("requestBody" in operation) == (path == _CONSENT_PATH)
+    assert paths[_CONSENT_PATH]["put"]["requestBody"]["required"] is True
+    # The accepted literal and the version used by the queries must move together.
+    request_schema = app.openapi()["components"]["schemas"]["HealthConsentRequest"]
+    assert request_schema["properties"]["version"]["const"] == HEALTH_CONSENT_VERSION == 2
+    assert request_schema["required"] == ["version"]
 
 
 async def _seed_archive(
@@ -139,11 +147,11 @@ async def test_health_consent_is_idempotent_and_status_reflects_each_stage(
         "archived_record_count": 0,
     }
 
-    first = await api.client.put(_CONSENT_PATH, headers=api.headers[0])
+    first = await api.client.put(_CONSENT_PATH, json=_CONSENT_BODY, headers=api.headers[0])
     assert first.status_code == 200
     consented_at = first.json()["consented_at"]
     assert datetime.fromisoformat(consented_at).tzinfo is not None
-    second = await api.client.put(_CONSENT_PATH, headers=api.headers[0])
+    second = await api.client.put(_CONSENT_PATH, json=_CONSENT_BODY, headers=api.headers[0])
     assert second.status_code == 200
     assert second.json() == {"consented_at": consented_at}
 
@@ -165,6 +173,80 @@ async def test_health_consent_is_idempotent_and_status_reflects_each_stage(
 
 
 @_requires_local_supabase
+@pytest.mark.parametrize(
+    "request_kwargs",
+    [
+        {},
+        {"json": None},
+        {"json": {}},
+        {"json": {"version": None}},
+        {"json": {"version": 1}},
+        {"json": {"version": 3}},
+        {"json": {"version": 2.5}},
+        {"json": {"version": "2"}},
+        {"json": {"version": True}},
+    ],
+    ids=["no-body", "null-body", "missing", "null", "1", "3", "2.5", "string", "bool"],
+)
+async def test_health_consent_rejects_other_versions_and_stores_nothing(
+    templates_api: _TemplatesApi,  # noqa: F811
+    request_kwargs: dict[str, Any],
+) -> None:
+    api = templates_api
+    resp = await api.client.put(_CONSENT_PATH, headers=api.headers[0], **request_kwargs)
+    assert resp.status_code == 422
+    assert resp.json()["error"]["code"] == "validation_error"
+    assert (await _count_rows(api, api.users[0]))["app.health_data_consents"] == 0
+
+
+async def _consent_rows(api: _TemplatesApi, user_id: UUID) -> list[tuple[int, datetime]]:
+    cur = await api.admin_conn.execute(
+        "SELECT version, consented_at FROM app.health_data_consents "
+        "WHERE user_id = %s ORDER BY version",
+        (user_id,),
+    )
+    return await cur.fetchall()
+
+
+@_requires_local_supabase
+async def test_health_consent_status_ignores_other_versions(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    owner = api.users[0]
+    old_at = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    await _store_consent(api, owner, 1, old_at)
+    assert (await _status(api, 0))["consented_at"] is None
+
+    # Accepting version 2 adds a row, keeps version 1, and returns its own time.
+    accepted = await api.client.put(
+        _CONSENT_PATH, json=_CONSENT_BODY, headers=api.headers[0]
+    )
+    assert accepted.status_code == 200
+    accepted_at = datetime.fromisoformat(accepted.json()["consented_at"])
+    assert accepted_at > old_at
+    rows = [(1, old_at), (2, accepted_at)]
+    assert await _consent_rows(api, owner) == rows
+    status = await _status(api, 0)
+    assert datetime.fromisoformat(status["consented_at"]) == accepted_at
+
+    again = await api.client.put(
+        _CONSENT_PATH, json=_CONSENT_BODY, headers=api.headers[0]
+    )
+    assert again.json() == accepted.json()
+
+    # A later version does not break or change the single-row status read.
+    await _store_consent(api, owner, 3, datetime(2027, 1, 1, tzinfo=UTC))
+    assert (await _status(api, 0))["consented_at"] == status["consented_at"]
+
+    # Deleting the imported data keeps every acceptance.
+    deleted = await api.client.delete(_DATA_PATH, headers=api.headers[0])
+    assert deleted.status_code == 204
+    assert (await _consent_rows(api, owner))[:2] == rows
+    assert len(await _consent_rows(api, owner)) == 3
+
+
+@_requires_local_supabase
 async def test_delete_health_data_keeps_consent_workouts_and_other_users_data(
     templates_api: _TemplatesApi,  # noqa: F811
 ) -> None:
@@ -172,7 +254,7 @@ async def test_delete_health_data_keeps_consent_workouts_and_other_users_data(
     owner, other = api.users
     consents = []
     for headers in api.headers:
-        resp = await api.client.put(_CONSENT_PATH, headers=headers)
+        resp = await api.client.put(_CONSENT_PATH, json=_CONSENT_BODY, headers=headers)
         assert resp.status_code == 200
         consents.append(resp.json()["consented_at"])
     await _seed_archive(api, owner, projected=2, unprojected=1)

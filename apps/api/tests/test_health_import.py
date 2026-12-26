@@ -5,6 +5,7 @@ import logging
 import time
 from collections.abc import AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, Self
 from uuid import UUID, uuid4
@@ -384,8 +385,21 @@ async def _post(api: _TemplatesApi, user_index: int, body: bytes) -> httpx.Respo
 
 
 async def _consent(api: _TemplatesApi, user_index: int) -> None:
-    resp = await api.client.put(_CONSENT_PATH, headers=api.headers[user_index])
+    resp = await api.client.put(
+        _CONSENT_PATH, json={"version": 2}, headers=api.headers[user_index]
+    )
     assert resp.status_code == 200
+
+
+async def _store_consent(
+    api: _TemplatesApi, user_id: UUID, version: int, consented_at: datetime
+) -> None:
+    """Store an acceptance the API itself cannot write (another version or time)."""
+    await api.admin_conn.execute(
+        "INSERT INTO app.health_data_consents (user_id, version, consented_at) "
+        "VALUES (%s, %s, %s)",
+        (user_id, version, consented_at),
+    )
 
 
 async def _activities(api: _TemplatesApi, user_id: UUID) -> dict[str, tuple[Any, ...]]:
@@ -408,6 +422,34 @@ async def _count(api: _TemplatesApi, table_name: str, user_id: UUID) -> int:
     row = await cur.fetchone()
     assert row is not None
     return row[0]
+
+
+@_requires_local_supabase
+@pytest.mark.parametrize("version", [1, 3])
+async def test_import_with_only_another_consent_version_is_403_before_parsing(
+    templates_api: _TemplatesApi,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    version: int,
+) -> None:
+    def _fail(_text: str) -> None:
+        raise AssertionError("parsed without consent")
+
+    api = templates_api
+    owner = api.users[0]
+    await _store_consent(api, owner, version, datetime(2026, 12, 1, tzinfo=UTC))
+    with monkeypatch.context() as patch:
+        patch.setattr(exercise_csv, "parse_exercise_csv", _fail)
+        denied = await _post(api, 0, _csv([_row(0)]))
+    assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "health_consent_required"
+    assert await _count(api, "app.health_records", owner) == 0
+    assert await _count(api, "app.health_data_imports", owner) == 0
+
+    # Holding both versions, the caller may import.
+    await _consent(api, 0)
+    allowed = await _post(api, 0, _csv([_row(0)]))
+    assert allowed.status_code == 200
+    assert allowed.json()["added"] == 1
 
 
 @_requires_local_supabase
