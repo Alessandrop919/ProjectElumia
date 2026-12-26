@@ -3,7 +3,7 @@
 - **ID:** `TASK-0251`
 - **Tracking Issue:** `#374`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0250`
 - **Size estimate:** `2 files / ~260 lines`
@@ -11,7 +11,7 @@
 
 ## Technical Objective
 
-Add a `SelectField` primitive: trigger with label, value, code, flag, hint, error, and disabled state, opening a bottom sheet with a text filter (ignoring case and accents, matching label and code) over options exposed as a radio group. The `testID` suffixes of the old field are kept (story `testID` rule). The `Search` filter appears when `searchable` is set.
+Add a `SelectField` primitive: trigger with label, value, code, flag, hint, error, and disabled state, opening a bottom sheet with a text filter (ignoring case and accents, matching label and code) over options exposed as a radio group. The `testID` suffixes of the old field are kept (story `testID` rule). The `Search` filter is shown unless `searchable` is `false`.
 
 ## File Scope
 
@@ -44,4 +44,4 @@ Add a `SelectField` primitive: trigger with label, value, code, flag, hint, erro
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (one Should fix on the default filter test, fixed; deferred: web arrow keys between options, a test for the web Space key).
