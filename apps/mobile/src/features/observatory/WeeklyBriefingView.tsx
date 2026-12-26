@@ -7,6 +7,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { stepIsoDate } from '@/features/nutrition/formatting';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
 import { BriefingTargetsSheet } from '@/features/observatory/BriefingTargetsSheet';
@@ -57,7 +58,8 @@ function WeekLoad({
       }),
     [week],
   );
-  const { data, loading, error, retry } = useFocusLoad(request, BRIEFING_ERROR);
+  const { data, loading, error, retry, reload } = useFocusLoad(request, BRIEFING_ERROR);
+  useDiaryChanges(reload);
 
   const retryRef = useRef(retry);
   useLayoutEffect(() => {

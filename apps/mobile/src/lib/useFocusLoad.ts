@@ -59,5 +59,6 @@ export function useFocusLoad<T>(
     void load();
   };
 
-  return { data, loading, error, retry };
+  // `reload` is stable and keeps the data on screen, for changes made outside this screen.
+  return { data, loading, error, retry, reload: load };
 }
