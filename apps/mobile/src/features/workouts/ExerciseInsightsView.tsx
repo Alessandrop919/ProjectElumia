@@ -1,28 +1,20 @@
-import type { ExerciseInsightsResponse } from '@elumia/api-client';
+// First Light exercise insights: US-0033 AC-9, AC-11, AC-12.
+import type { ExerciseInsightsResponse, ExerciseRecordEvent } from '@elumia/api-client';
 import { getExerciseInsights } from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
-import { ExerciseArtworkThumbnail } from '@/features/workouts/exercise-artwork';
+import { ExerciseArtwork } from '@/features/workouts/ExerciseArtwork';
 import {
   EMPTY_METRIC,
-  ExerciseHistoryList,
+  ExerciseHistorySection,
   formatSetValue,
   formatShortDate,
-} from '@/features/workouts/ExerciseHistoryList';
-import {
-  formatEquipmentLabel,
-  formatMuscleGroupLabel,
-  getMuscleGroupColor,
-} from '@/features/workouts/ExercisePickerModal';
+} from '@/features/workouts/ExerciseHistorySection';
+import { formatEquipmentLabel, formatMuscleGroupLabel } from '@/features/workouts/exercise-options';
 import {
   formatDistance,
   formatDuration,
@@ -30,34 +22,77 @@ import {
   formatWeight,
 } from '@/features/workouts/units';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { EmptyState } from '@/ui/primitives/EmptyState';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
+import { Screen } from '@/ui/shell/Screen';
+import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load exercise insights. Check your connection and try again.';
 
-interface SummaryTileProps {
-  label: string;
-  value: string;
-  testID: string;
-  bordered?: boolean;
-}
-
-function SummaryTile({ label, value, testID, bordered = false }: SummaryTileProps) {
-  const { colors } = useTheme();
+function SummaryTile({ label, value, testID }: { label: string; value: string; testID: string }) {
+  const { palette } = useTheme().firstLight;
   return (
-    <View
-      style={[
-        styles.kpiCell,
-        bordered && styles.kpiCellBorder,
-        {
-          backgroundColor: colors.surface,
-          borderLeftColor: bordered ? colors.hairline : undefined,
-        },
-      ]}
-    >
-      <Text style={[styles.kpiLabel, { color: colors.inkMuted }]}>{label}</Text>
-      <Text testID={testID} style={[styles.kpiValue, { color: colors.inkPrimary }]}>
+    <View style={styles.tile}>
+      <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{label}</Text>
+      <Text testID={testID} style={[TYPE_ROLES.value, { color: palette.ink }]}>
         {value}
       </Text>
     </View>
+  );
+}
+
+interface RecordRowProps {
+  event: ExerciseRecordEvent;
+  index: number;
+  valueLabel: string;
+  onPress: () => void;
+}
+
+function RecordRow({ event, index, valueLabel, onPress }: RecordRowProps) {
+  const { palette, derived } = useTheme().firstLight;
+  const { focusVisible, focusProps } = useFocusVisible();
+  const dateLabel = formatShortDate(event.performed_at);
+
+  return (
+    <Pressable
+      testID={`insights-record-${index}`}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${event.session_title}, ${dateLabel}, ${valueLabel}, personal record`}
+      onPress={onPress}
+      {...focusProps}
+      style={({ pressed }) => [
+        styles.recordRow,
+        index > 0 && { borderTopWidth: LINE_WIDTH, borderTopColor: derived.line },
+        pressed && { backgroundColor: derived.pressed },
+        focusVisible && focusRing(palette.ink),
+      ]}
+    >
+      <Text
+        testID={`insights-record-date-${index}`}
+        style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+      >
+        {dateLabel}
+      </Text>
+      <View style={styles.recordRight}>
+        <Text
+          testID={`insights-record-value-${index}`}
+          style={[TYPE_ROLES.body, { color: palette.ink }]}
+        >
+          {valueLabel}
+        </Text>
+        <Text
+          testID={`insights-record-star-${index}`}
+          style={[TYPE_ROLES.body, { color: palette.ink }]}
+        >
+          ★
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -68,7 +103,7 @@ export interface ExerciseInsightsViewProps {
 export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) {
   const router = useRouter();
   const { me } = useAuth();
-  const { colors } = useTheme();
+  const { palette, derived } = useTheme().firstLight;
   const unitSystem = me?.profile?.unit_system ?? 'metric';
 
   const [insights, setInsights] = useState<ExerciseInsightsResponse | null>(null);
@@ -145,211 +180,182 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
   const exercise = insights?.exercise ?? null;
   const strength = insights?.strength ?? null;
   const cardio = insights?.cardio ?? null;
+  const card = [styles.card, { backgroundColor: derived.glass, borderColor: derived.lineStrong }];
+  const heading = [TYPE_ROLES.heading, { color: palette.ink }];
 
   return (
-    <ScreenContainer centered={false} testID="exercise-insights-screen">
-      <View style={styles.topRow}>
-        <Button
-          label="← Back"
-          accessibilityLabel="Back"
-          variant="ghost"
-          size="sm"
+    <Screen testID="exercise-insights-screen">
+      <View style={styles.header}>
+        <IconButton
           testID="insights-back-button"
+          icon="back"
+          label="Back to workouts"
           onPress={goBack}
         />
+        <Text accessibilityRole="header" style={[heading, styles.fill]}>
+          Exercise insights
+        </Text>
       </View>
 
-      {loadError ? (
-        <ErrorBanner message={loadError} onRetry={retry} testID="insights-load-error" />
-      ) : null}
+      <LoadError testID="insights-load-error" message={loadError} onRetry={retry} />
 
       {notFound ? (
-        <ObservatoryCard code="INSIGHTS // UNAVAILABLE" testID="insights-not-found">
-          <Text style={[styles.emptyTitle, { color: colors.inkPrimary }]}>
-            This exercise is no longer available
-          </Text>
-        </ObservatoryCard>
+        <EmptyState
+          testID="insights-not-found"
+          title="This exercise is no longer available"
+          description="Choose another exercise from the catalog."
+        />
       ) : insights === null ? (
         loadError ? null : (
-          <View style={styles.loadingState} testID="insights-loading">
-            <ActivityIndicator size="small" color={colors.brandAmber} />
-            <Text style={[styles.meta, { color: colors.inkSecondary }]}>SYNCING INSIGHTS...</Text>
-          </View>
+          <SkeletonGroup
+            testID="insights-loading"
+            label="Loading exercise insights"
+            style={styles.section}
+          >
+            <Skeleton height={MIN_TOUCH_TARGET} />
+            <Skeleton height={120} />
+            <Skeleton height={120} />
+          </SkeletonGroup>
         )
       ) : exercise ? (
         <>
-          <View style={styles.exerciseHeader} testID="insights-header">
-            <ExerciseArtworkThumbnail
+          <View style={styles.exercise} testID="insights-header">
+            <ExerciseArtwork
+              testID="insights-exercise-thumb"
               slug={exercise.slug}
               muscleGroup={exercise.muscle_group}
               equipment={exercise.equipment}
-              accentColor={getMuscleGroupColor(exercise.muscle_group)}
-              size={44}
-              testID="insights-exercise-thumb"
+              size={MIN_TOUCH_TARGET}
             />
-            <View style={styles.exerciseHeaderText}>
-              <Text
-                accessibilityRole="header"
-                testID="insights-exercise-name"
-                style={[styles.exerciseTitle, { color: colors.inkPrimary }]}
-              >
+            <View style={styles.fill}>
+              <Text accessibilityRole="header" testID="insights-exercise-name" style={heading}>
                 {exercise.name}
               </Text>
-              <Text testID="insights-exercise-meta" style={[styles.meta, { color: colors.inkMuted }]}>
+              <Text
+                testID="insights-exercise-meta"
+                style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+              >
                 {`${formatMuscleGroupLabel(exercise.muscle_group)} · ${formatEquipmentLabel(exercise.equipment)}`}
               </Text>
             </View>
           </View>
 
           {insights.session_count === 0 ? (
-            <ObservatoryCard code="INSIGHTS // EMPTY" testID="insights-empty">
-              <Text style={[styles.emptyTitle, { color: colors.inkPrimary }]}>
-                No sessions with this exercise yet
-              </Text>
-            </ObservatoryCard>
+            <EmptyState
+              testID="insights-empty"
+              title="No sessions with this exercise yet"
+              description="Log a workout with this exercise to see it here."
+            />
           ) : (
             <>
-              <ObservatoryCard
-                code="SEC.01 // SUMMARY"
-                telemetry={`${insights.session_count} ${insights.session_count === 1 ? 'SESSION' : 'SESSIONS'}`}
-                testID="insights-summary-card"
-              >
-                <View style={[styles.kpiGrid, { borderColor: colors.hairline }]}>
-                  <SummaryTile
-                    label="Sessions"
-                    value={String(insights.session_count)}
-                    testID="insights-summary-sessions"
-                  />
-                  <SummaryTile
-                    label="First"
-                    value={formatShortDate(insights.first_performed_at)}
-                    testID="insights-summary-first"
-                    bordered
-                  />
-                  <SummaryTile
-                    label="Last"
-                    value={formatShortDate(insights.last_performed_at)}
-                    testID="insights-summary-last"
-                    bordered
-                  />
-                </View>
+              <View testID="insights-summary-card" style={styles.section}>
+                <Text accessibilityRole="header" style={heading}>
+                  Summary
+                </Text>
+                <View style={card}>
+                  <View style={styles.tiles}>
+                    <SummaryTile
+                      label="Sessions"
+                      value={String(insights.session_count)}
+                      testID="insights-summary-sessions"
+                    />
+                    <SummaryTile
+                      label="First"
+                      value={formatShortDate(insights.first_performed_at)}
+                      testID="insights-summary-first"
+                    />
+                    <SummaryTile
+                      label="Last"
+                      value={formatShortDate(insights.last_performed_at)}
+                      testID="insights-summary-last"
+                    />
+                  </View>
 
-                {exercise.modality === 'strength' && strength ? (
-                  <View style={[styles.kpiGrid, { borderColor: colors.hairline }]}>
-                    <SummaryTile
-                      label="Heaviest"
-                      value={
-                        strength.heaviest_weight_kg != null
-                          ? formatWeight(strength.heaviest_weight_kg, unitSystem)
-                          : EMPTY_METRIC
-                      }
-                      testID="insights-summary-heaviest"
-                    />
-                    <SummaryTile
-                      label="Most reps"
-                      value={strength.max_reps != null ? String(strength.max_reps) : EMPTY_METRIC}
-                      testID="insights-summary-most-reps"
-                      bordered
-                    />
-                    {strength.best_e1rm_kg != null ? (
+                  {exercise.modality === 'strength' && strength ? (
+                    <View style={styles.tiles}>
                       <SummaryTile
-                        label="Est. 1RM"
-                        value={formatWeight(strength.best_e1rm_kg, unitSystem)}
-                        testID="insights-summary-e1rm"
-                        bordered
+                        label="Heaviest"
+                        value={
+                          strength.heaviest_weight_kg != null
+                            ? formatWeight(strength.heaviest_weight_kg, unitSystem)
+                            : EMPTY_METRIC
+                        }
+                        testID="insights-summary-heaviest"
                       />
-                    ) : null}
-                  </View>
-                ) : null}
+                      <SummaryTile
+                        label="Most reps"
+                        value={strength.max_reps != null ? String(strength.max_reps) : EMPTY_METRIC}
+                        testID="insights-summary-most-reps"
+                      />
+                      {strength.best_e1rm_kg != null ? (
+                        <SummaryTile
+                          label="Est. 1RM"
+                          value={formatWeight(strength.best_e1rm_kg, unitSystem)}
+                          testID="insights-summary-e1rm"
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
 
-                {exercise.modality === 'cardio' && cardio ? (
-                  <View style={[styles.kpiGrid, { borderColor: colors.hairline }]}>
-                    <SummaryTile
-                      label="Longest distance"
-                      value={
-                        cardio.longest_distance_km != null
-                          ? formatDistance(cardio.longest_distance_km, unitSystem)
-                          : EMPTY_METRIC
-                      }
-                      testID="insights-summary-longest-distance"
-                    />
-                    <SummaryTile
-                      label="Longest duration"
-                      value={
-                        cardio.longest_duration_seconds != null
-                          ? formatDuration(cardio.longest_duration_seconds)
-                          : EMPTY_METRIC
-                      }
-                      testID="insights-summary-longest-duration"
-                      bordered
-                    />
-                    <SummaryTile
-                      label="Best pace"
-                      value={
-                        cardio.best_pace_seconds_per_km != null
-                          ? formatPace(cardio.best_pace_seconds_per_km, unitSystem)
-                          : EMPTY_METRIC
-                      }
-                      testID="insights-summary-best-pace"
-                      bordered
-                    />
-                  </View>
-                ) : null}
-              </ObservatoryCard>
+                  {exercise.modality === 'cardio' && cardio ? (
+                    <View style={styles.tiles}>
+                      <SummaryTile
+                        label="Longest distance"
+                        value={
+                          cardio.longest_distance_km != null
+                            ? formatDistance(cardio.longest_distance_km, unitSystem)
+                            : EMPTY_METRIC
+                        }
+                        testID="insights-summary-longest-distance"
+                      />
+                      <SummaryTile
+                        label="Longest duration"
+                        value={
+                          cardio.longest_duration_seconds != null
+                            ? formatDuration(cardio.longest_duration_seconds)
+                            : EMPTY_METRIC
+                        }
+                        testID="insights-summary-longest-duration"
+                      />
+                      <SummaryTile
+                        label="Best pace"
+                        value={
+                          cardio.best_pace_seconds_per_km != null
+                            ? formatPace(cardio.best_pace_seconds_per_km, unitSystem)
+                            : EMPTY_METRIC
+                        }
+                        testID="insights-summary-best-pace"
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              </View>
 
               {insights.record_events.length > 0 ? (
-                <ObservatoryCard
-                  code="SEC.02 // PERSONAL RECORDS"
-                  telemetry={`${insights.record_events.length} ${insights.record_events.length === 1 ? 'EVENT' : 'EVENTS'}`}
-                  testID="insights-records-card"
-                >
-                  {insights.record_events.map((event, index) => {
-                    const dateLabel = formatShortDate(event.performed_at);
-                    const valueLabel = formatSetValue(
-                      event.record_set,
-                      exercise.modality,
-                      unitSystem,
-                    );
-                    return (
-                      <Pressable
+                <View testID="insights-records-card" style={styles.section}>
+                  <View style={styles.sectionHeader}>
+                    <Text accessibilityRole="header" style={heading}>
+                      Personal records
+                    </Text>
+                    <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+                      {`${insights.record_events.length} ${insights.record_events.length === 1 ? 'record' : 'records'}`}
+                    </Text>
+                  </View>
+                  <View style={card}>
+                    {insights.record_events.map((event, index) => (
+                      <RecordRow
                         key={`${event.session_id}-${event.record_set.set_id}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Open ${event.session_title}, ${dateLabel}, ${valueLabel}, personal record`}
-                        testID={`insights-record-${index}`}
+                        event={event}
+                        index={index}
+                        valueLabel={formatSetValue(event.record_set, exercise.modality, unitSystem)}
                         onPress={() => router.push(`/(app)/workouts/${event.session_id}` as Href)}
-                        style={({ pressed }) => [
-                          styles.recordRow,
-                          index > 0 && { borderTopWidth: 1, borderTopColor: colors.hairline },
-                          pressed && { opacity: 0.75 },
-                        ]}
-                      >
-                        <Text
-                          testID={`insights-record-date-${index}`}
-                          style={[styles.recordDate, { color: colors.inkMuted }]}
-                        >
-                          {dateLabel}
-                        </Text>
-                        <View style={styles.recordRight}>
-                          <Text
-                            testID={`insights-record-value-${index}`}
-                            style={[styles.recordValue, { color: colors.inkPrimary }]}
-                          >
-                            {valueLabel}
-                          </Text>
-                          <Text
-                            testID={`insights-record-star-${index}`}
-                            style={[styles.recordStar, { color: colors.brandAmber }]}
-                          >
-                            ★
-                          </Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </ObservatoryCard>
+                      />
+                    ))}
+                  </View>
+                </View>
               ) : null}
 
-              <ExerciseHistoryList
+              <ExerciseHistorySection
                 exerciseId={exerciseId}
                 modality={exercise.modality}
                 unitSystem={unitSystem}
@@ -359,100 +365,64 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
           )}
         </>
       ) : null}
-    </ScreenContainer>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  topRow: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: SPACING.md,
   },
-  loadingState: {
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 32,
-  },
-  meta: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 11,
-    lineHeight: 15,
-    ...TABULAR_NUMS,
-  },
-  exerciseHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  exerciseHeaderText: {
+  fill: {
     flex: 1,
-    gap: 2,
   },
-  exerciseTitle: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 22,
-    lineHeight: 28,
-  },
-  emptyTitle: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  kpiGrid: {
+  exercise: {
     flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 2,
-    overflow: 'hidden',
+    alignItems: 'center',
+    gap: SPACING.md,
   },
-  kpiCell: {
-    flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    gap: 3,
+  section: {
+    gap: SPACING.md,
   },
-  kpiCellBorder: {
-    borderLeftWidth: 1,
+  // Wraps at large text sizes instead of clipping.
+  sectionHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
-  kpiLabel: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.4,
-    ...TABULAR_NUMS,
+  card: {
+    padding: SPACING.lg,
+    gap: SPACING.lg,
+    borderRadius: RADIUS.card,
+    borderWidth: LINE_WIDTH,
   },
-  kpiValue: {
-    fontFamily: FONT_FAMILIES.monoSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
-    ...TABULAR_NUMS,
+  tiles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.md,
+  },
+  tile: {
+    flexGrow: 1,
+    flexBasis: 88,
+    gap: SPACING.xs,
   },
   recordRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 8,
-  },
-  recordDate: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 12,
-    lineHeight: 16,
-    ...TABULAR_NUMS,
+    gap: SPACING.md,
+    minHeight: MIN_TOUCH_TARGET,
+    ...NO_OUTLINE,
   },
   recordRight: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
-  },
-  recordValue: {
-    fontFamily: FONT_FAMILIES.monoSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
-    ...TABULAR_NUMS,
-  },
-  recordStar: {
-    fontFamily: FONT_FAMILIES.monoSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
+    gap: SPACING.sm,
   },
 });
