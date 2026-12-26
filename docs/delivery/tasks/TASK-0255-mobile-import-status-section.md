@@ -3,7 +3,7 @@
 - **ID:** `TASK-0255`
 - **Tracking Issue:** `#378`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0250`
 - **Size estimate:** `3 files / ~280 lines`
@@ -43,4 +43,4 @@ Build the import status section with data by props: reading, progress bar with a
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (no findings).
