@@ -8,18 +8,12 @@ import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
-import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ExerciseCatalogScreen from '@/app/(app)/workouts/exercises';
 import WorkoutHistoryScreen from '@/app/(app)/workouts/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import {
-  ExercisePickerModal,
-  getMuscleGroupColor,
-  MUSCLE_GROUP_SECTIONS,
-} from '@/features/workouts/ExercisePickerModal';
 import { supabase } from '@/lib/supabase';
 
 const METRICS = {
@@ -573,38 +567,6 @@ describe('Workout history and exercise catalog', () => {
     });
   });
 
-  describe('muscle group rows on the exercise picker', () => {
-    const barColor = (id: string) =>
-      StyleSheet.flatten(screen.getByTestId(`exercise-picker-thumb-${id}-bar`).props.style)
-        .backgroundColor;
-
-    beforeEach(async () => {
-      mockApi(() => json(200, muscleGroupCatalog()));
-      await renderScreen(
-        <ExercisePickerModal visible onClose={jest.fn()} onSelectExercise={jest.fn()} />,
-      );
-      await waitFor(() => expect(screen.getByText('Bench Press')).toBeTruthy());
-    });
-
-    it('names the muscle group instead of the modality', () => {
-      expect(screen.getAllByText('CHEST · Barbell')).toHaveLength(3);
-      expect(screen.getByText('BACK · Barbell')).toBeTruthy();
-      expect(screen.queryByText(/STRENGTH ·/)).toBeNull();
-    });
-
-    it('colors the left bar by muscle group, also while searching', async () => {
-      const chest = barColor('bench');
-      const back = barColor('row');
-      expect(barColor('fly')).toBe(chest);
-      expect(barColor('mine')).toBe(chest);
-      expect(back).not.toBe(chest);
-
-      await fireEvent.changeText(screen.getByTestId('exercise-picker-search'), 'row');
-      expect(screen.queryByText('Bench Press')).toBeNull();
-      expect(barColor('row')).toBe(back);
-    });
-  });
-
   it('names the muscle group on catalog rows, and shows the empty state for no match', async () => {
     mockApi(() => json(200, muscleGroupCatalog()));
     await renderScreen(<ExerciseCatalogScreen />);
@@ -702,12 +664,6 @@ describe('Workout history and exercise catalog', () => {
 
     release(json(200, [makeExercise({ is_in_use: true })]));
     await waitFor(() => expect(screen.getByTestId('catalog-delete-error')).toBeTruthy());
-  });
-
-  it('gives every muscle group a different bar color', () => {
-    const bars = MUSCLE_GROUP_SECTIONS.map(({ key }) => getMuscleGroupColor(key));
-
-    expect(new Set(bars).size).toBe(MUSCLE_GROUP_SECTIONS.length);
   });
 
   it('keeps edits when the selected modality is tapped again', async () => {

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0245`
 - **Tracking Issue:** `#362`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0231, TASK-0233, TASK-0238, TASK-0242, TASK-0243, TASK-0244`
 - **Size estimate:** `5 files / ~300 lines`
@@ -34,6 +34,19 @@ Replace session detail (read and edit), with delete `Dialog` and a three-button 
 
 - **From TASK-0229:** removed picker `testID` values: `custom-exercise-error-banner-message`, `custom-exercise-error-banner-dismiss`, and the `SelectField` `-label` and `-option-<value>` ids.
 
+### Removed `testID` values
+
+Compared with the legacy session detail, editor, and picker. "Card ids" means the `-header`, `-code`, `-telemetry` (where the card had one), `-body`, `-corner-tl`, and `-corner-br` suffixes.
+
+- Card ids of `workout-detail-summary-card`, `workout-detail-block-<n>`, `workout-delete-confirm-modal`, and `workout-clone-back-guard-modal`.
+- `-dot` and `-text` of `workout-detail-header-pr-tag`, `workout-detail-pr-banner-tag`, and `workout-detail-pr-badge-<n>-<m>`.
+- `workout-detail-constellation`, with `-svg`, `-line-<n>`, `-node-<n>-<m>`, `-pr-ring-<n>-<m>`, and `-axis-row` (set stars are `workout-detail-set-stars`).
+- `workout-detail-thumb-<n>-bar`.
+- `workout-detail-load-error-message` (the message is inside `workout-detail-load-error`).
+- `workout-delete-cancel-button` and `workout-delete-confirm-button` (now `workout-delete-confirm-modal-cancel` and `-confirm`).
+- `workout-discard-changes-modal` with its card ids (the `Dialog` uses `workout-discard-changes`; `-cancel` and `-confirm` stay).
+- From the legacy editor, picker, and custom exercise form, now deleted: the editor and picker values listed in [TASK-0243](./TASK-0243-mobile-replace-workout-logger.md#removed-testid-values).
+
 ## Security and Data Impact
 
 - **Data / Auth / Storage:** none.
@@ -46,4 +59,4 @@ Replace session detail (read and edit), with delete `Dialog` and a three-button 
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (1 Nice to have, deferred).
