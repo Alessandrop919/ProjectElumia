@@ -3,7 +3,7 @@
 - **ID:** `TASK-0237`
 - **Tracking Issue:** `#354`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0230, TASK-0236`
 - **Size estimate:** `2 files / ~240 lines`
@@ -42,4 +42,10 @@ Build the template editor view: name, blocks, picker sheet, and remove confirmat
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (round 2). Round 1: missing test for block reorder (Should fix, resolved); iOS announcement of the error banner added.
+
+Deviations to assess:
+
+- The footer is not sticky (`Screen` has no footer slot): actions follow the last block on phone and sit in the side column from 960px.
+- The error banner sits above the actions instead of at the top; no retry button on save errors.
+- Sentence-case texts; empty state has the title `No exercises yet`; kickers and block codes removed; `+ Exercise` is named `Add exercise`.

@@ -55,6 +55,7 @@ import {
   type TemplateDraft,
   validateTemplate,
 } from '@/features/workouts/template-form';
+import { TemplateEditorView } from '@/features/workouts/TemplateEditorView';
 import { TemplateExerciseBlock } from '@/features/workouts/TemplateExerciseBlock';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
@@ -2063,6 +2064,15 @@ const loadKitExercises = async () => ({
   ],
 });
 
+// The kit saves nothing over the network.
+const createKitExercise = async (body: {
+  name: string;
+  muscle_group: ExerciseResponse['muscle_group'];
+  equipment: ExerciseResponse['equipment'];
+}) => ({
+  data: kitExercise('kit-new', body.name, body.muscle_group, body.equipment, true),
+});
+
 function ExercisePicker() {
   const showToast = useToast();
   const [open, setOpen] = useState(false);
@@ -2080,10 +2090,7 @@ function ExercisePicker() {
         onClose={() => setOpen(false)}
         onSelectExercise={(item) => showToast({ message: `${item.name} added` })}
         loadExercises={loadKitExercises}
-        // The kit saves nothing over the network.
-        createExercise={async (body) => ({
-          data: kitExercise('kit-new', body.name, body.muscle_group, body.equipment, true),
-        })}
+        createExercise={createKitExercise}
       />
     </View>
   );
@@ -2233,6 +2240,40 @@ function TemplateBlocks() {
           }
         />
       ))}
+      {/* No section of its own: it shares the exercise block one. */}
+      <TemplateEditor />
+    </View>
+  );
+}
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function TemplateEditor() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-template-editor-toggle"
+        variant="secondary"
+        label={open ? 'Hide template editor view' : 'Show template editor view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.editorSample}>
+          <TemplateEditorView
+            testID="kit-template-editor"
+            title="Edit template"
+            unitSystem="metric"
+            draft={KIT_TEMPLATE_DRAFT}
+            onBack={() => showToast({ message: 'Leaves the editor' })}
+            // The kit saves nothing over the network.
+            onSave={(payload) => showToast({ message: `${payload.name} saved` })}
+            loadExercises={loadKitExercises}
+            createExercise={createKitExercise}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -2603,6 +2644,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
+  },
+  // A fixed height, as for the screen sample: the editor scrolls inside it.
+  editorSample: {
+    width: '100%',
+    height: 640,
   },
   skyScene: {
     height: 264,

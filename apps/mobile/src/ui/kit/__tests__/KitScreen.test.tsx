@@ -65,6 +65,18 @@ describe('Kit screen', () => {
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
+  it('opens and closes the template editor view', async () => {
+    await renderKit();
+    expect(screen.queryByTestId('template-save-button')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('kit-template-editor-toggle'));
+    expect(screen.getByTestId('template-name-input')).toHaveProp('value', 'Push day');
+    expect(screen.getByTestId('template-save-button')).toBeEnabled();
+
+    await fireEvent.press(screen.getByTestId('kit-template-editor-toggle'));
+    expect(screen.queryByTestId('template-save-button')).toBeNull();
+  });
+
   it('shows the four button variants, three sizes, disabled, and loading', async () => {
     await renderKit();
 
