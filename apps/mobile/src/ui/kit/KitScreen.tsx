@@ -1,6 +1,7 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import type {
   CustomFoodResponse,
+  ExerciseHistoryEntry,
   ExerciseResponse,
   FoodCandidateResponse,
   LastSessionSummary,
@@ -46,6 +47,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
+import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
@@ -2080,6 +2082,61 @@ function ExercisePicker() {
   );
 }
 
+const kitHistoryEntry = (
+  session_id: string,
+  session_title: string,
+  performed_at: string,
+  is_record_event: boolean,
+  weight_kg: number,
+): ExerciseHistoryEntry => ({
+  session_id,
+  session_title,
+  performed_at,
+  is_record_event,
+  sets: [8, 6].map((reps, index) => ({
+    set_id: `${session_id}-${index}`,
+    entry_order: 0,
+    set_number: index + 1,
+    reps,
+    weight_kg,
+    duration_seconds: null,
+    distance_km: null,
+    rpe: index === 1 ? 9 : null,
+    is_best: index === 0,
+  })),
+});
+const KIT_HISTORY = [
+  kitHistoryEntry('kit-push-heavy', 'Push day', '2026-12-22T18:00:00Z', true, 80),
+  kitHistoryEntry('kit-push-volume', 'Upper body', '2026-12-15T18:00:00Z', false, 75),
+  kitHistoryEntry('kit-push-first', 'Push day', '2026-12-08T18:00:00Z', false, 70),
+];
+
+// The kit loads nothing over the network: two sessions, then the third. Stable, so it loads once.
+const loadKitHistory = async (_exerciseId: string, { offset }: { offset: number }) => ({
+  data: {
+    items: KIT_HISTORY.slice(offset, offset + 2),
+    total: KIT_HISTORY.length,
+    limit: 20,
+    offset,
+    has_more: offset + 2 < KIT_HISTORY.length,
+  },
+});
+
+function ExerciseHistory() {
+  const showToast = useToast();
+
+  return (
+    <ExerciseHistorySection
+      exerciseId="barbell-bench-press"
+      modality="strength"
+      unitSystem="metric"
+      refreshToken={0}
+      loadHistory={loadKitHistory}
+      onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+    />
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2337,6 +2394,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Exercise picker',
     description: 'The sheet to search and add an exercise. Here it loads samples and saves nothing.',
     Body: ExercisePicker,
+  },
+  {
+    title: 'Exercise history',
+    description: 'The sessions of one exercise, newest first. Here it loads samples.',
+    Body: ExerciseHistory,
   },
 ];
 
