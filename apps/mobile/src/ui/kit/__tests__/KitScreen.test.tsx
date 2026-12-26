@@ -14,6 +14,10 @@ jest.mock('expo-router', () => {
     Redirect: ({ href }: { href: string }) => <Text testID="redirect">{href}</Text>,
     Slot: () => null,
     useRouter: jest.fn(),
+    useFocusEffect: (effect: () => void) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(effect, [effect]);
+    },
     // The dock reads the segments to know where to hide.
     useSegments: jest.fn(() => ['(auth)', 'kit']),
     usePathname: jest.fn(() => '/kit'),
@@ -61,7 +65,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker', 'Saved meal items', 'Macro totals', 'Items', 'Saved meal editor', 'Macro totals', 'Items', 'Exercise artwork', 'Custom exercise', 'Exercise picker', 'Exercise history', 'History', 'Template exercise block', 'Barbell bench press', 'Rowing machine', 'Workout exercise block', 'Incline dumbbell press', 'Treadmill run']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Moon phases', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker', 'Saved meal items', 'Macro totals', 'Items', 'Saved meal editor', 'Macro totals', 'Items', 'Exercise artwork', 'Custom exercise', 'Exercise picker', 'Exercise history', 'History', 'Template exercise block', 'Barbell bench press', 'Rowing machine', 'Workout exercise block', 'Incline dumbbell press', 'Treadmill run', 'Workout history', 'Workout templates']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -99,6 +103,21 @@ describe('Kit screen', () => {
 
     await fireEvent.press(screen.getByTestId('kit-session-detail-toggle'));
     expect(screen.queryByTestId('workout-detail-title')).toBeNull();
+  });
+
+  it('opens and closes the workout history and templates', async () => {
+    await renderKit();
+    expect(screen.queryByTestId('history-filter')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('kit-workout-history-toggle'));
+    await waitFor(() => expect(screen.getByTestId('history-session-kit-history-session')).toBeTruthy());
+    expect(screen.getByTestId('history-external-kit-run')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('kit-workout-templates-toggle'));
+    await waitFor(() => expect(screen.getByTestId('template-card-push')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('kit-workout-history-toggle'));
+    expect(screen.queryByTestId('history-filter')).toBeNull();
   });
 
   it('shows the four button variants, three sizes, disabled, and loading', async () => {

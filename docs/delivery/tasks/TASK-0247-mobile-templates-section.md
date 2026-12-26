@@ -3,7 +3,7 @@
 - **ID:** `TASK-0247`
 - **Tracking Issue:** `#364`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0228`
 - **Size estimate:** `2 files / ~160 lines`
@@ -41,4 +41,4 @@ Build the templates list section.
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (3 Nice to have across TASK-0246..0249: template card heading fixed, native heading check and a stale API docstring deferred).
