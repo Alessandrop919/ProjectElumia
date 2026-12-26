@@ -1,5 +1,7 @@
 # US-0034: First Light Profile and Integrations
 
+> **Note (Partially Superseded):** The consent text and the one-time acceptance are replaced by [US-0037](US-0037-health-consent-versioning.md) (versioned consent).
+
 - **ID:** `US-0034`
 - **Tracking Issue:** `#372`
 - **Status:** `Ready`
