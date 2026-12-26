@@ -3,7 +3,7 @@
 - **ID:** `TASK-0252`
 - **Tracking Issue:** `#375`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0250`
 - **Size estimate:** `2 files / ~180 lines`
@@ -42,4 +42,4 @@ Move the theme preview and its restore on leaving out of the `Profile` screen in
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (no findings).

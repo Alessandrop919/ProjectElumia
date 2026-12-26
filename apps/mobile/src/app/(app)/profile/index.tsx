@@ -1,6 +1,6 @@
 import type { MeResponse, ProfileResponse, ProfileUpsertRequest } from '@elumia/api-client';
-import { type Href, usePathname, useRouter, useSegments } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type Href, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -31,22 +31,19 @@ import {
 } from '@/features/profile/preferences';
 import { parseTarget, STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
 import { useDraft } from '@/features/profile/useDraft';
-import type { CachedAppearance } from '@/features/theme/appearance-storage';
+import { useThemePreview } from '@/features/profile/useThemePreview';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
   DARK_THEMES,
-  type DarkThemeId,
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
   DEFAULT_THEME_MODE,
   FONT_FAMILIES,
   getSpaceThemeMeta,
   LIGHT_THEMES,
-  type LightThemeId,
   type SpaceThemeMeta,
   TABULAR_NUMS,
   THEME_MODES,
-  type ThemeMode,
 } from '@/features/theme/tokens';
 import { apiClient, upsertMyProfile } from '@/lib/api';
 
@@ -138,11 +135,9 @@ function ProfileForm({
   onClearSuccess,
   onSignOut,
 }: ProfileFormProps) {
-  const { colors, resolvedScheme, activeThemeId, previewAppearance } = useTheme();
+  const { colors, resolvedScheme, activeThemeId } = useTheme();
   const isDark = resolvedScheme === 'dark';
   const parsedAvatar = parseDiceBearAvatarUrl(savedProfile?.avatar_url);
-  const segments: string[] = useSegments();
-  const pathname = usePathname();
   const router = useRouter();
 
   const [displayName, setDisplayName] = useDraft(savedProfile?.display_name ?? '');
@@ -159,69 +154,20 @@ function ProfileForm({
   const [fallbackAvatarSeed] = useState(generateClientAvatarSeed);
   const [avatarSeed, setAvatarSeed] = useDraft(parsedAvatar?.seed ?? fallbackAvatarSeed);
   const [avatarTouched, setAvatarTouched] = useState(false);
-  const [themeMode, setThemeMode, resetThemeMode] = useDraft<ThemeMode>(
-    savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
-  );
-  const [darkTheme, setDarkTheme, resetDarkTheme] = useDraft<DarkThemeId>(
-    savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
-  );
-  const [lightTheme, setLightTheme, resetLightTheme] = useDraft<LightThemeId>(
-    savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
-  );
+  const {
+    themeMode,
+    darkTheme,
+    lightTheme,
+    selectThemeMode,
+    selectDarkTheme,
+    selectLightTheme,
+    keepPreview,
+    stopRestoring,
+  } = useThemePreview(savedProfile);
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const savedAppearanceRef = useRef<CachedAppearance>({
-    themeMode: savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
-    darkTheme: savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
-    lightTheme: savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
-  });
-  const hasUnsavedThemePreviewRef = useRef(false);
-  const isSigningOutRef = useRef(false);
-  const wasOnProfileRef = useRef(false);
-
-  useEffect(() => {
-    savedAppearanceRef.current = {
-      themeMode: savedProfile?.theme_mode ?? DEFAULT_THEME_MODE,
-      darkTheme: savedProfile?.dark_theme ?? DEFAULT_DARK_THEME,
-      lightTheme: savedProfile?.light_theme ?? DEFAULT_LIGHT_THEME,
-    };
-  }, [savedProfile?.dark_theme, savedProfile?.light_theme, savedProfile?.theme_mode]);
-
-  const revertUnsavedPreview = useCallback(() => {
-    if (!hasUnsavedThemePreviewRef.current || isSigningOutRef.current) {
-      return;
-    }
-    hasUnsavedThemePreviewRef.current = false;
-    resetThemeMode();
-    resetDarkTheme();
-    resetLightTheme();
-    previewAppearance(savedAppearanceRef.current);
-  }, [previewAppearance, resetDarkTheme, resetLightTheme, resetThemeMode]);
-
-  const isProfileRoute =
-    pathname === '/profile' ||
-    pathname === '/(app)/profile' ||
-    (segments[0] === '(app)' && segments[1] === 'profile');
-
-  useEffect(() => {
-    if (isProfileRoute) {
-      wasOnProfileRef.current = true;
-      return;
-    }
-    if (wasOnProfileRef.current) {
-      wasOnProfileRef.current = false;
-      revertUnsavedPreview();
-    }
-  }, [isProfileRoute, revertUnsavedPreview]);
-
-  useEffect(() => {
-    return () => {
-      revertUnsavedPreview();
-    };
-  }, [revertUnsavedPreview]);
 
   const currentAvatarUrl = buildDiceBearAvatarUrl(avatarStyle, avatarSeed);
   const activeThemeMeta = getSpaceThemeMeta(activeThemeId);
@@ -237,24 +183,6 @@ function ProfileForm({
     }
     setAvatarSeed(generateClientAvatarSeed());
     setAvatarTouched(true);
-  };
-
-  const handleSelectThemeMode = (nextMode: ThemeMode) => {
-    setThemeMode(nextMode);
-    hasUnsavedThemePreviewRef.current = true;
-    previewAppearance({ themeMode: nextMode, darkTheme, lightTheme });
-  };
-
-  const handleSelectDarkTheme = (nextDark: DarkThemeId) => {
-    setDarkTheme(nextDark);
-    hasUnsavedThemePreviewRef.current = true;
-    previewAppearance({ themeMode, darkTheme: nextDark, lightTheme });
-  };
-
-  const handleSelectLightTheme = (nextLight: LightThemeId) => {
-    setLightTheme(nextLight);
-    hasUnsavedThemePreviewRef.current = true;
-    previewAppearance({ themeMode, darkTheme, lightTheme: nextLight });
   };
 
   const handleSave = async () => {
@@ -334,13 +262,13 @@ function ProfileForm({
       });
 
       if (result.data) {
-        hasUnsavedThemePreviewRef.current = false;
+        keepPreview();
         onSaved(result.data);
         return;
       }
 
       if (result.response?.status === 401) {
-        hasUnsavedThemePreviewRef.current = false;
+        keepPreview();
         return;
       }
 
@@ -362,8 +290,7 @@ function ProfileForm({
   };
 
   const handleSignOutPress = () => {
-    isSigningOutRef.current = true;
-    hasUnsavedThemePreviewRef.current = false;
+    stopRestoring();
     void onSignOut();
   };
 
@@ -453,7 +380,7 @@ function ProfileForm({
           <SegmentedControl
             label="Theme mode"
             value={themeMode}
-            onChange={handleSelectThemeMode}
+            onChange={selectThemeMode}
             disabled={saving}
             testID="profile-theme-mode"
             options={THEME_MODES.map((modeOption) => ({
@@ -489,7 +416,7 @@ function ProfileForm({
                   selected={darkTheme === theme.id}
                   disabled={saving}
                   testID={`profile-dark-theme-${theme.id}`}
-                  onPress={() => handleSelectDarkTheme(theme.id)}
+                  onPress={() => selectDarkTheme(theme.id)}
                 />
               ))}
             </View>
@@ -521,7 +448,7 @@ function ProfileForm({
                   selected={lightTheme === theme.id}
                   disabled={saving}
                   testID={`profile-light-theme-${theme.id}`}
-                  onPress={() => handleSelectLightTheme(theme.id)}
+                  onPress={() => selectLightTheme(theme.id)}
                 />
               ))}
             </View>
