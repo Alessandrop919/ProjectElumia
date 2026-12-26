@@ -24,6 +24,7 @@ import {
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
 import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
+import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
 import { DiaryView } from '@/features/nutrition/DiaryView';
 import { EditDiaryEntrySheet } from '@/features/nutrition/EditDiaryEntrySheet';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
@@ -1879,27 +1880,69 @@ function FoodLookup() {
   );
 }
 
+// The kit loads nothing over the network. Stable, so the view does not reload forever.
+const loadKitCustomFoodsPage = async () => ({
+  data: {
+    items: [...KIT_CUSTOM_FOODS],
+    total: KIT_CUSTOM_FOODS.length,
+    limit: 100,
+    offset: 0,
+    has_more: false,
+  },
+});
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function CustomFoods() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-custom-foods-view-toggle"
+        variant="secondary"
+        label={open ? 'Hide custom foods view' : 'Show custom foods view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <CustomFoodsView
+            loadFoods={loadKitCustomFoodsPage}
+            // The kit deletes nothing over the network.
+            deleteFood={async () => ({ response: { ok: true, status: 204 } })}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function CustomFoodForm() {
   const showToast = useToast();
 
   return (
-    <CustomFoodFormView
-      submitLabel="Create Food"
-      saveErrorFallback="Unable to create custom food. Check your connection and try again."
-      // The kit saves nothing over the network.
-      onSubmit={async (body) => ({
-        data: {
-          ...body,
-          brand: body.brand ?? null,
-          barcode: body.barcode ?? null,
-          id: 'kit-food',
-          created_at: '2026-12-25T08:00:00Z',
-          updated_at: '2026-12-25T08:00:00Z',
-        },
-      })}
-      onCancel={() => showToast({ message: 'Returns to Foods' })}
-      onSuccess={(food) => showToast({ message: `${food.name} saved` })}
-    />
+    <View style={styles.roles}>
+      <CustomFoodFormView
+        submitLabel="Create Food"
+        saveErrorFallback="Unable to create custom food. Check your connection and try again."
+        // The kit saves nothing over the network.
+        onSubmit={async (body) => ({
+          data: {
+            ...body,
+            brand: body.brand ?? null,
+            barcode: body.barcode ?? null,
+            id: 'kit-food',
+            created_at: '2026-12-25T08:00:00Z',
+            updated_at: '2026-12-25T08:00:00Z',
+          },
+        })}
+        onCancel={() => showToast({ message: 'Returns to Foods' })}
+        onSuccess={(food) => showToast({ message: `${food.name} saved` })}
+      />
+      {/* No section of its own: it shares the custom food one. */}
+      <CustomFoods />
+    </View>
   );
 }
 
@@ -2128,7 +2171,7 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Custom food form',
-    description: 'The fields of a private food, per 100 g. Here it saves nothing.',
+    description: 'The fields of a private food, per 100 g, and the list. Here they save nothing.',
     Body: CustomFoodForm,
   },
   {
