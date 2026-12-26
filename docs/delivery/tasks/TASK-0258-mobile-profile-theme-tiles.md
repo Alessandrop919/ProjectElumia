@@ -3,7 +3,7 @@
 - **ID:** `TASK-0258`
 - **Tracking Issue:** `#381`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0250`
 - **Size estimate:** `2 files / ~200 lines`
@@ -43,4 +43,4 @@ Build the theme tiles: a radio group with a sky and light swatch and the theme n
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (round 2; one missing test and two minor points fixed).

@@ -45,6 +45,7 @@ import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPick
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { LOCALE_OPTIONS, TIMEZONE_OPTIONS } from '@/features/profile/preferences';
+import { ThemeTiles } from '@/features/profile/ThemeTiles';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -2766,6 +2767,31 @@ function ImportStates() {
   );
 }
 
+function ProfileThemeTiles() {
+  const [dark, setDark] = useState<(typeof DARK_THEMES)[number]['id']>('umbra');
+
+  return (
+    <View style={styles.roles}>
+      <ThemeTiles
+        testID="kit-tiles-dark"
+        label="Dark theme"
+        themes={DARK_THEMES}
+        value={dark}
+        onChange={setDark}
+      />
+      <ThemeTiles
+        testID="kit-tiles-light"
+        label="Light theme, disabled with an error"
+        themes={LIGHT_THEMES}
+        value="aphelion"
+        onChange={noop}
+        disabled
+        error="Choose a theme."
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -3059,6 +3085,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'A Samsung Health import: progress by category and overall, its notes, errors, and counts.',
     Body: ImportStates,
+  },
+  {
+    title: 'Theme tiles',
+    description: 'The themes of one scheme, each with its sky and light. Here it saves nothing.',
+    Body: ProfileThemeTiles,
   },
 ];
 
