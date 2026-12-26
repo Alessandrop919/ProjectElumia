@@ -272,7 +272,7 @@ export function SessionDetailView({
           <Text
             testID="workout-detail-pr-banner-tag"
             aria-hidden
-            style={[TYPE_ROLES.value, { color: palette.ink }]}
+            style={[TYPE_ROLES.value, styles.bannerTag, { color: palette.ink }]}
           >
             {`★ ${session.pr_count}`}
           </Text>
@@ -423,6 +423,9 @@ const styles = StyleSheet.create({
   },
   metric: {
     flexGrow: 1,
+  },
+  bannerTag: {
+    flexShrink: 0,
   },
   banner: {
     flexDirection: 'row',

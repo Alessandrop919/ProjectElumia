@@ -168,7 +168,7 @@ describe('WorkoutEditorView', () => {
     await waitFor(() => expect(screen.getByTestId('exercise-picker-item-squat')).toBeTruthy());
     await press('exercise-picker-item-squat');
     expect(screen.queryByTestId('workout-blocks-error')).toBeNull();
-    expect(screen.getByTestId('workout-inline-add-exercise-button')).toBeTruthy();
+    expect(screen.getByTestId('workout-add-exercise-button')).toBeTruthy();
 
     // Not from a template: no warning for the empty weight.
     expect(screen.queryByTestId('block-0-set-0-weight-warning')).toBeNull();
@@ -388,7 +388,6 @@ describe('WorkoutEditorView', () => {
     for (const id of [
       'workout-editor-back-button',
       'workout-add-exercise-button',
-      'workout-inline-add-exercise-button',
       'workout-save-button',
       'block-0-add-set',
     ]) {

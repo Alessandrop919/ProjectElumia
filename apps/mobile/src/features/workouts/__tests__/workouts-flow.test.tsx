@@ -404,7 +404,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     expect(screen.queryByTestId('block-0-set-1-weight')).toBeNull();
 
     // Add a second, custom exercise from the button under the last block
-    await fireEvent.press(screen.getByTestId('workout-inline-add-exercise-button'));
+    await fireEvent.press(screen.getByTestId('workout-add-exercise-button'));
     await waitFor(() => {
       expect(screen.getByTestId('exercise-picker-custom-toggle')).toBeTruthy();
     });
@@ -460,7 +460,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-save-button'));
     expect(createCallCount).toBe(2);
     expect(
-      screen.getByTestId('workout-inline-add-exercise-button').props.accessibilityState,
+      screen.getByTestId('workout-add-exercise-button').props.accessibilityState,
     ).toMatchObject({ disabled: true });
 
     const submitted = capturedCreateBodies[1] as {

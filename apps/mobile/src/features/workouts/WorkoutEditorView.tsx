@@ -452,54 +452,45 @@ export function WorkoutEditorView({
             />
           </View>
         ) : (
-          <>
-            <View>
-              {blocks.map((block, index) => (
-                <WorkoutExerciseBlock
-                  key={block.localId}
-                  block={block}
-                  index={index}
-                  blockCount={blocks.length}
-                  unitSystem={unitSystem}
-                  disabled={submitting}
-                  setErrors={setErrors}
-                  warnMissingWeight={Boolean(template)}
-                  onMove={(direction) => moveBlock(index, direction)}
-                  onRemove={() => requestRemoveBlock(block)}
-                  onToggleRpe={() =>
-                    updateBlock(block.localId, (item) => ({ ...item, showRpe: !item.showRpe }))
-                  }
-                  onAddSet={() =>
-                    // A new set starts as a copy of the last one.
-                    updateBlock(block.localId, (item) => ({
-                      ...item,
-                      sets: [
-                        ...item.sets,
-                        { ...item.sets[item.sets.length - 1], localId: nextLocalId() },
-                      ],
-                    }))
-                  }
-                  onRemoveSet={(setId) => {
-                    clearSetError(setId);
-                    updateBlock(block.localId, (item) => ({
-                      ...item,
-                      sets: item.sets.filter((row) => row.localId !== setId),
-                    }));
-                  }}
-                  onChangeSet={(setId, field, value) =>
-                    changeSet(block.localId, setId, field, value)
-                  }
-                />
-              ))}
-            </View>
-            <Button
-              testID="workout-inline-add-exercise-button"
-              label="+ Add exercise"
-              variant="secondary"
-              disabled={submitting}
-              onPress={openPicker}
-            />
-          </>
+          <View>
+            {blocks.map((block, index) => (
+              <WorkoutExerciseBlock
+                key={block.localId}
+                block={block}
+                index={index}
+                blockCount={blocks.length}
+                unitSystem={unitSystem}
+                disabled={submitting}
+                setErrors={setErrors}
+                warnMissingWeight={Boolean(template)}
+                onMove={(direction) => moveBlock(index, direction)}
+                onRemove={() => requestRemoveBlock(block)}
+                onToggleRpe={() =>
+                  updateBlock(block.localId, (item) => ({ ...item, showRpe: !item.showRpe }))
+                }
+                onAddSet={() =>
+                  // A new set starts as a copy of the last one.
+                  updateBlock(block.localId, (item) => ({
+                    ...item,
+                    sets: [
+                      ...item.sets,
+                      { ...item.sets[item.sets.length - 1], localId: nextLocalId() },
+                    ],
+                  }))
+                }
+                onRemoveSet={(setId) => {
+                  clearSetError(setId);
+                  updateBlock(block.localId, (item) => ({
+                    ...item,
+                    sets: item.sets.filter((row) => row.localId !== setId),
+                  }));
+                }}
+                onChangeSet={(setId, field, value) =>
+                  changeSet(block.localId, setId, field, value)
+                }
+              />
+            ))}
+          </View>
         )}
       </View>
 

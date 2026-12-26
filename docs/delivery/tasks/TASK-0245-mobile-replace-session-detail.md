@@ -60,3 +60,8 @@ Compared with the legacy session detail, editor, and picker. "Card ids" means th
 ## Review
 
 - [x] Independent review verdict: PASS (1 Nice to have, deferred).
+
+## Visual check follow-up
+
+- Removed `testID`: `workout-inline-add-exercise-button` (duplicate of `workout-add-exercise-button`; the story layout and the template editor have one add button).
+- The record banner count no longer wraps at 390px.
