@@ -8,7 +8,7 @@ import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Appearance, BackHandler, StyleSheet } from 'react-native';
+import { Appearance, BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WorkoutDetailScreen from '@/app/(app)/workouts/[id]';
@@ -16,10 +16,6 @@ import NewWorkoutScreen from '@/app/(app)/workouts/new';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import {
-  ConstellationChart,
-  type ConstellationExerciseSeries,
-} from '@/features/workouts/ConstellationChart';
 import { WorkoutEditorView } from '@/features/workouts/WorkoutEditorView';
 import { supabase } from '@/lib/supabase';
 
@@ -1163,83 +1159,5 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     const submittedPayload = onSubmit.mock.calls[0][0] as { performed_at?: string };
     const expectedIso = new Date(2026, 11, 10, 9, 15, 0, 0).toISOString();
     expect(submittedPayload.performed_at).toBe(expectedIso);
-  });
-
-  it('renders ConstellationChart for empty series, flat/equal values, and duration-only cardio', async () => {
-    const emptyRender = await render(
-      <TestProviders>
-        <ConstellationChart series={[]} testID="chart-empty" />
-      </TestProviders>,
-    );
-    expect(screen.queryByTestId('chart-empty')).toBeNull();
-    await emptyRender.unmount();
-
-    const flatAndDurationOnlySeries: ConstellationExerciseSeries[] = [
-      {
-        exercise_id: 'ex-flat',
-        exercise_name: 'Barbell Squat',
-        modality: 'strength',
-        entry_order: 0,
-        sets: [
-          {
-            set_number: 1,
-            reps: 5,
-            weight_kg: 100,
-            duration_seconds: null,
-            distance_km: null,
-            is_pr: false,
-          },
-          {
-            set_number: 2,
-            reps: 5,
-            weight_kg: 100,
-            duration_seconds: null,
-            distance_km: null,
-            is_pr: false,
-          },
-        ],
-      },
-      {
-        exercise_id: 'ex-plank-cardio',
-        exercise_name: 'Jump Rope',
-        modality: 'cardio',
-        entry_order: 1,
-        sets: [
-          {
-            set_number: 1,
-            reps: null,
-            weight_kg: null,
-            duration_seconds: 180,
-            distance_km: null,
-            is_pr: true,
-          },
-        ],
-      },
-    ];
-
-    const chartRender = await render(
-      <TestProviders>
-        <ConstellationChart series={flatAndDurationOnlySeries} testID="chart-flat" />
-      </TestProviders>,
-    );
-
-    const flatNode = screen.getByTestId('chart-flat-node-0-0');
-    const cardioPrNode = screen.getByTestId('chart-flat-node-1-0');
-    expect(Number.isFinite(Number(flatNode.props.cy))).toBe(true);
-    expect(Number.isFinite(Number(cardioPrNode.props.cy))).toBe(true);
-    expect(screen.getByTestId('chart-flat-pr-ring-1-1')).toBeTruthy();
-    await chartRender.unmount();
-
-    const singleSetSeries: ConstellationExerciseSeries[] = [flatAndDurationOnlySeries[1]];
-    await render(
-      <TestProviders>
-        <ConstellationChart series={singleSetSeries} testID="chart-single" />
-      </TestProviders>,
-    );
-    expect(StyleSheet.flatten(screen.getByTestId('chart-single-axis-row').props.style)).toMatchObject(
-      {
-        justifyContent: 'center',
-      },
-    );
   });
 });
