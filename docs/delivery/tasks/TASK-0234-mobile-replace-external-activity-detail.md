@@ -3,7 +3,7 @@
 - **ID:** `TASK-0234`
 - **Tracking Issue:** `#351`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0226`
 - **Size estimate:** `1 files / ~150 lines`
@@ -40,6 +40,16 @@ Rebuild the read-only `ExternalActivityDetail` with First Light, keeping every p
 - **Known risks:** A projected value dropped by mistake.
 - **Rollback strategy:** revert the task commit.
 
+## Removed testIDs
+
+These ids came from the old components and have no surviving element:
+
+- `external-activity-screen-dot-matrix`
+- `external-activity-error-message`
+- `external-activity-card-corner-tl`, `external-activity-card-corner-br`
+- `external-activity-card-header`, `external-activity-card-code`, `external-activity-card-body`
+- `external-activity-source-dot`
+
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (no findings).
