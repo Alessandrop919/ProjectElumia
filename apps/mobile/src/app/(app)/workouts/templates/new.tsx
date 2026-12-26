@@ -12,8 +12,8 @@ import {
   DraftNotFoundError,
   draftFromSession,
   findFreeCopyName,
-  TemplateEditorScreen,
-} from '@/features/workouts/TemplateEditor';
+} from '@/features/workouts/template-form';
+import { TemplateEditorScreen } from '@/features/workouts/TemplateEditorScreen';
 import { apiClient } from '@/lib/api';
 
 export default function NewTemplateScreen() {
@@ -31,6 +31,9 @@ export default function NewTemplateScreen() {
       getWorkoutTemplate({ client: apiClient, path: { template_id: sourceId ?? '' } }),
       listWorkoutTemplates({ client: apiClient }),
     ]);
+    if (source.response?.status === 401 || list.response?.status === 401) {
+      return null;
+    }
     if (!source.data) {
       throw source.error;
     }
@@ -51,6 +54,9 @@ export default function NewTemplateScreen() {
       client: apiClient,
       path: { session_id: sessionId ?? '' },
     });
+    if (source.response?.status === 401) {
+      return null;
+    }
     if (!source.data) {
       if (source.response?.status === 404) {
         throw new DraftNotFoundError('Session not found. It may have been deleted.');
@@ -62,15 +68,9 @@ export default function NewTemplateScreen() {
 
   return (
     <TemplateEditorScreen
+      key={`${sourceId}|${sessionId}`}
       testID="new-template-screen"
-      kicker={
-        sourceId
-          ? 'TEMPLATE // DUPLICATE'
-          : sessionId
-            ? 'TEMPLATE // FROM SESSION'
-            : 'TEMPLATE // NEW'
-      }
-      title="New Template"
+      title="New template"
       discardTitle="Discard this template?"
       discardBody="What you entered has not been saved."
       loadDraft={sourceId ? loadCopy : sessionId ? loadFromSession : undefined}
