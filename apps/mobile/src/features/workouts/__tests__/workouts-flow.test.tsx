@@ -370,12 +370,13 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       expect(screen.getByTestId('workout-block-0')).toBeTruthy();
     });
 
-    // Strength rows read REPS then weight, in the header, the cells and the tab order
+    // Strength rows read reps then weight, in the header and the tab order
     expect(
       within(screen.getByTestId('workout-block-0'))
-        .getAllByText(/^(REPS|KG)$/)
+        // The column titles are hidden from screen readers: each input has its own name.
+        .getAllByText(/^(Reps|kg)$/, { includeHiddenElements: true })
         .map((node) => node.props.children),
-    ).toEqual(['REPS', 'KG', 'REPS', 'KG']);
+    ).toEqual(['Reps', 'kg']);
     expect(
       screen.getAllByTestId(/^block-0-set-0-(reps|weight)$/).map((node) => node.props.testID),
     ).toEqual(['block-0-set-0-reps', 'block-0-set-0-weight']);
@@ -863,11 +864,11 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
 
     await fireEvent.changeText(screen.getByTestId('workout-title-input'), 'Leg Day');
     await fireEvent.press(screen.getByTestId('new-workout-back-button'));
-    expect(screen.getByTestId('workout-discard-changes-modal')).toBeTruthy();
+    expect(screen.getByTestId('workout-discard-changes')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('workout-discard-changes-cancel'));
-    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-discard-changes')).toBeNull();
     expect(screen.getByTestId('workout-title-input').props.value).toBe('Leg Day');
 
     await act(async () => {
@@ -1020,7 +1021,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await act(async () => {
       expect(hardwareBackListener?.()).toBe(true);
     });
-    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-discard-changes')).toBeNull();
     await creating.unmount();
 
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });

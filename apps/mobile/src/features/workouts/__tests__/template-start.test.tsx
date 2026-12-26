@@ -374,7 +374,7 @@ describe('Start a template in the pre-filled logger', () => {
     await renderScreen(<StartTemplateScreen />, 'template-start-load-error');
 
     await act(async () => {
-      fireEvent.press(screen.getByText('Retry'));
+      fireEvent.press(screen.getByTestId('template-start-load-error-retry'));
     });
     await waitFor(() => expect(screen.getByTestId('workout-title-input')).toBeTruthy());
   });
