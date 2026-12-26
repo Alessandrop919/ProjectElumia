@@ -3,7 +3,7 @@
 - **ID:** `TASK-0259`
 - **Tracking Issue:** `#382`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0250`
 - **Size estimate:** `3 files / ~160 lines`
@@ -43,4 +43,4 @@ Build the avatar section: avatar, name and email, `Regenerate`, style `ChipGroup
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (round 2; one missing test and two minor points fixed).

@@ -44,6 +44,8 @@ import {
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
+import { DEFAULT_DICEBEAR_STYLE, type DiceBearStyle } from '@/features/profile/avatar';
+import { AvatarSection } from '@/features/profile/AvatarSection';
 import { LOCALE_OPTIONS, TIMEZONE_OPTIONS } from '@/features/profile/preferences';
 import { ThemeTiles } from '@/features/profile/ThemeTiles';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
@@ -2792,6 +2794,25 @@ function ProfileThemeTiles() {
   );
 }
 
+function ProfileAvatar() {
+  const showToast = useToast();
+  const [avatarStyle, setAvatarStyle] = useState<DiceBearStyle>(DEFAULT_DICEBEAR_STYLE);
+
+  return (
+    <View style={styles.roles}>
+      <AvatarSection
+        avatarUrl=""
+        displayName="Ada Lovelace"
+        email="ada@example.com"
+        avatarStyle={avatarStyle}
+        onSelectStyle={setAvatarStyle}
+        onRegenerate={() => showToast({ message: 'Draws a new avatar' })}
+        error="Disallowed avatar URL"
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -3090,6 +3111,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Theme tiles',
     description: 'The themes of one scheme, each with its sky and light. Here it saves nothing.',
     Body: ProfileThemeTiles,
+  },
+  {
+    title: 'Avatar section',
+    description: 'The account and its avatar choice. Here it draws initials only.',
+    Body: ProfileAvatar,
   },
 ];
 
