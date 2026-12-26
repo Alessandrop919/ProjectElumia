@@ -3,7 +3,7 @@
 - **ID:** `TASK-0235`
 - **Tracking Issue:** `#352`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0226`
 - **Size estimate:** `2 files / ~260 lines`
@@ -42,4 +42,4 @@ Move template draft types, parsing, and validation into `template-form.ts` with 
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (no findings).
