@@ -15,7 +15,7 @@ Add a `SelectField` primitive: trigger with label, value, code, flag, hint, erro
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-3, AC-9, `apps/mobile/src/components/SelectField.tsx`, `apps/mobile/src/ui/primitives/BottomSheet.tsx`, `apps/mobile/src/ui/primitives/TextField.tsx`, `docs/designs/DESIGN_SYSTEM.md` Section 7 (`Select field`, `Text field`, `Bottom sheet`)
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-3, AC-9, `apps/mobile/src/components/SelectField.tsx`, `apps/mobile/src/ui/primitives/BottomSheet.tsx`, `apps/mobile/src/ui/primitives/TextField.tsx`
 - **Files to create / modify:** `apps/mobile/src/ui/primitives/SelectField.tsx` (new), `apps/mobile/src/ui/kit/KitScreen.tsx` (tests excluded)
 - **Files NOT to touch:** `apps/mobile/src/features/theme/**`, API, schema, packages, and dependencies
 

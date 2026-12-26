@@ -15,7 +15,7 @@ Move the `Profile` form state and save out of the screen into `useProfileForm`, 
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-1, AC-2, `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/features/profile/profile-form.ts`, `apps/mobile/src/features/profile/useThemePreview.ts`, `apps/mobile/src/features/profile/useDraft.ts`
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-1, AC-2, `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/features/profile/profile-form.ts`, `apps/mobile/src/features/profile/useThemePreview.ts`
 - **Files to create / modify:** `apps/mobile/src/features/profile/useProfileForm.ts` (new), `apps/mobile/src/app/(app)/profile/index.tsx` (tests excluded)
 - **Files NOT to touch:** `apps/mobile/src/features/theme/**`, API, schema, packages, and dependencies
 

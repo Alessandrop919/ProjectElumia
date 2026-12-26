@@ -180,6 +180,7 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 | :--- | :--- | :--- |
 | **Button** | Pill. `primary` uses `cta`, `secondary` uses `fill`, `ghost` has no background, `danger` uses `danger` | While loading it keeps its width, ignores presses, and is announced as busy |
 | **Text field** | Label above, `14` radius, `controlBorder` edge | Optional clear button. The error message replaces the hint, uses `dangerText`, and is linked to the field |
+| **Select field** | Label above, a trigger with the shape of a text field and a chevron | One value from a long list. Opens a bottom sheet with a text filter that ignores case and accents. Options are a radio group, and the current one has a mark as well as its color. Closing without a choice keeps the value |
 | **Stepper** | Pill with minus, editable number and unit, plus | One tap moves one step. Holding for `420ms` repeats every `90ms`. The number can be typed, accepts a comma or a point, and is limited to its range on blur |
 | **Chip group** | Row of pills, one selected | Single choice, exposed as a radio group |
 | **Segmented control** | Equal segments in one pill | Two to four views of the same content. Options can be disabled |

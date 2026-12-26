@@ -2,6 +2,8 @@
 
 > **Note (Partially Superseded):** The `accent_color` preset model and `elumia.appearance.v1` cache delivered in this story were superseded by [US-0003](US-0003-design-system-alignment-space-themes.md) and [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md), which replaced `accent_color` with `dark_theme` (`umbra` default) and `light_theme` (`aphelion` default), 10 Space Themes, signature `brandAmber`, and `elumia.appearance.v2`. The `(app)` two-tab shell (`Home` + `Profile`) and DiceBear `9.x` avatar pipeline remain active.
 
+> **Note (Partially Superseded):** The look and layout of the account `Profile` screen described here are replaced by [US-0034](US-0034-first-light-profile-integrations.md). Data, rules, routes, and endpoints are unchanged.
+
 - **ID:** `US-0002`
 - **Tracking Issue:** `#15`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

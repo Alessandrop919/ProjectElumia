@@ -15,7 +15,7 @@ Replace the `Profile` screen with First Light (appearance, `Integrations` row, s
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-1, AC-2, AC-8, AC-10, `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/app/(app)/_layout.tsx`, `apps/mobile/src/app/(app)/profile/_layout.tsx`, `apps/mobile/src/components/UserAvatar.tsx`
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-1, AC-2, AC-8, AC-10, `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/app/(app)/_layout.tsx`, `apps/mobile/src/components/UserAvatar.tsx`
 - **Files to create / modify:** `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/app/(app)/profile/_layout.tsx`, `apps/mobile/src/app/(app)/_layout.tsx`, `apps/mobile/src/components/UserAvatar.tsx` (removed), `apps/mobile/README.md` (tests excluded)
 - **Files NOT to touch:** `apps/mobile/src/features/theme/**`, API, schema, packages, and dependencies
 

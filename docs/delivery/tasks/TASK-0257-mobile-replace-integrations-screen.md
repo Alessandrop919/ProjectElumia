@@ -15,7 +15,7 @@ Rebuild `Integrations` with First Light: header with back, status, `Import` (Web
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-4, AC-5, AC-6, AC-8, `apps/mobile/src/features/health/IntegrationsScreen.tsx`, `apps/mobile/src/features/health/useSamsungImport.ts`, `apps/mobile/src/features/workouts/ConfirmModal.tsx`, `apps/mobile/README.md`
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-4, AC-5, AC-6, AC-8, `apps/mobile/src/features/health/IntegrationsScreen.tsx`, `apps/mobile/src/features/health/useSamsungImport.ts`, `apps/mobile/README.md`
 - **Files to create / modify:** `apps/mobile/src/features/health/IntegrationsScreen.tsx`, `apps/mobile/src/features/health/useSamsungImport.ts`, `apps/mobile/src/features/workouts/ConfirmModal.tsx` (removed), `apps/mobile/README.md` (tests excluded)
 - **Files NOT to touch:** `apps/mobile/src/features/theme/**`, API, schema, packages, and dependencies
 

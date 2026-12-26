@@ -3,7 +3,7 @@
 - **ID:** `TASK-0250`
 - **Tracking Issue:** `#373`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `5 files / ~50 lines`
@@ -37,4 +37,4 @@ Apply the approved text changes: the `Select field` row in the design system, th
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (one Should fix on the read lists of TASK-0251, 0254, 0257, 0260, and 0261, fixed).

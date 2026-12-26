@@ -15,7 +15,7 @@ Build the preferences section: display name, locale, timezone, units, the two ta
 
 ## File Scope
 
-- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-1, AC-3, AC-9, `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/ui/primitives/SelectField.tsx`, `apps/mobile/src/features/profile/useProfileForm.ts`, `apps/mobile/src/ui/primitives/SegmentedControl.tsx`
+- **Files to read before starting:** `apps/mobile/AGENTS.md`, [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md) AC-1, AC-3, AC-9, `apps/mobile/src/app/(app)/profile/index.tsx`, `apps/mobile/src/ui/primitives/SelectField.tsx`, `apps/mobile/src/features/profile/useProfileForm.ts`
 - **Files to create / modify:** `apps/mobile/src/features/profile/PreferencesSection.tsx` (new), `apps/mobile/src/ui/kit/KitScreen.tsx` (tests excluded)
 - **Files NOT to touch:** `apps/mobile/src/features/theme/**`, API, schema, packages, and dependencies
 
