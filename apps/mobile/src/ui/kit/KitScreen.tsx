@@ -46,6 +46,7 @@ import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSectio
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { DEFAULT_DICEBEAR_STYLE, type DiceBearStyle } from '@/features/profile/avatar';
 import { AvatarSection } from '@/features/profile/AvatarSection';
+import { PreferencesSection } from '@/features/profile/PreferencesSection';
 import { LOCALE_OPTIONS, TIMEZONE_OPTIONS } from '@/features/profile/preferences';
 import { ThemeTiles } from '@/features/profile/ThemeTiles';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
@@ -2813,6 +2814,35 @@ function ProfileAvatar() {
   );
 }
 
+function ProfilePreferences() {
+  const [displayName, setDisplayName] = useState('Ada Lovelace');
+  const [locale, setLocale] = useState('it-IT');
+  const [timezone, setTimezone] = useState('Europe/Rome');
+  const [unitSystem, setUnitSystem] = useState<'metric' | 'imperial'>('metric');
+  const [workoutTarget, setWorkoutTarget] = useState('20');
+  const [stepTarget, setStepTarget] = useState('10000');
+
+  return (
+    <View style={styles.roles}>
+      <PreferencesSection
+        displayName={displayName}
+        setDisplayName={setDisplayName}
+        locale={locale}
+        setLocale={setLocale}
+        timezone={timezone}
+        setTimezone={setTimezone}
+        unitSystem={unitSystem}
+        setUnitSystem={setUnitSystem}
+        workoutTarget={workoutTarget}
+        setWorkoutTarget={setWorkoutTarget}
+        stepTarget={stepTarget}
+        setStepTarget={setStepTarget}
+        fieldErrors={{ weekly_workout_target: 'Enter a whole number from 1 to 14.' }}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -3116,6 +3146,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Avatar section',
     description: 'The account and its avatar choice. Here it draws initials only.',
     Body: ProfileAvatar,
+  },
+  {
+    title: 'Preferences section',
+    description: 'Name, region, units, and targets. Here it saves nothing.',
+    Body: ProfilePreferences,
   },
 ];
 
