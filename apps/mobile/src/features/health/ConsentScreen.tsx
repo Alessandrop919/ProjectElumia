@@ -1,21 +1,23 @@
+// First Light health data consent: US-0034 AC-7, AC-9.
 import { acceptHealthConsent } from '@elumia/api-client';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { Button } from '@/ui/primitives/Button';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const CONSENT_SAVE_ERROR = 'Unable to save your consent. Check your connection and try again.';
 
 export function ConsentScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,28 +44,22 @@ export function ConsentScreen() {
   };
 
   return (
-    <ScreenContainer
-      centered={false}
-      title="Health data consent"
-      subtitle="Review what is stored before you import."
-      testID="health-consent-screen"
-    >
-      <ObservatoryCard code="CONSENT // SAMSUNG HEALTH" testID="health-consent-card">
-        <Text style={[styles.body, { color: colors.inkPrimary }]}>
+    <Screen testID="health-consent-screen">
+      <Text accessibilityRole="header" style={[TYPE_ROLES.title, { color: palette.ink }]}>
+        Health data consent
+      </Text>
+      <View testID="health-consent-card" style={styles.text}>
+        <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>
           Elumia stores the workout sessions from your Samsung Health export in a private archive,
           together with their original data. Only you can read them.
         </Text>
-        <Text style={[styles.body, { color: colors.inkSecondary }]}>
+        <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>
           You can delete everything you imported at any time with Delete imported data in
           Profile, Integrations. Your Elumia workouts are not affected.
         </Text>
-      </ObservatoryCard>
+      </View>
 
-      <ErrorBanner
-        message={error}
-        onRetry={() => void accept()}
-        testID="health-consent-error"
-      />
+      <LoadError message={error} onRetry={() => void accept()} testID="health-consent-error" />
 
       <Button
         label="Accept"
@@ -78,14 +74,12 @@ export function ConsentScreen() {
         testID="health-consent-cancel"
         onPress={() => router.back()}
       />
-    </ScreenContainer>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  body: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
+  text: {
+    gap: SPACING.md,
   },
 });

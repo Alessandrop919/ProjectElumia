@@ -19,6 +19,8 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ImportStatus } from '@/features/health/ImportStatus';
+import type { ImportState } from '@/features/health/useSamsungImport';
 import { DaySection } from '@/features/home/DaySection';
 import { type MealsDay, MealsSection } from '@/features/home/MealsSection';
 import {
@@ -2701,6 +2703,69 @@ function WorkoutTemplates() {
   );
 }
 
+const KIT_IMPORT_PROGRESS = {
+  committed: 12,
+  total: 40,
+  categories: [
+    { category: 'com.samsung.shealth.exercise', committed: 3, total: 3 },
+    { category: 'com.samsung.shealth.sleep', committed: 4, total: 10 },
+    { category: 'com.samsung.health.heart_rate', committed: 5, total: 27 },
+  ],
+};
+
+const KIT_IMPORT_STATES = {
+  reading: { status: 'reading' },
+  uploading: { status: 'uploading', progress: KIT_IMPORT_PROGRESS },
+  cancelled: { status: 'cancelled', progress: KIT_IMPORT_PROGRESS },
+  superseded: { status: 'superseded' },
+  error: {
+    status: 'error',
+    message: 'Unable to import your data. Check your connection and try again.',
+    consentRequired: false,
+  },
+  done: {
+    status: 'done',
+    result: {
+      categories: [
+        {
+          category: 'com.samsung.shealth.exercise',
+          added: 12,
+          updated: 1,
+          unchanged: 530,
+          skipped: 0,
+        },
+      ],
+      notSent: 1,
+    },
+  },
+} satisfies Record<string, ImportState>;
+
+const KIT_IMPORT_OPTIONS = (Object.keys(KIT_IMPORT_STATES) as (keyof typeof KIT_IMPORT_STATES)[]).map(
+  (value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }),
+);
+
+function ImportStates() {
+  const showToast = useToast();
+  const [status, setStatus] = useState<keyof typeof KIT_IMPORT_STATES>('uploading');
+
+  return (
+    <View style={styles.roles}>
+      <ChipGroup
+        testID="kit-import-state"
+        label="Import state"
+        options={KIT_IMPORT_OPTIONS}
+        value={status}
+        onChange={setStatus}
+      />
+      <ImportStatus
+        state={KIT_IMPORT_STATES[status]}
+        onCancel={() => setStatus('cancelled')}
+        onRetry={() => showToast({ message: 'Retries the import' })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2988,6 +3053,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Workout templates',
     description: 'The saved templates, each ready to start. Here it loads samples.',
     Body: WorkoutTemplates,
+  },
+  {
+    title: 'Import status',
+    description:
+      'A Samsung Health import: progress by category and overall, its notes, errors, and counts.',
+    Body: ImportStates,
   },
 ];
 

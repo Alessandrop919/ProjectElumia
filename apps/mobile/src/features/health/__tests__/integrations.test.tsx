@@ -138,7 +138,8 @@ describe('Integrations and consent', () => {
     await renderScreen(<IntegrationsScreen />);
 
     await waitFor(() => expect(screen.getByTestId('integrations-empty')).toBeTruthy());
-    expect(screen.getByTestId('integrations-count').props.children.join('')).toContain('0');
+    expect(screen.getByTestId('integrations-count')).toHaveTextContent('0');
+    expect(screen.getByTestId('integrations-consent-tag-text')).toHaveTextContent('Consent not given');
   });
 
   it('shows the imported state with consent, last import and count', async () => {
@@ -147,10 +148,8 @@ describe('Integrations and consent', () => {
 
     await waitFor(() => expect(screen.getByTestId('integrations-samsung-card')).toBeTruthy());
     expect(screen.queryByTestId('integrations-empty')).toBeNull();
-    expect(screen.getByTestId('integrations-consent-tag-text').props.children).toBe(
-      '[consent: given]',
-    );
-    expect(screen.getByTestId('integrations-count').props.children.join('')).toContain('42');
+    expect(screen.getByTestId('integrations-consent-tag-text')).toHaveTextContent('Consent given');
+    expect(screen.getByTestId('integrations-count')).toHaveTextContent('42');
   });
 
   it('shows the archived record count and last import time, and is not empty with only an archive', async () => {
@@ -165,8 +164,8 @@ describe('Integrations and consent', () => {
     await renderScreen(<IntegrationsScreen />);
 
     await waitFor(() => expect(screen.getByTestId('integrations-archived-count')).toBeTruthy());
-    expect(screen.getByTestId('integrations-archived-count').props.children.join('')).toContain('1234');
-    expect(screen.getByTestId('integrations-last-import').props.children.join('')).not.toContain('—');
+    expect(screen.getByTestId('integrations-archived-count')).toHaveTextContent('1,234');
+    expect(screen.getByTestId('integrations-last-import')).toHaveTextContent(/^17 \w+ 2026 · \d\d:05$/);
     expect(screen.queryByTestId('integrations-empty')).toBeNull();
   });
 
@@ -251,6 +250,26 @@ describe('Integrations and consent', () => {
     expect(calls.filter((call) => call.method === 'DELETE')).toEqual([
       { method: 'DELETE', path: '/v1/health/data' },
     ]);
+  });
+
+  it('keeps the data and shows a dismissible error when a delete fails', async () => {
+    mockApi(({ method }) =>
+      method === 'DELETE'
+        ? json(503, { error: { code: 'x', message: 'Offline.', details: null } })
+        : json(200, IMPORTED),
+    );
+    await renderScreen(<IntegrationsScreen />);
+
+    await fireEvent.press(await screen.findByTestId('integrations-delete'));
+    await fireEvent.press(screen.getByTestId('integrations-delete-confirm-confirm'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('integrations-delete-error-message')).toHaveTextContent('Offline.'),
+    );
+    expect(screen.getByTestId('integrations-count')).toHaveTextContent('42');
+
+    await fireEvent.press(screen.getByTestId('integrations-delete-error-dismiss'));
+    expect(screen.queryByTestId('integrations-delete-error')).toBeNull();
   });
 
   it('adds an Integrations entry to the Profile screen', async () => {

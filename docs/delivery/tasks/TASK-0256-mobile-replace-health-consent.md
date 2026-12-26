@@ -3,7 +3,7 @@
 - **ID:** `TASK-0256`
 - **Tracking Issue:** `#379`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0250`
 - **Size estimate:** `1 file / ~90 lines`
@@ -25,6 +25,8 @@ Rebuild the consent screen with First Light: heading, the two existing paragraph
 2. Keep the `testID` values under the story rule and list any removed one here.
 3. Adapt the consent tests.
 
+Removed `testID` values: `health-consent-card-corner-tl`, `health-consent-card-header`, `health-consent-card-code`, `health-consent-card-body`, `health-consent-card-corner-br` (Observatory card wrapper), `health-consent-error-message` (`LoadError` puts the message on the base ID), `health-consent-screen-dot-matrix` (old screen container).
+
 ## Verification and Test Plan
 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
@@ -42,4 +44,4 @@ Rebuild the consent screen with First Light: heading, the two existing paragraph
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (no findings).
