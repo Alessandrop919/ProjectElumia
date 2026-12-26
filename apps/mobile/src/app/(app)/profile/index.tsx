@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { FormField } from '@/components/FormField';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
@@ -14,30 +14,15 @@ import { SelectField } from '@/components/SelectField';
 import { TelemetryTag } from '@/components/TelemetryTag';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAuth } from '@/features/auth/AuthProvider';
-import type { UnitSystem } from '@/features/auth/device-defaults';
-import {
-  buildDiceBearAvatarUrl,
-  DEFAULT_DICEBEAR_STYLE,
-  type DiceBearStyle,
-  generateClientAvatarSeed,
-  isStudioDiceBearStyle,
-  parseDiceBearAvatarUrl,
-  STUDIO_DICEBEAR_STYLES,
-} from '@/features/profile/avatar';
+import { STUDIO_DICEBEAR_STYLES } from '@/features/profile/avatar';
 import {
   LOCALE_OPTIONS,
   TIMEZONE_OPTIONS,
   withCurrentOption,
 } from '@/features/profile/preferences';
-import {
-  buildProfileBody,
-  MAX_DISPLAY_NAME_LENGTH,
-  type ProfileFormValues,
-  validateProfileForm,
-} from '@/features/profile/profile-form';
+import { MAX_DISPLAY_NAME_LENGTH } from '@/features/profile/profile-form';
 import { STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
-import { useDraft } from '@/features/profile/useDraft';
-import { useThemePreview } from '@/features/profile/useThemePreview';
+import { useProfileForm } from '@/features/profile/useProfileForm';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import {
   DARK_THEMES,
@@ -48,7 +33,6 @@ import {
   TABULAR_NUMS,
   THEME_MODES,
 } from '@/features/theme/tokens';
-import { apiClient, upsertMyProfile } from '@/lib/api';
 
 interface ThemeOptionCardProps {
   theme: SpaceThemeMeta;
@@ -138,114 +122,37 @@ function ProfileForm({
 }: ProfileFormProps) {
   const { colors, resolvedScheme, activeThemeId } = useTheme();
   const isDark = resolvedScheme === 'dark';
-  const parsedAvatar = parseDiceBearAvatarUrl(savedProfile?.avatar_url);
   const router = useRouter();
-
-  const [displayName, setDisplayName] = useDraft(savedProfile?.display_name ?? '');
-  const [locale, setLocale] = useDraft(savedProfile?.locale ?? 'en');
-  const [timezone, setTimezone] = useDraft(savedProfile?.timezone ?? 'UTC');
-  const [unitSystem, setUnitSystem] = useDraft<UnitSystem>(savedProfile?.unit_system ?? 'metric');
-  const savedWorkoutTarget = savedProfile?.weekly_workout_target ?? WORKOUT_TARGET.fallback;
-  const savedStepTarget = savedProfile?.daily_step_target ?? STEP_TARGET.fallback;
-  const [workoutTarget, setWorkoutTarget] = useDraft(String(savedWorkoutTarget));
-  const [stepTarget, setStepTarget] = useDraft(String(savedStepTarget));
-  const [avatarStyle, setAvatarStyle] = useDraft<DiceBearStyle>(
-    parsedAvatar?.style ?? DEFAULT_DICEBEAR_STYLE,
-  );
-  const [fallbackAvatarSeed] = useState(generateClientAvatarSeed);
-  const [avatarSeed, setAvatarSeed] = useDraft(parsedAvatar?.seed ?? fallbackAvatarSeed);
-  const [avatarTouched, setAvatarTouched] = useState(false);
   const {
+    displayName,
+    setDisplayName,
+    locale,
+    setLocale,
+    timezone,
+    setTimezone,
+    unitSystem,
+    setUnitSystem,
+    workoutTarget,
+    setWorkoutTarget,
+    stepTarget,
+    setStepTarget,
+    avatarStyle,
+    avatarUrl: currentAvatarUrl,
+    selectAvatarStyle: handleSelectAvatarStyle,
+    regenerateAvatar: handleRegenerateAvatar,
     themeMode,
     darkTheme,
     lightTheme,
     selectThemeMode,
     selectDarkTheme,
     selectLightTheme,
-    keepPreview,
     stopRestoring,
-  } = useThemePreview(savedProfile);
-
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [bannerError, setBannerError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const currentAvatarUrl = buildDiceBearAvatarUrl(avatarStyle, avatarSeed);
+    fieldErrors,
+    bannerError,
+    saving,
+    save: handleSave,
+  } = useProfileForm({ savedProfile, onSaved, onClearSuccess });
   const activeThemeMeta = getSpaceThemeMeta(activeThemeId);
-
-  const handleSelectAvatarStyle = (nextStyle: DiceBearStyle) => {
-    setAvatarStyle(nextStyle);
-    setAvatarTouched(true);
-  };
-
-  const handleRegenerateAvatar = () => {
-    if (!isStudioDiceBearStyle(avatarStyle)) {
-      setAvatarStyle(DEFAULT_DICEBEAR_STYLE);
-    }
-    setAvatarSeed(generateClientAvatarSeed());
-    setAvatarTouched(true);
-  };
-
-  const handleSave = async () => {
-    const values: ProfileFormValues = {
-      displayName,
-      locale,
-      timezone,
-      unitSystem,
-      workoutTarget,
-      stepTarget,
-      avatarUrl: currentAvatarUrl,
-      themeMode,
-      darkTheme,
-      lightTheme,
-    };
-    const errors = validateProfileForm(values);
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      onClearSuccess();
-      return;
-    }
-
-    setFieldErrors({});
-    setBannerError(null);
-    onClearSuccess();
-    setSaving(true);
-
-    const body = buildProfileBody(values, savedProfile, parsedAvatar !== null || avatarTouched);
-
-    try {
-      const result = await upsertMyProfile({
-        client: apiClient,
-        body,
-      });
-
-      if (result.data) {
-        keepPreview();
-        onSaved(result.data);
-        return;
-      }
-
-      if (result.response?.status === 401) {
-        keepPreview();
-        return;
-      }
-
-      const parsed = parseApiError(
-        result.error,
-        'Unable to save your profile. Check your connection and try again.',
-      );
-      setFieldErrors(parsed.fieldErrors);
-      setBannerError(parsed.message);
-    } catch (err) {
-      const parsed = parseApiError(
-        err,
-        'Unable to save your profile. Check your connection and try again.',
-      );
-      setBannerError(parsed.message);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleSignOutPress = () => {
     stopRestoring();

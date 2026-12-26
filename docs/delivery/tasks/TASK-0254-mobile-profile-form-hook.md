@@ -3,7 +3,7 @@
 - **ID:** `TASK-0254`
 - **Tracking Issue:** `#377`
 - **Parent User Story:** `US-0034` (`#372`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0253`
 - **Size estimate:** `2 files / ~260 lines`
@@ -42,4 +42,4 @@ Move the `Profile` form state and save out of the screen into `useProfileForm`, 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: PASS (no findings).
