@@ -3,7 +3,7 @@
 - **ID:** `TASK-0230`
 - **Tracking Issue:** `#347`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0228, TASK-0229`
 - **Size estimate:** `2 files / ~270 lines`
@@ -43,4 +43,4 @@ Build `ExercisePickerSheet`, a bottom sheet with search, muscle group sections, 
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: `PASS` (no findings).

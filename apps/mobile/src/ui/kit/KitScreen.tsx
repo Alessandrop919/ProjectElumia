@@ -1,6 +1,7 @@
 // Development-only kit screen: DESIGN_SYSTEM.md Section 12. Later tasks append to `SECTIONS`.
 import type {
   CustomFoodResponse,
+  ExerciseResponse,
   FoodCandidateResponse,
   LastSessionSummary,
   NutritionDailySummaryResponse,
@@ -45,6 +46,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
+import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
@@ -2024,6 +2026,60 @@ function CustomExercise() {
   );
 }
 
+const kitExercise = (
+  id: string,
+  name: string,
+  muscle_group: ExerciseResponse['muscle_group'],
+  equipment: ExerciseResponse['equipment'],
+  is_custom = false,
+): ExerciseResponse => ({
+  id,
+  slug: is_custom ? null : id,
+  name,
+  modality: 'strength',
+  muscle_group,
+  equipment,
+  is_custom,
+  is_in_use: false,
+  created_at: '2026-12-25T08:00:00Z',
+  updated_at: '2026-12-25T08:00:00Z',
+});
+
+// The kit loads nothing over the network. Stable, so the sheet does not reload forever.
+const loadKitExercises = async () => ({
+  data: [
+    kitExercise('barbell-bench-press', 'Barbell bench press', 'chest', 'barbell'),
+    kitExercise('barbell-back-squat', 'Barbell back squat', 'legs', 'barbell'),
+    kitExercise('kit-sled-pull', 'Sled pull', 'legs', 'other', true),
+  ],
+});
+
+function ExercisePicker() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-exercise-picker-open"
+        variant="secondary"
+        label="Open exercise picker"
+        onPress={() => setOpen(true)}
+      />
+      <ExercisePickerSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onSelectExercise={(item) => showToast({ message: `${item.name} added` })}
+        loadExercises={loadKitExercises}
+        // The kit saves nothing over the network.
+        createExercise={async (body) => ({
+          data: kitExercise('kit-new', body.name, body.muscle_group, body.equipment, true),
+        })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2276,6 +2332,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Custom exercise',
     description: 'The sheet to create or edit a custom exercise. Here it saves nothing.',
     Body: CustomExercise,
+  },
+  {
+    title: 'Exercise picker',
+    description: 'The sheet to search and add an exercise. Here it loads samples and saves nothing.',
+    Body: ExercisePicker,
   },
 ];
 
