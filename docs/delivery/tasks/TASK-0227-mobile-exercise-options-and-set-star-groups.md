@@ -3,7 +3,7 @@
 - **ID:** `TASK-0227`
 - **Tracking Issue:** `#344`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0226`
 - **Size estimate:** `3 files / ~120 lines`
@@ -43,4 +43,4 @@ Move the muscle group and equipment lists and label formatters into a module wit
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: `PASS` (no findings).

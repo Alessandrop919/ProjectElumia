@@ -26,6 +26,11 @@ import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
 
 import { ExerciseArtworkThumbnail } from './exercise-artwork';
+import {
+  EQUIPMENT_OPTIONS as BASE_EQUIPMENT,
+  MUSCLE_GROUP_OPTIONS as BASE_MUSCLE_GROUPS,
+  type ExerciseOption,
+} from './exercise-options';
 
 export interface ExercisePickerModalProps {
   visible: boolean;
@@ -44,40 +49,23 @@ interface ExerciseSection {
   data: ExerciseResponse[];
 }
 
-export const MUSCLE_GROUP_SECTIONS: readonly { key: MuscleGroup; label: string }[] = [
-  { key: 'chest', label: 'CHEST' },
-  { key: 'back', label: 'BACK' },
-  { key: 'legs', label: 'LEGS' },
-  { key: 'shoulders', label: 'SHOULDERS' },
-  { key: 'arms', label: 'ARMS' },
-  { key: 'core', label: 'CORE' },
-  { key: 'full_body', label: 'FULL BODY' },
-  { key: 'cardio', label: 'CARDIO' },
-] as const;
+// This picker keeps its own casing: upper-case section titles and codes, title-case labels.
+function toSelectOption<T extends string>({ value, label }: ExerciseOption<T>): SelectOption<T> {
+  return {
+    value,
+    label: label.replace(/\b\w/g, (letter) => letter.toUpperCase()),
+    code: label.toUpperCase(),
+  };
+}
 
-export const MUSCLE_GROUP_OPTIONS: readonly SelectOption<MuscleGroup>[] = [
-  { value: 'chest', label: 'Chest', code: 'CHEST' },
-  { value: 'back', label: 'Back', code: 'BACK' },
-  { value: 'legs', label: 'Legs', code: 'LEGS' },
-  { value: 'shoulders', label: 'Shoulders', code: 'SHOULDERS' },
-  { value: 'arms', label: 'Arms', code: 'ARMS' },
-  { value: 'core', label: 'Core', code: 'CORE' },
-  { value: 'full_body', label: 'Full Body', code: 'FULL BODY' },
-  { value: 'cardio', label: 'Cardio', code: 'CARDIO' },
-] as const;
+export const MUSCLE_GROUP_SECTIONS: readonly { key: MuscleGroup; label: string }[] =
+  BASE_MUSCLE_GROUPS.map(({ value, label }) => ({ key: value, label: label.toUpperCase() }));
 
-export const EQUIPMENT_OPTIONS: readonly SelectOption<Equipment>[] = [
-  { value: 'barbell', label: 'Barbell', code: 'BARBELL' },
-  { value: 'dumbbell', label: 'Dumbbell', code: 'DUMBBELL' },
-  { value: 'machine', label: 'Machine', code: 'MACHINE' },
-  { value: 'cable', label: 'Cable', code: 'CABLE' },
-  { value: 'bodyweight', label: 'Bodyweight', code: 'BODYWEIGHT' },
-  { value: 'kettlebell', label: 'Kettlebell', code: 'KETTLEBELL' },
-  { value: 'band', label: 'Band', code: 'BAND' },
-  { value: 'cardio_machine', label: 'Cardio Machine', code: 'CARDIO MACHINE' },
-  { value: 'none', label: 'None', code: 'NONE' },
-  { value: 'other', label: 'Other', code: 'OTHER' },
-] as const;
+export const MUSCLE_GROUP_OPTIONS: readonly SelectOption<MuscleGroup>[] =
+  BASE_MUSCLE_GROUPS.map(toSelectOption);
+
+export const EQUIPMENT_OPTIONS: readonly SelectOption<Equipment>[] =
+  BASE_EQUIPMENT.map(toSelectOption);
 
 export function formatEquipmentLabel(equipment: Equipment): string {
   return EQUIPMENT_OPTIONS.find((item) => item.value === equipment)?.label ?? equipment;
