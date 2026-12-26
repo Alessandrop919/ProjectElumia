@@ -151,7 +151,8 @@ export function getSeriesColor(colors: ThemeColors, index: number): string {
   return palette[safeIndex];
 }
 
-function renderCustomSvgGlyph(
+/** The only source of the custom glyph shapes, shared with `ExerciseArtwork`. */
+export function renderCustomSvgGlyph(
   muscleGroup: ExerciseMuscleGroup,
   equipment: ExerciseEquipment,
   strokeColor: string,

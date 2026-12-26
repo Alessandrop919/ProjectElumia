@@ -43,6 +43,7 @@ import { type PillarsData, PillarsSection } from '@/features/observatory/Pillars
 import { ScoreSection } from '@/features/observatory/ScoreSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
@@ -1964,6 +1965,30 @@ function CustomFoodForm() {
   );
 }
 
+/** One catalog exercise, then one custom exercise for each glyph family. */
+const ARTWORKS: readonly (ExerciseArtworkProps & { name: string })[] = [
+  { name: 'Catalog', slug: 'barbell-bench-press', muscleGroup: 'chest', equipment: 'barbell' },
+  { name: 'Cardio', slug: null, muscleGroup: 'cardio', equipment: 'cardio_machine' },
+  { name: 'Free weight', slug: null, muscleGroup: 'arms', equipment: 'dumbbell' },
+  { name: 'Rig', slug: null, muscleGroup: 'back', equipment: 'cable' },
+  { name: 'Other', slug: null, muscleGroup: 'core', equipment: 'bodyweight' },
+];
+
+function Artworks() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.grid}>
+      {ARTWORKS.map(({ name, ...artwork }) => (
+        <View key={name} style={styles.iconCell}>
+          <ExerciseArtwork testID={`kit-artwork-${name}`} {...artwork} />
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2206,6 +2231,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Saved meal editor',
     description: 'The whole create and edit form of a saved meal. Here it saves nothing.',
     Body: SavedMealEditorPreview,
+  },
+  {
+    title: 'Exercise artwork',
+    description: 'The drawing of an exercise, in ink only. A custom exercise has a simple glyph.',
+    Body: Artworks,
   },
 ];
 
