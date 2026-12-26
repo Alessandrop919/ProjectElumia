@@ -1,5 +1,7 @@
 # ProjectElumia US-0004 Technical Design: Workouts Core
 
+> **Note (Partially Superseded):** The Observatory look, layout, and `ConstellationChart` of the mobile screens are replaced by [US-0033](../../requirements/user-stories/US-0033-first-light-workouts.md). Schema, `FORCE RLS`, personal record rules, routes, and API contracts are unchanged.
+
 - **Author:** Alessandro Petrini
 - **Status:** Approved
 - **Date:** 2026-12-13

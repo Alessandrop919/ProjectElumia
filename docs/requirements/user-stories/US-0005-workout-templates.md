@@ -1,5 +1,7 @@
 # US-0005: Workout Templates
 
+> **Note (Partially Superseded):** The look and layout of the `Workouts` screens described here are replaced by [US-0033](US-0033-first-light-workouts.md). Data, rules, routes, and endpoints are unchanged.
+
 - **ID:** `US-0005`
 - **Tracking Issue:** `#49`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
