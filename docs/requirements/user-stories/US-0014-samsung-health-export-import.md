@@ -1,5 +1,7 @@
 # US-0014: Samsung Health Export Import & External Activities
 
+> **Note (Partially Superseded):** The look and layout of the `Workouts` screens described here are replaced by [US-0033](US-0033-first-light-workouts.md). Data, rules, routes, and endpoints are unchanged.
+
 - **ID:** `US-0014`
 - **Tracking Issue:** `#68`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

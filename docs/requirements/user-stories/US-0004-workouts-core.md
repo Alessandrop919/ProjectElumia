@@ -1,6 +1,8 @@
 # US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary
 
 > **Note (Partially Superseded):** The content and layout of `Home` in AC-7 are replaced by [US-0030](US-0030-first-light-home.md). Data, rules, and endpoints are unchanged.
+>
+> The look and layout of the `Workouts` screens in AC-6 are replaced by [US-0033](US-0033-first-light-workouts.md): set stars replace the `ConstellationChart`, and personal records are shown as text with `★`. Data, validation rules, routes, and endpoints are unchanged.
 
 - **ID:** `US-0004`
 - **Tracking Issue:** `#34`
