@@ -66,7 +66,7 @@ import { TextField } from '@/ui/primitives/TextField';
 import { useToast } from '@/ui/primitives/Toast';
 import { ActiveWorkoutPill } from '@/ui/shell/ActiveWorkoutPill';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
-import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
+import { type QuickLogActions, QuickLogSheet } from '@/ui/shell/QuickLogSheet';
 import { Screen } from '@/ui/shell/Screen';
 import {
   BREAKPOINTS,
@@ -850,6 +850,23 @@ function Docks() {
   );
 }
 
+// No network: yesterday has a breakfast and a lunch, so dinner and snacks show no copy action.
+const KIT_QUICK_LOG: QuickLogActions = {
+  load: async (today) => ({
+    unauthorized: false,
+    yesterday: {
+      ...makeKitAppliedDay(today, 'breakfast'),
+      slots: (['breakfast', 'lunch'] as const).flatMap((slot) =>
+        makeKitAppliedDay(today, slot).slots.filter((item) => item.meal_slot === slot),
+      ),
+    },
+    savedMeals: [KIT_SAVED_MEAL],
+  }),
+  copy: async (entries) => ({ status: 'success', entryIds: entries.map((entry) => entry.id) }),
+  apply: async (meal) => ({ status: 'success', entryIds: [meal.id] }),
+  undo: async (entryIds) => ({ status: 'success', entryIds: [...entryIds] }),
+};
+
 function QuickLog() {
   const [open, setOpen] = useState(false);
   const showToast = useToast();
@@ -867,6 +884,7 @@ function QuickLog() {
         visible={open}
         onClose={() => setOpen(false)}
         timeZone={undefined}
+        actions={KIT_QUICK_LOG}
         // The kit stays where it is and says what would open.
         onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
       />

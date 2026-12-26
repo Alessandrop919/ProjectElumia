@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
+import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 import {
   firstRouteParam,
   getLocalIsoDate,
@@ -273,6 +274,7 @@ export default function SavedMealDetailScreen() {
             defaultSlot={defaultApplySlot}
             onClose={() => setApplyVisible(false)}
             onApplied={handleApplied}
+            onUndone={notifyDiaryChanged}
           />
         </>
       ) : null}

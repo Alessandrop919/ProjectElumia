@@ -27,6 +27,7 @@ import HomeScreen from '@/app/(app)/home';
 import { unstable_settings as nutritionUnstableSettings } from '@/app/(app)/nutrition/_layout';
 import NutritionScreen from '@/app/(app)/nutrition/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
@@ -495,6 +496,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
     it.each([
       [['(app)', 'home'], true],
       [['(app)', 'home', 'weekly-briefing'], true],
+      [['(app)', 'nutrition'], true],
       [['(app)', 'workouts'], false],
       [['(app)', 'profile'], false],
     ])('on %j sets the dock sky to %s', async (segments, sky) => {
@@ -694,6 +696,28 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       });
     });
 
+    it('reloads the diary and the briefing when entries change outside the screen', async () => {
+      mockHomeApi(COMPLETED_ME, summaryOk());
+      await renderHome();
+      await screen.findByTestId('home-screen');
+      const reads = (path: string) =>
+        mockFetch.mock.calls.filter(([input]) =>
+          (typeof input === 'string' ? input : (input as Request).url).endsWith(path),
+        ).length;
+      await waitFor(() => {
+        expect(reads('/v1/observatory/weekly-briefing')).toBeGreaterThan(0);
+        expect(reads('/v1/nutrition/diary')).toBeGreaterThan(0);
+      });
+      const before = [reads('/v1/nutrition/diary'), reads('/v1/observatory/weekly-briefing')];
+
+      await act(async () => {
+        notifyDiaryChanged();
+      });
+
+      expect(reads('/v1/nutrition/diary')).toBe(before[0] + 1);
+      expect(reads('/v1/observatory/weekly-briefing')).toBe(before[1] + 1);
+    });
+
     it('orders the sections and opens every destination', async () => {
       mockHomeApi(
         COMPLETED_ME,
@@ -866,7 +890,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
 
       expect(screen.getByTestId('nutrition-view-diary').props.accessibilityState).toMatchObject({
-        selected: true,
+        checked: true,
       });
       expect(screen.getByTestId('nutrition-panel-diary')).toBeTruthy();
 
@@ -887,7 +911,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
 
       expect(screen.getByTestId('nutrition-view-foods').props.accessibilityState).toMatchObject({
-        selected: true,
+        checked: true,
       });
       expect(screen.getByTestId('nutrition-panel-foods')).toBeTruthy();
     });

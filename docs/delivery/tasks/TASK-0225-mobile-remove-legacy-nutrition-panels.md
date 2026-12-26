@@ -3,7 +3,7 @@
 - **ID:** `TASK-0225`
 - **Tracking Issue:** `#336`
 - **Parent User Story:** `US-0032` (`#313`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0222`
 - **Size estimate:** `4 files / ~0 lines`
@@ -42,4 +42,8 @@ Delete the four unused legacy Observatory panel files (`DiaryPanel.tsx`, `EditDi
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; fixed: stale names in the mobile README nutrition invariant).
+
+### Deviations to assess
+
+- File outside File Scope: `apps/mobile/README.md` (nutrition file listing).

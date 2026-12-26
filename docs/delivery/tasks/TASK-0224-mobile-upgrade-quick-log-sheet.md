@@ -3,7 +3,7 @@
 - **ID:** `TASK-0224`
 - **Tracking Issue:** `#335`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0204`, `TASK-0223`
 - **Size estimate:** `3 files / ~240 lines`
@@ -42,4 +42,12 @@ Upgrade `ui/shell/QuickLogSheet.tsx` to match the approved First Light quick-log
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; fixed: Home and Weekly Briefing stale after a one-tap log).
+
+### Deviations to assess
+
+- Files outside File Scope: `apps/mobile/README.md`.
+- `Search foods` is a button that opens the lookup screen, not a text field.
+- With no yesterday entries and no Saved Meals, the `One tap` section is hidden; no `EmptyState` with `Orrery` (AC-10).
+- `slots?.find` guards a diary body without `slots`.
+- Review fix, files outside File Scope: `lib/useFocusLoad.ts`, `app/(app)/home/index.tsx`, `features/observatory/WeeklyBriefingView.tsx`, `features/profile/__tests__/home-shell.test.tsx`.

@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import SavedMealDetailScreen from '@/app/(app)/nutrition/saved-meals/[id]';
 import NewSavedMealScreen from '@/app/(app)/nutrition/saved-meals/new';
+import * as diaryChanges from '@/features/nutrition/diary-changes';
 import { getLocalIsoDate } from '@/features/nutrition/formatting';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
@@ -711,6 +712,37 @@ describe('saved-meals screens', () => {
     expect(captured[2].url).toMatch(/\/v1\/nutrition\/saved-meals\/meal-1$/);
     expect(captured[2].method).toBe('DELETE');
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the diary to reload after Undo of an apply from the detail screen', async () => {
+    const notify = jest.spyOn(diaryChanges, 'notifyDiaryChanged');
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'meal-1', slot: 'breakfast' });
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse(200, makeSavedMealDetail()))
+      .mockResolvedValueOnce(
+        makeJsonResponse(201, makeDiaryDay([makeDiaryEntry({ id: 'applied-1' })])),
+      )
+      .mockResolvedValueOnce(makeJsonResponse(204, undefined));
+
+    await render(
+      <TestProviders>
+        <SavedMealDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-detail-apply-button')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('saved-meal-detail-apply-button'));
+    await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
+    await waitFor(() => {
+      expect(screen.getByText('Undo')).toBeTruthy();
+    });
+    expect(notify).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(() => {
+      expect(notify).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('guards unsaved changes on Back and preserves editor state on validation, 409, and network errors', async () => {

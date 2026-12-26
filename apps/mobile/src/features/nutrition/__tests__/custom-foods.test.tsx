@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import EditCustomFoodScreen from '@/app/(app)/nutrition/custom-foods/[id]';
 import NewCustomFoodScreen from '@/app/(app)/nutrition/custom-foods/new';
-import { CustomFoodsPanel } from '@/features/nutrition/CustomFoodsPanel';
+import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
@@ -103,7 +103,7 @@ async function readCapturedRequest(
   };
 }
 
-describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
+describe('CustomFoodsView and custom-foods create/edit screens', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let captured: CapturedRequest[];
@@ -590,7 +590,7 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
     });
   });
 
-  describe('CustomFoodsPanel', () => {
+  describe('CustomFoodsView', () => {
     it('supports searching, navigating to new/edit, and delete confirmation preserving history copy', async () => {
       const yogurt = makeCustomFood({
         id: 'food-1',
@@ -615,13 +615,13 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
 
       await render(
         <TestProviders>
-          <CustomFoodsPanel />
+          <CustomFoodsView />
         </TestProviders>,
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-card-food-1')).toBeTruthy();
-        expect(screen.getByTestId('custom-food-card-food-2')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-1')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-2')).toBeTruthy();
       });
 
       await fireEvent.press(screen.getByTestId('custom-foods-new-button'));
@@ -640,11 +640,11 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       expect(captured[1].url).toContain('search=Yogurt');
 
       await waitFor(() => {
-        expect(screen.queryByTestId('custom-food-card-food-2')).toBeNull();
+        expect(screen.queryByTestId('custom-food-name-food-2')).toBeNull();
       });
 
       await fireEvent.press(screen.getByTestId('custom-food-delete-food-1'));
-      expect(screen.getByTestId('custom-food-delete-modal')).toBeTruthy();
+      expect(screen.getByTestId('custom-food-delete-surface')).toBeTruthy();
       expect(
         screen.getByText(
           'This removes the food from your Custom Foods list. Past diary entries and Saved Meals keep their recorded values.',
@@ -664,7 +664,7 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       expect(captured[2].method).toBe('DELETE');
 
       await waitFor(() => {
-        expect(screen.queryByTestId('custom-food-card-food-1')).toBeNull();
+        expect(screen.queryByTestId('custom-food-name-food-1')).toBeNull();
         expect(screen.getByTestId('custom-foods-empty')).toBeTruthy();
       });
     });
@@ -705,27 +705,27 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
 
       await render(
         <TestProviders>
-          <CustomFoodsPanel />
+          <CustomFoodsView />
         </TestProviders>,
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-foods-load-error-message').props.children).toBe(
-          'Custom foods offline.',
+        expect(screen.getByTestId('custom-foods-load-error')).toHaveTextContent(
+          /Custom foods offline\./,
         );
       });
 
       await fireEvent.press(screen.getByTestId('custom-foods-load-error-retry'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-card-food-1')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-1')).toBeTruthy();
         expect(screen.getByTestId('custom-foods-load-more-button')).toBeTruthy();
       });
 
       await fireEvent.press(screen.getByTestId('custom-foods-load-more-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-card-food-2')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-2')).toBeTruthy();
         expect(screen.queryByTestId('custom-foods-load-more-button')).toBeNull();
       });
     });

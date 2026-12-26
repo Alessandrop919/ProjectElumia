@@ -14,6 +14,7 @@ import { DaySection } from '@/features/home/DaySection';
 import { MealsSection } from '@/features/home/MealsSection';
 import { WeekSection } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
+import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
 import { monthDayText, weekdayOf } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -68,6 +69,10 @@ export default function HomeScreen() {
     'Unable to load your weekly summary. Check your connection and try again.',
   );
 
+  // The quick log sheet adds and undoes entries without taking focus from this screen.
+  useDiaryChanges(diary.reload);
+  useDiaryChanges(briefing.reload);
+
   // `withAnchor` puts the tab's first screen under the route, so Back and the tab stay usable.
   const open = (href: string) => router.navigate(href as Href, { withAnchor: true });
   const openSession = (sessionId: string) => open(`/(app)/workouts/${sessionId}`);
@@ -99,7 +104,10 @@ export default function HomeScreen() {
             onOpenSession={openSession}
           />
           <MealsSection
-            {...diary}
+            data={diary.data}
+            loading={diary.loading}
+            error={diary.error}
+            retry={diary.retry}
             onLogFood={(meal, date) => open(`/(app)/nutrition/lookup?date=${date}&slot=${meal}`)}
             onOpenDiary={() => openNutritionDiary(router, navigation.getParent()?.getState())}
           />
