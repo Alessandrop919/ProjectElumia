@@ -3,7 +3,7 @@
 - **ID:** `TASK-0241`
 - **Tracking Issue:** `#358`
 - **Parent User Story:** `US-0033` (`#342`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0228, TASK-0240`
 - **Size estimate:** `2 files / ~290 lines`
@@ -42,4 +42,4 @@ Build the workout exercise block: set rows, optional RPE, repetition hints, sugg
 
 ## Review
 
-- [ ] Independent review verdict: pending.
+- [x] Independent review verdict: PASS (2 Nice to have, not applied).

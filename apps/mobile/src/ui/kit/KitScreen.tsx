@@ -57,6 +57,11 @@ import {
 } from '@/features/workouts/template-form';
 import { TemplateEditorView } from '@/features/workouts/TemplateEditorView';
 import { TemplateExerciseBlock } from '@/features/workouts/TemplateExerciseBlock';
+import {
+  type EditableExerciseBlock as WorkoutBlock,
+  validateWorkout,
+} from '@/features/workouts/workout-form';
+import { WorkoutExerciseBlock } from '@/features/workouts/WorkoutExerciseBlock';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { ExerciseTrend, type TrendPoint } from '@/ui/celestial/ExerciseTrend';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
@@ -2278,6 +2283,119 @@ function TemplateEditor() {
   );
 }
 
+const kitSet = (localId: string, values: Partial<WorkoutBlock['sets'][number]>) => ({
+  localId,
+  repsInput: '',
+  weightInput: '',
+  durationInput: '',
+  distanceInput: '',
+  rpeInput: '',
+  ...values,
+});
+
+/** A dumbbell exercise with a hint and a set without weight, then a cardio one with a bad time. */
+const KIT_WORKOUT_BLOCKS: WorkoutBlock[] = [
+  {
+    localId: 'kit-incline',
+    exerciseId: 'incline',
+    exerciseSlug: null,
+    exerciseName: 'Incline dumbbell press',
+    modality: 'strength',
+    muscleGroup: 'chest',
+    equipment: 'dumbbell',
+    showRpe: true,
+    sets: [
+      kitSet('kit-incline-1', { repsInput: '8', weightInput: '24', rpeInput: '8.5' }),
+      kitSet('kit-incline-2', { repsHint: '6-8' }),
+    ],
+  },
+  {
+    localId: 'kit-treadmill',
+    exerciseId: 'treadmill',
+    exerciseSlug: null,
+    exerciseName: 'Treadmill run',
+    modality: 'cardio',
+    muscleGroup: 'cardio',
+    equipment: 'cardio_machine',
+    showRpe: false,
+    sets: [kitSet('kit-treadmill-1', { durationInput: '25', distanceInput: '5' })],
+  },
+];
+
+function WorkoutBlocks() {
+  const [blocks, setBlocks] = useState(KIT_WORKOUT_BLOCKS);
+  const { setErrors } = validateWorkout(
+    {
+      title: 'Push day',
+      dateInput: '',
+      timeInput: '',
+      performedAtTouched: false,
+      durationMinutesInput: '',
+      notes: '',
+      blocks,
+    },
+    'metric',
+  );
+  const update = (id: string, change: (block: WorkoutBlock) => WorkoutBlock) =>
+    setBlocks((prev) => prev.map((block) => (block.localId === id ? change(block) : block)));
+
+  return (
+    <View testID="kit-workout-blocks">
+      {blocks.map((block, index) => (
+        <WorkoutExerciseBlock
+          key={block.localId}
+          block={block}
+          index={index}
+          blockCount={blocks.length}
+          unitSystem="metric"
+          setErrors={setErrors}
+          warnMissingWeight
+          onMove={(direction) =>
+            setBlocks((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(index, 1);
+              next.splice(index + direction, 0, moved);
+              return next;
+            })
+          }
+          onRemove={() =>
+            setBlocks((prev) => prev.filter((item) => item.localId !== block.localId))
+          }
+          onToggleRpe={() =>
+            update(block.localId, (item) => ({ ...item, showRpe: !item.showRpe }))
+          }
+          onAddSet={() =>
+            update(block.localId, (item) => ({
+              ...item,
+              sets: [
+                ...item.sets,
+                {
+                  ...item.sets[item.sets.length - 1],
+                  localId: `${item.localId}-${Date.now()}`,
+                },
+              ],
+            }))
+          }
+          onRemoveSet={(setId) =>
+            update(block.localId, (item) => ({
+              ...item,
+              sets: item.sets.filter((set) => set.localId !== setId),
+            }))
+          }
+          onChangeSet={(setId, field, value) =>
+            update(block.localId, (item) => ({
+              ...item,
+              sets: item.sets.map((set) =>
+                set.localId === setId ? { ...set, [field]: value } : set,
+              ),
+            }))
+          }
+        />
+      ))}
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -2545,6 +2663,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Template exercise block',
     description: 'The target sets of one exercise in the template editor. Here it saves nothing.',
     Body: TemplateBlocks,
+  },
+  {
+    title: 'Workout exercise block',
+    description: 'The sets of one exercise in the logger, with optional RPE. Here it saves nothing.',
+    Body: WorkoutBlocks,
   },
 ];
 
