@@ -3,7 +3,7 @@
 - **ID:** `TASK-0221`
 - **Tracking Issue:** `#332`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0203`
 - **Size estimate:** `2 files / ~230 lines`
@@ -42,4 +42,14 @@ Build the First Light `CustomFoodsView` (`features/nutrition/CustomFoodsView.tsx
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Removed `testID`s: `custom-food-delete-modal` (now `custom-food-delete`), `custom-foods-load-error-message`, `custom-foods-delete-error-{message,dismiss}`.
+
+Deviations to assess:
+
+- A failed delete shows `LoadError` naming the food; "Try again" reopens the confirmation dialog.
+- "Load more" is hidden while the listed results belong to a different search.
+- Kit preview is a toggle inside the "Custom food form" section.
+- Copy and layout changes on rows and buttons; new `custom-foods-count`; new optional props `loadFoods`, `deleteFood`, `onNavigate`.
+- A reload already in flight when a delete succeeds can briefly bring the food back (same as the old panel).
+
+- [x] Independent review verdict: `PASS` (round 2; fixed: 404 on delete, retry reopens the dialog, in-flight guard test, empty state with more pages). `Nice to have`: the count can drop by one too many after a failed delete plus a reload.

@@ -1,11 +1,8 @@
 import { createSavedMeal, createSavedMealFromSlot, getNutritionDiaryDay } from '@elumia/api-client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { ScreenContainer } from '@/components/ScreenContainer';
 import {
   firstRouteParam,
   isMealSlot,
@@ -16,24 +13,30 @@ import {
 import {
   MAX_SAVED_MEAL_ITEMS,
   navigateBackToSavedMeals,
-  SavedMealEditor,
   type SavedMealItemDraft,
   savedMealItemFromDiaryEntry,
-  savedMealScreenHeaderStyles,
+  SavedMealEditorView,
   type SavedMealSubmitPayload,
   useSavedMealDiscardGuard,
-} from '@/features/nutrition/SavedMealEditor';
+} from '@/features/nutrition/SavedMealEditorView';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load diary slot entries. Check your connection and try again.';
 const SAVE_ERROR = 'Unable to create saved meal. Check your connection and try again.';
 const INVALID_PARAMS_ERROR = 'Invalid diary slot parameters.';
 
+// First Light create and slot-capture screen for saved meals: US-0032 AC-8, AC-10, AC-11.
 export default function NewSavedMealScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const params = useLocalSearchParams<{
     from_date?: string | string[];
     from_slot?: string | string[];
@@ -44,14 +47,13 @@ export default function NewSavedMealScreen() {
   const hasFromParams = Boolean(fromDate || rawSlot);
   const validFromParams = isValidIsoDate(fromDate) && isMealSlot(rawSlot);
   const fromSlot: MealSlot | null = isMealSlot(rawSlot) ? rawSlot : null;
+  const invalidParams = hasFromParams && !validFromParams;
 
   const [capturedItems, setCapturedItems] = useState<SavedMealItemDraft[] | null>(
     hasFromParams ? null : [],
   );
   const [loading, setLoading] = useState(validFromParams);
-  const [loadError, setLoadError] = useState<string | null>(
-    hasFromParams && !validFromParams ? INVALID_PARAMS_ERROR : null,
-  );
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
 
   const loadSlotEntries = useCallback(
@@ -145,77 +147,66 @@ export default function NewSavedMealScreen() {
   };
 
   return (
-    <ScreenContainer centered={false} testID="saved-meal-new-screen">
+    <Screen testID="saved-meal-new-screen">
       {discardModal}
 
-      <View style={savedMealScreenHeaderStyles.header}>
-        <Button
-          label="← Back"
-          variant="ghost"
-          size="sm"
+      <View style={styles.header}>
+        <IconButton
           testID="saved-meal-back-button"
+          icon="back"
+          label="Back to saved meals"
           onPress={requestLeave}
         />
-        <View style={savedMealScreenHeaderStyles.titleBlock}>
-          <Text style={[savedMealScreenHeaderStyles.kicker, { color: colors.inkMuted }]}>
-            {validFromParams ? 'NUTRITION // CAPTURE SLOT' : 'NUTRITION // SAVED MEALS'}
-          </Text>
-          <Text
-            accessibilityRole="header"
-            style={[savedMealScreenHeaderStyles.title, { color: colors.inkPrimary }]}
-          >
-            {validFromParams ? 'Save Slot as Meal' : 'New Saved Meal'}
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+        >
+          {validFromParams ? 'Save Slot as Meal' : 'New Saved Meal'}
+        </Text>
       </View>
 
-      {loadError ? (
-        <ErrorBanner
-          message={loadError}
-          onRetry={validFromParams ? retryLoad : undefined}
+      {/* Bad params cannot be retried, so they get a message without `LoadError`'s button. */}
+      {invalidParams ? (
+        <Text
+          accessibilityRole="alert"
           testID="saved-meal-load-error"
-        />
-      ) : null}
+          style={[TYPE_ROLES.body, { color: palette.ink }]}
+        >
+          {INVALID_PARAMS_ERROR}
+        </Text>
+      ) : (
+        <LoadError testID="saved-meal-load-error" message={loadError} onRetry={retryLoad} />
+      )}
 
       {loading && capturedItems === null ? (
         loadError ? null : (
-          <View style={savedMealScreenHeaderStyles.loadingRow} testID="saved-meal-new-loading">
-            <ActivityIndicator size="small" color={colors.brandAmber} />
-            <Text style={[savedMealScreenHeaderStyles.hintText, { color: colors.inkSecondary }]}>
-              LOADING DIARY SLOT...
-            </Text>
-          </View>
+          <SkeletonGroup
+            testID="saved-meal-new-loading"
+            label="Loading diary slot"
+            style={styles.skeleton}
+          >
+            <Skeleton width="80%" height={20} />
+            <Skeleton height={76} />
+            <Skeleton height={76} />
+          </SkeletonGroup>
         )
       ) : capturedItems !== null ? (
         <>
           {validFromParams && fromSlot ? (
-            <View
+            <Text
               testID="saved-meal-capture-banner"
-              style={[
-                styles.captureBanner,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.hairline,
-                  borderLeftColor: colors.brandAmber,
-                },
-              ]}
+              style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}
             >
-              <Text style={[styles.captureCode, { color: colors.brandAmber }]}>
-                [SOURCE // DIARY SLOT]
-              </Text>
-              <Text style={[styles.captureText, { color: colors.inkSecondary }]}>
-                {capturedItems.length > 0
-                  ? `Pre-filled from ${MEAL_SLOT_LABELS[fromSlot]} · ${fromDate} (${capturedItems.length} ${
-                      capturedItems.length === 1 ? 'item' : 'items'
-                    }). Source diary entries remain unchanged.`
-                  : `${MEAL_SLOT_LABELS[fromSlot]} · ${fromDate} has no entries yet. Add foods below to create a saved meal.`}
-              </Text>
-            </View>
+              {capturedItems.length > 0
+                ? `Pre-filled from ${MEAL_SLOT_LABELS[fromSlot]} · ${fromDate} (${capturedItems.length} ${
+                    capturedItems.length === 1 ? 'item' : 'items'
+                  }). Source diary entries remain unchanged.`
+                : `${MEAL_SLOT_LABELS[fromSlot]} · ${fromDate} has no entries yet. Add foods below to create a saved meal.`}
+            </Text>
           ) : null}
 
-          <SavedMealEditor
+          <SavedMealEditorView
             key={validFromParams ? `${fromDate}:${rawSlot}:${capturedItems.length}` : 'blank'}
-            mode="create"
             initialItems={capturedItems}
             submitLabel="Create Meal"
             saveErrorFallback={SAVE_ERROR}
@@ -226,28 +217,21 @@ export default function NewSavedMealScreen() {
           />
         </>
       ) : null}
-    </ScreenContainer>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  captureBanner: {
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderRadius: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
   },
-  captureCode: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 11,
-    lineHeight: 15,
-    ...TABULAR_NUMS,
+  title: {
+    flex: 1,
+    flexShrink: 1,
   },
-  captureText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
+  skeleton: {
+    gap: SPACING.lg,
   },
 });

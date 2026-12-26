@@ -24,6 +24,9 @@ import {
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
 import { CustomFoodFormView } from '@/features/nutrition/CustomFoodFormView';
+import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
+import { DiaryView } from '@/features/nutrition/DiaryView';
+import { EditDiaryEntrySheet } from '@/features/nutrition/EditDiaryEntrySheet';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
@@ -33,6 +36,7 @@ import {
 } from '@/features/nutrition/SavedMealEditorView';
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { SavedMealItemsSection } from '@/features/nutrition/SavedMealItemsSection';
+import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { TargetsFormSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { type DaysData, DaysSection } from '@/features/observatory/DaysSection';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
@@ -1499,7 +1503,78 @@ function LogFood() {
         // The kit logs nothing over the network.
         onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
       />
+      {/* No sections of their own: they share the diary logging one. */}
+      <EditDiaryEntry />
+      <Diary />
     </View>
+  );
+}
+
+function EditDiaryEntry() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
+  return (
+    <>
+      <Button
+        testID="kit-edit-diary-entry-open"
+        variant="secondary"
+        label="Open edit entry"
+        onPress={() => setOpen(true)}
+      />
+      <EditDiaryEntrySheet
+        visible={open}
+        entry={KIT_LOG_FOOD_ENTRY}
+        onClose={close}
+        onSaved={close}
+        onDeleted={close}
+        onRestored={() => {}}
+        // The kit saves, deletes, and restores nothing over the network.
+        onSubmit={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
+        onDelete={async () => ({ response: { ok: true, status: 204 } })}
+        onRestore={async () => ({ data: KIT_LOG_FOOD_ENTRY })}
+      />
+    </>
+  );
+}
+
+// The kit loads and changes nothing over the network. Stable, so the view does not reload forever.
+const loadKitDiaryDay = async (date = '2026-12-25') => ({
+  data: {
+    ...makeKitAppliedDay(date, 'breakfast'),
+    targets_configured: true,
+    targets: DAY_SUMMARY.targets,
+  },
+});
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function Diary() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        testID="kit-diary-view-toggle"
+        variant="secondary"
+        label={open ? 'Hide diary view' : 'Show diary view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <DiaryView
+            loadDay={loadKitDiaryDay}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+            onApplyMeal={(_date, slot) => showToast({ message: `Applies a meal to ${slot}` })}
+            entryRequests={{
+              onSubmit: async () => ({ data: KIT_LOG_FOOD_ENTRY }),
+              onDelete: async () => ({ response: { ok: true, status: 204 } }),
+              onRestore: async () => ({ data: KIT_LOG_FOOD_ENTRY }),
+            }}
+          />
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -1543,6 +1618,46 @@ function makeKitAppliedDay(date: string, targetSlot: MealSlot): NutritionDiaryDa
   };
 }
 
+// The kit loads nothing over the network. Stable, so the view does not reload forever.
+const loadKitSavedMeals = async () => ({ data: [KIT_SAVED_MEAL] });
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function SavedMeals() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+  const [targeted, setTargeted] = useState(true);
+
+  return (
+    <>
+      <Button
+        testID="kit-saved-meals-view-toggle"
+        variant="secondary"
+        label={open ? 'Hide saved meals view' : 'Show saved meals view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <SavedMealsView
+            activeDate="2026-12-25"
+            applySlot={targeted ? 'dinner' : undefined}
+            onClearApplyTarget={() => setTargeted(false)}
+            onApplied={(date) => showToast({ message: `Opens the diary of ${date}` })}
+            loadMeals={loadKitSavedMeals}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+            // The kit applies and undoes nothing over the network.
+            applyRequests={{
+              onSubmit: async (_mealId, body) => ({
+                data: makeKitAppliedDay(body.entry_date, body.meal_slot),
+              }),
+              onUndoDelete: async () => ({ response: { ok: true, status: 204 } }),
+            }}
+          />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 function ApplySavedMeal() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -1568,6 +1683,8 @@ function ApplySavedMeal() {
         })}
         onUndoDelete={async () => ({ response: { ok: true, status: 204 } })}
       />
+      {/* No section of its own: it shares the apply one. */}
+      <SavedMeals />
     </View>
   );
 }
@@ -1763,27 +1880,69 @@ function FoodLookup() {
   );
 }
 
+// The kit loads nothing over the network. Stable, so the view does not reload forever.
+const loadKitCustomFoodsPage = async () => ({
+  data: {
+    items: [...KIT_CUSTOM_FOODS],
+    total: KIT_CUSTOM_FOODS.length,
+    limit: 100,
+    offset: 0,
+    has_more: false,
+  },
+});
+
+/** Closed until asked for, so its headings stay out of the kit page. */
+function CustomFoods() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-custom-foods-view-toggle"
+        variant="secondary"
+        label={open ? 'Hide custom foods view' : 'Show custom foods view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? (
+        <View style={styles.fullWidth}>
+          <CustomFoodsView
+            loadFoods={loadKitCustomFoodsPage}
+            // The kit deletes nothing over the network.
+            deleteFood={async () => ({ response: { ok: true, status: 204 } })}
+            onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function CustomFoodForm() {
   const showToast = useToast();
 
   return (
-    <CustomFoodFormView
-      submitLabel="Create Food"
-      saveErrorFallback="Unable to create custom food. Check your connection and try again."
-      // The kit saves nothing over the network.
-      onSubmit={async (body) => ({
-        data: {
-          ...body,
-          brand: body.brand ?? null,
-          barcode: body.barcode ?? null,
-          id: 'kit-food',
-          created_at: '2026-12-25T08:00:00Z',
-          updated_at: '2026-12-25T08:00:00Z',
-        },
-      })}
-      onCancel={() => showToast({ message: 'Returns to Foods' })}
-      onSuccess={(food) => showToast({ message: `${food.name} saved` })}
-    />
+    <View style={styles.roles}>
+      <CustomFoodFormView
+        submitLabel="Create Food"
+        saveErrorFallback="Unable to create custom food. Check your connection and try again."
+        // The kit saves nothing over the network.
+        onSubmit={async (body) => ({
+          data: {
+            ...body,
+            brand: body.brand ?? null,
+            barcode: body.barcode ?? null,
+            id: 'kit-food',
+            created_at: '2026-12-25T08:00:00Z',
+            updated_at: '2026-12-25T08:00:00Z',
+          },
+        })}
+        onCancel={() => showToast({ message: 'Returns to Foods' })}
+        onSuccess={(food) => showToast({ message: `${food.name} saved` })}
+      />
+      {/* No section of its own: it shares the custom food one. */}
+      <CustomFoods />
+    </View>
   );
 }
 
@@ -1995,12 +2154,13 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Log food',
-    description: 'The sheet for logging a food into a meal slot. Here it saves nothing.',
+    description: 'The diary day, and the sheets to log and edit a food. Here they save nothing.',
     Body: LogFood,
   },
   {
     title: 'Apply saved meal',
-    description: 'The sheet for applying a saved meal to a date and slot. Here it saves nothing.',
+    description:
+      'The sheet for applying a saved meal, and the saved meals list. Here they save nothing.',
     Body: ApplySavedMeal,
   },
   {
@@ -2011,7 +2171,7 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Custom food form',
-    description: 'The fields of a private food, per 100 g. Here it saves nothing.',
+    description: 'The fields of a private food, per 100 g, and the list. Here they save nothing.',
     Body: CustomFoodForm,
   },
   {
@@ -2179,6 +2339,9 @@ const styles = StyleSheet.create({
   skeletonLines: {
     flex: 1,
     gap: SPACING.md,
+  },
+  fullWidth: {
+    width: '100%',
   },
   roles: {
     gap: SPACING.lg,

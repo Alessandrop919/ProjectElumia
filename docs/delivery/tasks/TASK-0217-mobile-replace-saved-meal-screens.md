@@ -3,7 +3,7 @@
 - **ID:** `TASK-0217`
 - **Tracking Issue:** `#328`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0206`, `TASK-0216`
 - **Size estimate:** `4 files / ~290 lines`
@@ -42,4 +42,13 @@ Replace `saved-meals/new.tsx` and `saved-meals/[id].tsx` with First Light `Scree
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Removed `testID`s: `saved-meal-delete-modal` is now `saved-meal-delete`; `saved-meal-actions-card` and `saved-meal-delete-error-{message,dismiss}` no longer exist.
+
+Deviations to assess:
+
+- Invalid `from_date`/`from_slot` renders a plain alert text (`saved-meal-load-error`), not `LoadError`.
+- "Try again" on a failed delete reopens the confirmation dialog.
+- Apply from the detail screen returns to the diary; `Undo` on the toast deletes the entries but the diary reloads only on focus or date change.
+- Apply with unsaved edits applies the stored meal and leaves without the discard dialog (same as before this task).
+
+- [x] Independent review verdict: `PASS` (no Must fix). `Should fix` (stale diary after `Undo`) tracked in `TASK-0222`; `Nice to have`: disable `Apply` while there are unsaved edits.

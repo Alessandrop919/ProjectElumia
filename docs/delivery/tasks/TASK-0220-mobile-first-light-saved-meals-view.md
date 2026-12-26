@@ -3,7 +3,7 @@
 - **ID:** `TASK-0220`
 - **Tracking Issue:** `#331`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0206`
 - **Size estimate:** `2 files / ~200 lines`
@@ -42,4 +42,12 @@ Build the First Light `SavedMealsView` (`features/nutrition/SavedMealsView.tsx`)
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+Removed `testID`s: `saved-meal-card-{id}-code`, `saved-meal-card-{id}-telemetry`, `saved-meals-load-error-message` (now `saved-meals-load-error`).
+
+Deviations to assess:
+
+- Kit preview is a toggle inside the "Apply saved meal" section.
+- Copy changed (button and heading texts, empty state, removed hint); the separate per-meal kcal figure is gone because the macro line shows kcal.
+- New optional props `onUndone`, `loadMeals`, `onNavigate`, `applyRequests`.
+
+- [x] Independent review verdict: `PASS`. `Nice to have`: in the kit preview the `onApplied` toast is replaced at once by the apply toast.
