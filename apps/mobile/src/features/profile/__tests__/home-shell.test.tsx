@@ -495,6 +495,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
     it.each([
       [['(app)', 'home'], true],
       [['(app)', 'home', 'weekly-briefing'], true],
+      [['(app)', 'nutrition'], true],
       [['(app)', 'workouts'], false],
       [['(app)', 'profile'], false],
     ])('on %j sets the dock sky to %s', async (segments, sky) => {
@@ -866,7 +867,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
 
       expect(screen.getByTestId('nutrition-view-diary').props.accessibilityState).toMatchObject({
-        selected: true,
+        checked: true,
       });
       expect(screen.getByTestId('nutrition-panel-diary')).toBeTruthy();
 
@@ -887,7 +888,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
 
       expect(screen.getByTestId('nutrition-view-foods').props.accessibilityState).toMatchObject({
-        selected: true,
+        checked: true,
       });
       expect(screen.getByTestId('nutrition-panel-foods')).toBeTruthy();
     });

@@ -1,14 +1,18 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { SegmentedControl } from '@/components/SegmentedControl';
-import { CustomFoodsPanel } from '@/features/nutrition/CustomFoodsPanel';
-import { DiaryPanel } from '@/features/nutrition/DiaryPanel';
+import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
+import { useDiaryChanges } from '@/features/nutrition/diary-changes';
+import { DiaryView } from '@/features/nutrition/DiaryView';
 import { isMealSlot, isValidIsoDate } from '@/features/nutrition/formatting';
-import { SavedMealsPanel } from '@/features/nutrition/SavedMealsPanel';
+import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { Button } from '@/ui/primitives/Button';
+import { SegmentedControl } from '@/ui/primitives/SegmentedControl';
+import { Screen } from '@/ui/shell/Screen';
+import { MIN_TOUCH_TARGET, SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 type NutritionView = 'diary' | 'meals' | 'foods';
 
@@ -20,7 +24,7 @@ const VIEW_OPTIONS = [
 
 export default function NutritionScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   // Route parameter, not state: this screen stays mounted and cross-tab links must reset it.
   const params = useLocalSearchParams<{
     view?: string;
@@ -34,70 +38,80 @@ export default function NutritionScreen() {
   const applyDate =
     params.apply_date && isValidIsoDate(params.apply_date) ? params.apply_date : undefined;
   const applySlot = isMealSlot(params.apply_slot) ? params.apply_slot : undefined;
+  // The diary stays mounted behind the other views, so applying a meal must reload it.
+  const [diaryReloadKey, setDiaryReloadKey] = useState(0);
+  const reloadDiary = useCallback(() => setDiaryReloadKey((key) => key + 1), []);
+  useDiaryChanges(reloadDiary);
 
   return (
-    <ScreenContainer centered={false} testID="nutrition-screen">
-      <View style={styles.header}>
-        <View style={styles.titleBlock}>
-          <Text style={[styles.kicker, { color: colors.inkMuted }]}>
-            PRECISION LOG // NUTRITION
-          </Text>
-          <Text accessibilityRole="header" style={[styles.title, { color: colors.inkPrimary }]}>
-            Nutrition
-          </Text>
-        </View>
-      </View>
+    // Outside `Screen`, so a view switch keeps its day and a late Undo still reaches it.
+    <DiaryView
+      initialDate={params.date}
+      onDateChange={(nextDate) => router.setParams({ date: nextDate })}
+      reloadKey={diaryReloadKey}
+    >
+      {({ main, side }) => (
+        <Screen testID="nutrition-screen" side={view === 'diary' ? side : undefined}>
+          <View style={styles.header}>
+            <Text
+              accessibilityRole="header"
+              style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+            >
+              Nutrition
+            </Text>
+            {view === 'diary' ? (
+              <Button
+                testID="diary-targets-button"
+                variant="secondary"
+                size="sm"
+                label="Targets"
+                onPress={() => router.push('/(app)/nutrition/targets' as Href)}
+              />
+            ) : null}
+          </View>
 
-      <SegmentedControl<NutritionView>
-        accessibilityLabel="Nutrition view"
-        value={view}
-        onChange={(next) => {
-          if (params.apply_date || params.apply_slot) {
-            router.setParams({
-              view: next,
-              apply_date: undefined,
-              apply_slot: undefined,
-            });
-          } else {
-            router.setParams({ view: next });
-          }
-        }}
-        options={VIEW_OPTIONS}
-        testID="nutrition-view"
-      />
+          <SegmentedControl<NutritionView>
+            testID="nutrition-view"
+            label="Nutrition view"
+            value={view}
+            options={VIEW_OPTIONS}
+            onChange={(next) => {
+              // A write whose response was lost reports nothing, so coming back reads the day again.
+              if (next === 'diary' && view !== 'diary') {
+                reloadDiary();
+              }
+              if (params.apply_date || params.apply_slot) {
+                router.setParams({ view: next, apply_date: undefined, apply_slot: undefined });
+              } else {
+                router.setParams({ view: next });
+              }
+            }}
+          />
 
-      {view === 'diary' ? (
-        <DiaryPanel
-          initialDate={params.date}
-          onDateChange={(nextDate) => router.setParams({ date: nextDate })}
-          onApplyMeal={(nextApplyDate, nextApplySlot) =>
-            router.setParams({ view: 'meals', apply_date: nextApplyDate, apply_slot: nextApplySlot })
-          }
-        />
-      ) : view === 'meals' ? (
-        <SavedMealsPanel
-          activeDate={activeDate}
-          applyDate={applyDate}
-          applySlot={applySlot}
-          onClearApplyTarget={() =>
-            router.setParams({
-              apply_date: undefined,
-              apply_slot: undefined,
-            })
-          }
-          onApplied={(appliedDate) =>
-            router.setParams({
-              view: 'diary',
-              date: appliedDate,
-              apply_date: undefined,
-              apply_slot: undefined,
-            })
-          }
-        />
-      ) : (
-        <CustomFoodsPanel />
+          {view === 'diary' ? (
+            main
+          ) : view === 'meals' ? (
+            <SavedMealsView
+              activeDate={activeDate}
+              applyDate={applyDate}
+              applySlot={applySlot}
+              onApplied={(appliedDate) => {
+                reloadDiary();
+                router.setParams({
+                  view: 'diary',
+                  date: appliedDate,
+                  apply_date: undefined,
+                  apply_slot: undefined,
+                });
+              }}
+              onUndone={reloadDiary}
+            />
+          ) : (
+            <CustomFoodsView />
+          )}
+        </Screen>
       )}
-    </ScreenContainer>
+    </DiaryView>
   );
 }
 
@@ -106,22 +120,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
-  },
-  titleBlock: {
-    flexGrow: 1,
-    gap: 2,
-  },
-  kicker: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 10,
-    lineHeight: 14,
-    letterSpacing: 0.7,
-    ...TABULAR_NUMS,
+    gap: SPACING.md,
+    // The same height with and without the button, so the control below does not move.
+    minHeight: MIN_TOUCH_TARGET,
   },
   title: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 22,
-    lineHeight: 28,
+    flexGrow: 1,
+    flexShrink: 1,
   },
 });

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0222`
 - **Tracking Issue:** `#333`
 - **Parent User Story:** `US-0032` (`pending`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0219`, `TASK-0220`, `TASK-0221`
 - **Size estimate:** `3 files / ~210 lines`
@@ -42,4 +42,10 @@ Replace `app/(app)/nutrition/index.tsx` and `app/(app)/nutrition/_layout.tsx` wi
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; fixed: stale diary after returning to the Diary view).
+
+### Deviations to assess
+
+- Files outside File Scope: new `features/nutrition/diary-changes.ts`; `app/(app)/nutrition/saved-meals/[id].tsx` (passes `onUndone`); `features/profile/__tests__/home-shell.test.tsx`; `features/nutrition/__tests__/saved-meal-editor.test.tsx`.
+- Execution Plan step 1: the header has no `New meal` / `New food` action; `SavedMealsView` and `CustomFoodsView` render their own create buttons.
+- Verification: the four legacy panel files under `features/nutrition/` still import legacy modules until `TASK-0225` deletes them.
