@@ -336,7 +336,35 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
   });
 
   describe('/signup, /forgot-password, and /verify-email screens', () => {
-    it('renders Design System primitives and preserves signup, recovery, and email resend flows', async () => {
+    it('resends to a typed address and goes back to Sign in', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      (supabase.auth.resend as jest.Mock).mockResolvedValueOnce({ error: null });
+
+      await render(
+        <TestProviders>
+          <VerifyEmailScreen />
+        </TestProviders>,
+      );
+
+      await fireEvent.changeText(screen.getByTestId('verify-email-input'), 'grace@example.com');
+      await fireEvent.press(screen.getByTestId('verify-email-resend-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('verify-email-resend-success')).toHaveTextContent(
+          'Verification email sent to grace@example.com.',
+        );
+      });
+      expect(supabase.auth.resend).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'grace@example.com' }),
+      );
+
+      await fireEvent.press(screen.getByTestId('verify-email-signin-button'));
+      expect(mockReplace).toHaveBeenCalledWith('/(auth)/login');
+    });
+
+    it('preserves signup, recovery, and email resend flows', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: null },
         error: null,
@@ -394,10 +422,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
           <VerifyEmailScreen />
         </TestProviders>,
       );
-      expect(screen.getByTestId('verify-email-logo')).toBeTruthy();
-      expect(screen.getByTestId('verify-email-card-code').props.children).toBe(
-        'AUTH.05 // VERIFICATION',
-      );
+      expect(screen.getByRole('header', { name: 'Verify your email' })).toBeOnTheScreen();
       expect(screen.getByTestId('verify-email-address').props.children).toBe('ada@example.com');
       await fireEvent.press(screen.getByTestId('verify-email-resend-button'));
       await waitFor(() => {
