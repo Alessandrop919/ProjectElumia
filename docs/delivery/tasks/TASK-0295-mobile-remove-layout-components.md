@@ -3,7 +3,7 @@
 - **ID:** `TASK-0295`
 - **Tracking Issue:** `#427`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0294`
 - **Size estimate:** `5 files / ~20 lines`
@@ -41,4 +41,4 @@ Delete the old `ObservatoryCard`, `ScreenContainer`, `Button`, and `ElumiaLogo`,
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.
