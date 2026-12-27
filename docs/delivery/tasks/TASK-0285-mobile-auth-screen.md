@@ -3,7 +3,7 @@
 - **ID:** `TASK-0285`
 - **Tracking Issue:** `#417`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0284`
 - **Size estimate:** `2 files / ~90 lines`
@@ -41,4 +41,4 @@ Add the shared layout of the access screens: `Screen` with logo, title, sentence
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (round 2; added a case for wide-window centering).

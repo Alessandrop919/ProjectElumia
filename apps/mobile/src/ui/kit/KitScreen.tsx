@@ -19,6 +19,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { ImportStatus } from '@/features/health/ImportStatus';
 import type { ImportState } from '@/features/health/useSamsungImport';
 import { DaySection } from '@/features/home/DaySection';
@@ -934,6 +935,28 @@ function Moons() {
           <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+function Crescent() {
+  return <MoonPhase testID="kit-crescent" score={14} size={200} decorative />;
+}
+
+function AuthScreenSample() {
+  const { derived } = useTheme().firstLight;
+
+  return (
+    // A fixed height, as for the screen sample.
+    <View style={[styles.authSample, { borderColor: derived.lineStrong }]}>
+      <AuthScreen
+        testID="kit-auth"
+        title="Sign in"
+        sentence="Access your Elumia account."
+        art={<Crescent />}
+      >
+        <Button label="Sign in" size="lg" onPress={noop} />
+      </AuthScreen>
     </View>
   );
 }
@@ -3165,6 +3188,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     Body: Moons,
   },
   {
+    title: 'Access screen',
+    description:
+      'Logo, drawing, title, and sentence on a screen centered from 960px. The crescent is decorative.',
+    Body: AuthScreenSample,
+  },
+  {
     title: 'Empty state',
     description: 'An orrery with no planets yet. Says what is missing and how to add it.',
     Body: Empty,
@@ -3444,6 +3473,12 @@ const styles = StyleSheet.create({
   },
   screenSample: {
     height: 264,
+    overflow: 'hidden',
+    borderRadius: RADIUS.card,
+    borderWidth: LINE_WIDTH,
+  },
+  authSample: {
+    height: 560,
     overflow: 'hidden',
     borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
