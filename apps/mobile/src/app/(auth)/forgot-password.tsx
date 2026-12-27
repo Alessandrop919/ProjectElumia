@@ -1,23 +1,20 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { TelemetryTag } from '@/components/TelemetryTag';
+import { AuthNote, AuthScreen } from '@/features/auth/AuthScreen';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/ui/primitives/Button';
+import { FormError } from '@/ui/primitives/FormError';
+import { TextField } from '@/ui/primitives/TextField';
+import { TextLink } from '@/ui/primitives/TextLink';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 export default function ForgotPasswordScreen() {
-  const { colors, resolvedScheme } = useTheme();
-  const isDark = resolvedScheme === 'dark';
-  const linkColor = isDark ? colors.brandAmber : colors.accentPrimary;
+  const { palette } = useTheme().firstLight;
 
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -59,97 +56,59 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <ScreenContainer
-      header={<ElumiaLogo size={32} testID="forgot-password-logo" />}
+    <AuthScreen
       title="Reset password"
-      subtitle="Enter your account email and we will send you a password reset link. Open the link on this same device."
+      sentence="Enter your account email and we will send you a password reset link. Open the link on this same device."
       testID="forgot-password-screen"
     >
-      <ObservatoryCard
-        code="AUTH.03 // RECOVERY"
-        telemetry="SAME-DEVICE PKCE"
-        testID="forgot-password-card"
-      >
-        <ErrorBanner message={bannerError} testID="forgot-password-error-banner" />
+      {submittedEmail ? (
+        <AuthNote testID="forgot-password-success">
+          <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>
+            If an account exists for {submittedEmail}, a password reset link has been sent. Open the
+            link on this same device or browser to set a new password.
+          </Text>
+        </AuthNote>
+      ) : null}
 
-        {submittedEmail ? (
-          <View
-            style={[
-              styles.successBox,
-              {
-                backgroundColor: colors.brandAmberTint,
-                borderColor: colors.hairline,
-                borderLeftColor: colors.brandAmber,
-              },
-            ]}
-            testID="forgot-password-success"
-          >
-            <TelemetryTag label="dispatch" value="sent" tone="amber" />
-            <Text style={[styles.successText, { color: colors.inkPrimary }]}>
-              If an account exists for {submittedEmail}, a password reset link has been sent. Open
-              the link on this same device or browser to set a new password.
-            </Text>
-          </View>
-        ) : null}
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
+        error={emailError}
+        editable={!submitting}
+        returnKeyType="done"
+        onSubmitEditing={() => void handleSubmit()}
+        testID="forgot-password-email-input"
+      />
 
-        <FormField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          error={emailError}
-          editable={!submitting}
-          returnKeyType="done"
-          onSubmitEditing={() => void handleSubmit()}
-          testID="forgot-password-email-input"
-        />
+      <FormError message={bannerError} testID="forgot-password-error-banner" />
 
-        <Button
-          label={submitting ? 'Sending link...' : 'Send reset link'}
-          variant="primary"
-          family="wireframe"
-          loading={submitting}
-          disabled={submitting}
-          testID="forgot-password-submit-button"
-          onPress={() => void handleSubmit()}
-        />
+      <Button
+        label="Send reset link"
+        loading={submitting}
+        style={styles.main}
+        testID="forgot-password-submit-button"
+        onPress={() => void handleSubmit()}
+      />
 
-        <View style={styles.footer}>
-          <Link href="/(auth)/login" asChild>
-            <Pressable accessibilityRole="link" testID="forgot-password-back-link">
-              <Text style={[styles.linkText, { color: linkColor }]}>Back to Sign in</Text>
-            </Pressable>
-          </Link>
-        </View>
-      </ObservatoryCard>
-    </ScreenContainer>
+      <View style={styles.footer}>
+        <Link href="/(auth)/login" asChild>
+          <TextLink label="Back to Sign in" testID="forgot-password-back-link" />
+        </Link>
+      </View>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  successBox: {
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderRadius: 2,
-    padding: 12,
-    gap: 8,
-  },
-  successText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
+  main: {
+    marginTop: SPACING.sm,
   },
   footer: {
     alignItems: 'center',
-    paddingTop: 4,
-  },
-  linkText: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 13,
-    lineHeight: 18,
-    ...TABULAR_NUMS,
   },
 });

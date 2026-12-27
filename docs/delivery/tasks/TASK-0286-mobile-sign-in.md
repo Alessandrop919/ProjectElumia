@@ -3,7 +3,7 @@
 - **ID:** `TASK-0286`
 - **Tracking Issue:** `#418`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0283, TASK-0284, TASK-0285`
 - **Size estimate:** `1 file / ~140 lines`
@@ -41,4 +41,4 @@ Replace `Sign in`, with the decorative crescent (AC-1, AC-7, AC-9).
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.

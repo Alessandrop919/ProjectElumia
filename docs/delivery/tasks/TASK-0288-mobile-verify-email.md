@@ -3,7 +3,7 @@
 - **ID:** `TASK-0288`
 - **Tracking Issue:** `#420`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0285`
 - **Size estimate:** `1 file / ~140 lines`
@@ -41,4 +41,4 @@ Replace `Verify your email` (AC-2, AC-7, AC-9).
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (round 2; typed-address test added; `AuthNote` in `AuthScreen.tsx` is outside File Scope).

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0287`
 - **Tracking Issue:** `#419`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0283, TASK-0285`
 - **Size estimate:** `1 file / ~130 lines`
@@ -41,4 +41,4 @@ Replace `Create account` (AC-2, AC-7, AC-9).
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.
