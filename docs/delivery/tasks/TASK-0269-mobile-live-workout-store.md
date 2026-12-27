@@ -3,7 +3,7 @@
 - **ID:** `TASK-0269`
 - **Tracking Issue:** `#397`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0268`
 - **Size estimate:** `2 files / ~190 lines`
@@ -30,7 +30,7 @@ Add a store with one workout for one user: read at start, write on every change,
 
 - Web uses `localStorage`; native uses `File` with `textSync` and `writeSync` in the cache folder (Approved Decision 1), already installed. `SecureStore` is not used because of its 2048 byte limit.
 - A failed write never stops the workout: it stays in memory. No value is ever logged.
-- `signOutLocal` deletes the workout. The `401` path does not (Approved Decision 5).
+- `signOutLocal` deletes the workout, including the sign-outs of the password reset screen. The `401` path does not (Approved Decision 5).
 - `start` reads the storage again first, so a second web tab does not replace a workout. `shortcut:` two tabs changing the same workout keep the last write; add a `storage` listener if this is reported.
 - One `expo-file-system` mock in `jest.setup.ts` covers the tests that render `AuthProvider`.
 
@@ -51,4 +51,4 @@ Add a store with one workout for one user: read at start, write on every change,
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; round 1 Must fix on native cache clearing and two Nice to have resolved. AC-11 amended by the user on 2026-12-27: the password reset screen sign-outs also delete the workout).

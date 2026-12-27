@@ -55,7 +55,7 @@ Notes (optional)
 8. **AC-8 (Finish):** Given at least one completed set, when the user finishes, then only completed sets are sent, renumbered in order, with `performed_at` equal to the start time and `duration_seconds` equal to the elapsed time, up to `86400`. Exercises without a completed set are left out. The request includes `template_id` when the workout came from a template, and the notes if there are any. The title is the template name, or `Workout` for an empty one, and can be edited. If open sets remain, the button states how many sets will be saved. A completed set with an invalid value blocks the save and shows its error.
 9. **AC-9 (Failed save):** Given a failed save, when the error is shown, then every set is kept and the user can retry. The elapsed time stays at the first `Finish`, unless a set is changed afterwards. Two quick presses send one request. If the reply was lost, the retry first looks for a session with the same start time and updates it, so the workout is not saved twice.
 10. **AC-10 (Discard):** Given a workout in progress, when the user discards it, then a confirmation is required.
-11. **AC-11 (Restart):** Given a workout in progress, when the app is closed and opened again on the same device by the same user, then the workout is restored. It is removed after saving, discarding, or choosing `Sign out`, and when another user signs in. A session that expires does not remove it.
+11. **AC-11 (Restart):** Given a workout in progress, when the app is closed and opened again on the same device by the same user, then the workout is restored. It is removed after saving, discarding, choosing `Sign out`, or leaving the password reset screen (which signs out), and when another user signs in. A session that expires does not remove it.
 12. **AC-12 (Regression):** `workouts/new` stays the form for logging a past workout by hand. Editing and duplicating are unchanged. Starting a template keeps its rules (repetition hints, suggested weights, missing-weight warning) and the notes field; date, time, and duration are measured and can be corrected later with `Edit`. Existing `testID` values are kept on elements that still exist.
 13. **AC-13 (Units):** Given a workout in progress, when the user changes the unit system, then the workout keeps the unit it started with, and the saved values in `kg` and `km` are correct.
 14. **AC-14 (Accessibility):** Targets at least `44 × 44`; completed, current, and open sets are not told apart by color alone; the check-off is a checkbox named by set and exercise; the times are not announced every second; the screen is usable at `200%` text size.
@@ -82,7 +82,7 @@ Approved by the user on 2026-12-27.
 2. **Set entry:** the current rows, with the set number as the check-off button and the current set outlined.
 3. **Template start:** always live. Notes stay; date and duration are measured and can be corrected later with `Edit`. A past workout cannot be logged from a template.
 4. **Failed save:** the time stops at the first `Finish` and counts again if a set changes. After a lost reply, the retry first looks for a session with the same start time and updates it.
-5. **Expired session:** it does not delete the workout; only `Sign out`, or another user signing in, does.
+5. **Expired session:** it does not delete the workout; only `Sign out`, the sign-out of the password reset screen (amended 2026-12-27), or another user signing in does.
 
 ## Derived Tasks
 

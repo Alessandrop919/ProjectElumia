@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { apiClient, getMe, onApiUnauthorized } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
@@ -241,6 +242,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     requestSeqRef.current += 1;
     settledUserIdRef.current = null;
     passwordRecoveryRef.current = false;
+    // Only a chosen sign-out deletes the workout in progress; an expired session keeps it.
+    liveWorkoutStore.clear();
     try {
       await supabase.auth.signOut({ scope: 'local' });
     } finally {
