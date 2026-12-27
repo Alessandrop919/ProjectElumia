@@ -8,6 +8,7 @@ import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import ExerciseInsightsScreen from '@/app/(app)/workouts/insights/[exerciseId]';
@@ -418,12 +419,25 @@ function json(status: number, body?: unknown): Response {
 
 function Providers({ children }: { children: ReactNode }) {
   return (
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <ThemeProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
+}
+
+/** Runs every focus effect once, as a real refocus does: the page's and the trend's. */
+async function refocus() {
+  const effects = new Set(
+    (useFocusEffect as jest.Mock).mock.calls.map(([effect]) => effect as () => void),
+  );
+  expect(effects.size).toBeGreaterThan(0);
+  await act(async () => {
+    effects.forEach((effect) => effect());
+  });
 }
 
 describe('ExerciseInsightsScreen', () => {
@@ -672,14 +686,7 @@ describe('ExerciseInsightsScreen', () => {
 
     await waitFor(() => expect(screen.getByTestId('insights-not-found')).toBeTruthy());
 
-    const focusCallback = (useFocusEffect as jest.Mock).mock.calls.at(-1)?.[0] as
-      | (() => void)
-      | undefined;
-    expect(focusCallback).toBeDefined();
-
-    await act(async () => {
-      focusCallback?.();
-    });
+    await refocus();
 
     await waitFor(() => expect(screen.getByTestId('insights-load-error')).toBeTruthy());
     expect(screen.queryByTestId('insights-not-found')).toBeNull();
@@ -716,14 +723,7 @@ describe('ExerciseInsightsScreen', () => {
     expect(screen.getByTestId('insights-summary-heaviest').props.children).toBe('100 kg');
     expect(calls).toBe(1);
 
-    const focusCallback = (useFocusEffect as jest.Mock).mock.calls.at(-1)?.[0] as
-      | (() => void)
-      | undefined;
-    expect(focusCallback).toBeDefined();
-
-    await act(async () => {
-      focusCallback?.();
-    });
+    await refocus();
 
     await waitFor(() =>
       expect(screen.getByTestId('insights-summary-sessions').props.children).toBe('4'),
@@ -800,6 +800,9 @@ describe('ExerciseInsightsScreen', () => {
         return json(200, { ...STRENGTH_INSIGHTS, session_count: 22 });
       }
       if (pathname === '/v1/exercises/ex-bench/history') {
+        if (url.searchParams.get('limit') === '8') {
+          return json(200, STRENGTH_HISTORY);
+        }
         const offset = url.searchParams.get('offset');
         const limit = url.searchParams.get('limit');
         historyRequests.push({ limit, offset });
@@ -884,6 +887,9 @@ describe('ExerciseInsightsScreen', () => {
         return json(200, STRENGTH_INSIGHTS);
       }
       if (pathname === '/v1/exercises/ex-bench/history') {
+        if (url.searchParams.get('limit') === '8') {
+          return json(200, STRENGTH_HISTORY);
+        }
         const offset = url.searchParams.get('offset');
         requestedOffsets.push(offset);
         if (offset === '0') {
@@ -922,14 +928,7 @@ describe('ExerciseInsightsScreen', () => {
     await fireEvent.press(screen.getByTestId('insights-history-load-more'));
     await waitFor(() => expect(requestedOffsets).toEqual(['0', '20']));
 
-    const focusCallback = (useFocusEffect as jest.Mock).mock.calls.at(-1)?.[0] as
-      | (() => void)
-      | undefined;
-    expect(focusCallback).toBeDefined();
-
-    await act(async () => {
-      focusCallback?.();
-    });
+    await refocus();
 
     await waitFor(() => expect(requestedOffsets).toEqual(['0', '20', '0']));
 
@@ -962,6 +961,35 @@ describe('ExerciseInsightsScreen', () => {
     expect(screen.queryByTestId('insights-history-card-sess-init-1')).toBeNull();
     expect(screen.queryByTestId('insights-history-card-sess-stale-21')).toBeNull();
     expect(screen.queryByTestId('insights-history-load-more')).toBeNull();
+  });
+
+  it('places the trend between Summary and Personal records, with its own request', async () => {
+    const queries: string[] = [];
+    mockApi('metric', (pathname, url) => {
+      if (pathname.endsWith('/history')) {
+        queries.push(url.search);
+        return json(200, STRENGTH_HISTORY);
+      }
+      return json(200, STRENGTH_INSIGHTS);
+    });
+
+    await render(
+      <Providers>
+        <ExerciseInsightsScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('insights-trend-chart')).toBeTruthy());
+    expect(screen.getByTestId('insights-trend-value')).toHaveTextContent('100 kg');
+    expect(screen.queryByTestId('insights-trend-open-button')).toBeNull();
+    const headings = screen.getAllByRole('header').map((header) => header.props.children);
+    expect(headings.slice(headings.indexOf('Summary'))).toEqual([
+      'Summary',
+      'Trend',
+      'Personal records',
+      'History',
+    ]);
+    expect(queries.sort()).toEqual(['?limit=20&offset=0', '?limit=8&offset=0']);
   });
 
   it('formats history set values in imperial lb and mi', async () => {

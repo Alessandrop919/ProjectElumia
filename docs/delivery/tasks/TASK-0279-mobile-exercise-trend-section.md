@@ -3,7 +3,7 @@
 - **ID:** `TASK-0279`
 - **Tracking Issue:** `#409`
 - **Parent User Story:** `US-0008` (`#251`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0278`
 - **Size estimate:** `3 files / ~180 lines`
@@ -50,4 +50,4 @@ Add the trend section that loads its own history, with every state, and place it
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no `Must fix` or `Should fix`).

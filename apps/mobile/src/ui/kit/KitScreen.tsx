@@ -59,6 +59,7 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import { ExerciseTrendSection } from '@/features/workouts/ExerciseTrendSection';
 import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
 import {
   REST_EXTENSION_SECONDS,
@@ -834,9 +835,9 @@ const BENCH: readonly TrendPoint[] = [
 ];
 /** Durations in seconds: the text is the clock reading and there is no unit. */
 const PLANK: readonly TrendPoint[] = [
-  { id: '1', date: '11 Dec', value: 1440, text: '24:00', unit: '' },
-  { id: '2', date: '18 Dec', value: 1470, text: '24:30', unit: '' },
-  { id: '3', date: '25 Dec', value: 1500, text: '25:00', unit: '', record: true },
+  { id: 'p1', date: '11 Dec', value: 1440, text: '24:00', unit: '' },
+  { id: 'p2', date: '18 Dec', value: 1470, text: '24:30', unit: '' },
+  { id: 'p3', date: '25 Dec', value: 1500, text: '25:00', unit: '', record: true },
 ];
 const BENCH_CHART = { name: 'Bench press, best set per session', margin: 2 };
 const TREND_SAMPLES = {
@@ -864,6 +865,15 @@ function Trend() {
         options={Object.entries(TREND_SAMPLES).map(([value, { label }]) => ({ value, label }))}
         value={sample}
         onChange={(next) => setSample(next as keyof typeof TREND_SAMPLES)}
+      />
+      <ExerciseTrendSection
+        exerciseId="barbell-bench-press"
+        name="Barbell bench press"
+        modality="strength"
+        unitSystem="metric"
+        heading="Trend"
+        testID="kit-trend-section"
+        loadHistory={loadKitTrend}
       />
     </GestureHandlerRootView>
   );
@@ -2221,6 +2231,17 @@ const loadKitHistory = async (_exerciseId: string, { offset }: { offset: number 
     limit: 20,
     offset,
     has_more: offset + 2 < KIT_HISTORY.length,
+  },
+});
+
+// The newest sessions of the same samples. Stable, so the trend loads once.
+const loadKitTrend = async () => ({
+  data: {
+    items: KIT_HISTORY,
+    total: KIT_HISTORY.length,
+    limit: 8,
+    offset: 0,
+    has_more: false,
   },
 });
 
