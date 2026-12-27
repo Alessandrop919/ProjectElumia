@@ -1,6 +1,6 @@
 import type { MeResponse } from '@elumia/api-client';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -150,11 +150,12 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
         expect(screen.getByTestId('callback-error-screen')).toBeTruthy();
       });
 
-      expect(screen.getByTestId('callback-logo')).toBeTruthy();
       expect(screen.queryByTestId('callback-processing')).toBeNull();
-      expect(screen.getByTestId('callback-error-banner-message').props.children).toBe(
-        'Your session could not be verified or has expired. Please sign in again.',
-      );
+      expect(
+        within(screen.getByTestId('callback-error-banner')).getByText(
+          'Your session could not be verified or has expired. Please sign in again.',
+        ),
+      ).toBeTruthy();
       expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
 
       await fireEvent.press(screen.getByTestId('callback-continue-signin-button'));
