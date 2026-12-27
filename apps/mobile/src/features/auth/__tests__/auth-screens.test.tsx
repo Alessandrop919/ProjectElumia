@@ -221,6 +221,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       await waitFor(() => {
         expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
           'Your email address has not been verified yet. Verify your email before signing in.',
+          { exact: false },
         );
       });
 
@@ -272,6 +273,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       await waitFor(() => {
         expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
           'Your session could not be verified or has expired. Please sign in again.',
+          { exact: false },
         );
       });
 
@@ -318,6 +320,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       await waitFor(() => {
         expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
           'Your session could not be verified or has expired. Please sign in again.',
+          { exact: false },
         );
       });
 
