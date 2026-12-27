@@ -60,6 +60,8 @@ import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
 import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
+import { REST_EXTENSION_SECONDS, REST_SECONDS } from '@/features/workouts/live-workout';
+import { RestTimer } from '@/features/workouts/RestTimer';
 import { SessionDetailView } from '@/features/workouts/SessionDetailView';
 import {
   hydrateBlocks,
@@ -2864,6 +2866,33 @@ function ProfilePreferences() {
   );
 }
 
+/** Stands still, so the kit runs no clock. */
+function Rest() {
+  const [rest, setRest] = useState({ remaining: 72, total: REST_SECONDS });
+
+  return (
+    <View style={styles.roles}>
+      <RestTimer
+        testID="kit-rest-timer"
+        {...rest}
+        onExtend={() =>
+          setRest(({ remaining, total }) => ({
+            remaining: remaining + REST_EXTENSION_SECONDS,
+            total: Math.max(total, remaining + REST_EXTENSION_SECONDS),
+          }))
+        }
+        onSkip={() => setRest({ remaining: 0, total: REST_SECONDS })}
+      />
+      <Button
+        testID="kit-rest-timer-start"
+        variant="secondary"
+        label="Start rest"
+        onPress={() => setRest({ remaining: REST_SECONDS, total: REST_SECONDS })}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -3173,6 +3202,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Preferences section',
     description: 'Name, region, units, and targets. Here it saves nothing.',
     Body: ProfilePreferences,
+  },
+  {
+    title: 'Rest timer',
+    description: 'The countdown under a completed set, to extend or skip. Here the time stands still.',
+    Body: Rest,
   },
 ];
 
