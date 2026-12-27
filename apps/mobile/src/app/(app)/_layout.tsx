@@ -15,7 +15,7 @@ export const unstable_settings = {
 };
 
 export default function AppGroupLayout() {
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const { me, session } = useAuth();
   const userId = session?.user.id;
   const dockLayout = useDockLayout();
@@ -44,7 +44,7 @@ export default function AppGroupLayout() {
     // The dock has no background: this one shows in the space it reserves.
     <View
       testID="app-tabs-container"
-      style={[styles.container, { backgroundColor: colors.void }]}
+      style={[styles.container, { backgroundColor: palette.sky }]}
     >
       <Tabs
         tabBar={(props) => (
@@ -55,7 +55,7 @@ export default function AppGroupLayout() {
         )}
         screenOptions={{
           headerShown: false,
-          sceneStyle: { backgroundColor: colors.void },
+          sceneStyle: { backgroundColor: palette.sky },
           // The navigator lays a left bar out beside the screens, a bottom one below them.
           tabBarPosition: dockLayout,
         }}

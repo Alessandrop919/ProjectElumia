@@ -34,6 +34,12 @@ describe('ThemeTiles', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('announces each theme with its reference', async () => {
+    await render(tiles());
+
+    expect(screen.getByRole('radio', { name: 'Kepler: Habitable-zone planets' })).toBeTruthy();
+  });
+
   it('reports a new choice only', async () => {
     const onChange = jest.fn();
     await render(tiles({ onChange }));

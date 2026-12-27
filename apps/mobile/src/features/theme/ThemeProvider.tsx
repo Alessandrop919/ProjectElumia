@@ -35,13 +35,11 @@ import {
   type LightThemeId,
   resolveActiveThemeId,
   type ResolvedColorScheme,
-  resolveThemeColors,
   type SpaceThemeId,
-  type ThemeColors,
   type ThemeMode,
 } from './tokens';
 
-/** First Light colors of the active Space Theme, for `src/ui` code only. */
+/** First Light colors of the active Space Theme. */
 export interface FirstLightTokens {
   palette: Palette;
   derived: DerivedColors;
@@ -59,7 +57,6 @@ export interface ThemeContextValue {
   lightTheme: LightThemeId;
   activeThemeId: SpaceThemeId;
   resolvedScheme: ResolvedColorScheme;
-  colors: ThemeColors;
   firstLight: FirstLightTokens;
   previewAppearance: (next: Partial<CachedAppearance>) => void;
   commitAppearance: (next: CachedAppearance) => void;
@@ -74,7 +71,6 @@ export const DEFAULT_THEME_CONTEXT_VALUE: ThemeContextValue = {
   lightTheme: DEFAULT_LIGHT_THEME,
   activeThemeId: DEFAULT_LIGHT_THEME,
   resolvedScheme: 'light',
-  colors: resolveThemeColors('light', DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME),
   firstLight: resolveFirstLightTokens(DEFAULT_LIGHT_THEME),
   previewAppearance: noop,
   commitAppearance: noop,
@@ -98,11 +94,6 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     resolvedScheme,
     appearance.darkTheme,
     appearance.lightTheme,
-  );
-
-  const colors = useMemo(
-    () => resolveThemeColors(resolvedScheme, appearance.darkTheme, appearance.lightTheme),
-    [resolvedScheme, appearance.darkTheme, appearance.lightTheme],
   );
 
   const firstLight = useMemo(() => resolveFirstLightTokens(activeThemeId), [activeThemeId]);
@@ -170,7 +161,6 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       lightTheme: appearance.lightTheme,
       activeThemeId,
       resolvedScheme,
-      colors,
       firstLight,
       previewAppearance,
       commitAppearance,
@@ -181,7 +171,6 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       appearance.darkTheme,
       appearance.lightTheme,
       appearance.themeMode,
-      colors,
       commitAppearance,
       firstLight,
       previewAppearance,

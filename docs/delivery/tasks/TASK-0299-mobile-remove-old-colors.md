@@ -3,7 +3,7 @@
 - **ID:** `TASK-0299`
 - **Tracking Issue:** `#435`
 - **Parent User Story:** `US-0036` (`#431`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0298`
 - **Size estimate:** `3 files / ~60 lines`
