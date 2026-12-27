@@ -223,6 +223,7 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 
 - One node for each set, grouped by exercise. Height shows the volume of the set (weight × repetitions) compared with the other sets of the same exercise. Equal volumes, and sets without a volume, sit at mid height.
 - Open sets are small circles joined by dotted lines. The current set has an `effort` outline. A completed set becomes a four-point star, joined to its completed neighbor by a solid line.
+- In a list of sets, the button that completes a set shows the set number while open and a star when completed. The current set has an `effort` outline.
 
 ### 8.4 Exercise Trend
 
@@ -251,7 +252,9 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 
 ### 9.2 Active Workout Pill
 
-- Sits above the dock on every main screen while a workout is in progress. Shows the workout name, sets done, and the remaining rest or the elapsed time.
+- Sits above the dock while a workout is in progress. Shows the workout name, sets done, and the remaining rest or the elapsed time.
+- From `960px`, where the dock is on the left, it sits at the bottom of the window, centered under the content.
+- Like the dock, it reserves its space and never covers content. It is hidden where the dock is hidden. Toasts appear above it.
 - The ring shows remaining rest in `effort`. Without a rest running, it shows the share of sets done.
 - Pressing it returns to the workout.
 
