@@ -2,7 +2,7 @@
 
 - **ID:** `US-0037`
 - **Tracking Issue:** `#388`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.7; [US-0034](US-0034-first-light-profile-integrations.md) decision 2 (2026-12-26)
@@ -60,10 +60,10 @@ The consent text of `US-0014` names workout sessions only. Since `US-0019` the i
 ## Derived Tasks
 
 All tasks ship in one PR into `feat/frontend-overhaul`.
-- [ ] [`TASK-0262`](../../delivery/tasks/archive/US-0037/TASK-0262-docs-health-consent-versioning-texts.md) (`#389`)
-- [ ] [`TASK-0263`](../../delivery/tasks/archive/US-0037/TASK-0263-supabase-health-consent-version.md) (`#390`)
-- [ ] [`TASK-0264`](../../delivery/tasks/archive/US-0037/TASK-0264-api-health-consent-version.md) (`#391`)
-- [ ] [`TASK-0265`](../../delivery/tasks/archive/US-0037/TASK-0265-mobile-health-consent-version.md) (`#392`)
+- [x] [`TASK-0262`](../../delivery/tasks/archive/US-0037/TASK-0262-docs-health-consent-versioning-texts.md) (`#389`)
+- [x] [`TASK-0263`](../../delivery/tasks/archive/US-0037/TASK-0263-supabase-health-consent-version.md) (`#390`)
+- [x] [`TASK-0264`](../../delivery/tasks/archive/US-0037/TASK-0264-api-health-consent-version.md) (`#391`)
+- [x] [`TASK-0265`](../../delivery/tasks/archive/US-0037/TASK-0265-mobile-health-consent-version.md) (`#392`)
 
 ## Definition of Ready Checklist
 

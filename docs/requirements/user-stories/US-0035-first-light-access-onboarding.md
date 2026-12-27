@@ -2,7 +2,7 @@
 
 - **ID:** `US-0035`
 - **Tracking Issue:** `#412`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Sections 3.1, 3.2
@@ -105,21 +105,21 @@ The other sentences stay, without section codes and telemetry tags. While an act
 
 ## Derived Tasks
 
-- [ ] [`TASK-0281`](../../delivery/tasks/archive/US-0035/TASK-0281-docs-access-texts.md) (`#413`)
-- [ ] [`TASK-0282`](../../delivery/tasks/archive/US-0035/TASK-0282-mobile-form-error.md) (`#414`)
-- [ ] [`TASK-0283`](../../delivery/tasks/archive/US-0035/TASK-0283-mobile-text-link.md) (`#415`)
-- [ ] [`TASK-0284`](../../delivery/tasks/archive/US-0035/TASK-0284-mobile-centered-screen-decorative-moon.md) (`#416`)
-- [ ] [`TASK-0285`](../../delivery/tasks/archive/US-0035/TASK-0285-mobile-auth-screen.md) (`#417`)
-- [ ] [`TASK-0286`](../../delivery/tasks/archive/US-0035/TASK-0286-mobile-sign-in.md) (`#418`)
-- [ ] [`TASK-0287`](../../delivery/tasks/archive/US-0035/TASK-0287-mobile-sign-up.md) (`#419`)
-- [ ] [`TASK-0288`](../../delivery/tasks/archive/US-0035/TASK-0288-mobile-verify-email.md) (`#420`)
-- [ ] [`TASK-0289`](../../delivery/tasks/archive/US-0035/TASK-0289-mobile-forgot-password.md) (`#421`)
-- [ ] [`TASK-0290`](../../delivery/tasks/archive/US-0035/TASK-0290-mobile-reset-password.md) (`#422`)
-- [ ] [`TASK-0291`](../../delivery/tasks/archive/US-0035/TASK-0291-mobile-callback.md) (`#423`)
-- [ ] [`TASK-0292`](../../delivery/tasks/archive/US-0035/TASK-0292-mobile-profile-setup.md) (`#424`)
-- [ ] [`TASK-0293`](../../delivery/tasks/archive/US-0035/TASK-0293-mobile-startup-screens.md) (`#425`)
-- [ ] [`TASK-0294`](../../delivery/tasks/archive/US-0035/TASK-0294-mobile-remove-form-components.md) (`#426`)
-- [ ] [`TASK-0295`](../../delivery/tasks/archive/US-0035/TASK-0295-mobile-remove-layout-components.md) (`#427`)
+- [x] [`TASK-0281`](../../delivery/tasks/archive/US-0035/TASK-0281-docs-access-texts.md) (`#413`)
+- [x] [`TASK-0282`](../../delivery/tasks/archive/US-0035/TASK-0282-mobile-form-error.md) (`#414`)
+- [x] [`TASK-0283`](../../delivery/tasks/archive/US-0035/TASK-0283-mobile-text-link.md) (`#415`)
+- [x] [`TASK-0284`](../../delivery/tasks/archive/US-0035/TASK-0284-mobile-centered-screen-decorative-moon.md) (`#416`)
+- [x] [`TASK-0285`](../../delivery/tasks/archive/US-0035/TASK-0285-mobile-auth-screen.md) (`#417`)
+- [x] [`TASK-0286`](../../delivery/tasks/archive/US-0035/TASK-0286-mobile-sign-in.md) (`#418`)
+- [x] [`TASK-0287`](../../delivery/tasks/archive/US-0035/TASK-0287-mobile-sign-up.md) (`#419`)
+- [x] [`TASK-0288`](../../delivery/tasks/archive/US-0035/TASK-0288-mobile-verify-email.md) (`#420`)
+- [x] [`TASK-0289`](../../delivery/tasks/archive/US-0035/TASK-0289-mobile-forgot-password.md) (`#421`)
+- [x] [`TASK-0290`](../../delivery/tasks/archive/US-0035/TASK-0290-mobile-reset-password.md) (`#422`)
+- [x] [`TASK-0291`](../../delivery/tasks/archive/US-0035/TASK-0291-mobile-callback.md) (`#423`)
+- [x] [`TASK-0292`](../../delivery/tasks/archive/US-0035/TASK-0292-mobile-profile-setup.md) (`#424`)
+- [x] [`TASK-0293`](../../delivery/tasks/archive/US-0035/TASK-0293-mobile-startup-screens.md) (`#425`)
+- [x] [`TASK-0294`](../../delivery/tasks/archive/US-0035/TASK-0294-mobile-remove-form-components.md) (`#426`)
+- [x] [`TASK-0295`](../../delivery/tasks/archive/US-0035/TASK-0295-mobile-remove-layout-components.md) (`#427`)
 
 ## Definition of Ready Checklist
 

@@ -2,7 +2,7 @@
 
 - **ID:** `US-0007`
 - **Tracking Issue:** `#250`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Section 3.11
@@ -86,16 +86,16 @@ Approved by the user on 2026-12-27.
 
 ## Derived Tasks
 
-- [ ] [TASK-0266](../../delivery/tasks/archive/US-0007/TASK-0266-docs-live-workout-texts.md) (`#394`): Apply the approved US-0007 text changes (PR 1/2)
-- [ ] [TASK-0267](../../delivery/tasks/archive/US-0007/TASK-0267-mobile-workout-form-block-operations.md) (`#395`): Extract block operations and notes field (PR 1/2)
-- [ ] [TASK-0268](../../delivery/tasks/archive/US-0007/TASK-0268-mobile-live-workout-model.md) (`#396`): Live workout model (PR 1/2)
-- [ ] [TASK-0269](../../delivery/tasks/archive/US-0007/TASK-0269-mobile-live-workout-store.md) (`#397`): Live workout store (PR 1/2)
-- [ ] [TASK-0270](../../delivery/tasks/archive/US-0007/TASK-0270-mobile-set-check-off.md) (`#398`): Set check-off in the exercise block (PR 1/2)
-- [ ] [TASK-0271](../../delivery/tasks/archive/US-0007/TASK-0271-mobile-rest-timer.md) (`#399`): Rest timer (PR 2/2)
-- [ ] [TASK-0272](../../delivery/tasks/archive/US-0007/TASK-0272-mobile-live-workout-view.md) (`#400`): Live workout view (PR 2/2)
-- [ ] [TASK-0273](../../delivery/tasks/archive/US-0007/TASK-0273-mobile-live-workout-route.md) (`#401`): Live workout route (PR 2/2)
-- [ ] [TASK-0274](../../delivery/tasks/archive/US-0007/TASK-0274-mobile-live-workout-entry-points.md) (`#402`): Live workout entry points (PR 2/2)
-- [ ] [TASK-0275](../../delivery/tasks/archive/US-0007/TASK-0275-mobile-active-workout-pill.md) (`#403`): Active workout pill (PR 2/2)
+- [x] [TASK-0266](../../delivery/tasks/archive/US-0007/TASK-0266-docs-live-workout-texts.md) (`#394`): Apply the approved US-0007 text changes (PR 1/2)
+- [x] [TASK-0267](../../delivery/tasks/archive/US-0007/TASK-0267-mobile-workout-form-block-operations.md) (`#395`): Extract block operations and notes field (PR 1/2)
+- [x] [TASK-0268](../../delivery/tasks/archive/US-0007/TASK-0268-mobile-live-workout-model.md) (`#396`): Live workout model (PR 1/2)
+- [x] [TASK-0269](../../delivery/tasks/archive/US-0007/TASK-0269-mobile-live-workout-store.md) (`#397`): Live workout store (PR 1/2)
+- [x] [TASK-0270](../../delivery/tasks/archive/US-0007/TASK-0270-mobile-set-check-off.md) (`#398`): Set check-off in the exercise block (PR 1/2)
+- [x] [TASK-0271](../../delivery/tasks/archive/US-0007/TASK-0271-mobile-rest-timer.md) (`#399`): Rest timer (PR 2/2)
+- [x] [TASK-0272](../../delivery/tasks/archive/US-0007/TASK-0272-mobile-live-workout-view.md) (`#400`): Live workout view (PR 2/2)
+- [x] [TASK-0273](../../delivery/tasks/archive/US-0007/TASK-0273-mobile-live-workout-route.md) (`#401`): Live workout route (PR 2/2)
+- [x] [TASK-0274](../../delivery/tasks/archive/US-0007/TASK-0274-mobile-live-workout-entry-points.md) (`#402`): Live workout entry points (PR 2/2)
+- [x] [TASK-0275](../../delivery/tasks/archive/US-0007/TASK-0275-mobile-active-workout-pill.md) (`#403`): Active workout pill (PR 2/2)
 
 ## Definition of Ready Checklist
 

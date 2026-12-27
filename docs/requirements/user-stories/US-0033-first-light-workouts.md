@@ -4,7 +4,7 @@
 
 - **ID:** `US-0033`
 - **Tracking Issue:** `#342`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Sections 3.4, 3.5, 3.6, 3.9
@@ -123,30 +123,30 @@ Bench Press                        (^) (v) (x)
 ## Derived Tasks
 
 <!-- Populated by scripts/task-sync.mjs create-issue -->
-- [ ] [`TASK-0226`](../../delivery/tasks/archive/US-0033/TASK-0226-docs-first-light-workouts-approved-texts.md) (`#343`)
-- [ ] [`TASK-0227`](../../delivery/tasks/archive/US-0033/TASK-0227-mobile-exercise-options-and-set-star-groups.md) (`#344`)
-- [ ] [`TASK-0228`](../../delivery/tasks/archive/US-0033/TASK-0228-mobile-first-light-exercise-artwork.md) (`#345`)
-- [ ] [`TASK-0229`](../../delivery/tasks/archive/US-0033/TASK-0229-mobile-custom-exercise-sheet.md) (`#346`)
-- [ ] [`TASK-0230`](../../delivery/tasks/archive/US-0033/TASK-0230-mobile-exercise-picker-sheet.md) (`#347`)
-- [ ] [`TASK-0231`](../../delivery/tasks/archive/US-0033/TASK-0231-mobile-replace-exercise-catalog.md) (`#348`)
-- [ ] [`TASK-0232`](../../delivery/tasks/archive/US-0033/TASK-0232-mobile-exercise-history-section.md) (`#349`)
-- [ ] [`TASK-0233`](../../delivery/tasks/archive/US-0033/TASK-0233-mobile-replace-exercise-insights.md) (`#350`)
-- [ ] [`TASK-0234`](../../delivery/tasks/archive/US-0033/TASK-0234-mobile-replace-external-activity-detail.md) (`#351`)
-- [ ] [`TASK-0235`](../../delivery/tasks/archive/US-0033/TASK-0235-mobile-template-form-model.md) (`#352`)
-- [ ] [`TASK-0236`](../../delivery/tasks/archive/US-0033/TASK-0236-mobile-template-exercise-block.md) (`#353`)
-- [ ] [`TASK-0237`](../../delivery/tasks/archive/US-0033/TASK-0237-mobile-template-editor-view.md) (`#354`)
-- [ ] [`TASK-0238`](../../delivery/tasks/archive/US-0033/TASK-0238-mobile-replace-template-editor-screens.md) (`#355`)
-- [ ] [`TASK-0239`](../../delivery/tasks/archive/US-0033/TASK-0239-mobile-replace-template-detail.md) (`#356`)
-- [ ] [`TASK-0240`](../../delivery/tasks/archive/US-0033/TASK-0240-mobile-workout-form-model.md) (`#357`)
-- [ ] [`TASK-0241`](../../delivery/tasks/archive/US-0033/TASK-0241-mobile-workout-exercise-block.md) (`#358`)
-- [ ] [`TASK-0242`](../../delivery/tasks/archive/US-0033/TASK-0242-mobile-workout-editor-view.md) (`#359`)
-- [ ] [`TASK-0243`](../../delivery/tasks/archive/US-0033/TASK-0243-mobile-replace-workout-logger.md) (`#360`)
-- [ ] [`TASK-0244`](../../delivery/tasks/archive/US-0033/TASK-0244-mobile-session-detail-view.md) (`#361`)
-- [ ] [`TASK-0245`](../../delivery/tasks/archive/US-0033/TASK-0245-mobile-replace-session-detail.md) (`#362`)
-- [ ] [`TASK-0246`](../../delivery/tasks/archive/US-0033/TASK-0246-mobile-history-section.md) (`#363`)
-- [ ] [`TASK-0247`](../../delivery/tasks/archive/US-0033/TASK-0247-mobile-templates-section.md) (`#364`)
-- [ ] [`TASK-0248`](../../delivery/tasks/archive/US-0033/TASK-0248-mobile-replace-workouts-root.md) (`#365`)
-- [ ] [`TASK-0249`](../../delivery/tasks/archive/US-0033/TASK-0249-mobile-remove-constellation-chart.md) (`#366`)
+- [x] [`TASK-0226`](../../delivery/tasks/archive/US-0033/TASK-0226-docs-first-light-workouts-approved-texts.md) (`#343`)
+- [x] [`TASK-0227`](../../delivery/tasks/archive/US-0033/TASK-0227-mobile-exercise-options-and-set-star-groups.md) (`#344`)
+- [x] [`TASK-0228`](../../delivery/tasks/archive/US-0033/TASK-0228-mobile-first-light-exercise-artwork.md) (`#345`)
+- [x] [`TASK-0229`](../../delivery/tasks/archive/US-0033/TASK-0229-mobile-custom-exercise-sheet.md) (`#346`)
+- [x] [`TASK-0230`](../../delivery/tasks/archive/US-0033/TASK-0230-mobile-exercise-picker-sheet.md) (`#347`)
+- [x] [`TASK-0231`](../../delivery/tasks/archive/US-0033/TASK-0231-mobile-replace-exercise-catalog.md) (`#348`)
+- [x] [`TASK-0232`](../../delivery/tasks/archive/US-0033/TASK-0232-mobile-exercise-history-section.md) (`#349`)
+- [x] [`TASK-0233`](../../delivery/tasks/archive/US-0033/TASK-0233-mobile-replace-exercise-insights.md) (`#350`)
+- [x] [`TASK-0234`](../../delivery/tasks/archive/US-0033/TASK-0234-mobile-replace-external-activity-detail.md) (`#351`)
+- [x] [`TASK-0235`](../../delivery/tasks/archive/US-0033/TASK-0235-mobile-template-form-model.md) (`#352`)
+- [x] [`TASK-0236`](../../delivery/tasks/archive/US-0033/TASK-0236-mobile-template-exercise-block.md) (`#353`)
+- [x] [`TASK-0237`](../../delivery/tasks/archive/US-0033/TASK-0237-mobile-template-editor-view.md) (`#354`)
+- [x] [`TASK-0238`](../../delivery/tasks/archive/US-0033/TASK-0238-mobile-replace-template-editor-screens.md) (`#355`)
+- [x] [`TASK-0239`](../../delivery/tasks/archive/US-0033/TASK-0239-mobile-replace-template-detail.md) (`#356`)
+- [x] [`TASK-0240`](../../delivery/tasks/archive/US-0033/TASK-0240-mobile-workout-form-model.md) (`#357`)
+- [x] [`TASK-0241`](../../delivery/tasks/archive/US-0033/TASK-0241-mobile-workout-exercise-block.md) (`#358`)
+- [x] [`TASK-0242`](../../delivery/tasks/archive/US-0033/TASK-0242-mobile-workout-editor-view.md) (`#359`)
+- [x] [`TASK-0243`](../../delivery/tasks/archive/US-0033/TASK-0243-mobile-replace-workout-logger.md) (`#360`)
+- [x] [`TASK-0244`](../../delivery/tasks/archive/US-0033/TASK-0244-mobile-session-detail-view.md) (`#361`)
+- [x] [`TASK-0245`](../../delivery/tasks/archive/US-0033/TASK-0245-mobile-replace-session-detail.md) (`#362`)
+- [x] [`TASK-0246`](../../delivery/tasks/archive/US-0033/TASK-0246-mobile-history-section.md) (`#363`)
+- [x] [`TASK-0247`](../../delivery/tasks/archive/US-0033/TASK-0247-mobile-templates-section.md) (`#364`)
+- [x] [`TASK-0248`](../../delivery/tasks/archive/US-0033/TASK-0248-mobile-replace-workouts-root.md) (`#365`)
+- [x] [`TASK-0249`](../../delivery/tasks/archive/US-0033/TASK-0249-mobile-remove-constellation-chart.md) (`#366`)
 
 ## Definition of Ready Checklist
 
