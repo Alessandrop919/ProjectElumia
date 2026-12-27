@@ -3,7 +3,7 @@
 - **ID:** `TASK-0282`
 - **Tracking Issue:** `#414`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0281`
 - **Size estimate:** `2 files / ~80 lines`
@@ -45,4 +45,4 @@ Add one announced sentence for an error of the whole form, with an optional `Dis
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (round 2; the dismiss testID is now asserted).

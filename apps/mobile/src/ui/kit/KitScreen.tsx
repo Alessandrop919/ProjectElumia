@@ -96,6 +96,7 @@ import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/But
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
+import { FormError } from '@/ui/primitives/FormError';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
@@ -623,6 +624,28 @@ function LoadErrors() {
           testID="kit-load-error-again"
           variant="secondary"
           label="Fail again"
+          onPress={() => setFailed(true)}
+        />
+      )}
+    </View>
+  );
+}
+
+function FormErrors() {
+  const [failed, setFailed] = useState(true);
+
+  return (
+    <View style={styles.roles}>
+      <FormError
+        testID="kit-form-error"
+        message={failed ? 'Unable to sign in. Check your connection and try again.' : null}
+        onDismiss={() => setFailed(false)}
+      />
+      {failed ? null : (
+        <Button
+          testID="kit-form-error-again"
+          variant="secondary"
+          label="Fail the form"
           onPress={() => setFailed(true)}
         />
       )}
@@ -3084,6 +3107,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Load error',
     description: 'Takes the place of what failed to load and is announced politely.',
     Body: LoadErrors,
+  },
+  {
+    title: 'Form error',
+    description: 'One announced sentence for an error of the whole form, above the main action.',
+    Body: FormErrors,
   },
   {
     title: 'Avatar',
