@@ -1,6 +1,7 @@
-// First Light exercise block of the workout logger: US-0033 AC-5, AC-12.
-import { useState } from 'react';
+// First Light exercise block of the workout logger: US-0033 AC-5, AC-12; US-0007 AC-2 to AC-4.
+import { type ReactNode, useState } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -9,8 +10,10 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { starPath } from '@/ui/celestial/geometry';
 import { Button } from '@/ui/primitives/Button';
 import { Icon } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
@@ -29,6 +32,15 @@ export type WorkoutSetField =
   | 'distanceInput'
   | 'rpeInput';
 
+/** Ticking sets off during a live workout. Without it the set number is plain text. */
+export interface SetCheckOff {
+  completedSetIds: readonly string[];
+  currentSetId: string | null;
+  onToggle: (setId: string) => void;
+  /** Shown under that set, such as the rest timer. */
+  renderBelowSet?: (setId: string) => ReactNode;
+}
+
 export interface WorkoutExerciseBlockProps {
   block: EditableExerciseBlock;
   /** Position in the workout, from 0; it numbers the `testID` values. */
@@ -41,6 +53,7 @@ export interface WorkoutExerciseBlockProps {
   setErrors?: Readonly<Record<string, string>>;
   /** For a workout started from a template: flags weighted sets left without a weight. */
   warnMissingWeight?: boolean;
+  checkOff?: SetCheckOff;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
   onToggleRpe: () => void;
@@ -126,6 +139,7 @@ export function WorkoutExerciseBlock({
   disabled = false,
   setErrors = {},
   warnMissingWeight = false,
+  checkOff,
   onMove,
   onRemove,
   onToggleRpe,
@@ -143,7 +157,10 @@ export function WorkoutExerciseBlock({
     block.modality === 'strength' &&
     block.equipment !== 'bodyweight' &&
     block.equipment !== 'none';
-  const setNumberWidth = { width: SPACING.xxxl * fontScale };
+  // As a button, the set number is never narrower than a touch target.
+  const setNumberWidth = {
+    width: Math.max(SPACING.xxxl * fontScale, checkOff ? MIN_TOUCH_TARGET : 0),
+  };
   const headerStyle = [TYPE_ROLES.micro, { color: palette.inkSecondary }];
   const errorStyle = [TYPE_ROLES.caption, { color: spectrum.dangerText }];
 
@@ -224,16 +241,30 @@ export function WorkoutExerciseBlock({
         return (
           <View key={set.localId} style={styles.set}>
             <View style={styles.row}>
-              <Text
-                style={[
-                  TYPE_ROLES.value,
-                  styles.centered,
-                  setNumberWidth,
-                  { color: palette.inkSecondary },
-                ]}
-              >
-                {setIndex + 1}
-              </Text>
+              {checkOff ? (
+                <View style={[styles.checkCell, setNumberWidth]}>
+                  <SetCheck
+                    testID={`${prefix}-check`}
+                    name={`${block.exerciseName} set ${setIndex + 1}`}
+                    number={setIndex + 1}
+                    checked={checkOff.completedSetIds.includes(set.localId)}
+                    current={checkOff.currentSetId === set.localId}
+                    disabled={disabled}
+                    onPress={() => checkOff.onToggle(set.localId)}
+                  />
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    TYPE_ROLES.value,
+                    styles.centered,
+                    setNumberWidth,
+                    { color: palette.inkSecondary },
+                  ]}
+                >
+                  {setIndex + 1}
+                </Text>
+              )}
               <View style={[styles.cells, stacked && styles.stacked]}>
                 {columns.map((column) => (
                   <View key={column.id} style={!stacked && styles.column}>
@@ -290,6 +321,7 @@ export function WorkoutExerciseBlock({
                 {setError}
               </Text>
             ) : null}
+            {checkOff?.renderBelowSet?.(set.localId)}
           </View>
         );
       })}
@@ -359,6 +391,82 @@ function RpeToggle({
         <Text style={[TYPE_ROLES.caption, { color: checked ? palette.onCta : palette.ink }]}>
           RPE
         </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const STAR_PATH = starPath(10);
+
+/**
+ * The set number while open, a star once completed. The current set has a thicker outline, so no
+ * state is told by color alone.
+ */
+function SetCheck({
+  testID,
+  name,
+  number,
+  checked,
+  current,
+  disabled,
+  onPress,
+}: {
+  testID: string;
+  name: string;
+  number: number;
+  checked: boolean;
+  current: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const { palette, spectrum } = useTheme().firstLight;
+  const { focusVisible, focusProps } = useFocusVisible();
+  const isCurrent = current && !checked;
+  // react-native-web presses a checkbox with Enter but not with Space.
+  // Typed loosely: React Native types a DOM-shaped `onKeyDown` differently.
+  const webProps: object | undefined =
+    Platform.OS === 'web'
+      ? {
+          onKeyDown: (event: { key: string; repeat?: boolean; preventDefault: () => void }) => {
+            if (event.key !== ' ' || disabled) return;
+            event.preventDefault();
+            if (!event.repeat) onPress();
+          },
+        }
+      : undefined;
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="checkbox"
+      accessibilityLabel={isCurrent ? `${name}, current set` : name}
+      aria-checked={checked}
+      aria-disabled={disabled}
+      disabled={disabled}
+      onPress={onPress}
+      {...focusProps}
+      {...webProps}
+      style={styles.check}
+    >
+      <View
+        style={[
+          styles.checkCircle,
+          { borderColor: isCurrent ? spectrum.effort : palette.controlBorder },
+          isCurrent && styles.currentOutline,
+          // A star needs no ring around it.
+          checked && styles.noOutline,
+          focusVisible && focusRing(palette.ink),
+          disabled && styles.disabled,
+        ]}
+      >
+        {checked ? (
+          <Svg width={28} height={28} viewBox="-12 -12 24 24">
+            <Circle r={11} fill={palette.ink} opacity={0.16} />
+            <Path d={STAR_PATH} fill={palette.ink} />
+          </Svg>
+        ) : (
+          <Text style={[TYPE_ROLES.value, { color: palette.ink }]}>{number}</Text>
+        )}
       </View>
     </Pressable>
   );
@@ -450,6 +558,29 @@ const styles = StyleSheet.create({
   },
   centered: {
     textAlign: 'center',
+  },
+  checkCell: {
+    alignItems: 'center',
+  },
+  // Grows with large text, never under the touch target.
+  check: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    ...NO_OUTLINE,
+  },
+  checkCircle: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: LINE_WIDTH,
+    borderRadius: RADIUS.pill,
+  },
+  currentOutline: {
+    borderWidth: 2,
+  },
+  noOutline: {
+    borderColor: 'transparent',
   },
   cells: {
     flex: 1,

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0270`
 - **Tracking Issue:** `#398`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0266`
 - **Size estimate:** `2 files / ~170 lines`
@@ -51,4 +51,4 @@ Add an optional check-off to the exercise block: a button in place of the set nu
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no blocking findings, one Nice to have resolved: Space while disabled is now tested).

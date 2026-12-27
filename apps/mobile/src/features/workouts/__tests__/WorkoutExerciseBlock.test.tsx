@@ -1,5 +1,5 @@
 import type { WorkoutSessionCreateRequest } from '@elumia/api-client';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useState } from 'react';
 import * as ReactNative from 'react-native';
 
@@ -350,5 +350,126 @@ describe('WorkoutExerciseBlock', () => {
 
     expect(screen.getByTestId('block-0-set-0-error')).toHaveTextContent(message);
     expect(payload).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe('WorkoutExerciseBlock check-off', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+  });
+
+  const onToggle = jest.fn<void, [string]>();
+  const sets = [row(), row(), row()];
+  const [first, second] = sets;
+  const noop = () => {};
+
+  const renderBlock = (
+    values: { completed?: string[]; currentSetId?: string | null; disabled?: boolean } = {},
+    renderBelowSet?: (setId: string) => React.ReactNode,
+  ) =>
+    render(
+      <ThemeProvider>
+        <WorkoutExerciseBlock
+          block={bench(sets)}
+          index={0}
+          blockCount={1}
+          unitSystem="metric"
+          disabled={values.disabled}
+          checkOff={{
+            completedSetIds: values.completed ?? [first.localId],
+            currentSetId: values.currentSetId === undefined ? second.localId : values.currentSetId,
+            onToggle,
+            renderBelowSet,
+          }}
+          onMove={noop}
+          onRemove={noop}
+          onToggleRpe={noop}
+          onAddSet={noop}
+          onRemoveSet={noop}
+          onChangeSet={noop}
+        />
+      </ThemeProvider>,
+    );
+  const check = (set: number) => screen.getByTestId(`block-0-set-${set}-check`);
+  const outline = (set: number) =>
+    ReactNative.StyleSheet.flatten((check(set).children[0] as ReturnType<typeof check>).props.style);
+
+  it('has no checkbox without the check-off', async () => {
+    await render(<Harness initial={[bench()]} />);
+
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByTestId('block-0-set-0-check')).toBeNull();
+  });
+
+  it('names each checkbox by set and exercise and tells the three states apart', async () => {
+    await renderBlock();
+
+    expect(screen.getByRole('checkbox', { name: 'Bench press set 1', checked: true })).toBeTruthy();
+    expect(
+      screen.getByRole('checkbox', { name: 'Bench press set 2, current set', checked: false }),
+    ).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Bench press set 3', checked: false })).toBeTruthy();
+    // A star takes the place of the number; the current outline is thicker, not only colored.
+    expect(within(check(0)).queryByText('1')).toBeNull();
+    expect(within(check(1)).getByText('2')).toBeTruthy();
+    expect(within(check(2)).getByText('3')).toBeTruthy();
+    expect(outline(1).borderWidth).toBeGreaterThan(outline(2).borderWidth as number);
+    expect(outline(1).borderColor).not.toBe(outline(2).borderColor);
+  });
+
+  it('shows a completed set as completed even if it is named current', async () => {
+    await renderBlock({ currentSetId: first.localId });
+
+    expect(screen.getByRole('checkbox', { name: 'Bench press set 1', checked: true })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /current set/ })).toBeNull();
+  });
+
+  it('has targets of at least 44 x 44', async () => {
+    await renderBlock();
+
+    for (const set of [0, 1, 2]) {
+      expect(check(set)).toHaveStyle({ minWidth: 44, minHeight: 44 });
+    }
+  });
+
+  it('toggles the pressed set, open or completed', async () => {
+    await renderBlock();
+
+    await press('block-0-set-0-check');
+    await press('block-0-set-1-check');
+
+    expect(onToggle.mock.calls).toEqual([[first.localId], [second.localId]]);
+  });
+
+  it('toggles with Space on web, once while the key is held', async () => {
+    jest.replaceProperty(ReactNative.Platform, 'OS', 'web');
+    await renderBlock();
+    const preventDefault = jest.fn();
+
+    await fireEvent(check(1), 'keyDown', { key: 'a', preventDefault });
+    await fireEvent(check(1), 'keyDown', { key: ' ', preventDefault });
+    await fireEvent(check(1), 'keyDown', { key: ' ', repeat: true, preventDefault });
+
+    expect(onToggle.mock.calls).toEqual([[second.localId]]);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+  });
+
+  it('locks the check-off while disabled, also for Space on web', async () => {
+    jest.replaceProperty(ReactNative.Platform, 'OS', 'web');
+    await renderBlock({ disabled: true });
+
+    expect(check(0)).toBeDisabled();
+    await press('block-0-set-1-check');
+    await fireEvent(check(1), 'keyDown', { key: ' ', preventDefault: jest.fn() });
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('puts the slot under its set only', async () => {
+    await renderBlock({}, (setId) =>
+      setId === first.localId ? <ReactNative.Text testID="slot">Rest</ReactNative.Text> : null,
+    );
+
+    expect(screen.getAllByTestId('slot')).toHaveLength(1);
   });
 });

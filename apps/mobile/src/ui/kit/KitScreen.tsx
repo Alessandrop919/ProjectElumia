@@ -2358,6 +2358,7 @@ const KIT_WORKOUT_BLOCKS: WorkoutBlock[] = [
     sets: [
       kitSet('kit-incline-1', { repsInput: '8', weightInput: '24', rpeInput: '8.5' }),
       kitSet('kit-incline-2', { repsHint: '6-8' }),
+      kitSet('kit-incline-3', { repsInput: '8', weightInput: '24' }),
     ],
   },
   {
@@ -2374,7 +2375,26 @@ const KIT_WORKOUT_BLOCKS: WorkoutBlock[] = [
 ];
 
 function WorkoutBlocks() {
+  const { palette } = useTheme().firstLight;
   const [blocks, setBlocks] = useState(KIT_WORKOUT_BLOCKS);
+  // Starts with one set completed, the next one current, and the others open.
+  const [completed, setCompleted] = useState<readonly string[]>(['kit-incline-1']);
+  const current = blocks.flatMap((block) => block.sets).find((set) => !completed.includes(set.localId));
+  const checkOff = {
+    completedSetIds: completed,
+    currentSetId: current?.localId ?? null,
+    onToggle: (setId: string) =>
+      setCompleted((prev) =>
+        prev.includes(setId) ? prev.filter((id) => id !== setId) : [...prev, setId],
+      ),
+    // Stands in for the rest timer, under the set completed last.
+    renderBelowSet: (setId: string) =>
+      setId === completed[completed.length - 1] ? (
+        <Text testID="kit-set-slot" style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+          The rest timer goes here.
+        </Text>
+      ) : null,
+  };
   const { setErrors } = validateWorkout(
     {
       title: 'Push day',
@@ -2401,6 +2421,7 @@ function WorkoutBlocks() {
           unitSystem="metric"
           setErrors={setErrors}
           warnMissingWeight
+          checkOff={checkOff}
           onMove={(direction) =>
             setBlocks((prev) => {
               const next = [...prev];
@@ -3118,7 +3139,8 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Workout exercise block',
-    description: 'The sets of one exercise in the logger, with optional RPE. Here it saves nothing.',
+    description:
+      'The sets of one exercise, with optional RPE and check-off. Here it saves nothing.',
     Body: WorkoutBlocks,
   },
   {
