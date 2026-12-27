@@ -3,6 +3,9 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Pressable, Text, View } from 'react-native';
 
+import { startLiveWorkout } from '@/features/workouts/live-workout';
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
+import { apiClient, getMe } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 
 import { AuthProvider, useAuth } from '../AuthProvider';
@@ -394,6 +397,7 @@ describe('AuthProvider', () => {
         },
       }),
     );
+    liveWorkoutStore.start(MOCK_SESSION.user.id, startLiveWorkout({ unitSystem: 'metric' }, 0));
 
     await render(
       <AuthProvider>
@@ -404,6 +408,8 @@ describe('AuthProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('auth-status').props.children).toBe('Unauthenticated');
     });
+    // An expired session keeps the workout in progress.
+    expect(liveWorkoutStore.load(MOCK_SESSION.user.id)).not.toBeNull();
     expect(screen.getByTestId('has-session').props.children).toBe('no');
     expect(supabase.auth.signOut).toHaveBeenCalledTimes(1);
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
@@ -424,6 +430,33 @@ describe('AuthProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('auth-error').props.children).toBe('none');
     });
+  });
+
+  it('keeps the workout in progress when a later request gets 401', async () => {
+    (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+      data: { session: MOCK_SESSION },
+      error: null,
+    });
+    mockFetch.mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME));
+
+    await render(
+      <AuthProvider>
+        <AuthTestHarness />
+      </AuthProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
+    });
+    liveWorkoutStore.start(MOCK_SESSION.user.id, startLiveWorkout({ unitSystem: 'metric' }, 0));
+
+    // The API client interceptor reports it through onApiUnauthorized.
+    mockFetch.mockResolvedValueOnce(makeJsonResponse(401, {}));
+    await act(async () => {
+      await getMe({ client: apiClient });
+    });
+
+    expect(screen.getByTestId('auth-status').props.children).toBe('Unauthenticated');
+    expect(liveWorkoutStore.load(MOCK_SESSION.user.id)).not.toBeNull();
   });
 
   it('clears authError on subsequent successful auth transition', async () => {
@@ -547,12 +580,14 @@ describe('AuthProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('auth-status').props.children).toBe('Completed');
     });
+    liveWorkoutStore.start(MOCK_SESSION.user.id, startLiveWorkout({ unitSystem: 'metric' }, 0));
 
     await fireEvent.press(screen.getByTestId('btn-sign-out'));
 
     await waitFor(() => {
       expect(screen.getByTestId('auth-status').props.children).toBe('Unauthenticated');
     });
+    expect(liveWorkoutStore.load(MOCK_SESSION.user.id)).toBeNull();
     expect(screen.getByTestId('has-session').props.children).toBe('no');
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });

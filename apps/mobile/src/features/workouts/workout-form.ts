@@ -19,6 +19,7 @@ import {
   type UnitSystem,
   weightInputToKg,
 } from './units';
+import type { WorkoutSetField } from './WorkoutExerciseBlock';
 
 export interface EditableSetRow {
   localId: string;
@@ -204,6 +205,98 @@ export function hydrateBlocksFromTemplate(
         initialDistanceInput,
       };
     }),
+  }));
+}
+
+// Block operations: each returns a new list and leaves the one it is given untouched.
+
+/** Appends the exercise with one empty set. */
+export function addExerciseBlock(
+  blocks: readonly EditableExerciseBlock[],
+  exercise: ExerciseResponse,
+): EditableExerciseBlock[] {
+  const emptyRow: EditableSetRow = {
+    localId: nextLocalId(),
+    repsInput: '',
+    weightInput: '',
+    durationInput: '',
+    distanceInput: '',
+    rpeInput: '',
+  };
+  return [
+    ...blocks,
+    {
+      localId: nextLocalId(),
+      exerciseId: exercise.id,
+      exerciseSlug: exercise.slug,
+      exerciseName: exercise.name,
+      modality: exercise.modality,
+      muscleGroup: exercise.muscle_group,
+      equipment: exercise.equipment,
+      showRpe: false,
+      sets: [emptyRow],
+    },
+  ];
+}
+
+/** Moves a block one place; a move past either end changes nothing. */
+export function moveBlock(
+  blocks: readonly EditableExerciseBlock[],
+  index: number,
+  direction: -1 | 1,
+): EditableExerciseBlock[] {
+  const next = [...blocks];
+  const target = index + direction;
+  if (index < 0 || index >= next.length || target < 0 || target >= next.length) {
+    return next;
+  }
+  const [moved] = next.splice(index, 1);
+  next.splice(target, 0, moved);
+  return next;
+}
+
+export function updateBlock(
+  blocks: readonly EditableExerciseBlock[],
+  blockId: string,
+  update: (block: EditableExerciseBlock) => EditableExerciseBlock,
+): EditableExerciseBlock[] {
+  return blocks.map((block) => (block.localId === blockId ? update(block) : block));
+}
+
+/** A new set starts as a copy of the last one. */
+export function addSet(
+  blocks: readonly EditableExerciseBlock[],
+  blockId: string,
+): EditableExerciseBlock[] {
+  return updateBlock(blocks, blockId, (block) => ({
+    ...block,
+    sets: [...block.sets, { ...block.sets[block.sets.length - 1], localId: nextLocalId() }],
+  }));
+}
+
+/** A block keeps its only set: it is removed as a whole instead. */
+export function removeSet(
+  blocks: readonly EditableExerciseBlock[],
+  blockId: string,
+  setId: string,
+): EditableExerciseBlock[] {
+  return updateBlock(blocks, blockId, (block) =>
+    block.sets.length > 1
+      ? { ...block, sets: block.sets.filter((row) => row.localId !== setId) }
+      : block,
+  );
+}
+
+export function changeSet(
+  blocks: readonly EditableExerciseBlock[],
+  blockId: string,
+  setId: string,
+  field: WorkoutSetField,
+  value: string,
+): EditableExerciseBlock[] {
+  return updateBlock(blocks, blockId, (block) => ({
+    ...block,
+    sets: block.sets.map((row) => (row.localId === setId ? { ...row, [field]: value } : row)),
   }));
 }
 

@@ -39,6 +39,33 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// In-memory files; a test that needs other behaviour overrides this mock.
+jest.mock('expo-file-system', () => {
+  const files = new Map<string, string>();
+  class File {
+    uri: string;
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/');
+    }
+    get exists() {
+      return files.has(this.uri);
+    }
+    create() {
+      files.set(this.uri, '');
+    }
+    textSync() {
+      return files.get(this.uri) ?? '';
+    }
+    writeSync(content: string) {
+      files.set(this.uri, content);
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+  }
+  return { File, Paths: { cache: 'cache', document: 'document' } };
+});
+
 jest.mock('expo-router', () => ({
   // Screens under test start focused: run the focus effect like a mount effect. A test that
   // needs blur and refocus overrides this mock.

@@ -166,7 +166,7 @@ A unified, deterministic cross-domain weekly synthesis computed on request in Fa
 - **Set check-off:** While training, the user marks each set as completed and can undo it. The session shows how many sets are done and which one is next.
 - **Measured duration:** The session starts when the user starts the workout. The elapsed time is measured from the start time, so it stays correct when the app goes to the background, and is saved in the existing `duration_seconds` field. The start time is saved as `performed_at`.
 - **Rest timer:** Completing a set starts a countdown that the user can extend or skip. Rest is a training aid: it is not saved.
-- **Active workout across screens:** A workout in progress stays reachable from every main screen until it is saved or discarded. Only one workout can be in progress at a time.
+- **Active workout across screens:** A workout in progress stays reachable from every main screen until it is saved or discarded. Only one workout can be in progress at a time. It is stored only on the device and restored when the app reopens.
 - **No contract change:** The session is saved through the existing `POST /v1/workouts`. No endpoint, table, column, or dependency is added.
 
 ### 3.12 Exercise Trend (Planned — `US-0008`, limited scope)
@@ -267,7 +267,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0003: Elumia Design System Alignment & Space Theme Contract Evolution](../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) (`Done`)
   - [US-0004: Workouts Core — Hybrid Sessions, Exercise Catalog, PR Badges & Weekly Home Summary](../requirements/user-stories/US-0004-workouts-core.md) (`Done`)
   - [US-0005: Workout Templates](../requirements/user-stories/US-0005-workout-templates.md) (`Done`)
-  - [US-0007: Live Workout Session & Rest Timer](../requirements/user-stories/US-0007-live-workout-session.md) (`Draft`)
+  - [US-0007: Live Workout Session & Rest Timer](../requirements/user-stories/US-0007-live-workout-session.md) (`Ready`)
   - [US-0008: Exercise Trend](../requirements/user-stories/US-0008-exercise-trend.md) (`Draft`)
   - [US-0014: Samsung Health Export Import & External Activities](../requirements/user-stories/US-0014-samsung-health-export-import.md) (`Done`)
   - [US-0020: Nutrition Core & Saved Meals](../requirements/user-stories/US-0020-nutrition-core.md) (`Done`)

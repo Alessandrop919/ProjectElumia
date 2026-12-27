@@ -1,5 +1,7 @@
 # US-0033: First Light Workouts
 
+> **Note (Partially Superseded):** `templates/[id]/start` opens the live workout of [US-0007](US-0007-live-workout-session.md) instead of the logger. AC-5 still applies to `workouts/new` and to editing a session.
+
 - **ID:** `US-0033`
 - **Tracking Issue:** `#342`
 - **Status:** `Ready`
