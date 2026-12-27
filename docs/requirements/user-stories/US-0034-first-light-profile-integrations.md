@@ -4,7 +4,7 @@
 
 - **ID:** `US-0034`
 - **Tracking Issue:** `#372`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Sections 3.2, 3.4, 3.7
@@ -156,18 +156,18 @@ Every `testID` stays on an element that still exists. These go with their elemen
 ## Derived Tasks
 
 <!-- Populated by scripts/task-sync.mjs create-issue -->
-- [ ] [`TASK-0250`](../../delivery/tasks/archive/US-0034/TASK-0250-docs-first-light-profile-approved-texts.md) (`#373`)
-- [ ] [`TASK-0251`](../../delivery/tasks/archive/US-0034/TASK-0251-mobile-select-field-primitive.md) (`#374`)
-- [ ] [`TASK-0252`](../../delivery/tasks/archive/US-0034/TASK-0252-mobile-profile-theme-preview-hook.md) (`#375`)
-- [ ] [`TASK-0253`](../../delivery/tasks/archive/US-0034/TASK-0253-mobile-profile-form-model.md) (`#376`)
-- [ ] [`TASK-0254`](../../delivery/tasks/archive/US-0034/TASK-0254-mobile-profile-form-hook.md) (`#377`)
-- [ ] [`TASK-0255`](../../delivery/tasks/archive/US-0034/TASK-0255-mobile-import-status-section.md) (`#378`)
-- [ ] [`TASK-0256`](../../delivery/tasks/archive/US-0034/TASK-0256-mobile-replace-health-consent.md) (`#379`)
-- [ ] [`TASK-0257`](../../delivery/tasks/archive/US-0034/TASK-0257-mobile-replace-integrations-screen.md) (`#380`)
-- [ ] [`TASK-0258`](../../delivery/tasks/archive/US-0034/TASK-0258-mobile-profile-theme-tiles.md) (`#381`)
-- [ ] [`TASK-0259`](../../delivery/tasks/archive/US-0034/TASK-0259-mobile-profile-avatar-section.md) (`#382`)
-- [ ] [`TASK-0260`](../../delivery/tasks/archive/US-0034/TASK-0260-mobile-profile-preferences-section.md) (`#383`)
-- [ ] [`TASK-0261`](../../delivery/tasks/archive/US-0034/TASK-0261-mobile-replace-profile-screen.md) (`#384`)
+- [x] [`TASK-0250`](../../delivery/tasks/archive/US-0034/TASK-0250-docs-first-light-profile-approved-texts.md) (`#373`)
+- [x] [`TASK-0251`](../../delivery/tasks/archive/US-0034/TASK-0251-mobile-select-field-primitive.md) (`#374`)
+- [x] [`TASK-0252`](../../delivery/tasks/archive/US-0034/TASK-0252-mobile-profile-theme-preview-hook.md) (`#375`)
+- [x] [`TASK-0253`](../../delivery/tasks/archive/US-0034/TASK-0253-mobile-profile-form-model.md) (`#376`)
+- [x] [`TASK-0254`](../../delivery/tasks/archive/US-0034/TASK-0254-mobile-profile-form-hook.md) (`#377`)
+- [x] [`TASK-0255`](../../delivery/tasks/archive/US-0034/TASK-0255-mobile-import-status-section.md) (`#378`)
+- [x] [`TASK-0256`](../../delivery/tasks/archive/US-0034/TASK-0256-mobile-replace-health-consent.md) (`#379`)
+- [x] [`TASK-0257`](../../delivery/tasks/archive/US-0034/TASK-0257-mobile-replace-integrations-screen.md) (`#380`)
+- [x] [`TASK-0258`](../../delivery/tasks/archive/US-0034/TASK-0258-mobile-profile-theme-tiles.md) (`#381`)
+- [x] [`TASK-0259`](../../delivery/tasks/archive/US-0034/TASK-0259-mobile-profile-avatar-section.md) (`#382`)
+- [x] [`TASK-0260`](../../delivery/tasks/archive/US-0034/TASK-0260-mobile-profile-preferences-section.md) (`#383`)
+- [x] [`TASK-0261`](../../delivery/tasks/archive/US-0034/TASK-0261-mobile-replace-profile-screen.md) (`#384`)
 
 ## Definition of Ready Checklist
 

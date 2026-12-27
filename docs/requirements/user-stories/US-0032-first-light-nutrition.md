@@ -2,7 +2,7 @@
 
 - **ID:** `US-0032`
 - **Tracking Issue:** `#313`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Sections 3.4 and 3.8 (as amended by this story)
@@ -85,29 +85,29 @@ From `960px`, the date navigator, `DayPlanet`, main number, and macro row stay i
 ## Derived Tasks
 
 <!-- Populated by scripts/task-sync.mjs create-issue -->
-- [ ] [`TASK-0203`](../../delivery/tasks/archive/US-0032/TASK-0203-docs-first-light-nutrition-approved-texts.md) (`#314`)
-- [ ] [`TASK-0204`](../../delivery/tasks/archive/US-0032/TASK-0204-mobile-toast-above-dock.md) (`#315`)
-- [ ] [`TASK-0205`](../../delivery/tasks/archive/US-0032/TASK-0205-mobile-shared-log-food-sheet.md) (`#316`)
-- [ ] [`TASK-0206`](../../delivery/tasks/archive/US-0032/TASK-0206-mobile-shared-apply-saved-meal-sheet.md) (`#317`)
-- [ ] [`TASK-0207`](../../delivery/tasks/archive/US-0032/TASK-0207-mobile-replace-nutrition-targets.md) (`#318`)
-- [ ] [`TASK-0208`](../../delivery/tasks/archive/US-0032/TASK-0208-mobile-replace-barcode-scanner-view.md) (`#319`)
-- [ ] [`TASK-0209`](../../delivery/tasks/archive/US-0032/TASK-0209-mobile-replace-nutrition-scanner.md) (`#320`)
-- [ ] [`TASK-0210`](../../delivery/tasks/archive/US-0032/TASK-0210-mobile-food-lookup-sections.md) (`#321`)
-- [ ] [`TASK-0211`](../../delivery/tasks/archive/US-0032/TASK-0211-mobile-replace-nutrition-lookup.md) (`#322`)
-- [ ] [`TASK-0212`](../../delivery/tasks/archive/US-0032/TASK-0212-mobile-custom-food-form-view.md) (`#323`)
-- [ ] [`TASK-0213`](../../delivery/tasks/archive/US-0032/TASK-0213-mobile-replace-custom-food-screens.md) (`#324`)
-- [ ] [`TASK-0214`](../../delivery/tasks/archive/US-0032/TASK-0214-mobile-saved-meal-food-picker-sheet.md) (`#325`)
-- [ ] [`TASK-0215`](../../delivery/tasks/archive/US-0032/TASK-0215-mobile-saved-meal-items-section.md) (`#326`)
-- [ ] [`TASK-0216`](../../delivery/tasks/archive/US-0032/TASK-0216-mobile-saved-meal-editor-view.md) (`#327`)
-- [ ] [`TASK-0217`](../../delivery/tasks/archive/US-0032/TASK-0217-mobile-replace-saved-meal-screens.md) (`#328`)
-- [ ] [`TASK-0218`](../../delivery/tasks/archive/US-0032/TASK-0218-mobile-edit-diary-entry-sheet.md) (`#329`)
-- [ ] [`TASK-0219`](../../delivery/tasks/archive/US-0032/TASK-0219-mobile-first-light-diary-view.md) (`#330`)
-- [ ] [`TASK-0220`](../../delivery/tasks/archive/US-0032/TASK-0220-mobile-first-light-saved-meals-view.md) (`#331`)
-- [ ] [`TASK-0221`](../../delivery/tasks/archive/US-0032/TASK-0221-mobile-first-light-custom-foods-view.md) (`#332`)
-- [ ] [`TASK-0222`](../../delivery/tasks/archive/US-0032/TASK-0222-mobile-replace-nutrition-root-screen.md) (`#333`)
-- [ ] [`TASK-0223`](../../delivery/tasks/archive/US-0032/TASK-0223-mobile-quick-log-nutrition-actions.md) (`#334`)
-- [ ] [`TASK-0224`](../../delivery/tasks/archive/US-0032/TASK-0224-mobile-upgrade-quick-log-sheet.md) (`#335`)
-- [ ] [`TASK-0225`](../../delivery/tasks/archive/US-0032/TASK-0225-mobile-remove-legacy-nutrition-panels.md) (`#336`)
+- [x] [`TASK-0203`](../../delivery/tasks/archive/US-0032/TASK-0203-docs-first-light-nutrition-approved-texts.md) (`#314`)
+- [x] [`TASK-0204`](../../delivery/tasks/archive/US-0032/TASK-0204-mobile-toast-above-dock.md) (`#315`)
+- [x] [`TASK-0205`](../../delivery/tasks/archive/US-0032/TASK-0205-mobile-shared-log-food-sheet.md) (`#316`)
+- [x] [`TASK-0206`](../../delivery/tasks/archive/US-0032/TASK-0206-mobile-shared-apply-saved-meal-sheet.md) (`#317`)
+- [x] [`TASK-0207`](../../delivery/tasks/archive/US-0032/TASK-0207-mobile-replace-nutrition-targets.md) (`#318`)
+- [x] [`TASK-0208`](../../delivery/tasks/archive/US-0032/TASK-0208-mobile-replace-barcode-scanner-view.md) (`#319`)
+- [x] [`TASK-0209`](../../delivery/tasks/archive/US-0032/TASK-0209-mobile-replace-nutrition-scanner.md) (`#320`)
+- [x] [`TASK-0210`](../../delivery/tasks/archive/US-0032/TASK-0210-mobile-food-lookup-sections.md) (`#321`)
+- [x] [`TASK-0211`](../../delivery/tasks/archive/US-0032/TASK-0211-mobile-replace-nutrition-lookup.md) (`#322`)
+- [x] [`TASK-0212`](../../delivery/tasks/archive/US-0032/TASK-0212-mobile-custom-food-form-view.md) (`#323`)
+- [x] [`TASK-0213`](../../delivery/tasks/archive/US-0032/TASK-0213-mobile-replace-custom-food-screens.md) (`#324`)
+- [x] [`TASK-0214`](../../delivery/tasks/archive/US-0032/TASK-0214-mobile-saved-meal-food-picker-sheet.md) (`#325`)
+- [x] [`TASK-0215`](../../delivery/tasks/archive/US-0032/TASK-0215-mobile-saved-meal-items-section.md) (`#326`)
+- [x] [`TASK-0216`](../../delivery/tasks/archive/US-0032/TASK-0216-mobile-saved-meal-editor-view.md) (`#327`)
+- [x] [`TASK-0217`](../../delivery/tasks/archive/US-0032/TASK-0217-mobile-replace-saved-meal-screens.md) (`#328`)
+- [x] [`TASK-0218`](../../delivery/tasks/archive/US-0032/TASK-0218-mobile-edit-diary-entry-sheet.md) (`#329`)
+- [x] [`TASK-0219`](../../delivery/tasks/archive/US-0032/TASK-0219-mobile-first-light-diary-view.md) (`#330`)
+- [x] [`TASK-0220`](../../delivery/tasks/archive/US-0032/TASK-0220-mobile-first-light-saved-meals-view.md) (`#331`)
+- [x] [`TASK-0221`](../../delivery/tasks/archive/US-0032/TASK-0221-mobile-first-light-custom-foods-view.md) (`#332`)
+- [x] [`TASK-0222`](../../delivery/tasks/archive/US-0032/TASK-0222-mobile-replace-nutrition-root-screen.md) (`#333`)
+- [x] [`TASK-0223`](../../delivery/tasks/archive/US-0032/TASK-0223-mobile-quick-log-nutrition-actions.md) (`#334`)
+- [x] [`TASK-0224`](../../delivery/tasks/archive/US-0032/TASK-0224-mobile-upgrade-quick-log-sheet.md) (`#335`)
+- [x] [`TASK-0225`](../../delivery/tasks/archive/US-0032/TASK-0225-mobile-remove-legacy-nutrition-panels.md) (`#336`)
 
 ## Definition of Ready Checklist
 

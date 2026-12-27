@@ -2,7 +2,7 @@
 
 - **ID:** `US-0008`
 - **Tracking Issue:** `#251`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `Medium`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) — Sections 3.4 and 3.12
@@ -86,11 +86,11 @@ Approved by the user on 2026-12-27.
 
 ## Derived Tasks
 
-- [ ] [`TASK-0276`](../../delivery/tasks/archive/US-0008/TASK-0276-docs-exercise-trend-texts.md) (`#406`)
-- [ ] [`TASK-0277`](../../delivery/tasks/archive/US-0008/TASK-0277-mobile-exercise-trend-point-texts.md) (`#407`)
-- [ ] [`TASK-0278`](../../delivery/tasks/archive/US-0008/TASK-0278-mobile-exercise-trend-rules.md) (`#408`)
-- [ ] [`TASK-0279`](../../delivery/tasks/archive/US-0008/TASK-0279-mobile-exercise-trend-section.md) (`#409`)
-- [ ] [`TASK-0280`](../../delivery/tasks/archive/US-0008/TASK-0280-mobile-home-exercise-trend.md) (`#410`)
+- [x] [`TASK-0276`](../../delivery/tasks/archive/US-0008/TASK-0276-docs-exercise-trend-texts.md) (`#406`)
+- [x] [`TASK-0277`](../../delivery/tasks/archive/US-0008/TASK-0277-mobile-exercise-trend-point-texts.md) (`#407`)
+- [x] [`TASK-0278`](../../delivery/tasks/archive/US-0008/TASK-0278-mobile-exercise-trend-rules.md) (`#408`)
+- [x] [`TASK-0279`](../../delivery/tasks/archive/US-0008/TASK-0279-mobile-exercise-trend-section.md) (`#409`)
+- [x] [`TASK-0280`](../../delivery/tasks/archive/US-0008/TASK-0280-mobile-home-exercise-trend.md) (`#410`)
 
 ## Definition of Ready Checklist
 
