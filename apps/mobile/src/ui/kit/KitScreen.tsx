@@ -60,7 +60,12 @@ import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
 import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
-import { REST_EXTENSION_SECONDS, REST_SECONDS } from '@/features/workouts/live-workout';
+import {
+  REST_EXTENSION_SECONDS,
+  REST_SECONDS,
+  startLiveWorkout,
+} from '@/features/workouts/live-workout';
+import { LiveWorkoutView } from '@/features/workouts/LiveWorkoutView';
 import { RestTimer } from '@/features/workouts/RestTimer';
 import { SessionDetailView } from '@/features/workouts/SessionDetailView';
 import {
@@ -2888,6 +2893,59 @@ function Rest() {
         variant="secondary"
         label="Start rest"
         onPress={() => setRest({ remaining: REST_SECONDS, total: REST_SECONDS })}
+      />
+      {/* No section of its own: it shares the rest timer one. */}
+      <LiveWorkoutSample />
+    </View>
+  );
+}
+
+/** Closed until asked for, like the editor views, so the clock runs only while it is open. */
+function LiveWorkoutSample() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-live-workout-toggle"
+        variant="secondary"
+        label={open ? 'Hide live workout view' : 'Show live workout view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? <LiveWorkoutPreview /> : null}
+    </View>
+  );
+}
+
+function LiveWorkoutPreview() {
+  const showToast = useToast();
+  const start = () =>
+    startLiveWorkout(
+      {
+        unitSystem: 'metric',
+        template: {
+          ...KIT_TEMPLATE_DRAFT,
+          id: 'kit-template',
+          created_at: '2026-12-25T08:00:00Z',
+          updated_at: '2026-12-25T08:00:00Z',
+        },
+      },
+      Date.now(),
+    );
+  const [workout, setWorkout] = useState(start);
+
+  return (
+    <View style={styles.editorSample}>
+      <LiveWorkoutView
+        testID="kit-live-workout"
+        workout={workout}
+        onChange={setWorkout}
+        // The kit saves nothing over the network.
+        onFinish={async (payload) => showToast({ message: `${payload.title} saved` })}
+        onDiscard={() => setWorkout(start())}
+        onBack={() => showToast({ message: 'Leaves the workout' })}
+        loadExercises={loadKitExercises}
+        createExercise={createKitExercise}
       />
     </View>
   );

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0272`
 - **Tracking Issue:** `#400`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0267, TASK-0270, TASK-0271`
 - **Size estimate:** `2 files / ~290 lines`
@@ -51,4 +51,10 @@ Add the live workout view: title, elapsed time, set stars, blocks, rest, notes, 
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings; deviations accepted).
+
+Deviations to assess:
+
+- Toggling RPE after a failed save does not restart the elapsed time (`updateLiveBlocks` counts only changed set rows).
+- The `/kit` preview is a toggle inside the Rest timer section; no test opens it.
+- The view is 451 lines against a size estimate of about 290.
