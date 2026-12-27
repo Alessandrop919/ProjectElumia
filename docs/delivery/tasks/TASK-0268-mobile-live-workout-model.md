@@ -3,7 +3,7 @@
 - **ID:** `TASK-0268`
 - **Tracking Issue:** `#396`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0267`
 - **Size estimate:** `1 file / ~280 lines`
@@ -55,4 +55,4 @@ Add the live workout model as pure functions: start, complete, undo, current set
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no blocking findings. 323 source lines against about 280. Nice to have left: `validateWorkout` does not enforce 100 sets for each exercise).
