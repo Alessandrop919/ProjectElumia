@@ -2,7 +2,7 @@
 
 - **ID:** `US-0036`
 - **Tracking Issue:** `#431`
-- **Status:** `Ready`
+- **Status:** `In Progress`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 1 (First Light Redesign) and Section 3.4
