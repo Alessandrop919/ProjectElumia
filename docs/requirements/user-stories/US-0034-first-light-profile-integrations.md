@@ -4,7 +4,7 @@
 
 - **ID:** `US-0034`
 - **Tracking Issue:** `#372`
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Sections 3.2, 3.4, 3.7
