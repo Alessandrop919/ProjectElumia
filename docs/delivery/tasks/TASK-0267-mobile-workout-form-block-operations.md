@@ -3,7 +3,7 @@
 - **ID:** `TASK-0267`
 - **Tracking Issue:** `#395`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0266`
 - **Size estimate:** `3 files / ~230 lines`
@@ -43,4 +43,4 @@ Move the block operations (add exercise, move, add and remove set, change value)
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no findings).

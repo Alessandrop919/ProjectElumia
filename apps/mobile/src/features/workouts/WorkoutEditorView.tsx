@@ -13,7 +13,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -24,7 +23,7 @@ import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
 import { Icon } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
-import { DISABLED_OPACITY, focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
+import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { TextField } from '@/ui/primitives/TextField';
 import { Screen } from '@/ui/shell/Screen';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
@@ -33,19 +32,23 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 import { ExercisePickerSheet, type ExercisePickerSheetProps } from './ExercisePickerSheet';
 import { secondsToMinutesInput, type UnitSystem } from './units';
 import {
+  addExerciseBlock,
+  addSet,
+  changeSet,
   type EditableExerciseBlock,
-  type EditableSetRow,
   formatLocalDatePart,
   formatLocalTimePart,
   hydrateBlocksFromSession,
   hydrateBlocksFromTemplate,
-  MAX_NOTES_LENGTH,
   MAX_TITLE_LENGTH,
-  nextLocalId,
+  moveBlock,
+  removeSet,
   resolveInitialDate,
+  updateBlock,
   validateWorkout,
 } from './workout-form';
-import { WorkoutExerciseBlock, type WorkoutSetField } from './WorkoutExerciseBlock';
+import { WorkoutExerciseBlock } from './WorkoutExerciseBlock';
+import { WorkoutNotesField } from './WorkoutNotesField';
 
 export interface WorkoutEditorViewProps {
   /** Of the whole screen, such as `new-workout-screen`. */
@@ -174,11 +177,6 @@ export function WorkoutEditorView({
     `Notes ${notes.trim() ? 'Added' : '—'}`,
   ].join(' · ');
 
-  const updateBlock = (
-    blockId: string,
-    update: (block: EditableExerciseBlock) => EditableExerciseBlock,
-  ) => setBlocks((prev) => prev.map((block) => (block.localId === blockId ? update(block) : block)));
-
   const clearSetError = (setId: string) =>
     setSetErrors((prev) => {
       const next = { ...prev };
@@ -188,37 +186,8 @@ export function WorkoutEditorView({
 
   const addExercise = (exercise: ExerciseResponse) => {
     setBlocksError(null);
-    const emptyRow: EditableSetRow = {
-      localId: nextLocalId(),
-      repsInput: '',
-      weightInput: '',
-      durationInput: '',
-      distanceInput: '',
-      rpeInput: '',
-    };
-    setBlocks((prev) => [
-      ...prev,
-      {
-        localId: nextLocalId(),
-        exerciseId: exercise.id,
-        exerciseSlug: exercise.slug,
-        exerciseName: exercise.name,
-        modality: exercise.modality,
-        muscleGroup: exercise.muscle_group,
-        equipment: exercise.equipment,
-        showRpe: false,
-        sets: [emptyRow],
-      },
-    ]);
+    setBlocks((prev) => addExerciseBlock(prev, exercise));
   };
-
-  const moveBlock = (index: number, direction: -1 | 1) =>
-    setBlocks((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(index, 1);
-      next.splice(index + direction, 0, moved);
-      return next;
-    });
 
   const removeBlock = (blockId: string) =>
     setBlocks((prev) => prev.filter((block) => block.localId !== blockId));
@@ -234,14 +203,6 @@ export function WorkoutEditorView({
     } else {
       removeBlock(block.localId);
     }
-  };
-
-  const changeSet = (blockId: string, setId: string, field: WorkoutSetField, value: string) => {
-    clearSetError(setId);
-    updateBlock(blockId, (block) => ({
-      ...block,
-      sets: block.sets.map((row) => (row.localId === setId ? { ...row, [field]: value } : row)),
-    }));
   };
 
   const save = async () => {
@@ -419,7 +380,7 @@ export function WorkoutEditorView({
               error={durationError}
             />
 
-            <NotesField
+            <WorkoutNotesField
               value={notes}
               editable={!submitting}
               error={notesError}
@@ -463,31 +424,25 @@ export function WorkoutEditorView({
                 disabled={submitting}
                 setErrors={setErrors}
                 warnMissingWeight={Boolean(template)}
-                onMove={(direction) => moveBlock(index, direction)}
+                onMove={(direction) => setBlocks((prev) => moveBlock(prev, index, direction))}
                 onRemove={() => requestRemoveBlock(block)}
                 onToggleRpe={() =>
-                  updateBlock(block.localId, (item) => ({ ...item, showRpe: !item.showRpe }))
+                  setBlocks((prev) =>
+                    updateBlock(prev, block.localId, (item) => ({
+                      ...item,
+                      showRpe: !item.showRpe,
+                    })),
+                  )
                 }
-                onAddSet={() =>
-                  // A new set starts as a copy of the last one.
-                  updateBlock(block.localId, (item) => ({
-                    ...item,
-                    sets: [
-                      ...item.sets,
-                      { ...item.sets[item.sets.length - 1], localId: nextLocalId() },
-                    ],
-                  }))
-                }
+                onAddSet={() => setBlocks((prev) => addSet(prev, block.localId))}
                 onRemoveSet={(setId) => {
                   clearSetError(setId);
-                  updateBlock(block.localId, (item) => ({
-                    ...item,
-                    sets: item.sets.filter((row) => row.localId !== setId),
-                  }));
+                  setBlocks((prev) => removeSet(prev, block.localId, setId));
                 }}
-                onChangeSet={(setId, field, value) =>
-                  changeSet(block.localId, setId, field, value)
-                }
+                onChangeSet={(setId, field, value) => {
+                  clearSetError(setId);
+                  setBlocks((prev) => changeSet(prev, block.localId, setId, field, value));
+                }}
               />
             ))}
           </View>
@@ -565,67 +520,6 @@ function MetadataToggle({
   );
 }
 
-/** `TextField` has one line only, so the notes have their own input. */
-function NotesField({
-  value,
-  editable,
-  error,
-  onChangeText,
-}: {
-  value: string;
-  editable: boolean;
-  error: string | null;
-  onChangeText: (text: string) => void;
-}) {
-  const { palette, spectrum } = useTheme().firstLight;
-  const [focused, setFocused] = useState(false);
-  // The line height is left out: a text input does not place its text well with one on iOS.
-  const { lineHeight: _, ...inputType } = TYPE_ROLES.body;
-  // Only web reads these two; native reads `accessibilityHint`.
-  const webLink = {
-    'aria-describedby': error ? 'workout-notes-message' : undefined,
-    'aria-invalid': Boolean(error),
-  };
-
-  return (
-    <View style={[styles.notes, !editable && styles.disabled]}>
-      <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>Notes (optional)</Text>
-      <TextInput
-        {...webLink}
-        testID="workout-notes-input"
-        accessibilityLabel="Session notes"
-        accessibilityHint={error ?? undefined}
-        aria-disabled={!editable}
-        editable={editable}
-        multiline
-        maxLength={MAX_NOTES_LENGTH}
-        placeholder="Tempo, energy level, cues..."
-        placeholderTextColor={palette.inkSecondary}
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        style={[
-          inputType,
-          styles.notesInput,
-          { color: palette.ink, borderColor: error ? spectrum.danger : palette.controlBorder },
-          focused && focusRing(palette.ink),
-        ]}
-      />
-      {error ? (
-        <Text
-          id="workout-notes-message"
-          accessibilityRole="alert"
-          testID="workout-notes-error"
-          style={[TYPE_ROLES.caption, { color: spectrum.dangerText }]}
-        >
-          {error}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
@@ -663,21 +557,6 @@ const styles = StyleSheet.create({
   },
   time: {
     flexGrow: 2,
-  },
-  notes: {
-    gap: SPACING.sm,
-  },
-  notesInput: {
-    minHeight: 96,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderWidth: LINE_WIDTH,
-    borderRadius: RADIUS.control,
-    textAlignVertical: 'top',
-    ...NO_OUTLINE,
-  },
-  disabled: {
-    opacity: DISABLED_OPACITY,
   },
   empty: {
     alignItems: 'center',

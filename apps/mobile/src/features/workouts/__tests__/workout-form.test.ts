@@ -1,7 +1,12 @@
 import {
+  addExerciseBlock,
+  addSet,
+  changeSet,
   type EditableExerciseBlock,
   type EditableSetRow,
+  moveBlock,
   nextLocalId,
+  removeSet,
   validateWorkout,
   type WorkoutFormValues,
 } from '@/features/workouts/workout-form';
@@ -297,5 +302,97 @@ describe('validateWorkout payload', () => {
     );
     expect(sets[0].weight_kg).toBe(102.0583);
     expect(sets[1].distance_km).toBe(5);
+  });
+});
+
+describe('block operations', () => {
+  const three = () => [strength(), cardio(), strength()];
+  const ids = (blocks: readonly EditableExerciseBlock[]) => blocks.map((block) => block.localId);
+
+  it('adds an exercise at the end with one empty set', () => {
+    const blocks = [strength()];
+    const next = addExerciseBlock(blocks, {
+      id: 'row',
+      slug: 'row',
+      name: 'Row',
+      modality: 'strength',
+      muscle_group: 'back',
+      equipment: 'barbell',
+      is_custom: false,
+      is_in_use: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    });
+    expect(blocks).toHaveLength(1);
+    expect(next[0]).toBe(blocks[0]);
+    expect(next[1]).toEqual({
+      localId: expect.any(String),
+      exerciseId: 'row',
+      exerciseSlug: 'row',
+      exerciseName: 'Row',
+      modality: 'strength',
+      muscleGroup: 'back',
+      equipment: 'barbell',
+      showRpe: false,
+      sets: [
+        {
+          localId: expect.any(String),
+          repsInput: '',
+          weightInput: '',
+          durationInput: '',
+          distanceInput: '',
+          rpeInput: '',
+        },
+      ],
+    });
+  });
+
+  it('moves a block one place up to each end', () => {
+    const blocks = three();
+    const [a, b, c] = ids(blocks);
+    expect(ids(moveBlock(blocks, 1, -1))).toEqual([b, a, c]);
+    expect(ids(moveBlock(blocks, 1, 1))).toEqual([a, c, b]);
+    expect(ids(blocks)).toEqual([a, b, c]);
+  });
+
+  it.each([
+    [0, -1],
+    [2, 1],
+    [-1, 1],
+    [3, -1],
+  ] as const)('does not move index %i by %i', (index, direction) => {
+    const blocks = three();
+    expect(ids(moveBlock(blocks, index, direction))).toEqual(ids(blocks));
+  });
+
+  it('adds a copy of the last set to that block only', () => {
+    const blocks = [
+      makeBlock('strength', [makeRow({ repsInput: '5' }), makeRow({ repsInput: '8' })]),
+      cardio(),
+    ];
+    const next = addSet(blocks, blocks[0].localId);
+    const copy = next[0].sets[2];
+    expect(copy).toEqual({ ...blocks[0].sets[1], localId: copy.localId });
+    expect(copy.localId).not.toBe(blocks[0].sets[1].localId);
+    expect(next[1]).toBe(blocks[1]);
+    expect(blocks[0].sets).toHaveLength(2);
+  });
+
+  it('removes a set, but not the only one', () => {
+    const blocks = [makeBlock('strength', [makeRow(), makeRow()])];
+    const [first, second] = blocks[0].sets;
+    const next = removeSet(blocks, blocks[0].localId, first.localId);
+    expect(next[0].sets).toEqual([second]);
+    expect(removeSet(next, blocks[0].localId, second.localId)[0].sets).toEqual([second]);
+    expect(blocks[0].sets).toHaveLength(2);
+  });
+
+  it('changes one value of one set', () => {
+    const blocks = [makeBlock('strength', [makeRow(), makeRow()]), strength()];
+    const [first, second] = blocks[0].sets;
+    const next = changeSet(blocks, blocks[0].localId, second.localId, 'weightInput', '60');
+    expect(next[0].sets).toEqual([first, { ...second, weightInput: '60' }]);
+    expect(next[1]).toBe(blocks[1]);
+    expect(second.weightInput).toBe('');
   });
 });
