@@ -13,15 +13,15 @@ import {
 } from '@/ui/celestial/ExerciseTrend';
 import { starPath } from '@/ui/celestial/geometry';
 
-const a: TrendPoint = { id: 'a', date: '1 Dec', value: 70 };
-const b: TrendPoint = { id: 'b', date: '8 Dec', value: 75, record: true };
-const c: TrendPoint = { id: 'c', date: '15 Dec', value: 72.5 };
+const a: TrendPoint = { id: 'a', date: '1 Dec', value: 70, text: '70', unit: 'kg' };
+const b: TrendPoint = { id: 'b', date: '8 Dec', value: 75, text: '75', unit: 'kg', record: true };
+const c: TrendPoint = { id: 'c', date: '15 Dec', value: 72.5, text: '72.5', unit: 'kg' };
 const THREE = [a, b, c];
 
 const trend = (points: readonly TrendPoint[], props: Partial<ExerciseTrendProps> = {}) => (
   <ThemeProvider>
     <GestureHandlerRootView>
-      <ExerciseTrend testID="t" label="Bench press" unit="kg" points={points} {...props} />
+      <ExerciseTrend testID="t" label="Bench press" margin={2} points={points} {...props} />
     </GestureHandlerRootView>
   </ThemeProvider>
 );
@@ -90,6 +90,46 @@ describe('ExerciseTrend', () => {
     for (const id of ['a', 'c']) {
       expect(screen.getByTestId(`trend-dot-${id}`).props.matrix[5]).toBe(66);
     }
+  });
+
+  // Untrimmed, so a stray space after a duration would fail.
+  const asIs = { normalizer: (text: string) => text };
+
+  it.each<[string, Partial<TrendPoint>, string, string, string]>([
+    ['a duration', { text: '25:00', unit: '' }, '25:00', '15 Dec', '15 Dec, 25:00'],
+    ['a detail', { detail: '6 reps' }, '72.5 kg', '15 Dec · 6 reps', '15 Dec, 72.5 kg, 6 reps'],
+    [
+      'a detail and a record',
+      { detail: '6 reps', record: true },
+      '72.5 kg',
+      '15 Dec · 6 reps · personal record',
+      '15 Dec, 72.5 kg, 6 reps, personal record',
+    ],
+    ['an empty detail', { detail: '' }, '72.5 kg', '15 Dec', '15 Dec, 72.5 kg'],
+  ])('reads and announces %s', async (_, part, reading, caption, announced) => {
+    await render(trend([a, { ...c, ...part }]));
+
+    expect(value()).toHaveTextContent(reading, asIs);
+    expect(date()).toHaveTextContent(caption, asIs);
+    expect(chart().props.accessibilityValue).toEqual({ text: announced });
+  });
+
+  it('shows the text of a point, not its position value', async () => {
+    await render(trend([{ ...c, value: 80.0136, text: '176.4', unit: 'lb' }]));
+
+    expect(value()).toHaveTextContent('176.4 lb', asIs);
+  });
+
+  it('draws the same values flatter with a wider margin', async () => {
+    const heights = () => ['a', 'c'].map((id) => screen.getByTestId(`trend-dot-${id}`).props.matrix[5]);
+    await render(trend([a, c]));
+    const [low, high] = heights();
+
+    await screen.rerender(trend([a, c], { margin: 60 }));
+    const [wideLow, wideHigh] = heights();
+
+    expect(low - high).toBeCloseTo((2.5 / 6.5) * 88, 8);
+    expect(wideLow - wideHigh).toBeCloseTo((2.5 / 122.5) * 88, 8);
   });
 
   it('starts on the newest session, with records as stars and the others as dots', async () => {
@@ -232,7 +272,7 @@ describe('ExerciseTrend', () => {
     await layout();
     await tap(340);
 
-    await screen.rerender(trend([...THREE, { id: 'd', date: '22 Dec', value: 80 }]));
+    await screen.rerender(trend([...THREE, { ...c, id: 'd', date: '22 Dec', value: 80 }]));
     expect(date()).toHaveTextContent('8 Dec · personal record');
 
     await screen.rerender(trend([a, c]));

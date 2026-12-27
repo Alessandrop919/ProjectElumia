@@ -31,7 +31,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0004: Workouts Core | [US-0004-workouts-core.md](requirements/user-stories/US-0004-workouts-core.md) | Story: hybrid workout sessions, exercise catalog, summary |
 | US-0005: Workout Templates | [US-0005-workout-templates.md](requirements/user-stories/US-0005-workout-templates.md) | Story: private reusable workout templates |
 | US-0007: Live Workout Session | [US-0007-live-workout-session.md](requirements/user-stories/US-0007-live-workout-session.md) | Story: live workout with set check-off, measured duration, rest timer, and active workout pill |
-| US-0008: Exercise Trend | [US-0008-exercise-trend.md](requirements/user-stories/US-0008-exercise-trend.md) | Draft story: best set of one exercise across recent sessions |
+| US-0008: Exercise Trend | [US-0008-exercise-trend.md](requirements/user-stories/US-0008-exercise-trend.md) | Story: best set of one exercise across its latest sessions, on Exercise Insights and `Home` |
 | US-0014: Samsung Health Export Import | [US-0014-samsung-health-export-import.md](requirements/user-stories/US-0014-samsung-health-export-import.md) | Story: health data archive, consent, workout import, External Activities |
 | US-0018: Health Connect Continuous Sync | [US-0018-health-connect-sync.md](requirements/user-stories/US-0018-health-connect-sync.md) | Story: Android read-only sync of Samsung Health data via Health Connect |
 | US-0019: Full Health Data Archive | [US-0019-full-health-data-archive.md](requirements/user-stories/US-0019-full-health-data-archive.md) | Story: import of every export category, chunked and resumable |

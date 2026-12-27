@@ -224,28 +224,41 @@ describe('setStarLayout', () => {
 
 describe('trendLayout', () => {
   it('is empty without sessions', () => {
-    expect(trendLayout([])).toEqual([]);
-    expect(trendLayout([null, NaN])).toEqual([]);
+    expect(trendLayout([], 2)).toEqual([]);
+    expect(trendLayout([null, NaN], 2)).toEqual([]);
   });
 
   it('centres a single session', () => {
-    expect(trendLayout([80])).toEqual([{ index: 0, x: 170, y: 66 }]);
+    expect(trendLayout([80], 2)).toEqual([{ index: 0, x: 170, y: 66 }]);
   });
 
   it('spans the width from oldest to newest, higher values higher', () => {
-    const nodes = trendLayout([10, 20, 30]);
+    const nodes = trendLayout([10, 20, 30], 2);
     expect(nodes.map((n) => n.x)).toEqual([18, 170, 322]);
     expect(nodes[0].y).toBeCloseTo(110 - (2 / 24) * 88, 8);
     expect(nodes[1].y).toBeCloseTo(66, 8);
     expect(nodes[2].y).toBeCloseTo(110 - (22 / 24) * 88, 8);
   });
 
-  it('keeps equal values level at mid height', () => {
-    expect(trendLayout([50, 50]).map((n) => n.y)).toEqual([66, 66]);
+  it('widens the range by the margin on both sides', () => {
+    expect(trendLayout([10, 20, 30], 10).map((n) => n.y)).toEqual([88, 66, 44]);
   });
 
+  it('reaches the top and bottom padding with no margin', () => {
+    expect(trendLayout([10, 30], 0).map((n) => n.y)).toEqual([110, 22]);
+  });
+
+  // Zero is the limit: just above it, at it, and just below it.
+  it.each([60, 2, 0.2, 0.001, 0, -0.001])(
+    'keeps equal values level at mid height with a margin of %p',
+    (margin) => {
+      expect(trendLayout([50, 50], margin).map((n) => n.y)).toEqual([66, 66]);
+      expect(trendLayout([50], margin)[0].y).toBe(66);
+    },
+  );
+
   it.each([null, undefined, ...NOT_FINITE])('leaves out the value %p', (bad) => {
-    expect(trendLayout([50, bad, 50])).toEqual([
+    expect(trendLayout([50, bad, 50], 2)).toEqual([
       { index: 0, x: 18, y: 66 },
       { index: 2, x: 322, y: 66 },
     ]);

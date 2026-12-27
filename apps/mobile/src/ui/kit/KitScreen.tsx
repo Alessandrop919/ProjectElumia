@@ -59,6 +59,7 @@ import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
+import { ExerciseTrendSection } from '@/features/workouts/ExerciseTrendSection';
 import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
 import {
   REST_EXTENSION_SECONDS,
@@ -806,21 +807,44 @@ function Stars() {
   );
 }
 
+const bench = (
+  id: string,
+  date: string,
+  value: number,
+  reps: number,
+  record?: boolean,
+): TrendPoint => ({
+  id,
+  date,
+  value,
+  text: String(value),
+  unit: 'kg',
+  detail: `${reps} reps`,
+  record,
+});
 /** Best set of eight sample sessions; the records are the stars. */
 const BENCH: readonly TrendPoint[] = [
-  { id: '1', date: '6 Nov', value: 70 },
-  { id: '2', date: '13 Nov', value: 72.5, record: true },
-  { id: '3', date: '20 Nov', value: 72.5 },
-  { id: '4', date: '27 Nov', value: 75, record: true },
-  { id: '5', date: '4 Dec', value: 72.5 },
-  { id: '6', date: '11 Dec', value: 77.5, record: true },
-  { id: '7', date: '18 Dec', value: 77.5 },
-  { id: '8', date: '25 Dec', value: 80, record: true },
+  bench('1', '6 Nov', 70, 8),
+  bench('2', '13 Nov', 72.5, 6, true),
+  bench('3', '20 Nov', 72.5, 5),
+  bench('4', '27 Nov', 75, 6, true),
+  bench('5', '4 Dec', 72.5, 8),
+  bench('6', '11 Dec', 77.5, 5, true),
+  bench('7', '18 Dec', 77.5, 4),
+  bench('8', '25 Dec', 80, 6, true),
 ];
+/** Durations in seconds: the text is the clock reading and there is no unit. */
+const PLANK: readonly TrendPoint[] = [
+  { id: 'p1', date: '11 Dec', value: 1440, text: '24:00', unit: '' },
+  { id: 'p2', date: '18 Dec', value: 1470, text: '24:30', unit: '' },
+  { id: 'p3', date: '25 Dec', value: 1500, text: '25:00', unit: '', record: true },
+];
+const BENCH_CHART = { name: 'Bench press, best set per session', margin: 2 };
 const TREND_SAMPLES = {
-  many: { label: 'Eight sessions', points: BENCH },
-  one: { label: 'One session', points: BENCH.slice(-1) },
-  none: { label: 'No sessions', points: [] },
+  many: { ...BENCH_CHART, label: 'Eight sessions', points: BENCH },
+  one: { ...BENCH_CHART, label: 'One session', points: BENCH.slice(-1) },
+  time: { name: 'Plank, best set per session', margin: 60, label: 'Durations', points: PLANK },
+  none: { ...BENCH_CHART, label: 'No sessions', points: [] },
 };
 
 function Trend() {
@@ -831,8 +855,8 @@ function Trend() {
     <GestureHandlerRootView style={styles.roles}>
       <ExerciseTrend
         testID="kit-trend"
-        label="Bench press, best set per session"
-        unit="kg"
+        label={TREND_SAMPLES[sample].name}
+        margin={TREND_SAMPLES[sample].margin}
         points={TREND_SAMPLES[sample].points}
       />
       <ChipGroup
@@ -841,6 +865,15 @@ function Trend() {
         options={Object.entries(TREND_SAMPLES).map(([value, { label }]) => ({ value, label }))}
         value={sample}
         onChange={(next) => setSample(next as keyof typeof TREND_SAMPLES)}
+      />
+      <ExerciseTrendSection
+        exerciseId="barbell-bench-press"
+        name="Barbell bench press"
+        modality="strength"
+        unitSystem="metric"
+        heading="Trend"
+        testID="kit-trend-section"
+        loadHistory={loadKitTrend}
       />
     </GestureHandlerRootView>
   );
@@ -2198,6 +2231,17 @@ const loadKitHistory = async (_exerciseId: string, { offset }: { offset: number 
     limit: 20,
     offset,
     has_more: offset + 2 < KIT_HISTORY.length,
+  },
+});
+
+// The newest sessions of the same samples. Stable, so the trend loads once.
+const loadKitTrend = async () => ({
+  data: {
+    items: KIT_HISTORY,
+    total: KIT_HISTORY.length,
+    limit: 8,
+    offset: 0,
+    has_more: false,
   },
 });
 

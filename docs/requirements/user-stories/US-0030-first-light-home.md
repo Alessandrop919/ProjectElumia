@@ -1,5 +1,7 @@
 # US-0030: First Light Home
 
+> **Note (Extended):** [US-0008](US-0008-exercise-trend.md) adds the exercise trend as the last section of `Home`, with two more requests that follow the rules of AC-10.
+
 - **ID:** `US-0030`
 - **Tracking Issue:** `#288`
 - **Status:** `In Review`

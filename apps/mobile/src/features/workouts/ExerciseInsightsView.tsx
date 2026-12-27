@@ -14,6 +14,7 @@ import {
   formatSetValue,
   formatShortDate,
 } from '@/features/workouts/ExerciseHistorySection';
+import { ExerciseTrendSection } from '@/features/workouts/ExerciseTrendSection';
 import { formatEquipmentLabel, formatMuscleGroupLabel } from '@/features/workouts/exercise-options';
 import {
   formatDistance,
@@ -330,6 +331,16 @@ export function ExerciseInsightsView({ exerciseId }: ExerciseInsightsViewProps) 
                   ) : null}
                 </View>
               </View>
+
+              <ExerciseTrendSection
+                key={exerciseId}
+                exerciseId={exerciseId}
+                name={exercise.name}
+                modality={exercise.modality}
+                unitSystem={unitSystem}
+                heading="Trend"
+                testID="insights-trend"
+              />
 
               {insights.record_events.length > 0 ? (
                 <View testID="insights-records-card" style={styles.section}>
