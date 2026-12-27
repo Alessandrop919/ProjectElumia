@@ -131,9 +131,10 @@ describe('ExerciseTrendSection', () => {
       .fn<ReturnType<Load>, Parameters<Load>>()
       .mockResolvedValueOnce(failure(503))
       .mockResolvedValue(history(entry('a', 80)));
-    await renderSection(load);
+    await renderSection(load, jest.fn());
 
     await waitFor(() => expect(screen.getByTestId('trend-error')).toBeTruthy());
+    expect(screen.getByTestId('trend-open-button')).toBeTruthy();
     absent('loading', 'empty', 'chart');
 
     await fireEvent.press(screen.getByTestId('trend-error-retry'));

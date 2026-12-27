@@ -1,8 +1,9 @@
-// First Light Home (US-0030): four requests, each with its own skeleton and error.
+// First Light Home (US-0030, US-0008): each request has its own skeleton and error.
 import {
   getNutritionDiaryDay,
   getWeeklyObservatoryBriefing,
   getWorkoutSummary,
+  listWorkouts,
   listWorkoutTemplates,
 } from '@elumia/api-client';
 import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
@@ -12,12 +13,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DaySection } from '@/features/home/DaySection';
 import { MealsSection } from '@/features/home/MealsSection';
+import { TrendSection } from '@/features/home/TrendSection';
 import { WeekSection } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
 import { monthDayText, weekdayOf } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { HOME_SESSIONS } from '@/features/workouts/exercise-trend';
 import { apiClient } from '@/lib/api';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 import { Avatar } from '@/ui/primitives/Avatar';
@@ -32,6 +35,8 @@ const loadDiary = () => getNutritionDiaryDay({ client: apiClient });
 const loadBriefing = () => getWeeklyObservatoryBriefing({ client: apiClient });
 const loadSummary = () => getWorkoutSummary({ client: apiClient });
 const loadTemplates = () => listWorkoutTemplates({ client: apiClient });
+const loadSessions = () =>
+  listWorkouts({ client: apiClient, query: { limit: HOME_SESSIONS } });
 
 /** Today in `timeZone`, such as "Friday, 25 December". */
 function dateText(now: Date, timeZone: string | null | undefined) {
@@ -67,6 +72,11 @@ export default function HomeScreen() {
   const summary = useFocusLoad(
     loadSummary,
     'Unable to load your weekly summary. Check your connection and try again.',
+  );
+
+  const sessions = useFocusLoad(
+    loadSessions,
+    'Unable to load your sessions. Check your connection and try again.',
   );
 
   // The quick log sheet adds and undoes entries without taking focus from this screen.
@@ -110,6 +120,14 @@ export default function HomeScreen() {
             retry={diary.retry}
             onLogFood={(meal, date) => open(`/(app)/nutrition/lookup?date=${date}&slot=${meal}`)}
             onOpenDiary={() => openNutritionDiary(router, navigation.getParent()?.getState())}
+          />
+          <TrendSection
+            sessions={sessions.data?.items ?? null}
+            loading={sessions.loading}
+            error={sessions.error}
+            retry={sessions.retry}
+            unitSystem={unitSystem}
+            onOpen={(exerciseId) => open(`/(app)/workouts/insights/${exerciseId}`)}
           />
         </>
       }

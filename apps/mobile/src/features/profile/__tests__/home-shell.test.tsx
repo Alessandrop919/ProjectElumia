@@ -1,7 +1,9 @@
 import type {
+  ExerciseHistoryResponse,
   MeResponse,
   NutritionDiaryDayResponse,
   WeeklyObservatoryBriefingResponse,
+  WorkoutSessionSummaryResponse,
   WorkoutSummaryResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
@@ -19,6 +21,7 @@ import {
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
 import type { ReactNode } from 'react';
 import { Appearance, Dimensions, Platform, StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import RootLayout from '@/app/_layout';
@@ -175,12 +178,52 @@ const BRIEFING: WeeklyObservatoryBriefingResponse = {
   days: [],
 };
 
+const SESSION = {
+  id: 'sess-9',
+  exercises: [
+    { exercise_id: 'ex-bench', exercise_name: 'Bench press', modality: 'strength', entry_order: 0 },
+  ],
+} as unknown as WorkoutSessionSummaryResponse;
+
+const HISTORY: ExerciseHistoryResponse = {
+  items: [
+    {
+      session_id: 'sess-9',
+      session_title: 'Push Day',
+      performed_at: '2026-12-15T10:00:00Z',
+      is_record_event: false,
+      sets: [
+        {
+          set_id: 'set-1',
+          entry_order: 0,
+          set_number: 1,
+          reps: 6,
+          weight_kg: 80,
+          duration_seconds: null,
+          distance_km: null,
+          rpe: null,
+          is_best: true,
+        },
+      ],
+    },
+  ],
+  total: 1,
+  limit: 8,
+  offset: 0,
+  has_more: false,
+};
+
+const sessionList = (items: WorkoutSessionSummaryResponse[]) =>
+  makeJsonResponse(200, { items, total: items.length, limit: 20, offset: 0, has_more: false });
+
 function HomeTestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <ThemeProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </ThemeProvider>
+      <GestureHandlerRootView>
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
+      </GestureHandlerRootView>
     </SafeAreaProvider>
   );
 }
@@ -289,6 +332,8 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
     diary: () => Response = () => makeJsonResponse(200, makeDiary()),
     templates: () => Response = () => makeJsonResponse(200, []),
     briefing: () => Response = () => makeJsonResponse(200, BRIEFING),
+    sessions: () => Response = () => sessionList([]),
+    history: () => Response = () => makeJsonResponse(200, HISTORY),
   ) {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
@@ -303,6 +348,12 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       }
       if (url.endsWith('/v1/observatory/weekly-briefing')) {
         return briefing();
+      }
+      if (url.endsWith('/v1/workouts?limit=20')) {
+        return sessions();
+      }
+      if (url.endsWith('/v1/exercises/ex-bench/history?limit=8&offset=0')) {
+        return history();
       }
       return makeJsonResponse(200, me);
     });
@@ -765,6 +816,8 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         summaryOk({ sessions_count: 3, last_session: LAST_SESSION }),
         () => makeJsonResponse(200, makeDiary({ today_date: '2026-12-20' })),
         () => makeJsonResponse(200, [TEMPLATE]),
+        undefined,
+        () => sessionList([SESSION]),
       );
       // A leftover lookup screen is only visible in the parent tabs state.
       const dismissAll = jest.fn();
@@ -781,6 +834,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       await renderHome();
       await screen.findByTestId('home-workout-start-button');
       await screen.findByTestId('home-weekly-last-button');
+      await screen.findByTestId('home-trend-chart');
 
       const tree = JSON.stringify(screen.toJSON());
       const order = [
@@ -788,6 +842,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         'home-workout-section',
         'home-week-section',
         'home-meals-section',
+        'home-trend-section',
       ].map((testID) => tree.indexOf(`"${testID}"`));
       expect(order[0]).toBeGreaterThan(-1);
       expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -797,6 +852,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         ['home-weekly-last-button', '/(app)/workouts/sess-9'],
         ['home-meals-add-lunch', '/(app)/nutrition/lookup?date=2026-12-20&slot=lunch'],
         ['home-set-targets-button', '/(app)/nutrition/targets'],
+        ['home-trend-open-button', '/(app)/workouts/insights/ex-bench'],
       ];
       for (const [testID, href] of cases) {
         await fireEvent.press(screen.getByTestId(testID));
@@ -846,12 +902,16 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       ['templates', ['home-workout-error']],
       ['briefing', ['home-alignment-error']],
       ['summary', ['home-weekly-error']],
+      ['sessions', ['home-trend-list-error']],
+      ['history', ['home-trend-error']],
     ] as const;
     const SKELETONS = {
       diary: 'home-nutrition-loading',
       templates: 'home-workout-loading',
       briefing: 'home-alignment-loading',
       summary: 'home-weekly-loading',
+      sessions: 'home-trend-loading',
+      history: 'home-trend-loading',
     };
     const ALL_ERRORS = REQUESTS.flatMap(([, ids]) => [...ids]);
 
@@ -862,6 +922,8 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         broken === 'diary' ? answer : undefined,
         broken === 'templates' ? answer : undefined,
         broken === 'briefing' ? answer : undefined,
+        broken === 'sessions' ? answer : () => sessionList([SESSION]),
+        broken === 'history' ? answer : undefined,
       );
     }
 
@@ -876,7 +938,15 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         );
       }
 
-      mockHomeApi(COMPLETED_ME, summaryOk());
+      // Only the failed request answers differently now.
+      mockHomeApi(
+        COMPLETED_ME,
+        summaryOk(),
+        undefined,
+        undefined,
+        undefined,
+        () => sessionList([SESSION]),
+      );
       await fireEvent.press(screen.getByTestId(`${errors[0]}-retry`));
       await waitFor(() => expect(screen.queryByTestId(errors[0])).toBeNull());
     });
@@ -894,6 +964,22 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       for (const testID of ALL_ERRORS) {
         expect(screen.queryByTestId(testID)).toBeNull();
       }
+      expect(screen.queryByTestId('home-trend-empty')).toBeNull();
+    });
+
+    it('asks for the latest 20 sessions and shows the empty trend without any', async () => {
+      mockHomeApi(COMPLETED_ME, summaryOk());
+      await renderHome();
+
+      expect(await screen.findByTestId('home-trend-empty')).toHaveTextContent(
+        'Log a workout to see your trend here',
+      );
+      const urls = mockFetch.mock.calls.map(([input]) =>
+        typeof input === 'string' ? input : (input as Request).url,
+      );
+      expect(urls.filter((url) => /\/v1\/workouts\?/.test(url))).toEqual([
+        expect.stringMatching(/\/v1\/workouts\?limit=20$/),
+      ]);
     });
 
     it('reloads on focus and keeps the data when the reload fails', async () => {

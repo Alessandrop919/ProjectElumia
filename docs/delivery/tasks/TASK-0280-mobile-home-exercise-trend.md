@@ -3,7 +3,7 @@
 - **ID:** `TASK-0280`
 - **Tracking Issue:** `#410`
 - **Parent User Story:** `US-0008` (`#251`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0279`
 - **Size estimate:** `3 files / ~150 lines`
@@ -16,7 +16,7 @@ Show on `Home` the trend of the exercise found in the most of the latest `20` se
 ## File Scope
 
 - **Files to read before starting:** `apps/mobile/AGENTS.md`; [US-0008](../../requirements/user-stories/US-0008-exercise-trend.md) Layout and AC-8 to AC-12; `apps/mobile/src/features/workouts/ExerciseTrendSection.tsx`; `apps/mobile/src/features/workouts/exercise-trend.ts`; `apps/mobile/src/features/home/WorkoutSection.tsx`
-- **Files to create / modify:** `apps/mobile/src/features/home/TrendSection.tsx`, `apps/mobile/src/app/(app)/home/index.tsx`, `apps/mobile/README.md`; new test `TrendSection.test.tsx`; adapted tests `home-shell.test.tsx`, `history-navigation.test.tsx`
+- **Files to create / modify:** `apps/mobile/src/features/home/TrendSection.tsx`, `apps/mobile/src/app/(app)/home/index.tsx`, `apps/mobile/README.md`; new test `TrendSection.test.tsx`; adapted tests `home-shell.test.tsx`, `history-navigation.test.tsx`, `ExerciseTrendSection.test.tsx` (one assertion from the TASK-0279 review)
 - **Files NOT to touch:** the other `Home` sections, `apps/api/`, `supabase/`
 
 ## Execution Plan
@@ -52,4 +52,4 @@ Show on `Home` the trend of the exercise found in the most of the latest `20` se
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no findings).

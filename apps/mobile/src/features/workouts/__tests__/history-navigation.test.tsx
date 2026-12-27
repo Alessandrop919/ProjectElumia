@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppGroupLayout from '@/app/(app)/_layout';
@@ -27,11 +28,13 @@ const Stub = () => <Text>stub</Text>;
 const ROUTES = {
   _layout: () => (
     <SafeAreaProvider initialMetrics={METRICS}>
-      <ThemeProvider>
-        <AuthProvider>
-          <Stack />
-        </AuthProvider>
-      </ThemeProvider>
+      <GestureHandlerRootView>
+        <ThemeProvider>
+          <AuthProvider>
+            <Stack />
+          </AuthProvider>
+        </ThemeProvider>
+      </GestureHandlerRootView>
     </SafeAreaProvider>
   ),
   '(app)/_layout': () => (
@@ -109,6 +112,38 @@ const BRIEFING = {
   ],
 };
 
+/** What the Home trend section asks for: one session and its history. */
+const SESSIONS = {
+  items: [
+    {
+      id: 'sess-1',
+      exercises: [
+        { exercise_id: 'ex-1', exercise_name: 'Bench press', modality: 'strength', entry_order: 0 },
+      ],
+    },
+  ],
+  total: 1,
+  limit: 20,
+  offset: 0,
+  has_more: false,
+};
+
+const HISTORY = {
+  items: [
+    {
+      session_id: 'sess-1',
+      session_title: 'Push Day',
+      performed_at: '2026-12-15T10:00:00Z',
+      is_record_event: false,
+      sets: [{ set_id: 'set-1', reps: 6, weight_kg: 80, is_best: true }],
+    },
+  ],
+  total: 1,
+  limit: 8,
+  offset: 0,
+  has_more: false,
+};
+
 interface State {
   index?: number;
   routes: { name: string; params?: { view?: string }; state?: State }[];
@@ -120,10 +155,17 @@ describe('History shortcut from the Home tab', () => {
   beforeAll(() => {
     globalThis.fetch = jest.fn(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
-      if (!url.endsWith('/v1/observatory/weekly-briefing')) {
+      const body = url.endsWith('/v1/observatory/weekly-briefing')
+        ? BRIEFING
+        : url.endsWith('/v1/workouts?limit=20')
+          ? SESSIONS
+          : url.endsWith('/v1/exercises/ex-1/history?limit=8&offset=0')
+            ? HISTORY
+            : null;
+      if (!body) {
         throw new Error('offline');
       }
-      return new Response(JSON.stringify(BRIEFING), {
+      return new Response(JSON.stringify(body), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -182,6 +224,20 @@ describe('History shortcut from the Home tab', () => {
   it('opens History when the Workouts tab was never visited', async () => {
     const app = await renderRouter(ROUTES, { initialUrl: '/home' });
     expect(await pressHistory(app)).toEqual(HISTORY_ONLY);
+  });
+
+  it('opens the insights of the Home trend above the Workouts index', async () => {
+    const app = await renderRouter(ROUTES, { initialUrl: '/home' });
+    await step(() => {});
+    expect(screen.getByTestId('home-trend-chart')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('home-trend-open-button'));
+    await step(() => {});
+
+    expect(workoutsStack(app.getRouterState() as State)).toMatchObject({
+      names: ['index', 'insights/[exerciseId]'],
+      focused: 'insights/[exerciseId]',
+    });
   });
 
   describe.each(['history', 'templates'] as const)('with %s selected', (view) => {
