@@ -60,10 +60,10 @@ The consent text of `US-0014` names workout sessions only. Since `US-0019` the i
 ## Derived Tasks
 
 All tasks ship in one PR into `feat/frontend-overhaul`.
-- [ ] [`TASK-0262`](../../delivery/tasks/TASK-0262-docs-health-consent-versioning-texts.md) (`#389`)
-- [ ] [`TASK-0263`](../../delivery/tasks/TASK-0263-supabase-health-consent-version.md) (`#390`)
-- [ ] [`TASK-0264`](../../delivery/tasks/TASK-0264-api-health-consent-version.md) (`#391`)
-- [ ] [`TASK-0265`](../../delivery/tasks/TASK-0265-mobile-health-consent-version.md) (`#392`)
+- [ ] [`TASK-0262`](../../delivery/tasks/archive/US-0037/TASK-0262-docs-health-consent-versioning-texts.md) (`#389`)
+- [ ] [`TASK-0263`](../../delivery/tasks/archive/US-0037/TASK-0263-supabase-health-consent-version.md) (`#390`)
+- [ ] [`TASK-0264`](../../delivery/tasks/archive/US-0037/TASK-0264-api-health-consent-version.md) (`#391`)
+- [ ] [`TASK-0265`](../../delivery/tasks/archive/US-0037/TASK-0265-mobile-health-consent-version.md) (`#392`)
 
 ## Definition of Ready Checklist
 
