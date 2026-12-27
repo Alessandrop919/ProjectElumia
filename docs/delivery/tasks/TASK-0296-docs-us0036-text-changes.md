@@ -37,4 +37,4 @@ Apply the text changes approved on 2026-12-27 (AC-6): the First Light design is 
 
 ## Review
 
-- [ ] Independent review verdict.
+- [x] Independent review verdict: `PASS` (one review of the whole PR).

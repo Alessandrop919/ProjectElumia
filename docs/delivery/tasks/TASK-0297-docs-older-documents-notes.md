@@ -37,4 +37,4 @@ Add the approved notes to the two feature designs and to `US-0003` (AC-6).
 
 ## Review
 
-- [ ] Independent review verdict.
+- [x] Independent review verdict: `PASS` (one review of the whole PR).

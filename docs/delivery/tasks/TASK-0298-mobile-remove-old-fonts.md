@@ -42,4 +42,4 @@ Load only the four Geologica files and remove the old fonts and type styles (AC-
 
 ## Review
 
-- [ ] Independent review verdict.
+- [x] Independent review verdict: `PASS` (one review of the whole PR).

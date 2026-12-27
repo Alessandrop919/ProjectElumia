@@ -92,6 +92,7 @@ One PR into `feat/frontend-overhaul`:
 - [ ] [`TASK-0297`](../../delivery/tasks/TASK-0297-docs-older-documents-notes.md) (`#433`)
 - [ ] [`TASK-0298`](../../delivery/tasks/TASK-0298-mobile-remove-old-fonts.md) (`#434`)
 - [ ] [`TASK-0299`](../../delivery/tasks/TASK-0299-mobile-remove-old-colors.md) (`#435`)
+- [ ] [`TASK-0300`](../../delivery/tasks/TASK-0300-mobile-design-rules-contract.md) (`#436`)
 
 ## Definition of Ready Checklist
 

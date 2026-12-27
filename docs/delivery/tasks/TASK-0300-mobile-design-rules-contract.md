@@ -42,4 +42,4 @@ Rewrite the design section of `apps/mobile/AGENTS.md` and update `apps/mobile/RE
 
 ## Review
 
-- [ ] Independent review verdict.
+- [x] Independent review verdict: `PASS` (one review of the whole PR).

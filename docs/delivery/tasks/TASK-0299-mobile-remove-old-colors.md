@@ -43,4 +43,4 @@ Remove the old palettes and `useTheme().colors`; the tabs background becomes `pa
 
 ## Review
 
-- [ ] Independent review verdict.
+- [x] Independent review verdict: `PASS` (one review of the whole PR).
