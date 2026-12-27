@@ -18,7 +18,11 @@ import {
   type QuickLogResult,
   undoDiaryEntries,
 } from '@/features/nutrition/quick-log-actions';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { startLiveWorkout } from '@/features/workouts/live-workout';
+import { liveWorkoutStore, useLiveWorkout } from '@/features/workouts/live-workout-store';
+import type { UnitSystem } from '@/features/workouts/units';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button } from '@/ui/primitives/Button';
 import { ChipGroup, type ChipOption } from '@/ui/primitives/ChipGroup';
@@ -30,12 +34,14 @@ import { useToast } from '@/ui/primitives/Toast';
 import { CONTROL_HEIGHT, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
-/** The reads and writes of the `Food` mode. */
+/** The reads and writes of the sheet. */
 export interface QuickLogActions {
   load: typeof loadQuickLogData;
   copy: typeof copySlotEntriesToDate;
   apply: typeof applySavedMealQuick;
   undo: typeof undoDiaryEntries;
+  /** Keeps a workout already in progress. */
+  startWorkout: (userId: string, unitSystem: UnitSystem) => void;
 }
 
 const DEFAULT_ACTIONS: QuickLogActions = {
@@ -43,6 +49,9 @@ const DEFAULT_ACTIONS: QuickLogActions = {
   copy: copySlotEntriesToDate,
   apply: applySavedMealQuick,
   undo: undoDiaryEntries,
+  startWorkout: (userId, unitSystem) => {
+    liveWorkoutStore.start(userId, startLiveWorkout({ unitSystem }, Date.now()));
+  },
 };
 
 const LOAD_ERROR = 'Unable to load your one-tap meals. Check your connection and try again.';
@@ -70,7 +79,7 @@ export interface QuickLogSheetProps {
   timeZone: string | null | undefined;
   /** Replaces the navigation, for the kit. */
   onNavigate?: (href: Href) => void;
-  /** Replaces the network calls, for the kit. Keep the object stable between renders. */
+  /** Replaces the reads and writes, for the kit. Keep the object stable between renders. */
   actions?: QuickLogActions;
   testID?: string;
 }
@@ -155,10 +164,13 @@ export function QuickLogSheet({
     [],
   );
 
-  const choose = (href: Href) => {
+  const choose = (href: Href, prepare?: () => void) => {
     // A second press while the sheet is closing changes nothing.
     if (!pending.current) {
-      pending.current = () => onNavigate(href);
+      pending.current = () => {
+        prepare?.();
+        onNavigate(href);
+      };
       onClose();
     }
   };
@@ -224,7 +236,7 @@ interface QuickLogContentProps {
   visible: boolean;
   timeZone: string | null | undefined;
   actions: QuickLogActions;
-  onChoose: (href: Href) => void;
+  onChoose: (href: Href, prepare?: () => void) => void;
   onWrite: (
     name: string,
     total: number,
@@ -244,6 +256,9 @@ function QuickLogContent({
   testID,
 }: QuickLogContentProps) {
   const { palette } = useTheme().firstLight;
+  const { me, session } = useAuth();
+  const userId = session?.user.id;
+  const workoutRunning = useLiveWorkout(userId) !== null;
   const [mode, setMode] = useState<Mode>('food');
   const [slot, setSlot] = useState(() => quickLogMoment(new Date(), timeZone).slot);
   const [data, setData] = useState<QuickLogData | null>(null);
@@ -276,6 +291,11 @@ function QuickLogContent({
   const open = (screen: 'lookup' | 'scanner') =>
     onChoose(`/(app)/nutrition/${screen}?date=${today()}&slot=${slot}` as Href);
 
+  const openWorkout = () =>
+    onChoose('/(app)/workouts/live' as Href, () => {
+      if (userId) actions.startWorkout(userId, me?.profile?.unit_system ?? 'metric');
+    });
+
   const meal = MEAL_SLOT_LABELS[slot].toLowerCase();
   const shown = data && !data.unauthorized ? data : null;
   // Guarded: this sheet is in the app layout, where a bad body must not take down every tab.
@@ -296,8 +316,8 @@ function QuickLogContent({
         <Button
           testID={testID && `${testID}-workout`}
           size="lg"
-          label="Start workout"
-          onPress={() => onChoose('/(app)/workouts/new' as Href)}
+          label={workoutRunning ? 'Return to workout' : 'Start workout'}
+          onPress={openWorkout}
         />
       ) : (
         <>

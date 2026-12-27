@@ -1,7 +1,4 @@
-import type {
-  WorkoutSessionCreateRequest,
-  WorkoutTemplateDetailResponse,
-} from '@elumia/api-client';
+import type { WorkoutSessionCreateRequest } from '@elumia/api-client';
 import { createWorkout } from '@elumia/api-client';
 import { type Href, Stack, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -13,12 +10,7 @@ import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
 import { Dialog } from '@/ui/primitives/Dialog';
 
-export interface WorkoutLoggerProps {
-  /** Pre-fills the form; the saved session then records the template as its origin. */
-  template?: WorkoutTemplateDetailResponse;
-}
-
-export function WorkoutLogger({ template }: WorkoutLoggerProps) {
+export function WorkoutLogger() {
   const router = useRouter();
   const { me } = useAuth();
   const unitSystem = me?.profile?.unit_system ?? 'metric';
@@ -118,7 +110,6 @@ export function WorkoutLogger({ template }: WorkoutLoggerProps) {
         title="Log Workout"
         backTestID="new-workout-back-button"
         onBack={handleBack}
-        template={template}
         unitSystem={unitSystem}
         submitting={submitting}
         bannerError={bannerError}

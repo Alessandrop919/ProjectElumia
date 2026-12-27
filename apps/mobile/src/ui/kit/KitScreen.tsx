@@ -942,6 +942,8 @@ const KIT_QUICK_LOG: QuickLogActions = {
   copy: async (entries) => ({ status: 'success', entryIds: entries.map((entry) => entry.id) }),
   apply: async (meal) => ({ status: 'success', entryIds: [meal.id] }),
   undo: async (entryIds) => ({ status: 'success', entryIds: [...entryIds] }),
+  // The kit starts no workout.
+  startWorkout: () => {},
 };
 
 function QuickLog() {
@@ -2497,13 +2499,7 @@ function WorkoutEditor() {
             testID="kit-workout-editor"
             title="Log workout"
             unitSystem="metric"
-            // Started from a template, to show hints and missing-weight warnings.
-            template={{
-              ...KIT_TEMPLATE_DRAFT,
-              id: 'kit-template',
-              created_at: '2026-12-25T08:00:00Z',
-              updated_at: '2026-12-25T08:00:00Z',
-            }}
+            initialSession={KIT_SESSION}
             onBack={() => showToast({ message: 'Leaves the editor' })}
             // The kit saves nothing over the network.
             onSubmit={async (payload) => showToast({ message: `${payload.title} saved` })}

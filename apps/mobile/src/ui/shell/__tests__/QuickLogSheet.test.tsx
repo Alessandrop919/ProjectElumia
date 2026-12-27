@@ -9,9 +9,17 @@ import {
   undoDiaryEntries,
 } from '@/features/nutrition/quick-log-actions';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { startLiveWorkout } from '@/features/workouts/live-workout';
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { quickLogMoment, QuickLogSheet } from '@/ui/shell/QuickLogSheet';
 
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn() } }));
+
+const mockAuth = {
+  session: { user: { id: 'u1' } },
+  me: { profile: { unit_system: 'imperial' } },
+};
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuth }));
 
 jest.mock('@/features/nutrition/quick-log-actions', () => ({
   loadQuickLogData: jest.fn(),
@@ -115,6 +123,7 @@ describe('quickLogMoment', () => {
 describe('QuickLogSheet', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    liveWorkoutStore.clear();
     mockModal.open = false;
     jest.useFakeTimers({ now: new Date('2026-12-25T20:30:00Z') });
     load.mockResolvedValue(DATA);
@@ -130,7 +139,7 @@ describe('QuickLogSheet', () => {
   it.each([
     ['q-food', '/(app)/nutrition/lookup?date=2026-12-26&slot=breakfast'],
     ['q-scan', '/(app)/nutrition/scanner?date=2026-12-26&slot=breakfast'],
-    ['q-workout', '/(app)/workouts/new'],
+    ['q-workout', '/(app)/workouts/live'],
   ])('after %s, opens %s only once the modal is gone', async (button, href) => {
     const view = await render(sheet(true, 'Asia/Tokyo'));
     if (button === 'q-workout') await press('q-mode-workout');
@@ -144,6 +153,58 @@ describe('QuickLogSheet', () => {
     mockModal.open = false;
     await view.rerender(sheet(false, 'Asia/Tokyo'));
     expect(navigate.mock.calls).toEqual([[href, { withAnchor: true }]]);
+  });
+
+  const stored = () => liveWorkoutStore.load('u1');
+  const openWorkoutMode = async () => {
+    const view = await render(sheet(true));
+    await press('q-mode-workout');
+    return view;
+  };
+
+  it('starts an empty workout once the sheet has closed, and only once', async () => {
+    const view = await openWorkoutMode();
+    mockModal.open = true;
+
+    expect(screen.getByRole('button', { name: 'Start workout' })).toBeTruthy();
+    await press('q-workout');
+    await press('q-workout');
+    await view.rerender(sheet(false));
+    expect(stored()).toBeNull();
+
+    jest.setSystemTime(new Date('2026-12-25T20:30:05Z'));
+    mockModal.open = false;
+    await view.rerender(sheet(false));
+
+    expect(stored()).toMatchObject({
+      title: 'Workout',
+      templateId: null,
+      unitSystem: 'imperial',
+      startedAt: Date.parse('2026-12-25T20:30:05Z'),
+    });
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to the workout in progress without replacing it', async () => {
+    liveWorkoutStore.start('u1', startLiveWorkout({ unitSystem: 'metric' }, 1000));
+    const view = await openWorkoutMode();
+
+    expect(screen.getByRole('button', { name: 'Return to workout' })).toBeTruthy();
+    await press('q-workout');
+    await view.rerender(sheet(false));
+
+    expect(stored()).toMatchObject({ unitSystem: 'metric', startedAt: 1000 });
+    expect(navigate.mock.calls).toEqual([['/(app)/workouts/live', { withAnchor: true }]]);
+  });
+
+  it('starts no workout when it is removed while closing', async () => {
+    const view = await openWorkoutMode();
+    mockModal.open = true;
+
+    await press('q-workout');
+    await view.unmount();
+
+    expect(stored()).toBeNull();
   });
 
   it('keeps the first choice when two are pressed', async () => {
