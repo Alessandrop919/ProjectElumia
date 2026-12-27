@@ -3,7 +3,7 @@
 - **ID:** `TASK-0294`
 - **Tracking Issue:** `#426`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0286, TASK-0287, TASK-0288, TASK-0289, TASK-0290, TASK-0291, TASK-0292, TASK-0293`
 - **Size estimate:** `5 files / ~0 lines`
@@ -41,4 +41,4 @@ Delete the old `SelectField`, `SegmentedControl`, `TelemetryTag`, `ErrorBanner`,
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.

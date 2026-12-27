@@ -3,7 +3,7 @@
 - **ID:** `TASK-0291`
 - **Tracking Issue:** `#423`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0285`
 - **Size estimate:** `1 file / ~130 lines`
@@ -41,4 +41,4 @@ Replace the four `callback` views (AC-4, AC-9).
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.

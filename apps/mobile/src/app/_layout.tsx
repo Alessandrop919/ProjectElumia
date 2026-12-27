@@ -3,21 +3,21 @@ import * as Linking from 'expo-linking';
 import { Slot, usePathname, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
+import { StartupLoading } from '@/features/auth/StartupLoading';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { FONT_FAMILIES } from '@/features/theme/tokens';
+import { Button } from '@/ui/primitives/Button';
+import { FormError } from '@/ui/primitives/FormError';
 import { ToastProvider } from '@/ui/primitives/Toast';
+import { SPACING } from '@/ui/tokens';
 import { GEOLOGICA } from '@/ui/tokens/typography';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -73,10 +73,21 @@ function AppearanceProfileSync() {
   return null;
 }
 
+/** Fills the error after mount: a live region does not announce what it is mounted with. */
+function ConnectionError({ message }: { message: string }) {
+  const [shown, setShown] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(message), 0);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  return <FormError message={shown} testID="bootstrap-error-banner" />;
+}
+
 function RootNavigationGuard() {
   const { status, bootstrapError, enterPasswordRecovery, retryBootstrap, signOutLocal } =
     useAuth();
-  const { colors } = useTheme();
   const router = useRouter();
   const segments: string[] = useSegments();
   const pathname = usePathname();
@@ -164,64 +175,34 @@ function RootNavigationGuard() {
   ]);
 
   if (status === 'Bootstrapping' && !isExemptAuthRoute) {
-    return (
-      <View
-        style={[styles.centered, { backgroundColor: colors.void }]}
-        testID="bootstrap-loading"
-      >
-        <ElumiaLogo size={40} testID="bootstrap-logo" />
-        <ActivityIndicator size="small" color={colors.brandAmber} />
-        <Text style={[styles.loadingText, { color: colors.inkSecondary }]}>
-          SYS.00 // INITIALIZING TELEMETRY
-        </Text>
-      </View>
-    );
+    return <StartupLoading testID="bootstrap-loading" logoTestID="bootstrap-logo" />;
   }
 
   if (status === 'NetworkError') {
     return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="bootstrap-error-logo" />}
+      <AuthScreen
+        title="Unable to connect"
+        sentence="Your session is still saved on this device. Retry when your connection is restored."
         testID="bootstrap-network-error-screen"
       >
-        <ObservatoryCard
-          code="SYS.ERR // LINK OFFLINE"
-          telemetry="SESSION CACHED"
-          testID="bootstrap-network-error-card"
-        >
-          <View style={styles.errorHeader}>
-            <Text accessibilityRole="header" style={[styles.errorTitle, { color: colors.inkPrimary }]}>
-              Unable to connect
-            </Text>
-            <Text style={[styles.errorSubtitle, { color: colors.inkSecondary }]}>
-              Your session is still saved on this device. Retry when your connection is restored.
-            </Text>
-          </View>
-          <ErrorBanner
-            message={
-              bootstrapError ??
-              'Unable to reach the server. Check your connection and try again.'
-            }
-            testID="bootstrap-error-banner"
-          />
-          <View style={styles.buttonGroup}>
-            <Button
-              label="Retry"
-              variant="primary"
-              family="wireframe"
-              testID="bootstrap-retry-button"
-              onPress={() => void retryBootstrap()}
-            />
-            <Button
-              label="Sign out"
-              variant="ghost"
-              family="wireframe"
-              testID="bootstrap-signout-button"
-              onPress={() => void signOutLocal()}
-            />
-          </View>
-        </ObservatoryCard>
-      </ScreenContainer>
+        <ConnectionError
+          message={
+            bootstrapError ?? 'Unable to reach the server. Check your connection and try again.'
+          }
+        />
+        <Button
+          label="Try again"
+          style={styles.main}
+          testID="bootstrap-retry-button"
+          onPress={() => void retryBootstrap()}
+        />
+        <Button
+          label="Sign out"
+          variant="ghost"
+          testID="bootstrap-signout-button"
+          onPress={() => void signOutLocal()}
+        />
+      </AuthScreen>
     );
   }
 
@@ -270,33 +251,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 14,
-    padding: 24,
-  },
-  loadingText: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 12,
-    letterSpacing: 0.7,
-    ...TABULAR_NUMS,
-  },
-  errorHeader: {
-    gap: 6,
-  },
-  errorTitle: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 20,
-    lineHeight: 26,
-  },
-  errorSubtitle: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  buttonGroup: {
-    gap: 10,
+  main: {
+    marginTop: SPACING.sm,
   },
 });

@@ -651,8 +651,10 @@ describe('Space Theme Tokens, Appearance Storage, and ThemeProvider', () => {
     // Frame 0 while Bootstrapping must preserve cached Europa void background.
     const loadingView = screen.getByTestId('bootstrap-loading');
     expect(loadingView.props.style).toEqual(
-      expect.arrayContaining([expect.objectContaining({ backgroundColor: '#080E14' })]),
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: '#0A1118' })]),
     );
+    expect(screen.getByTestId('bootstrap-logo')).toBeTruthy();
+    expect(screen.getByText('Loading your account')).toBeTruthy();
 
     // NetworkError (503) must keep cached space theme untouched.
     mockFetch.mockResolvedValueOnce(
@@ -672,6 +674,7 @@ describe('Space Theme Tokens, Appearance Storage, and ThemeProvider', () => {
     await waitFor(() => {
       expect(screen.getByTestId('bootstrap-network-error-screen')).toBeTruthy();
     });
+    expect(await screen.findByTestId('bootstrap-error-banner')).toBeTruthy();
     expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
     expect(readCachedAppearance()).toEqual({
       themeMode: 'dark',
