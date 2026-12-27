@@ -3,7 +3,7 @@
 - **ID:** `TASK-0289`
 - **Tracking Issue:** `#421`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0283, TASK-0285`
 - **Size estimate:** `1 file / ~100 lines`
@@ -41,4 +41,4 @@ Replace `Forgot password` (AC-3, AC-7, AC-9).
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.
