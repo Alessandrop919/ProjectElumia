@@ -353,8 +353,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
           <SignUpScreen />
         </TestProviders>,
       );
-      expect(screen.getByTestId('signup-logo')).toBeTruthy();
-      expect(screen.getByTestId('signup-card-code').props.children).toBe('AUTH.02 // REGISTER');
+      expect(screen.getByRole('header', { name: 'Create account' })).toBeOnTheScreen();
 
       await fireEvent.changeText(screen.getByTestId('signup-email-input'), 'ada@example.com');
       await fireEvent.changeText(screen.getByTestId('signup-password-input'), 'Password123!');
