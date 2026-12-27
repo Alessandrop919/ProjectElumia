@@ -3,7 +3,7 @@
 - **ID:** `TASK-0281`
 - **Tracking Issue:** `#413`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~30 lines`
@@ -36,4 +36,4 @@ Apply the approved texts for First Light access screens to the design system, th
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (no blocking findings).

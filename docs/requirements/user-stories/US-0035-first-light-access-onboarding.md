@@ -2,7 +2,7 @@
 
 - **ID:** `US-0035`
 - **Tracking Issue:** `#412`
-- **Status:** `Ready`
+- **Status:** `In Progress`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Sections 3.1, 3.2
