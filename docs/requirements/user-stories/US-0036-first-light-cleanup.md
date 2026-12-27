@@ -88,11 +88,11 @@ This is not a task: it is the closing step, done by the orchestrator after the c
 
 One PR into `feat/frontend-overhaul`:
 
-- [ ] [`TASK-0296`](../../delivery/tasks/TASK-0296-docs-us0036-text-changes.md) (`#432`)
-- [ ] [`TASK-0297`](../../delivery/tasks/TASK-0297-docs-older-documents-notes.md) (`#433`)
-- [ ] [`TASK-0298`](../../delivery/tasks/TASK-0298-mobile-remove-old-fonts.md) (`#434`)
-- [ ] [`TASK-0299`](../../delivery/tasks/TASK-0299-mobile-remove-old-colors.md) (`#435`)
-- [ ] [`TASK-0300`](../../delivery/tasks/TASK-0300-mobile-design-rules-contract.md) (`#436`)
+- [ ] [`TASK-0296`](../../delivery/tasks/archive/US-0036/TASK-0296-docs-us0036-text-changes.md) (`#432`)
+- [ ] [`TASK-0297`](../../delivery/tasks/archive/US-0036/TASK-0297-docs-older-documents-notes.md) (`#433`)
+- [ ] [`TASK-0298`](../../delivery/tasks/archive/US-0036/TASK-0298-mobile-remove-old-fonts.md) (`#434`)
+- [ ] [`TASK-0299`](../../delivery/tasks/archive/US-0036/TASK-0299-mobile-remove-old-colors.md) (`#435`)
+- [ ] [`TASK-0300`](../../delivery/tasks/archive/US-0036/TASK-0300-mobile-design-rules-contract.md) (`#436`)
 
 ## Definition of Ready Checklist
 

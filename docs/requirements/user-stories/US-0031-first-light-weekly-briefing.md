@@ -90,13 +90,13 @@ From `960px`, the days are the second column.
 
 ## Derived Tasks
 
-- [ ] [`TASK-0196`](../../delivery/tasks/TASK-0196-docs-first-light-briefing-approved-texts.md) (`#304`)
-- [ ] [`TASK-0197`](../../delivery/tasks/TASK-0197-mobile-shared-week-parts.md) (`#305`)
-- [ ] [`TASK-0198`](../../delivery/tasks/TASK-0198-mobile-briefing-score-section.md) (`#306`)
-- [ ] [`TASK-0199`](../../delivery/tasks/TASK-0199-mobile-briefing-pillars-section.md) (`#307`)
-- [ ] [`TASK-0200`](../../delivery/tasks/TASK-0200-mobile-briefing-days-section.md) (`#308`)
-- [ ] [`TASK-0201`](../../delivery/tasks/TASK-0201-mobile-briefing-targets-sheet.md) (`#309`)
-- [ ] [`TASK-0202`](../../delivery/tasks/TASK-0202-mobile-replace-weekly-briefing.md) (`#310`)
+- [ ] [`TASK-0196`](../../delivery/tasks/archive/US-0031/TASK-0196-docs-first-light-briefing-approved-texts.md) (`#304`)
+- [ ] [`TASK-0197`](../../delivery/tasks/archive/US-0031/TASK-0197-mobile-shared-week-parts.md) (`#305`)
+- [ ] [`TASK-0198`](../../delivery/tasks/archive/US-0031/TASK-0198-mobile-briefing-score-section.md) (`#306`)
+- [ ] [`TASK-0199`](../../delivery/tasks/archive/US-0031/TASK-0199-mobile-briefing-pillars-section.md) (`#307`)
+- [ ] [`TASK-0200`](../../delivery/tasks/archive/US-0031/TASK-0200-mobile-briefing-days-section.md) (`#308`)
+- [ ] [`TASK-0201`](../../delivery/tasks/archive/US-0031/TASK-0201-mobile-briefing-targets-sheet.md) (`#309`)
+- [ ] [`TASK-0202`](../../delivery/tasks/archive/US-0031/TASK-0202-mobile-replace-weekly-briefing.md) (`#310`)
 
 ## Definition of Ready Checklist
 

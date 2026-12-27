@@ -57,17 +57,17 @@
 
 ## Derived Tasks
 
-- [ ] `TASK-0185` — [Docs: Approved texts for the First Light Home](../../delivery/tasks/TASK-0185-docs-first-light-home-approved-texts.md) (`#289`)
-- [ ] `TASK-0186` — [Mobile: Loading hook for screen data](../../delivery/tasks/TASK-0186-mobile-focus-load-hook.md) (`#290`)
-- [ ] `TASK-0187` — [Mobile: Screen structure and sky behind the dock](../../delivery/tasks/TASK-0187-mobile-first-light-screen.md) (`#291`)
-- [ ] `TASK-0188` — [Mobile: Icon button](../../delivery/tasks/TASK-0188-mobile-icon-button-primitive.md) (`#292`)
-- [ ] `TASK-0189` — [Mobile: Load error](../../delivery/tasks/TASK-0189-mobile-load-error-primitive.md) (`#293`)
-- [ ] `TASK-0190` — [Mobile: Avatar](../../delivery/tasks/TASK-0190-mobile-avatar-primitive.md) (`#294`)
-- [ ] `TASK-0191` — [Mobile: Home day section](../../delivery/tasks/TASK-0191-mobile-home-day-section.md) (`#295`)
-- [ ] `TASK-0192` — [Mobile: Home meals section](../../delivery/tasks/TASK-0192-mobile-home-meals-section.md) (`#296`)
-- [ ] `TASK-0193` — [Mobile: Home workout section](../../delivery/tasks/TASK-0193-mobile-home-workout-section.md) (`#297`)
-- [ ] `TASK-0194` — [Mobile: Home week section](../../delivery/tasks/TASK-0194-mobile-home-week-section.md) (`#298`)
-- [ ] `TASK-0195` — [Mobile: Replace Home](../../delivery/tasks/TASK-0195-mobile-replace-home.md) (`#299`)
+- [ ] `TASK-0185` — [Docs: Approved texts for the First Light Home](../../delivery/tasks/archive/US-0030/TASK-0185-docs-first-light-home-approved-texts.md) (`#289`)
+- [ ] `TASK-0186` — [Mobile: Loading hook for screen data](../../delivery/tasks/archive/US-0030/TASK-0186-mobile-focus-load-hook.md) (`#290`)
+- [ ] `TASK-0187` — [Mobile: Screen structure and sky behind the dock](../../delivery/tasks/archive/US-0030/TASK-0187-mobile-first-light-screen.md) (`#291`)
+- [ ] `TASK-0188` — [Mobile: Icon button](../../delivery/tasks/archive/US-0030/TASK-0188-mobile-icon-button-primitive.md) (`#292`)
+- [ ] `TASK-0189` — [Mobile: Load error](../../delivery/tasks/archive/US-0030/TASK-0189-mobile-load-error-primitive.md) (`#293`)
+- [ ] `TASK-0190` — [Mobile: Avatar](../../delivery/tasks/archive/US-0030/TASK-0190-mobile-avatar-primitive.md) (`#294`)
+- [ ] `TASK-0191` — [Mobile: Home day section](../../delivery/tasks/archive/US-0030/TASK-0191-mobile-home-day-section.md) (`#295`)
+- [ ] `TASK-0192` — [Mobile: Home meals section](../../delivery/tasks/archive/US-0030/TASK-0192-mobile-home-meals-section.md) (`#296`)
+- [ ] `TASK-0193` — [Mobile: Home workout section](../../delivery/tasks/archive/US-0030/TASK-0193-mobile-home-workout-section.md) (`#297`)
+- [ ] `TASK-0194` — [Mobile: Home week section](../../delivery/tasks/archive/US-0030/TASK-0194-mobile-home-week-section.md) (`#298`)
+- [ ] `TASK-0195` — [Mobile: Replace Home](../../delivery/tasks/archive/US-0030/TASK-0195-mobile-replace-home.md) (`#299`)
 
 ## Definition of Ready Checklist
 
