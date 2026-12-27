@@ -1,5 +1,7 @@
 # ProjectElumia US-0028 Technical Design: Weekly Observatory Briefing — Alignment Index
 
+> **Note (Partially Superseded):** The look and layout in Sections 4.2 and 4.3 are replaced by [US-0030](../../requirements/user-stories/US-0030-first-light-home.md) and [US-0031](../../requirements/user-stories/US-0031-first-light-weekly-briefing.md). Scoring, archive reads, API, routes, links between tabs, and reload on focus are unchanged.
+
 - **Author:** Alessandro Petrini
 - **Status:** Approved
 - **Date:** 2026-12-24

@@ -1,24 +1,16 @@
 import type {
-  MeResponse,
-  NutritionDailySummaryResponse,
   NutritionTargetsEnvelopeResponse,
   NutritionTargetsResponse,
-  WeeklyObservatoryBriefingResponse,
-  WorkoutSummaryResponse,
 } from '@elumia/api-client';
-import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Appearance, StyleSheet } from 'react-native';
+import { Appearance } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import HomeScreen from '@/app/(app)/home';
 import NutritionTargetsScreen from '@/app/(app)/nutrition/targets';
-import { AuthProvider } from '@/features/auth/AuthProvider';
-import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
+import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
 
 const INITIAL_SAFE_AREA_METRICS = {
@@ -26,33 +18,10 @@ const INITIAL_SAFE_AREA_METRICS = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-const MOCK_SESSION = {
-  access_token: 'mock-access-token',
-  refresh_token: 'mock-refresh-token',
-  expires_in: 3600,
-  token_type: 'bearer',
-  user: {
-    id: '11111111-1111-1111-1111-111111111111',
-    email: 'ada@example.com',
-  },
-} as unknown as Session;
-
-const COMPLETED_ME: MeResponse = {
-  user_id: '11111111-1111-1111-1111-111111111111',
-  onboarding_state: 'completed',
-  profile: {
-    display_name: 'Ada Lovelace',
-    locale: 'en-US',
-    timezone: 'UTC',
-    unit_system: 'metric',
-    avatar_url: 'https://api.dicebear.com/9.x/bottts-neutral/png?seed=ada1234567890abc&size=128',
-    theme_mode: 'light',
-    dark_theme: 'umbra',
-    light_theme: 'aphelion',
-    created_at: '2026-12-12T00:00:00Z',
-    updated_at: '2026-12-12T00:00:00Z',
-  },
-};
+const CALORIES_ERROR = 'Enter whole calories between 500 and 15,000 kcal.';
+const PROTEIN_ERROR = 'Enter protein between 0 and 2,000 g (max 1 decimal).';
+const CARBS_ERROR = 'Enter carbs between 0 and 2,000 g (max 1 decimal).';
+const FAT_ERROR = 'Enter fat between 0 and 2,000 g (max 1 decimal).';
 
 function makeJsonResponse(status: number, body: unknown): Response {
   const payload = JSON.stringify(body);
@@ -68,20 +37,6 @@ function makeJsonResponse(status: number, body: unknown): Response {
   } as unknown as Response;
 }
 
-function makeWorkoutSummary(): WorkoutSummaryResponse {
-  return {
-    timezone: 'UTC',
-    week_start_date: '2026-12-14',
-    week_end_date: '2026-12-20',
-    sessions_count: 1,
-    total_volume_kg: 1200,
-    total_distance_km: 0,
-    weekly_streak_weeks: 1,
-    pr_count_this_week: 0,
-    last_session: null,
-  };
-}
-
 function makeTargets(overrides: Partial<NutritionTargetsResponse> = {}): NutritionTargetsResponse {
   return {
     calories_kcal: 2000,
@@ -94,94 +49,35 @@ function makeTargets(overrides: Partial<NutritionTargetsResponse> = {}): Nutriti
   };
 }
 
-function makeNutritionSummary(
-  overrides: Partial<NutritionDailySummaryResponse> = {},
-): NutritionDailySummaryResponse {
-  return {
-    date: '2026-12-20',
-    timezone: 'UTC',
-    targets_configured: false,
-    targets: null,
-    consumed: {
-      calories_kcal: 0,
-      protein_g: 0,
-      carbs_g: 0,
-      fat_g: 0,
-    },
-    entry_count: 0,
-    ...overrides,
-  };
-}
-
-function makeBriefing(): WeeklyObservatoryBriefingResponse {
-  const empty = { score: null, effective_weight_pct: 0 };
-  return {
-    timezone: 'UTC',
-    week_start_date: '2026-12-14',
-    week_end_date: '2026-12-20',
-    is_current_week: true,
-    alignment_score: null,
-    previous_week_alignment_score: null,
-    delta_vs_previous_week: null,
-    training: {
-      ...empty,
-      sessions_count: 0,
-      weekly_workout_target: 4,
-      total_volume_kg: 0,
-      total_distance_km: 0,
-      pr_count: 0,
-    },
-    nutrition: {
-      ...empty,
-      targets_configured: false,
-      logged_days: 0,
-      elapsed_days: 1,
-      avg_calories_kcal: null,
-      target_calories_kcal: null,
-      avg_protein_g: null,
-      target_protein_g: null,
-    },
-    recovery: {
-      ...empty,
-      sleep: { ...empty, days_count: 0, avg_minutes: null },
-      hrv: { ...empty, days_count: 0, avg_ms: null, baseline_ms: null },
-      steps: { ...empty, days_count: 0, avg_steps: null, daily_step_target: 8000 },
-    },
-    days: [],
-  };
-}
-
 function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <ThemeProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </ThemeProvider>
+      <ThemeProvider>{children}</ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
+describe('(app)/nutrition/targets', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let mockNavigate: jest.Mock;
   let mockReplace: jest.Mock;
   let mockBack: jest.Mock;
-  let mockDismissAll: jest.Mock;
   let mockCanGoBack: jest.Mock;
+  let savedBodies: unknown[];
 
   beforeEach(async () => {
     await clearCachedAppearance();
     jest.clearAllMocks();
     jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
 
+    savedBodies = [];
     mockFetch = jest.fn();
     globalThis.fetch = mockFetch as unknown as typeof fetch;
 
     mockNavigate = jest.fn();
     mockReplace = jest.fn();
     mockBack = jest.fn();
-    mockDismissAll = jest.fn();
     mockCanGoBack = jest.fn(() => true);
 
     (useRouter as jest.Mock).mockReturnValue({
@@ -189,21 +85,13 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
       replace: mockReplace,
       navigate: mockNavigate,
       back: mockBack,
-      dismissAll: mockDismissAll,
+      dismissAll: jest.fn(),
       canGoBack: mockCanGoBack,
     });
-    (useNavigation as jest.Mock).mockReturnValue({
-      getState: () => ({ routes: [{ name: 'index' }] }),
-      getParent: () => ({ getState: () => ({ routes: [{ name: 'home' }] }) }),
-    });
-
     (supabase.auth.getSession as jest.Mock).mockResolvedValue({
-      data: { session: MOCK_SESSION },
+      data: { session: { access_token: 'mock-access-token' } },
       error: null,
     });
-    (supabase.auth.onAuthStateChange as jest.Mock).mockImplementation(() => ({
-      data: { subscription: { unsubscribe: jest.fn() } },
-    }));
   });
 
   afterEach(() => {
@@ -214,428 +102,456 @@ describe('Home DailyNutritionCard & (app)/nutrition/targets', () => {
     globalThis.fetch = originalFetch;
   });
 
-  describe('HomeScreen SEC.01 -> SEC.02 and DailyNutritionCard', () => {
-    function setupHomeFetch(nutritionHandler: () => Response) {
-      mockFetch.mockImplementation(async (input: string | Request) => {
-        const url = typeof input === 'string' ? input : input.url;
-        if (url.endsWith('/v1/nutrition/summary')) {
-          return nutritionHandler();
-        }
-        if (url.endsWith('/v1/workouts/summary')) {
-          return makeJsonResponse(200, makeWorkoutSummary());
-        }
-        if (url.endsWith('/v1/observatory/weekly-briefing')) {
-          return makeJsonResponse(200, makeBriefing());
-        }
-        return makeJsonResponse(200, COMPLETED_ME);
-      });
-    }
-
-    it('renders OBS.00 -> SEC.01 // DAILY NUTRITION -> SEC.02 // WEEKLY TELEMETRY in order', async () => {
-      setupHomeFetch(() => makeJsonResponse(200, makeNutritionSummary()));
-
-      const rendered = await render(
-        <TestProviders>
-          <HomeScreen />
-        </TestProviders>,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-daily-nutrition-card-telemetry').props.children).toBe(
-          '2026-12-20',
-        );
-      });
-
-      const treeText = JSON.stringify(rendered.toJSON());
-      const obsIndex = treeText.indexOf('OBS.00 // WEEKLY ALIGNMENT');
-      const sec01Index = treeText.indexOf('SEC.01 // DAILY NUTRITION');
-      const sec02Index = treeText.indexOf('SEC.02 // WEEKLY TELEMETRY');
-      expect(obsIndex).toBeGreaterThan(-1);
-      expect(sec01Index).toBeGreaterThan(obsIndex);
-      expect(sec02Index).toBeGreaterThan(sec01Index);
+  function mockDefaultTargets(targets: NutritionTargetsResponse | null = makeTargets()) {
+    mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (
+        init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
+      ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
+        const envelope: NutritionTargetsEnvelopeResponse = {
+          configured: targets !== null,
+          targets,
+        };
+        return makeJsonResponse(200, envelope);
+      }
+      if (url.endsWith('/v1/nutrition/targets') && method === 'PUT') {
+        const rawBody =
+          typeof input === 'string'
+            ? String(init?.body ?? '{}')
+            : await input.clone().text();
+        const parsed = JSON.parse(rawBody);
+        savedBodies.push(parsed);
+        return makeJsonResponse(200, makeTargets(parsed as Partial<NutritionTargetsResponse>));
+      }
+      return makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found' } });
     });
+  }
 
-    it('renders unconfigured state without 404 and routes + Log Food and Set Targets', async () => {
-      setupHomeFetch(() =>
-        makeJsonResponse(
-          200,
-          makeNutritionSummary({
-            targets_configured: false,
-            targets: null,
-            consumed: {
-              calories_kcal: 420.6,
-              protein_g: 32.4,
-              carbs_g: 41.2,
-              fat_g: 12.1,
-            },
-            entry_count: 1,
-          }),
-        ),
-      );
-
-      await render(
-        <TestProviders>
-          <HomeScreen />
-        </TestProviders>,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-nutrition-targets-tag-text').props.children).toBe(
-          '[targets: unconfigured]',
-        );
-      });
-
-      expect(screen.getByTestId('home-nutrition-kcal').props.children).toBe('421');
-      expect(screen.getByTestId('home-nutrition-kcal-target').props.children).toBe('—');
-      expect(screen.getByTestId('home-nutrition-protein').props.children).toBe('32');
-      expect(screen.getByTestId('home-nutrition-protein-target').props.children).toBe('—');
-      expect(screen.getByTestId('home-nutrition-carbs').props.children).toBe('41');
-      expect(screen.getByTestId('home-nutrition-fat').props.children).toBe('12');
-      expect(screen.queryByTestId('home-nutrition-diary-button')).toBeNull();
-
-      await fireEvent.press(screen.getByTestId('home-log-food-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition/lookup?slot=breakfast', {
-        withAnchor: true,
-      });
-
-      await fireEvent.press(screen.getByTestId('home-set-targets-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition/targets', {
-        withAnchor: true,
-      });
+  async function renderLoadedTargets(targets: NutritionTargetsResponse | null = makeTargets()) {
+    mockDefaultTargets(targets);
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-calories-input')).toBeOnTheScreen();
     });
+  }
 
-    it('renders configured targets within 90..110% with amber tag and opens Diary', async () => {
-      setupHomeFetch(() =>
-        makeJsonResponse(
-          200,
-          makeNutritionSummary({
-            targets_configured: true,
-            targets: makeTargets(),
-            consumed: {
-              calories_kcal: 1900,
-              protein_g: 150,
-              carbs_g: 110,
-              fat_g: 32.5,
-            },
-            entry_count: 3,
-          }),
-        ),
-      );
-      // A leftover lookup screen is only visible in the parent tabs state, not the Home stack.
-      (useNavigation as jest.Mock).mockReturnValue({
-        getState: () => ({ routes: [{ name: 'index' }] }),
-        getParent: () => ({
-          getState: () => ({
-            routes: [
-              { name: 'nutrition', state: { routes: [{ name: 'index' }, { name: 'lookup' }] } },
-            ],
-          }),
+  it('shows skeleton while loading, renders First Light header without Observatory telemetry, and populates targets', async () => {
+    let resolveTargets!: (value: Response) => void;
+    mockFetch.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveTargets = resolve;
         }),
-      });
+    );
 
-      await render(
-        <TestProviders>
-          <HomeScreen />
-        </TestProviders>,
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(resolveTargets).toBeDefined();
+    });
+    expect(screen.getByTestId('nutrition-targets-loading')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Daily Targets' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Back to nutrition' })).toBe(
+      screen.getByTestId('targets-back-button'),
+    );
+    expect(screen.queryByTestId('nutrition-targets-card')).toBeNull();
+    expect(screen.queryByText(/NUT\.00|NUTRITION \/\/ TARGETS|CONFIGURED|UNCONFIGURED/)).toBeNull();
+
+    await act(async () => {
+      resolveTargets(
+        makeJsonResponse(200, {
+          configured: true,
+          targets: makeTargets({ calories_kcal: 2100, protein_g: 160, carbs_g: 200, fat_g: 60 }),
+        }),
       );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-nutrition-kcal-tag-text').props.children).toBe(
-          '[kcal: 1900 / 2000]',
-        );
-      });
-
-      const palette = LIGHT_THEME_PALETTES.aphelion;
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-nutrition-kcal-tag-dot').props.style),
-      ).toMatchObject({ backgroundColor: palette.brandAmber });
-      expect(screen.getByTestId('home-nutrition-entries-tag-text').props.children).toBe(
-        '[entries: 3]',
-      );
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-nutrition-entries-tag-dot').props.style),
-      ).toMatchObject({ backgroundColor: palette.accentPrimary });
-
-      expect(screen.getByTestId('home-nutrition-kcal').props.children).toBe('1900');
-      expect(screen.getByTestId('home-nutrition-kcal-target').props.children).toBe('/ 2000');
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-nutrition-kcal-bar').props.style),
-      ).toMatchObject({
-        backgroundColor: palette.brandAmber,
-        width: '95%',
-      });
-
-      await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary');
-      expect(mockDismissAll).toHaveBeenCalledTimes(1);
     });
 
-    it('uses warn token and clamps width at 100% when exceeding 110% of calorie target across themes', async () => {
-      writeCachedAppearance({
-        themeMode: 'dark',
-        darkTheme: 'kepler',
-        lightTheme: 'aphelion',
-      });
-      const palette = DARK_THEME_PALETTES.kepler;
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-calories-input').props.value).toBe('2100');
+    });
+    expect(screen.queryByTestId('nutrition-targets-loading')).toBeNull();
+    expect(screen.getByTestId('targets-protein-input').props.value).toBe('160');
+    expect(screen.getByTestId('targets-carbs-input').props.value).toBe('200');
+    expect(screen.getByTestId('targets-fat-input').props.value).toBe('60');
+  });
 
-      setupHomeFetch(() =>
-        makeJsonResponse(
-          200,
-          makeNutritionSummary({
-            targets_configured: true,
-            targets: makeTargets({ calories_kcal: 2000 }),
-            consumed: {
-              calories_kcal: 2400,
-              protein_g: 160,
-              carbs_g: 250,
-              fat_g: 80,
+  it.each([
+    [
+      'calories min (500)',
+      { calories: '500', protein: '150', carbs: '220', fat: '65' },
+      { calories_kcal: 500, protein_g: 150, carbs_g: 220, fat_g: 65 },
+    ],
+    [
+      'calories max (15000)',
+      { calories: '15000', protein: '150', carbs: '220', fat: '65' },
+      { calories_kcal: 15000, protein_g: 150, carbs_g: 220, fat_g: 65 },
+    ],
+    [
+      'macros min (0) and comma 1 decimal',
+      { calories: '2250', protein: '0', carbs: '0,0', fat: '0.5' },
+      { calories_kcal: 2250, protein_g: 0, carbs_g: 0, fat_g: 0.5 },
+    ],
+    [
+      'macros max (2000) and comma decimals',
+      { calories: '2250', protein: '2000', carbs: '2000.0', fat: '65,5' },
+      { calories_kcal: 2250, protein_g: 2000, carbs_g: 2000, fat_g: 65.5 },
+    ],
+  ])('saves valid exact boundaries for %s', async (_label, inputs, expectedBody) => {
+    await renderLoadedTargets();
+
+    await fireEvent.changeText(screen.getByTestId('targets-calories-input'), inputs.calories);
+    await fireEvent.changeText(screen.getByTestId('targets-protein-input'), inputs.protein);
+    await fireEvent.changeText(screen.getByTestId('targets-carbs-input'), inputs.carbs);
+    await fireEvent.changeText(screen.getByTestId('targets-fat-input'), inputs.fat);
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
+
+    await waitFor(() => {
+      expect(savedBodies).toEqual([expectedBody]);
+    });
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      'calories below min (499)',
+      'targets-calories-input',
+      '499',
+      'targets-calories-input-error',
+      CALORIES_ERROR,
+    ],
+    [
+      'calories above max (15001)',
+      'targets-calories-input',
+      '15001',
+      'targets-calories-input-error',
+      CALORIES_ERROR,
+    ],
+    [
+      'calories decimal (2000.5)',
+      'targets-calories-input',
+      '2000.5',
+      'targets-calories-input-error',
+      CALORIES_ERROR,
+    ],
+    [
+      'calories empty',
+      'targets-calories-input',
+      '',
+      'targets-calories-input-error',
+      CALORIES_ERROR,
+    ],
+    [
+      'protein below min (-0.1)',
+      'targets-protein-input',
+      '-0.1',
+      'targets-protein-input-error',
+      PROTEIN_ERROR,
+    ],
+    [
+      'protein above max (2000.1)',
+      'targets-protein-input',
+      '2000.1',
+      'targets-protein-input-error',
+      PROTEIN_ERROR,
+    ],
+    [
+      'protein 2 decimal places (150.12)',
+      'targets-protein-input',
+      '150.12',
+      'targets-protein-input-error',
+      PROTEIN_ERROR,
+    ],
+    [
+      'carbs below min (-0.1)',
+      'targets-carbs-input',
+      '-0.1',
+      'targets-carbs-input-error',
+      CARBS_ERROR,
+    ],
+    [
+      'carbs above max (2000.1)',
+      'targets-carbs-input',
+      '2000.1',
+      'targets-carbs-input-error',
+      CARBS_ERROR,
+    ],
+    [
+      'carbs 2 decimal places (220,25)',
+      'targets-carbs-input',
+      '220,25',
+      'targets-carbs-input-error',
+      CARBS_ERROR,
+    ],
+    [
+      'fat below min (-0.1)',
+      'targets-fat-input',
+      '-0.1',
+      'targets-fat-input-error',
+      FAT_ERROR,
+    ],
+    [
+      'fat above max (2000.1)',
+      'targets-fat-input',
+      '2000.1',
+      'targets-fat-input-error',
+      FAT_ERROR,
+    ],
+    [
+      'fat 2 decimal places (65.99)',
+      'targets-fat-input',
+      '65.99',
+      'targets-fat-input-error',
+      FAT_ERROR,
+    ],
+  ] as const)(
+    'rejects only %s while preserving input and clearing error on edit',
+    async (_label, inputTestId, invalidValue, errorTestId, expectedMessage) => {
+      await renderLoadedTargets();
+
+      await fireEvent.changeText(screen.getByTestId(inputTestId), invalidValue);
+      await fireEvent.press(screen.getByTestId('targets-save-button'));
+
+      expect(screen.getByTestId(errorTestId)).toHaveTextContent(expectedMessage);
+      expect(screen.getByTestId(inputTestId).props.value).toBe(invalidValue);
+      expect(savedBodies).toEqual([]);
+
+      const allErrorIds = [
+        'targets-calories-input-error',
+        'targets-protein-input-error',
+        'targets-carbs-input-error',
+        'targets-fat-input-error',
+      ];
+      for (const id of allErrorIds) {
+        if (id !== errorTestId) {
+          expect(screen.queryByTestId(id)).toBeNull();
+        }
+      }
+
+      await fireEvent.changeText(screen.getByTestId(inputTestId), '600');
+      expect(screen.queryByTestId(errorTestId)).toBeNull();
+    },
+  );
+
+  it('maps server field errors, retries save error, and preserves input', async () => {
+    let putAttempts = 0;
+    mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (
+        init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
+      ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
+        return makeJsonResponse(200, { configured: true, targets: makeTargets() });
+      }
+      if (url.endsWith('/v1/nutrition/targets') && method === 'PUT') {
+        putAttempts += 1;
+        if (putAttempts === 1) {
+          return makeJsonResponse(422, {
+            error: {
+              code: 'validation_error',
+              message: 'Validation failed.',
+              details: [
+                { loc: ['body', 'calories_kcal'], msg: 'Calories rejected.' },
+                { loc: ['body', 'protein_g'], msg: 'Protein rejected.' },
+                { loc: ['body', 'carbs_g'], msg: 'Carbs rejected.' },
+                { loc: ['body', 'fat_g'], msg: 'Fat rejected.' },
+              ],
             },
-            entry_count: 4,
-          }),
-        ),
-      );
-
-      await render(
-        <TestProviders>
-          <HomeScreen />
-        </TestProviders>,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('home-nutrition-kcal-tag-text').props.children).toBe(
-          '[kcal: 2400 / 2000]',
-        );
-      });
-
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-nutrition-kcal-tag-dot').props.style),
-      ).toMatchObject({ backgroundColor: palette.accentPrimary });
-      expect(
-        StyleSheet.flatten(screen.getByTestId('home-nutrition-kcal-bar').props.style),
-      ).toMatchObject({
-        backgroundColor: palette.warn,
-        width: '100%',
-      });
-    });
-
-    it('shows retryable error banner on 503, ignores 401 on logout, and refetches on focus', async () => {
-      let attempts = 0;
-      setupHomeFetch(() => {
-        attempts += 1;
-        if (attempts === 1) {
-          return makeJsonResponse(503, {
-            error: { code: 'unavailable', message: 'Nutrition summary offline.', details: null },
           });
         }
-        return makeJsonResponse(200, makeNutritionSummary({ entry_count: attempts }));
-      });
+        return makeJsonResponse(200, makeTargets({ calories_kcal: 2400 }));
+      }
+      return makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found' } });
+    });
 
-      await render(
-        <TestProviders>
-          <HomeScreen />
-        </TestProviders>,
-      );
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-calories-input')).toBeOnTheScreen();
+    });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('home-nutrition-error-message').props.children).toBe(
-          'Nutrition summary offline.',
-        );
-      });
+    await fireEvent.changeText(screen.getByTestId('targets-calories-input'), '2400');
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
 
-      await fireEvent.press(screen.getByTestId('home-nutrition-error-retry'));
-      await waitFor(() => {
-        expect(screen.queryByTestId('home-nutrition-error')).toBeNull();
-      });
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-save-error')).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Validation failed.')).toBeOnTheScreen();
+    expect(screen.getByTestId('targets-calories-input-error')).toHaveTextContent(
+      'Calories rejected.',
+    );
+    expect(screen.getByTestId('targets-protein-input-error')).toHaveTextContent(
+      'Protein rejected.',
+    );
+    expect(screen.getByTestId('targets-carbs-input-error')).toHaveTextContent('Carbs rejected.');
+    expect(screen.getByTestId('targets-fat-input-error')).toHaveTextContent('Fat rejected.');
+    expect(screen.getByTestId('targets-calories-input').props.value).toBe('2400');
+    expect(mockBack).not.toHaveBeenCalled();
 
-      // Refocus runs every card's effect, so the test does not depend on their order.
-      const focusEffects = new Set(
-        jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect),
-      );
-      const refocus = () => focusEffects.forEach((effect) => effect());
-
-      await act(async () => {
-        refocus();
-      });
-
-      await waitFor(() => {
-        expect(attempts).toBeGreaterThanOrEqual(3);
-      });
-
-      // 401 during logout transition must not render an error banner.
-      setupHomeFetch(() =>
-        makeJsonResponse(401, {
-          error: { code: 'unauthorized', message: 'Session expired.', details: null },
-        }),
-      );
-      await act(async () => {
-        refocus();
-      });
-      await waitFor(() => {
-        expect(screen.queryByTestId('home-nutrition-error')).toBeNull();
-      });
+    await fireEvent.press(screen.getByTestId('targets-save-error-retry'));
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('(app)/nutrition/targets screen', () => {
-    it('loads existing targets, rejects out-of-bounds kcal while preserving input, and saves localized decimals', async () => {
-      let savedBody: unknown = null;
-      mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
-        const url = typeof input === 'string' ? input : input.url;
-        const method = init?.method ?? (typeof input === 'string' ? 'GET' : input.method);
-        if (url.endsWith('/v1/nutrition/targets') && method.toUpperCase() === 'GET') {
-          const envelope: NutritionTargetsEnvelopeResponse = {
-            configured: true,
-            targets: makeTargets({
-              calories_kcal: 2100,
-              protein_g: 160,
-              carbs_g: 200,
-              fat_g: 60,
-            }),
-          };
-          return makeJsonResponse(200, envelope);
-        }
-        if (url.endsWith('/v1/nutrition/targets') && method.toUpperCase() === 'PUT') {
-          const rawBody =
-            typeof input === 'string'
-              ? String(init?.body ?? '{}')
-              : await input.clone().text();
-          savedBody = JSON.parse(rawBody);
-          return makeJsonResponse(200, makeTargets(savedBody as Partial<NutritionTargetsResponse>));
-        }
-        return makeJsonResponse(200, COMPLETED_ME);
-      });
-
-      await render(
-        <TestProviders>
-          <NutritionTargetsScreen />
-        </TestProviders>,
-      );
-
-      await waitFor(() => {
-        expect(screen.getByTestId('targets-calories-input').props.value).toBe('2100');
-      });
-      expect(screen.getByTestId('targets-protein-input').props.value).toBe('160');
-      expect(screen.getByTestId('targets-carbs-input').props.value).toBe('200');
-      expect(screen.getByTestId('targets-fat-input').props.value).toBe('60');
-
-      // Reject < 500 kcal while preserving entered values.
-      await fireEvent.changeText(screen.getByTestId('targets-calories-input'), '499');
-      await fireEvent.changeText(screen.getByTestId('targets-protein-input'), '165,5');
-      await fireEvent.press(screen.getByTestId('targets-save-button'));
-
-      expect(screen.getByTestId('targets-calories-input-error').props.children).toBe(
-        'Enter whole calories between 500 and 15,000 kcal.',
-      );
-      expect(screen.getByTestId('targets-calories-input').props.value).toBe('499');
-      expect(screen.getByTestId('targets-protein-input').props.value).toBe('165,5');
-      expect(savedBody).toBeNull();
-
-      // Reject > 15000 kcal while preserving entered values.
-      await fireEvent.changeText(screen.getByTestId('targets-calories-input'), '15001');
-      await fireEvent.press(screen.getByTestId('targets-save-button'));
-
-      expect(screen.getByTestId('targets-calories-input-error').props.children).toBe(
-        'Enter whole calories between 500 and 15,000 kcal.',
-      );
-      expect(screen.getByTestId('targets-calories-input').props.value).toBe('15001');
-      expect(savedBody).toBeNull();
-
-      // Reject macro > 2000g while preserving entered values.
-      await fireEvent.changeText(screen.getByTestId('targets-calories-input'), '2250');
-      await fireEvent.changeText(screen.getByTestId('targets-carbs-input'), '2000,1');
-      await fireEvent.press(screen.getByTestId('targets-save-button'));
-
-      expect(screen.getByTestId('targets-carbs-input-error').props.children).toBe(
-        'Enter carbs between 0 and 2,000 g.',
-      );
-      expect(screen.getByTestId('targets-carbs-input').props.value).toBe('2000,1');
-      expect(savedBody).toBeNull();
-
-      // Valid save with localized comma decimals.
-      await fireEvent.changeText(screen.getByTestId('targets-carbs-input'), '210,2');
-      await fireEvent.changeText(screen.getByTestId('targets-fat-input'), '65,0');
-      await fireEvent.press(screen.getByTestId('targets-save-button'));
-
-      await waitFor(() => {
-        expect(savedBody).toEqual({
-          calories_kcal: 2250,
-          protein_g: 165.5,
-          carbs_g: 210.2,
-          fat_g: 65,
+  it('retries initial load error into unconfigured form and falls back cleanly on Back/Cancel', async () => {
+    let getAttempts = 0;
+    mockFetch.mockImplementation(async () => {
+      getAttempts += 1;
+      if (getAttempts === 1) {
+        return makeJsonResponse(503, {
+          error: { code: 'unavailable', message: 'Targets offline.', details: null },
         });
-      });
-      expect(mockBack).toHaveBeenCalledTimes(1);
+      }
+      return makeJsonResponse(200, { configured: false, targets: null });
     });
 
-    it('supports unconfigured targets, retries load errors, and preserves input on save network error', async () => {
-      let getAttempts = 0;
-      let putAttempts = 0;
-      mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
-        const url = typeof input === 'string' ? input : input.url;
-        const method = init?.method ?? (typeof input === 'string' ? 'GET' : input.method);
-        if (url.endsWith('/v1/nutrition/targets') && method.toUpperCase() === 'GET') {
-          getAttempts += 1;
-          if (getAttempts === 1) {
-            return makeJsonResponse(503, {
-              error: { code: 'unavailable', message: 'Targets offline.', details: null },
-            });
-          }
-          return makeJsonResponse(200, { configured: false, targets: null });
-        }
-        if (url.endsWith('/v1/nutrition/targets') && method.toUpperCase() === 'PUT') {
-          putAttempts += 1;
-          return makeJsonResponse(503, {
-            error: { code: 'unavailable', message: 'Save failed.', details: null },
-          });
-        }
-        return makeJsonResponse(200, COMPLETED_ME);
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('nutrition-targets-load-error')).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Targets offline.')).toBeOnTheScreen();
+    expect(screen.queryByTestId('targets-calories-input')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('nutrition-targets-load-error-retry'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-calories-input')).toBeOnTheScreen();
+    });
+    expect(screen.queryByTestId('nutrition-targets-load-error')).toBeNull();
+    expect(screen.getByTestId('targets-calories-input').props.value).toBe('');
+
+    await fireEvent.press(screen.getByTestId('targets-cancel-button'));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+
+    mockCanGoBack.mockReturnValue(false);
+    await fireEvent.press(screen.getByTestId('targets-back-button'));
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary');
+
+    await fireEvent.press(screen.getByTestId('targets-cancel-button'));
+    expect(mockReplace).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays silent on 401 load response', async () => {
+    mockFetch.mockResolvedValueOnce(
+      makeJsonResponse(401, {
+        error: { code: 'unauthorized', message: 'Unauthorized', details: null },
+      }),
+    );
+
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('nutrition-targets-loading')).toBeNull();
+    });
+    expect(screen.queryByTestId('nutrition-targets-load-error')).toBeNull();
+    expect(screen.queryByTestId('targets-calories-input')).toBeNull();
+  });
+
+  it('stays silent on 401 save response', async () => {
+    mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (
+        init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
+      ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
+        return makeJsonResponse(200, { configured: true, targets: makeTargets() });
+      }
+      return makeJsonResponse(401, {
+        error: { code: 'unauthorized', message: 'Unauthorized', details: null },
       });
+    });
 
-      await render(
-        <TestProviders>
-          <NutritionTargetsScreen />
-        </TestProviders>,
-      );
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-calories-input')).toBeOnTheScreen();
+    });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('nutrition-targets-load-error-message').props.children).toBe(
-          'Targets offline.',
-        );
-      });
-      expect(screen.queryByTestId('nutrition-targets-card')).toBeNull();
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
 
-      await fireEvent.press(screen.getByTestId('nutrition-targets-load-error-retry'));
-      await waitFor(() => {
-        expect(screen.getByTestId('nutrition-targets-card')).toBeTruthy();
-      });
-      expect(screen.getByTestId('nutrition-targets-card-telemetry').props.children).toBe(
-        'UNCONFIGURED',
-      );
-      expect(screen.getByTestId('targets-calories-input').props.value).toBe('');
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-save-button')).not.toBeBusy();
+    });
+    expect(screen.queryByTestId('targets-save-error')).toBeNull();
+    expect(screen.queryByTestId('targets-calories-input-error')).toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
 
-      await fireEvent.changeText(screen.getByTestId('targets-calories-input'), '2400');
-      await fireEvent.changeText(screen.getByTestId('targets-protein-input'), '180');
-      await fireEvent.changeText(screen.getByTestId('targets-carbs-input'), '240');
-      await fireEvent.changeText(screen.getByTestId('targets-fat-input'), '75');
-      await fireEvent.press(screen.getByTestId('targets-save-button'));
+  it('disables all controls and blocks duplicate submissions while saving', async () => {
+    let putCount = 0;
+    let finishSave!: (value: Response) => void;
+    mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (
+        init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
+      ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
+        return makeJsonResponse(200, { configured: true, targets: makeTargets() });
+      }
+      if (url.endsWith('/v1/nutrition/targets') && method === 'PUT') {
+        putCount += 1;
+        return new Promise<Response>((resolve) => {
+          finishSave = resolve;
+        });
+      }
+      return makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found' } });
+    });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('targets-save-error-message').props.children).toBe(
-          'Save failed.',
-        );
-      });
-      expect(putAttempts).toBe(1);
-      // Preserves entered input values after save error.
-      expect(screen.getByTestId('targets-calories-input').props.value).toBe('2400');
-      expect(screen.getByTestId('targets-protein-input').props.value).toBe('180');
-      expect(screen.getByTestId('targets-carbs-input').props.value).toBe('240');
-      expect(screen.getByTestId('targets-fat-input').props.value).toBe('75');
-      expect(mockBack).not.toHaveBeenCalled();
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('targets-calories-input')).toBeOnTheScreen();
+    });
 
-      // Back falls back cleanly when stack cannot go back.
-      mockCanGoBack.mockReturnValue(false);
-      await fireEvent.press(screen.getByTestId('targets-back-button'));
-      expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary');
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
+
+    expect(putCount).toBe(1);
+    expect(screen.getByTestId('targets-save-button')).toBeBusy();
+    expect(screen.getByTestId('targets-cancel-button')).toBeDisabled();
+    expect(screen.getByTestId('targets-back-button')).toBeDisabled();
+    expect(screen.getByTestId('targets-calories-input')).toBeDisabled();
+    expect(screen.getByTestId('targets-protein-input')).toBeDisabled();
+    expect(screen.getByTestId('targets-carbs-input')).toBeDisabled();
+    expect(screen.getByTestId('targets-fat-input')).toBeDisabled();
+
+    await fireEvent.press(screen.getByTestId('targets-cancel-button'));
+    await fireEvent.press(screen.getByTestId('targets-back-button'));
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await act(async () => {
+      finishSave(makeJsonResponse(200, makeTargets()));
+    });
+
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -319,13 +319,13 @@ describe('Samsung Health archive import flow', () => {
         'Importing: 1 of 3 chunks',
       ),
     );
-    expect(screen.getByTestId('integrations-progress-overall').props.accessibilityLabel).toBe(
+    expect(screen.getByTestId('integrations-progress-bar').props['aria-label']).toBe(
       'Import progress: 1 of 3 chunks',
     );
     expect(screen.getByTestId(`integrations-progress-${EXERCISE}`).props.children.join('')).toBe(
-      `${EXERCISE}: 1/2`,
+      'Exercise: 1/2',
     );
-    expect(screen.getByTestId(`integrations-progress-${SLEEP}`).props.children.join('')).toBe(`${SLEEP}: 0/1`);
+    expect(screen.getByTestId(`integrations-progress-${SLEEP}`).props.children.join('')).toBe('Sleep: 0/1');
     expect(screen.getByTestId('integrations-cancel').props.accessibilityLabel).toBe('Cancel import');
 
     await act(async () => release());
@@ -512,8 +512,8 @@ describe('Samsung Health archive import flow', () => {
     await fireEvent.press(screen.getByTestId('integrations-import'));
 
     await waitFor(() => expect(screen.queryByTestId('integrations-empty')).toBeNull());
-    expect(screen.getByTestId('integrations-count').props.children.join('')).toContain('6');
-    expect(screen.getByTestId('integrations-archived-count').props.children.join('')).toContain('1234');
+    expect(screen.getByTestId('integrations-count')).toHaveTextContent('6');
+    expect(screen.getByTestId('integrations-archived-count')).toHaveTextContent('1,234');
     expect(screen.getByTestId('integrations-delete').props.accessibilityState.disabled).toBe(false);
   });
 
@@ -557,9 +557,7 @@ describe('Samsung Health archive import flow', () => {
     integration = CONSENTED;
     await act(async () => refocus());
     await waitFor(() =>
-      expect(screen.getByTestId('integrations-consent-tag-text').props.children).toBe(
-        '[consent: given]',
-      ),
+      expect(screen.getByTestId('integrations-consent-tag-text')).toHaveTextContent('Consent given'),
     );
     expect(getDocument).not.toHaveBeenCalled();
   });

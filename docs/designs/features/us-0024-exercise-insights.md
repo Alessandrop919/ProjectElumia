@@ -1,5 +1,7 @@
 # ProjectElumia US-0024 Technical Design: Exercise Insights
 
+> **Note (Extended):** [US-0008](../../requirements/user-stories/US-0008-exercise-trend.md) adds a trend chart between the summary and the personal records of Section 4.2, fed by `listExerciseHistory` with `limit=8`. API contracts are unchanged.
+
 - **Author:** Alessandro Petrini
 - **Status:** Approved
 - **Date:** 2026-12-20

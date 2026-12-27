@@ -1,5 +1,7 @@
 # US-0024: Exercise Insights — Per-Exercise History, Personal Record Timeline & Estimated One-Rep Max
 
+> **Note (Partially Superseded):** The look and layout of the `Workouts` screens described here are replaced by [US-0033](US-0033-first-light-workouts.md). Data, rules, routes, and endpoints are unchanged.
+
 - **ID:** `US-0024`
 - **Tracking Issue:** `#169`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

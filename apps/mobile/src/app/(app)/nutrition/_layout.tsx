@@ -8,13 +8,13 @@ export const unstable_settings = {
 };
 
 export default function NutritionStackLayout() {
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
 
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.void },
+        contentStyle: { backgroundColor: palette.sky },
       }}
     />
   );

@@ -1,6 +1,6 @@
 import type { MeResponse } from '@elumia/api-client';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Appearance, StyleSheet, Text, View } from 'react-native';
@@ -11,11 +11,12 @@ import AuthCallbackScreen from '@/app/(auth)/callback';
 import ResetPasswordScreen from '@/app/(auth)/reset-password';
 import ProfileSetupScreen from '@/app/(onboarding)/profile-setup';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
-import { BriefingTargetsModal } from '@/features/observatory/BriefingTargetsModal';
+import { BriefingTargetsSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES, DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
+import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { PALETTES } from '@/ui/tokens';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
 
@@ -178,10 +179,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         expect(screen.getByTestId('observed-auth-status').props.children).toBe('NeedsProfile');
       });
 
-      expect(screen.getByTestId('profile-setup-logo')).toBeTruthy();
-      expect(screen.getByTestId('profile-setup-card-code').props.children).toBe(
-        'ONB.01 // PROFILE SETUP',
-      );
+      expect(screen.getByRole('header', { name: 'Set up your profile' })).toBeTruthy();
 
       await fireEvent.changeText(
         screen.getByTestId('profile-setup-display-name-input'),
@@ -252,7 +250,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       });
     });
 
-    it('preserves form input with in-place ErrorBanner on 503 failure and succeeds on retry', async () => {
+    it('preserves form input with in-place error on 503 failure and succeeds on retry', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -287,9 +285,11 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await fireEvent.press(screen.getByTestId('profile-setup-submit-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('profile-setup-error-banner-message').props.children).toBe(
-          'Auth service temporarily unavailable',
-        );
+        expect(
+          within(screen.getByTestId('profile-setup-error-banner')).getByText(
+            'Auth service temporarily unavailable',
+          ),
+        ).toBeTruthy();
       });
 
       // Form stays mounted in NeedsProfile with user input preserved.
@@ -334,7 +334,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
   });
 
   describe('Account ProfileScreen', () => {
-    it('renders saved profile, ObservatoryCard sections, persists valid updates into AuthProvider, and signs out locally', async () => {
+    it('renders saved profile and its sections, persists valid updates into AuthProvider, and signs out locally', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -355,16 +355,10 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      expect(screen.getByTestId('profile-logo')).toBeTruthy();
-      expect(screen.getByTestId('profile-avatar-card-code').props.children).toBe(
-        'SEC.01 // AVATAR STUDIO',
-      );
-      expect(screen.getByTestId('profile-theme-card-code').props.children).toBe(
-        'SEC.02 // SPACE THEME',
-      );
-      expect(screen.getByTestId('profile-preferences-card-code').props.children).toBe(
-        'SEC.03 // PREFERENCES',
-      );
+      expect(screen.getByRole('header', { name: 'Profile' })).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'Appearance' })).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'You' })).toBeTruthy();
+      expect(screen.getByTestId('profile-email')).toHaveTextContent('ada@example.com');
       expect(screen.getByTestId('profile-locale-input-code').props.children).toBe('en-US');
       expect(screen.getByTestId('profile-timezone-input-code').props.children).toBe('UTC');
 
@@ -432,9 +426,9 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
           'Invalid IANA timezone',
         );
       });
-      expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
-        'Validation failed',
-      );
+      expect(screen.getByTestId('profile-error-banner')).toHaveTextContent('Validation failed', {
+          exact: false,
+        });
       expect(screen.getByTestId('profile-timezone-input-code').props.children).toBe(
         'Europe/Rome',
       );
@@ -461,11 +455,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         );
       });
 
-      expect(
-        screen.getByTestId('profile-avatar-style-bottts-neutral').props.accessibilityState,
-      ).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-avatar-style-bottts-neutral')).toBeChecked();
       expect(screen.getByTestId('profile-avatar-style-shapes')).toBeTruthy();
       expect(screen.getByTestId('profile-avatar-style-identicon')).toBeTruthy();
       expect(screen.queryByTestId('profile-avatar-style-lorelei')).toBeNull();
@@ -477,9 +467,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
 
       await fireEvent.press(screen.getByTestId('profile-avatar-style-shapes'));
 
-      expect(screen.getByTestId('profile-avatar-style-shapes').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-avatar-style-shapes')).toBeChecked();
       const shapesBeforeRegen =
         'https://api.dicebear.com/9.x/shapes/png?seed=ada1234567890abc&size=128';
       expect(screen.getByTestId('profile-avatar-preview-image').props.source).toEqual({
@@ -543,9 +531,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       expect(screen.queryByTestId('profile-dark-theme-group')).toBeNull();
       expect(screen.getByTestId('profile-light-theme-group')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('profile-light-theme-aurora'));
-      expect(screen.getByTestId('profile-light-theme-aurora').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-light-theme-aurora')).toBeChecked();
 
       // Switching to "dark" mode shows only Dark observatory themes (all 5).
       await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
@@ -556,22 +542,11 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       }
       await fireEvent.press(screen.getByTestId('profile-dark-theme-kepler'));
 
-      expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
-      expect(screen.getByTestId('profile-dark-theme-kepler').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-theme-mode-dark')).toBeChecked();
+      expect(screen.getByTestId('profile-dark-theme-kepler')).toBeChecked();
 
-      const kepler = DARK_THEME_PALETTES.kepler;
       expect(StyleSheet.flatten(screen.getByTestId('profile-screen').props.style)).toMatchObject({
-        backgroundColor: kepler.void,
-      });
-      expect(
-        StyleSheet.flatten(screen.getByTestId('profile-save-button').props.style),
-      ).toMatchObject({
-        borderColor: kepler.brandAmber,
-        backgroundColor: kepler.brandAmberTint,
+        backgroundColor: PALETTES.kepler.sky,
       });
       expect(screen.getByTestId('observed-active-theme').props.children).toBe('kepler');
 
@@ -695,13 +670,59 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
           'system|umbra|aphelion',
         );
       });
-      expect(
-        screen.getByTestId('profile-light-theme-aphelion').props.accessibilityState,
-      ).toMatchObject({ selected: true });
+      expect(screen.getByTestId('profile-light-theme-aphelion')).toBeChecked();
       expect(readCachedAppearance()).toEqual({
         themeMode: 'system',
         darkTheme: 'umbra',
         lightTheme: 'aphelion',
+      });
+    });
+
+    it('keeps the saved theme on leaving Profile, and restores it after a later preview', async () => {
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'profile']);
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch
+        .mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME))
+        .mockResolvedValueOnce(makeJsonResponse(200, UPDATED_ME));
+      const ui = () => (
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>
+      );
+
+      const view = await render(ui());
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-display-name-input').props.value).toBe(
+          'Ada Lovelace',
+        );
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-theme-mode-dark'));
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-kepler'));
+      await fireEvent.press(screen.getByTestId('profile-save-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-save-success')).toBeTruthy();
+      });
+
+      const leave = async () => {
+        (useSegments as jest.Mock).mockReturnValue(['(app)', 'home']);
+        await view.rerender(ui());
+      };
+      await leave();
+      expect(screen.getByTestId('observed-theme-state').props.children).toBe('dark|kepler|aurora');
+
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'profile']);
+      await view.rerender(ui());
+      await fireEvent.press(screen.getByTestId('profile-dark-theme-europa'));
+      await leave();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('observed-theme-state').props.children).toBe(
+          'dark|kepler|aurora',
+        );
       });
     });
 
@@ -750,30 +771,20 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await fireEvent.press(screen.getByTestId('profile-save-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
-          'Auth service temporarily unavailable',
-        );
+        expect(screen.getByTestId('profile-error-banner')).toHaveTextContent('Auth service temporarily unavailable', {
+          exact: false,
+        });
       });
-      expect(
-        screen.getByTestId('profile-avatar-style-identicon').props.accessibilityState,
-      ).toMatchObject({
-        selected: true,
-      });
-      expect(screen.getByTestId('profile-theme-mode-dark').props.accessibilityState).toMatchObject({
-        selected: true,
-      });
-      expect(
-        screen.getByTestId('profile-dark-theme-europa').props.accessibilityState,
-      ).toMatchObject({
-        selected: true,
-      });
+      expect(screen.getByTestId('profile-avatar-style-identicon')).toBeChecked();
+      expect(screen.getByTestId('profile-theme-mode-dark')).toBeChecked();
+      expect(screen.getByTestId('profile-dark-theme-europa')).toBeChecked();
 
       await fireEvent.press(screen.getByTestId('profile-error-banner-retry'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('profile-error-banner-message').props.children).toBe(
-          'Validation failed',
-        );
+        expect(screen.getByTestId('profile-error-banner')).toHaveTextContent('Validation failed', {
+          exact: false,
+        });
       });
       expect(screen.getByText('Disallowed avatar URL')).toBeTruthy();
 
@@ -782,9 +793,12 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await waitFor(() => {
         expect(screen.getByTestId('profile-save-success')).toBeTruthy();
       });
+      // The drafts give way to the server values, the theme ones too.
+      expect(screen.getByTestId('profile-avatar-style-shapes')).toBeChecked();
+      expect(screen.getByTestId('profile-dark-theme-kepler')).toBeChecked();
     });
 
-    it('keeps unsaved edits and picks up new targets when the briefing modal saves', async () => {
+    it('keeps unsaved edits and picks up new targets when the briefing sheet saves', async () => {
       const savedByModal: MeResponse = {
         ...COMPLETED_ME,
         profile: {
@@ -807,7 +821,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await render(
         <TestProviders>
           <ProfileScreen />
-          <BriefingTargetsModal onClose={jest.fn()} onSaved={jest.fn()} />
+          <BriefingTargetsSheet visible onClose={jest.fn()} onSaved={jest.fn()} />
         </TestProviders>,
       );
       await waitFor(() => {
@@ -1035,6 +1049,10 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         'PasswordRecovery',
       );
       expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-reset-code');
+      // While preparing: title and sentence only.
+      expect(screen.getByTestId('reset-password-preparing')).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: 'Verifying reset link' })).toBeOnTheScreen();
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
 
       await act(async () => {
         authCallback?.('SIGNED_IN', MOCK_SESSION);
@@ -1118,9 +1136,66 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await waitFor(() => {
         expect(screen.getByTestId('reset-password-missing-verifier')).toBeTruthy();
       });
-      expect(screen.getByTestId('reset-password-verifier-error-message').props.children).toContain(
-        'same device',
+      expect(screen.getByTestId('reset-password-verifier-error')).toHaveTextContent(/same device/);
+
+      await fireEvent.press(screen.getByTestId('reset-password-back-login-button'));
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(auth)/login');
+      });
+    });
+
+    it('keeps the live region mounted while preparing, so the link error is announced', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ code: 'pkce-expired-code' });
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      let resolveExchange!: (value: unknown) => void;
+      (supabase.auth.exchangeCodeForSession as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveExchange = resolve;
+          }),
       );
+
+      await render(
+        <TestProviders>
+          <ResetPasswordScreen />
+        </TestProviders>,
+      );
+      const region = screen.getByTestId('reset-password-error-banner-region');
+
+      await act(async () => {
+        resolveExchange({ data: { session: null }, error: { message: 'Link expired' } });
+      });
+
+      expect(screen.getByTestId('reset-password-error-banner')).toHaveTextContent('Link expired');
+      expect(screen.getByTestId('reset-password-error-banner-region')).toBe(region);
+    });
+
+    it('shows the error of an invalid link and lets the user request a new one', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        error: 'access_denied',
+        error_description: 'Email link is invalid or has expired',
+      });
+
+      await render(
+        <TestProviders>
+          <ResetPasswordScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('reset-password-error-screen')).toBeOnTheScreen();
+      });
+      expect(screen.getByTestId('reset-password-error-banner')).toHaveTextContent(
+        'Email link is invalid or has expired',
+      );
+
+      await fireEvent.press(screen.getByTestId('reset-password-request-new-button'));
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(auth)/forgot-password');
+      });
     });
   });
 });

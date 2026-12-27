@@ -1,293 +1,46 @@
 import type { SavedMealDetailResponse } from '@elumia/api-client';
-import { applySavedMeal, deleteSavedMeal, getSavedMeal, updateSavedMeal } from '@elumia/api-client';
+import { deleteSavedMeal, getSavedMeal, updateSavedMeal } from '@elumia/api-client';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { firstRouteParam } from '@/features/nutrition/CustomFoodForm';
+import { ApplySavedMealSheet } from '@/features/nutrition/ApplySavedMealSheet';
+import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 import {
-  formatMacroSummary,
+  firstRouteParam,
   getLocalIsoDate,
   isMealSlot,
   isValidIsoDate,
-  MEAL_SLOTS,
   type MealSlot,
-  stepIsoDate,
 } from '@/features/nutrition/formatting';
 import {
   navigateBackToSavedMeals,
-  SavedMealEditor,
+  SavedMealEditorView,
   savedMealItemFromResponse,
-  savedMealScreenHeaderStyles,
   type SavedMealSubmitPayload,
   useSavedMealDiscardGuard,
-} from '@/features/nutrition/SavedMealEditor';
+} from '@/features/nutrition/SavedMealEditorView';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
-import { ConfirmModal } from '@/features/workouts/ConfirmModal';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { Button } from '@/ui/primitives/Button';
+import { Dialog } from '@/ui/primitives/Dialog';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load saved meal. Check your connection and try again.';
 const NOT_FOUND_ERROR = 'Saved meal not found.';
 const SAVE_ERROR = 'Unable to save meal changes. Check your connection and try again.';
 const DELETE_ERROR = 'Unable to delete saved meal. Check your connection and try again.';
-const APPLY_ERROR = 'Unable to apply saved meal. Check your connection and try again.';
 
-interface ApplySavedMealModalProps {
-  meal: SavedMealDetailResponse;
-  defaultDate: string;
-  defaultSlot: MealSlot;
-  onClose: () => void;
-  onApplied: (appliedDate: string) => void;
-}
-
-function ApplySavedMealModal({
-  meal,
-  defaultDate,
-  defaultSlot,
-  onClose,
-  onApplied,
-}: ApplySavedMealModalProps) {
-  const { colors, resolvedScheme } = useTheme();
-  const isDark = resolvedScheme === 'dark';
-
-  const [dateInput, setDateInput] = useState(defaultDate);
-  const [mealSlot, setMealSlot] = useState<MealSlot>(defaultSlot);
-  const [dateError, setDateError] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const submitLockRef = useRef(false);
-
-  const stepDate = (deltaDays: number) => {
-    const trimmed = dateInput.trim();
-    const base = isValidIsoDate(trimmed) ? trimmed : defaultDate;
-    setDateInput(stepIsoDate(base, deltaDays));
-    if (dateError) {
-      setDateError(null);
-    }
-    if (submitError) {
-      setSubmitError(null);
-    }
-  };
-
-  const handleApply = async () => {
-    if (submitLockRef.current) {
-      return;
-    }
-
-    const trimmedDate = dateInput.trim();
-    if (!isValidIsoDate(trimmedDate)) {
-      setDateError('Enter a valid date in YYYY-MM-DD format.');
-      setSubmitError(null);
-      return;
-    }
-
-    submitLockRef.current = true;
-    setSubmitting(true);
-    setDateError(null);
-    setSubmitError(null);
-
-    try {
-      const result = await applySavedMeal({
-        client: apiClient,
-        path: { meal_id: meal.id },
-        body: {
-          entry_date: trimmedDate,
-          meal_slot: mealSlot,
-        },
-      });
-
-      if (result.response?.status === 401) {
-        return;
-      }
-
-      if (result.data) {
-        onApplied(trimmedDate);
-        return;
-      }
-
-      const parsedErr = parseApiError(result.error, APPLY_ERROR);
-      if (parsedErr.fieldErrors.entry_date) {
-        setDateError(parsedErr.fieldErrors.entry_date);
-      }
-      setSubmitError(parsedErr.message);
-    } catch (err) {
-      setSubmitError(parseApiError(err, APPLY_ERROR).message);
-    } finally {
-      submitLockRef.current = false;
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.modalBackdrop}
-    >
-      <View
-        style={[StyleSheet.absoluteFill, { backgroundColor: colors.recessed, opacity: 0.86 }]}
-      />
-      <ScrollView
-        contentContainerStyle={styles.modalScroll}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.modalCardWrapper}>
-          <ObservatoryCard
-            code="MLS.01 // APPLY MEAL"
-            telemetry={`${meal.item_count} ${meal.item_count === 1 ? 'ITEM' : 'ITEMS'}`}
-            testID="apply-saved-meal-modal"
-          >
-            <View style={styles.modalHeader}>
-              <Text testID="apply-meal-name" style={[styles.mealName, { color: colors.inkPrimary }]}>
-                {meal.name}
-              </Text>
-              <Text
-                testID="apply-meal-macros"
-                style={[styles.macroLine, { color: colors.inkSecondary }]}
-              >
-                {formatMacroSummary(meal.totals)}
-              </Text>
-              <Text style={[styles.hintText, { color: colors.inkMuted }]}>
-                Copies {meal.item_count} independent {meal.item_count === 1 ? 'entry' : 'entries'}{' '}
-                into your diary.
-              </Text>
-            </View>
-
-            <View style={styles.dateGroup}>
-              <FormField
-                label="Target Date"
-                variant="boxed"
-                monospace
-                placeholder="YYYY-MM-DD"
-                helperText="Format: YYYY-MM-DD"
-                value={dateInput}
-                onChangeText={(text) => {
-                  setDateInput(text);
-                  if (dateError) {
-                    setDateError(null);
-                  }
-                  if (submitError) {
-                    setSubmitError(null);
-                  }
-                }}
-                error={dateError}
-                editable={!submitting}
-                testID="apply-meal-date-input"
-              />
-              <View style={styles.dateStepperRow}>
-                <Button
-                  label="← Prev Day"
-                  variant="ghost"
-                  size="sm"
-                  disabled={submitting}
-                  testID="apply-meal-prev-date-button"
-                  onPress={() => stepDate(-1)}
-                />
-                <Button
-                  label="Next Day →"
-                  variant="ghost"
-                  size="sm"
-                  disabled={submitting}
-                  testID="apply-meal-next-date-button"
-                  onPress={() => stepDate(1)}
-                />
-              </View>
-            </View>
-
-            <View style={styles.slotGroup}>
-              <Text style={[styles.slotGroupLabel, { color: colors.inkSecondary }]}>Meal Slot</Text>
-              <View style={styles.slotOptions}>
-                {MEAL_SLOTS.map((slotMeta) => {
-                  const selected = mealSlot === slotMeta.id;
-                  return (
-                    <Pressable
-                      key={slotMeta.id}
-                      accessibilityRole="radio"
-                      accessibilityLabel={slotMeta.label}
-                      accessibilityState={{ selected, disabled: submitting }}
-                      disabled={submitting}
-                      onPress={() => setMealSlot(slotMeta.id)}
-                      testID={`apply-meal-slot-${slotMeta.id}`}
-                      style={({ pressed }) => [
-                        styles.slotChip,
-                        {
-                          borderColor: selected ? colors.brandAmber : colors.hairline,
-                          backgroundColor: selected
-                            ? colors.brandAmberTint
-                            : pressed
-                              ? colors.elevated
-                              : colors.surface,
-                        },
-                        submitting && styles.disabled,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.slotChipText,
-                          {
-                            color: selected
-                              ? isDark
-                                ? colors.brandAmber
-                                : colors.inkPrimary
-                              : colors.inkSecondary,
-                          },
-                        ]}
-                      >
-                        {slotMeta.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <ErrorBanner
-              message={submitError}
-              onRetry={() => void handleApply()}
-              testID="apply-meal-error"
-            />
-
-            <View style={styles.modalActions}>
-              <Button
-                label="Cancel"
-                variant="ghost"
-                disabled={submitting}
-                testID="apply-meal-cancel-button"
-                onPress={onClose}
-              />
-              <Button
-                label="Apply to Diary"
-                loading={submitting}
-                testID="apply-meal-confirm-button"
-                onPress={() => void handleApply()}
-                style={styles.confirmButton}
-              />
-            </View>
-          </ObservatoryCard>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
-}
-
+// First Light detail screen for a saved meal (edit, apply, delete): US-0032 AC-8, AC-10, AC-11.
 export default function SavedMealDetailScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const params = useLocalSearchParams<{
     id?: string | string[];
     date?: string | string[];
@@ -430,87 +183,68 @@ export default function SavedMealDetailScreen() {
   };
 
   return (
-    <ScreenContainer centered={false} testID="saved-meal-detail-screen">
+    <Screen testID="saved-meal-detail-screen">
       {discardModal}
 
-      <View style={savedMealScreenHeaderStyles.header}>
-        <Button
-          label="← Back"
-          variant="ghost"
-          size="sm"
-          disabled={deleting}
+      <View style={styles.header}>
+        <IconButton
           testID="saved-meal-back-button"
+          icon="back"
+          label="Back to saved meals"
+          disabled={deleting}
           onPress={requestLeave}
         />
-        <View style={savedMealScreenHeaderStyles.titleBlock}>
-          <Text style={[savedMealScreenHeaderStyles.kicker, { color: colors.inkMuted }]}>
-            NUTRITION // SAVED MEAL
-          </Text>
-          <Text
-            accessibilityRole="header"
-            style={[savedMealScreenHeaderStyles.title, { color: colors.inkPrimary }]}
-            numberOfLines={1}
-          >
-            {meal ? meal.name : 'Saved Meal'}
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+        >
+          {meal ? meal.name : 'Saved Meal'}
+        </Text>
       </View>
 
-      {loadError ? (
-        <ErrorBanner
-          message={loadError}
-          onRetry={retryLoad}
-          testID="saved-meal-detail-load-error"
-        />
-      ) : null}
+      <LoadError testID="saved-meal-detail-load-error" message={loadError} onRetry={retryLoad} />
 
       {loading && !meal ? (
         loadError ? null : (
-          <View style={savedMealScreenHeaderStyles.loadingRow} testID="saved-meal-detail-loading">
-            <ActivityIndicator size="small" color={colors.brandAmber} />
-            <Text style={[savedMealScreenHeaderStyles.hintText, { color: colors.inkSecondary }]}>
-              SYNCING SAVED MEAL...
-            </Text>
-          </View>
+          <SkeletonGroup
+            testID="saved-meal-detail-loading"
+            label="Loading saved meal"
+            style={styles.skeleton}
+          >
+            <Skeleton width="80%" height={20} />
+            <Skeleton height={76} />
+            <Skeleton height={76} />
+          </SkeletonGroup>
         )
       ) : meal ? (
         <>
-          <ObservatoryCard
-            code="MLS // ACTIONS"
-            telemetry={`${meal.item_count} ${meal.item_count === 1 ? 'ITEM' : 'ITEMS'}`}
-            testID="saved-meal-actions-card"
-          >
-            <View style={styles.actionRow}>
-              <Button
-                label="Apply"
-                variant="primary"
-                size="sm"
-                disabled={deleting}
-                testID="saved-meal-detail-apply-button"
-                onPress={() => setApplyVisible(true)}
-                style={styles.actionButton}
-              />
-              <Button
-                label="Delete Meal"
-                variant="danger"
-                size="sm"
-                loading={deleting}
-                disabled={deleting}
-                testID="saved-meal-detail-delete-button"
-                onPress={() => setDeleteConfirmVisible(true)}
-                style={styles.actionButton}
-              />
-            </View>
-            <ErrorBanner
-              message={deleteError}
-              onDismiss={() => setDeleteError(null)}
-              testID="saved-meal-delete-error"
+          <View style={styles.actions}>
+            <Button
+              testID="saved-meal-detail-apply-button"
+              label="Apply"
+              disabled={deleting}
+              onPress={() => setApplyVisible(true)}
+              style={styles.actionButton}
             />
-          </ObservatoryCard>
+            <Button
+              testID="saved-meal-detail-delete-button"
+              variant="danger"
+              label="Delete Meal"
+              loading={deleting}
+              disabled={deleting}
+              onPress={() => setDeleteConfirmVisible(true)}
+              style={styles.actionButton}
+            />
+          </View>
+          {/* Retrying a delete asks for confirmation again. */}
+          <LoadError
+            testID="saved-meal-delete-error"
+            message={deleteError}
+            onRetry={() => setDeleteConfirmVisible(true)}
+          />
 
-          <SavedMealEditor
+          <SavedMealEditorView
             key={`${meal.id}:${meal.updated_at}`}
-            mode="edit"
             initialName={meal.name}
             initialItems={initialItems}
             submitLabel="Save Meal"
@@ -522,126 +256,51 @@ export default function SavedMealDetailScreen() {
             onDirtyChange={setDirty}
           />
 
-          <ConfirmModal
+          <Dialog
+            testID="saved-meal-delete"
             visible={deleteConfirmVisible}
-            code="MLS // DELETE MEAL"
             title="Delete saved meal?"
-            body={`"${meal.name}" will be permanently deleted. Existing diary entries stay intact.`}
+            message={`"${meal.name}" will be permanently deleted. Existing diary entries stay intact.`}
             cancelLabel="Cancel"
             confirmLabel="Delete"
-            testIDPrefix="saved-meal-delete"
             onCancel={() => setDeleteConfirmVisible(false)}
             onConfirm={() => void handleConfirmDelete()}
           />
 
-          <Modal
+          <ApplySavedMealSheet
             visible={applyVisible}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setApplyVisible(false)}
-          >
-            {applyVisible ? (
-              <ApplySavedMealModal
-                key={`${meal.id}:${defaultApplyDate}:${defaultApplySlot}`}
-                meal={meal}
-                defaultDate={defaultApplyDate}
-                defaultSlot={defaultApplySlot}
-                onClose={() => setApplyVisible(false)}
-                onApplied={handleApplied}
-              />
-            ) : null}
-          </Modal>
+            meal={meal}
+            defaultDate={defaultApplyDate}
+            defaultSlot={defaultApplySlot}
+            onClose={() => setApplyVisible(false)}
+            onApplied={handleApplied}
+            onUndone={notifyDiaryChanged}
+          />
         </>
       ) : null}
-    </ScreenContainer>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  actionRow: {
+  header: {
     flexDirection: 'row',
-    gap: 10,
+    alignItems: 'center',
+    gap: SPACING.md,
   },
-  actionButton: {
+  title: {
     flex: 1,
+    flexShrink: 1,
   },
-  modalBackdrop: {
-    flex: 1,
-    justifyContent: 'center',
+  skeleton: {
+    gap: SPACING.lg,
   },
-  modalScroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCardWrapper: {
-    width: '100%',
-    maxWidth: 440,
-    alignSelf: 'center',
-  },
-  modalHeader: {
-    gap: 4,
-  },
-  mealName: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  macroLine: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    ...TABULAR_NUMS,
-  },
-  hintText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  dateGroup: {
-    gap: 6,
-  },
-  dateStepperRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  slotGroup: {
-    gap: 6,
-  },
-  slotGroupLabel: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  slotOptions: {
+  actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: SPACING.md,
   },
-  slotChip: {
-    borderWidth: 1,
-    borderRadius: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: 36,
-    justifyContent: 'center',
-  },
-  slotChipText: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 12,
-    lineHeight: 16,
-    ...TABULAR_NUMS,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingTop: 2,
-  },
-  confirmButton: {
-    flex: 1,
-  },
-  disabled: {
-    opacity: 0.55,
+  actionButton: {
+    flexGrow: 1,
   },
 });

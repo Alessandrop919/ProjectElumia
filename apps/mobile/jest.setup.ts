@@ -39,6 +39,33 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// In-memory files; a test that needs other behaviour overrides this mock.
+jest.mock('expo-file-system', () => {
+  const files = new Map<string, string>();
+  class File {
+    uri: string;
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/');
+    }
+    get exists() {
+      return files.has(this.uri);
+    }
+    create() {
+      files.set(this.uri, '');
+    }
+    textSync() {
+      return files.get(this.uri) ?? '';
+    }
+    writeSync(content: string) {
+      files.set(this.uri, content);
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+  }
+  return { File, Paths: { cache: 'cache', document: 'document' } };
+});
+
 jest.mock('expo-router', () => ({
   // Screens under test start focused: run the focus effect like a mount effect. A test that
   // needs blur and refocus overrides this mock.
@@ -159,3 +186,15 @@ for (const name of [
 ]) {
   void reactNative[name];
 }
+
+// Gesture Handler, Worklets, and Reanimated: the Jest helpers shipped with the installed packages.
+require('react-native-gesture-handler/jestSetup');
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+// The Reanimated mock still loads the library, whose native start-up registers a CSS event
+// handler that its Jest module does not implement.
+// shortcut: internal path, and animations are mocked; switch to the resolver
+// `react-native-reanimated/jest/resolver` in jest.config.js when a test needs real frames.
+jest.mock('react-native-reanimated/src/css/native/proxy', () => ({
+  setCSSEventHandler: jest.fn(),
+}));
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));

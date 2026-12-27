@@ -1,17 +1,21 @@
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { supabase } from '@/lib/supabase';
+import { MoonPhase } from '@/ui/celestial/MoonPhase';
+import { Button } from '@/ui/primitives/Button';
+import { FormError } from '@/ui/primitives/FormError';
+import { TextField } from '@/ui/primitives/TextField';
+import { TextLink } from '@/ui/primitives/TextLink';
+import { useDockLayout } from '@/ui/shell/Dock';
+import { SPACING } from '@/ui/tokens';
+
+// A decorative crescent, not a score: DESIGN_SYSTEM.md Section 1.
+const CRESCENT_SCORE = 14;
+const MOON_SIZE = { phone: 250, wide: 200 };
 
 function isUnverifiedEmailError(code: string | undefined, message: string): boolean {
   if (code === 'email_not_confirmed') {
@@ -23,9 +27,7 @@ function isUnverifiedEmailError(code: string | undefined, message: string): bool
 export default function LoginScreen() {
   const router = useRouter();
   const { authError, clearAuthError } = useAuth();
-  const { colors, resolvedScheme } = useTheme();
-  const isDark = resolvedScheme === 'dark';
-  const linkColor = isDark ? colors.brandAmber : colors.accentPrimary;
+  const wide = useDockLayout() === 'left';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -97,104 +99,88 @@ export default function LoginScreen() {
   };
 
   return (
-    <ScreenContainer
-      header={<ElumiaLogo size={32} testID="login-logo" />}
+    <AuthScreen
       title="Sign in"
-      subtitle="Access your ProjectElumia account."
+      sentence="Access your Elumia account."
+      art={<MoonPhase score={CRESCENT_SCORE} size={wide ? MOON_SIZE.wide : MOON_SIZE.phone} decorative />}
       testID="login-screen"
     >
-      <ObservatoryCard
-        code="AUTH.01 // SIGN IN"
-        telemetry="SUPABASE PKCE"
-        testID="login-card"
-      >
-        <ErrorBanner
-          message={displayedError}
-          onDismiss={displayedError ? handleDismissError : undefined}
-          testID="login-error-banner"
-        />
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
+        error={emailError}
+        editable={!submitting}
+        testID="login-email-input"
+      />
 
-        {needsVerificationEmail ? (
-          <Button
-            label="Verify email or resend link"
-            variant="secondary"
-            family="wireframe"
-            testID="login-go-verify-button"
-            onPress={() =>
-              router.push({
-                pathname: '/(auth)/verify-email',
-                params: { email: needsVerificationEmail },
-              })
-            }
-          />
-        ) : null}
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="Enter your password"
+        secureTextEntry
+        autoComplete="password"
+        textContentType="password"
+        error={passwordError}
+        editable={!submitting}
+        returnKeyType="done"
+        onSubmitEditing={() => void handleSubmit()}
+        testID="login-password-input"
+      />
 
-        <FormField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          error={emailError}
-          editable={!submitting}
-          testID="login-email-input"
-        />
+      <FormError
+        message={displayedError}
+        onDismiss={displayedError ? handleDismissError : undefined}
+        testID="login-error-banner"
+      />
 
-        <FormField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Enter your password"
-          secureTextEntry
-          autoComplete="password"
-          textContentType="password"
-          error={passwordError}
-          editable={!submitting}
-          returnKeyType="done"
-          onSubmitEditing={() => void handleSubmit()}
-          testID="login-password-input"
-        />
+      <Button
+        label="Sign in"
+        loading={submitting}
+        style={styles.main}
+        testID="login-submit-button"
+        onPress={() => void handleSubmit()}
+      />
 
+      {needsVerificationEmail ? (
         <Button
-          label={submitting ? 'Signing in...' : 'Sign in'}
-          variant="primary"
-          family="wireframe"
-          loading={submitting}
-          disabled={submitting}
-          testID="login-submit-button"
-          onPress={() => void handleSubmit()}
+          label="Verify email or resend link"
+          variant="secondary"
+          testID="login-go-verify-button"
+          onPress={() =>
+            router.push({
+              pathname: '/(auth)/verify-email',
+              params: { email: needsVerificationEmail },
+            })
+          }
         />
+      ) : null}
 
-        <View style={styles.linksRow}>
-          <Link href="/(auth)/forgot-password" asChild>
-            <Pressable accessibilityRole="link" testID="login-forgot-password-link">
-              <Text style={[styles.linkText, { color: linkColor }]}>Forgot password?</Text>
-            </Pressable>
-          </Link>
-          <Link href="/(auth)/signup" asChild>
-            <Pressable accessibilityRole="link" testID="login-signup-link">
-              <Text style={[styles.linkText, { color: linkColor }]}>Create an account</Text>
-            </Pressable>
-          </Link>
-        </View>
-      </ObservatoryCard>
-    </ScreenContainer>
+      <View style={styles.linksRow}>
+        <Link href="/(auth)/forgot-password" asChild>
+          <TextLink label="Forgot password?" testID="login-forgot-password-link" />
+        </Link>
+        <Link href="/(auth)/signup" asChild>
+          <TextLink label="Create an account" testID="login-signup-link" />
+        </Link>
+      </View>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  main: {
+    marginTop: SPACING.sm,
+  },
   linksRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 4,
-  },
-  linkText: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 13,
-    lineHeight: 18,
-    ...TABULAR_NUMS,
+    columnGap: SPACING.lg,
   },
 });

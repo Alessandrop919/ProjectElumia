@@ -172,7 +172,7 @@ describe('External Activities in History and detail', () => {
     expect(queries[0].get('limit')).toBe('20');
     expect(screen.getByText('Running')).toBeTruthy();
     expect(screen.getByTestId('history-external-badge-e1-text').props.children).toBe(
-      '[Samsung Health]',
+      'Samsung Health',
     );
     expect(screen.getByTestId('history-session-w1')).toBeTruthy();
     // 23:30 UTC at +02:00 is 01:30 the next day; 1800 s; 5.2 km.
@@ -230,8 +230,10 @@ describe('External Activities in History and detail', () => {
     expect(value('hr-min')).toBe('—');
     expect(value('hr-max')).toBe('175 bpm');
     expect(screen.getByTestId('external-activity-source-text').props.children).toBe(
-      '[Samsung Health]',
+      'Samsung Health',
     );
+    expect(screen.getByRole('header', { name: 'Running' })).toBeTruthy();
+    expect(screen.getByLabelText('Back to workouts')).toBeTruthy();
 
     for (const label of ['Edit', 'Duplicate', 'Save as template', 'Delete']) {
       expect(screen.queryByText(new RegExp(label, 'i'))).toBeNull();
@@ -253,5 +255,15 @@ describe('External Activities in History and detail', () => {
     await waitFor(() => expect(screen.getByTestId('external-activity-error')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('external-activity-error-retry'));
     await waitFor(() => expect(screen.getByTestId('external-activity-card')).toBeTruthy());
+  });
+
+  it('shows a skeleton on first load and no error on 401', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'e1' });
+    handler = () => json(401, { error: { code: 'unauthorized', message: 'No.', details: null } });
+    await renderScreen(<ExternalActivityDetail />);
+
+    await waitFor(() => expect(queries).toHaveLength(1));
+    expect(screen.getByTestId('external-activity-loading')).toBeTruthy();
+    expect(screen.queryByTestId('external-activity-error')).toBeNull();
   });
 });

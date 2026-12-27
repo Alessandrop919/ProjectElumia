@@ -1,5 +1,9 @@
 # US-0005: Workout Templates
 
+> **Note (Partially Superseded):** The look and layout of the `Workouts` screens described here are replaced by [US-0033](US-0033-first-light-workouts.md). Data, rules, routes, and endpoints are unchanged.
+
+> **Note (Partially Superseded):** Starting a template opens the live workout of [US-0007](US-0007-live-workout-session.md) instead of the logger form. In AC-10 and AC-11, `Save` is replaced by `Finish`, which saves only completed sets, and an empty repetition or duration field blocks completing the set. Hints, suggested weights, and the missing-weight warning are unchanged.
+
 - **ID:** `US-0005`
 - **Tracking Issue:** `#49`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

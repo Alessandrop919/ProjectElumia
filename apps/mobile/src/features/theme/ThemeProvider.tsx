@@ -9,6 +9,15 @@ import {
 import { useColorScheme } from 'react-native';
 
 import {
+  type DerivedColors,
+  deriveColors,
+  type Palette,
+  PALETTES,
+  SPECTRUM,
+  type Spectrum,
+} from '@/ui/tokens';
+
+import {
   type CachedAppearance,
   clearCachedAppearance,
   DEFAULT_CACHED_APPEARANCE,
@@ -26,11 +35,21 @@ import {
   type LightThemeId,
   resolveActiveThemeId,
   type ResolvedColorScheme,
-  resolveThemeColors,
   type SpaceThemeId,
-  type ThemeColors,
   type ThemeMode,
 } from './tokens';
+
+/** First Light colors of the active Space Theme. */
+export interface FirstLightTokens {
+  palette: Palette;
+  derived: DerivedColors;
+  spectrum: Spectrum;
+}
+
+function resolveFirstLightTokens(themeId: SpaceThemeId): FirstLightTokens {
+  const palette = PALETTES[themeId];
+  return { palette, derived: deriveColors(palette), spectrum: SPECTRUM[palette.scheme] };
+}
 
 export interface ThemeContextValue {
   themeMode: ThemeMode;
@@ -38,7 +57,7 @@ export interface ThemeContextValue {
   lightTheme: LightThemeId;
   activeThemeId: SpaceThemeId;
   resolvedScheme: ResolvedColorScheme;
-  colors: ThemeColors;
+  firstLight: FirstLightTokens;
   previewAppearance: (next: Partial<CachedAppearance>) => void;
   commitAppearance: (next: CachedAppearance) => void;
   resetAppearance: () => void;
@@ -52,7 +71,7 @@ export const DEFAULT_THEME_CONTEXT_VALUE: ThemeContextValue = {
   lightTheme: DEFAULT_LIGHT_THEME,
   activeThemeId: DEFAULT_LIGHT_THEME,
   resolvedScheme: 'light',
-  colors: resolveThemeColors('light', DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME),
+  firstLight: resolveFirstLightTokens(DEFAULT_LIGHT_THEME),
   previewAppearance: noop,
   commitAppearance: noop,
   resetAppearance: noop,
@@ -77,10 +96,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     appearance.lightTheme,
   );
 
-  const colors = useMemo(
-    () => resolveThemeColors(resolvedScheme, appearance.darkTheme, appearance.lightTheme),
-    [resolvedScheme, appearance.darkTheme, appearance.lightTheme],
-  );
+  const firstLight = useMemo(() => resolveFirstLightTokens(activeThemeId), [activeThemeId]);
 
   const previewAppearance = useCallback((next: Partial<CachedAppearance>) => {
     setAppearance((prev) => {
@@ -145,7 +161,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       lightTheme: appearance.lightTheme,
       activeThemeId,
       resolvedScheme,
-      colors,
+      firstLight,
       previewAppearance,
       commitAppearance,
       resetAppearance,
@@ -155,8 +171,8 @@ export function ThemeProvider({ children }: PropsWithChildren) {
       appearance.darkTheme,
       appearance.lightTheme,
       appearance.themeMode,
-      colors,
       commitAppearance,
+      firstLight,
       previewAppearance,
       resetAppearance,
       resolvedScheme,

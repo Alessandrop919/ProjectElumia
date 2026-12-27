@@ -1,5 +1,7 @@
 # ProjectElumia US-0014 Technical Design: Samsung Health Export Import & External Activities
 
+> **Note (Partially Superseded):** The look and layout of the `Integrations` and consent screens are replaced by [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md). Data, rules, routes, and endpoints are unchanged. `ConfirmModal` in Section 4.2 is now the First Light `Dialog`. The consent text is versioned by [US-0037](../../requirements/user-stories/US-0037-health-consent-versioning.md).
+
 - **Author:** Alessandro Petrini
 - **Status:** Approved
 - **Date:** 2026-12-17

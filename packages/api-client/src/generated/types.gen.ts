@@ -1185,9 +1185,21 @@ export type HealthArchiveImportStartResponse = {
 };
 
 /**
+ * HealthConsentRequest
+ *
+ * Version of the consent text the caller was shown and accepted.
+ */
+export type HealthConsentRequest = {
+    /**
+     * Version
+     */
+    version: 2;
+};
+
+/**
  * HealthConsentResponse
  *
- * Time of the caller's first health data consent.
+ * Time the caller first accepted the current consent version.
  */
 export type HealthConsentResponse = {
     /**
@@ -3065,7 +3077,7 @@ export type GetExternalActivityResponses = {
 export type GetExternalActivityResponse = GetExternalActivityResponses[keyof GetExternalActivityResponses];
 
 export type AcceptHealthConsentData = {
-    body?: never;
+    body: HealthConsentRequest;
     path?: never;
     query?: never;
     url: '/v1/health/consent';

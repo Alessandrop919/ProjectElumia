@@ -194,7 +194,7 @@ async def _log_strength_session(
         assert linked.rowcount == 1
 
 
-_INSERT_CONSENT = "INSERT INTO app.health_data_consents (user_id) VALUES (%s)"
+_INSERT_CONSENT = "INSERT INTO app.health_data_consents (user_id, version) VALUES (%s, 2)"
 _INSERT_HEALTH_RECORD = (
     "INSERT INTO app.health_records "
     "(id, user_id, source, channel, data_type, source_record_id, "

@@ -1,18 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { TelemetryTag } from '@/components/TelemetryTag';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { AuthNote, AuthScreen } from '@/features/auth/AuthScreen';
 import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/ui/primitives/Button';
+import { FormError } from '@/ui/primitives/FormError';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 type CallbackPhase = 'processing' | 'success' | 'cross_device_fallback' | 'error';
 
@@ -35,7 +33,7 @@ function isMissingVerifierError(code: string | undefined, message: string): bool
 export default function AuthCallbackScreen() {
   const router = useRouter();
   const { status, authError, clearAuthError, refreshMe } = useAuth();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const params = useLocalSearchParams<{
     code?: string | string[];
     error?: string | string[];
@@ -180,125 +178,71 @@ export default function AuthCallbackScreen() {
         'We could not verify your session after email confirmation. Please sign in to continue.')
       : 'This verification link is invalid or has expired.');
 
-  if (effectivePhase === 'processing') {
-    return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="callback-logo" />}
-        title="Verifying your email"
-        subtitle="Completing sign-in and loading your account..."
-        testID="callback-processing"
-      >
-        <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="EXCHANGING">
-          <View style={styles.centered}>
-            <ActivityIndicator size="large" color={colors.brandAmber} />
-          </View>
-        </ObservatoryCard>
-      </ScreenContainer>
-    );
-  }
+  const noteText = [TYPE_ROLES.body, { color: palette.ink }];
+  const continueButton = (
+    <Button
+      label="Continue to Sign in"
+      style={styles.main}
+      testID="callback-continue-signin-button"
+      onPress={handleContinueToSignIn}
+    />
+  );
 
   if (effectivePhase === 'success') {
     return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="callback-logo" />}
+      <AuthScreen
         title="Email verified"
-        subtitle="Your email address has been verified. Taking you to your account..."
+        sentence="Your email address has been verified. Taking you to your account..."
         testID="callback-success-screen"
       >
-        <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="VERIFIED">
-          <View
-            style={[
-              styles.infoBox,
-              {
-                backgroundColor: colors.brandAmberTint,
-                borderColor: colors.hairline,
-                borderLeftColor: colors.brandAmber,
-              },
-            ]}
-            testID="callback-success-banner"
-          >
-            <TelemetryTag label="status" value="verified" tone="amber" />
-            <Text style={[styles.infoText, { color: colors.inkPrimary }]}>
-              Verification complete. Loading your account now.
-            </Text>
-          </View>
-        </ObservatoryCard>
-      </ScreenContainer>
+        <AuthNote testID="callback-success-banner">
+          <Text style={noteText}>Verification complete. Loading your account now.</Text>
+        </AuthNote>
+      </AuthScreen>
     );
   }
 
   if (effectivePhase === 'cross_device_fallback') {
     return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="callback-logo" />}
+      <AuthScreen
         title="Email confirmed"
-        subtitle="Your email address has been verified. Because this link was opened on a different device or browser, please sign in manually."
+        sentence="Your email address has been verified. Because this link was opened on a different device or browser, please sign in manually."
         testID="callback-cross-device-fallback"
       >
-        <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="CROSS-DEVICE">
-          <View
-            style={[
-              styles.infoBox,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.hairline,
-                borderLeftColor: colors.accentSecondary,
-              },
-            ]}
-          >
-            <TelemetryTag label="status" value="confirmed" tone="secondary" />
-            <Text style={[styles.infoText, { color: colors.inkPrimary }]}>
-              Continue to sign in with your email address and password.
-            </Text>
-          </View>
-          <Button
-            label="Continue to Sign in"
-            variant="primary"
-            family="wireframe"
-            testID="callback-continue-signin-button"
-            onPress={handleContinueToSignIn}
-          />
-        </ObservatoryCard>
-      </ScreenContainer>
+        <AuthNote>
+          <Text style={noteText}>Continue to sign in with your email address and password.</Text>
+        </AuthNote>
+        {continueButton}
+      </AuthScreen>
     );
   }
 
+  // Both views pass a fragment that starts with a `FormError`, so React keeps its live region and
+  // the error is announced when it appears.
+  const failed = effectivePhase === 'error';
   return (
-    <ScreenContainer
-      header={<ElumiaLogo size={32} testID="callback-logo" />}
-      title="Verification failed"
-      subtitle="We could not complete your email verification link."
-      testID="callback-error-screen"
+    <AuthScreen
+      title={failed ? 'Verification failed' : 'Verifying your email'}
+      sentence={
+        failed
+          ? 'We could not complete your email verification link.'
+          : 'Completing sign-in and loading your account...'
+      }
+      testID={failed ? 'callback-error-screen' : 'callback-processing'}
     >
-      <ObservatoryCard code="AUTH.06 // CALLBACK" telemetry="ERROR">
-        <ErrorBanner message={effectiveErrorMessage} testID="callback-error-banner" />
-        <Button
-          label="Continue to Sign in"
-          variant="primary"
-          family="wireframe"
-          testID="callback-continue-signin-button"
-          onPress={handleContinueToSignIn}
+      <>
+        <FormError
+          message={failed ? effectiveErrorMessage : null}
+          testID="callback-error-banner"
         />
-      </ObservatoryCard>
-    </ScreenContainer>
+        {failed ? continueButton : null}
+      </>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  centered: {
-    alignItems: 'center',
-    paddingVertical: 16,
-  },
-  infoBox: {
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderRadius: 2,
-    padding: 12,
-    gap: 8,
-  },
-  infoText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
+  main: {
+    marginTop: SPACING.sm,
   },
 });

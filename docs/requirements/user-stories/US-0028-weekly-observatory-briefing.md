@@ -1,5 +1,7 @@
 # US-0028: Weekly Observatory Briefing — Alignment Index
 
+> **Note (Partially Superseded):** The content and layout of `Home` in AC-9 are replaced by [US-0030](US-0030-first-light-home.md). The look of the `Weekly Briefing` screen and of the target editor in AC-10 and AC-11 is replaced by [US-0031](US-0031-first-light-weekly-briefing.md), which shows the details of one selected day instead of a list of seven. Data, rules, and endpoints are unchanged.
+
 - **ID:** `US-0028`
 - **Tracking Issue:** `#188`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

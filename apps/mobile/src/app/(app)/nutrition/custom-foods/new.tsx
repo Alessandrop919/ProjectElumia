@@ -1,23 +1,22 @@
 import { createCustomFood } from '@elumia/api-client';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import {
-  CustomFoodForm,
-  customFoodScreenHeaderStyles,
-  firstRouteParam,
-  navigateBackToFoods,
-} from '@/features/nutrition/CustomFoodForm';
+import { CustomFoodFormView, navigateBackToFoods } from '@/features/nutrition/CustomFoodFormView';
+import { firstRouteParam } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const SAVE_ERROR = 'Unable to create custom food. Check your connection and try again.';
 
+// First Light create screen for private Custom Foods: US-0032 AC-7, AC-10, AC-11.
 export default function NewCustomFoodScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const params = useLocalSearchParams<{
     barcode?: string | string[];
     name?: string | string[];
@@ -41,31 +40,24 @@ export default function NewCustomFoodScreen() {
   };
 
   return (
-    <ScreenContainer centered={false} testID="custom-food-new-screen">
-      <View style={customFoodScreenHeaderStyles.header}>
-        <Button
-          label="← Back"
-          variant="ghost"
-          size="sm"
+    <Screen testID="custom-food-new-screen">
+      <View style={styles.header}>
+        <IconButton
           testID="custom-food-back-button"
+          icon="back"
+          label="Back to foods"
           onPress={goBack}
         />
-        <View style={customFoodScreenHeaderStyles.titleBlock}>
-          <Text style={[customFoodScreenHeaderStyles.kicker, { color: colors.inkMuted }]}>
-            NUTRITION // CUSTOM FOODS
-          </Text>
-          <Text
-            accessibilityRole="header"
-            style={[customFoodScreenHeaderStyles.title, { color: colors.inkPrimary }]}
-          >
-            New Custom Food
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+        >
+          New Custom Food
+        </Text>
       </View>
 
-      <CustomFoodForm
+      <CustomFoodFormView
         key={`${initialBarcode}|${initialName}|${initialBrand}`}
-        mode="create"
         initialValues={{
           name: initialName,
           brand: initialBrand,
@@ -77,6 +69,18 @@ export default function NewCustomFoodScreen() {
         onCancel={goBack}
         onSuccess={handleSuccess}
       />
-    </ScreenContainer>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  title: {
+    flex: 1,
+    flexShrink: 1,
+  },
+});

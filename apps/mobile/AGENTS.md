@@ -30,9 +30,12 @@ EAS is unconfigured (`eas.json` absent); never create `eas.json` or invoke `eas-
 
 ## Design System & Visual Identity
 
-Follow [DESIGN_SYSTEM.md](../../docs/designs/DESIGN_SYSTEM.md):
-- 10 Space Themes (**5 Dark**, default `umbra`; **5 Light**, default `aphelion`), `brandAmber` accent, and `IBM Plex Sans` + `JetBrains Mono` (`tabular-nums`).
-- Zero ad-hoc hex colors, color-named themes, or unapproved themes/features outside [PRODUCT_BRIEF.md](../../docs/product/PRODUCT_BRIEF.md) and `DESIGN_SYSTEM.md`.
+Follow [DESIGN_SYSTEM.md](../../docs/designs/DESIGN_SYSTEM.md) (First Light):
+- 10 Space Themes (**5 Dark**, default `umbra`; **5 Light**, default `aphelion`).
+- Shared UI lives in `src/ui/{tokens,primitives,celestial,shell}`: reuse it before adding a component. Colors come from `useTheme().firstLight`, type roles from `src/ui/tokens/typography.ts` (`Geologica`, `tabular-nums`).
+- `src/features/theme/tokens.ts` holds theme IDs, names, modes, and defaults only: never colors, fonts, or type styles.
+- Routes, `testID` values, and API contracts do not change because of the design system.
+- Zero literal colors in components, color-named themes, or unapproved themes/features outside [PRODUCT_BRIEF.md](../../docs/product/PRODUCT_BRIEF.md) and `DESIGN_SYSTEM.md`.
 
 ## Rules
 

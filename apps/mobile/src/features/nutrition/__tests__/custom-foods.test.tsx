@@ -7,7 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import EditCustomFoodScreen from '@/app/(app)/nutrition/custom-foods/[id]';
 import NewCustomFoodScreen from '@/app/(app)/nutrition/custom-foods/new';
-import { CustomFoodsPanel } from '@/features/nutrition/CustomFoodsPanel';
+import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
@@ -103,7 +103,7 @@ async function readCapturedRequest(
   };
 }
 
-describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
+describe('CustomFoodsView and custom-foods create/edit screens', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let captured: CapturedRequest[];
@@ -306,8 +306,8 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       await fireEvent.press(screen.getByTestId('custom-food-save-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-save-error-message').props.children).toBe(
-          'A custom food with this barcode already exists.',
+        expect(screen.getByTestId('custom-food-save-error')).toHaveTextContent(
+          /A custom food with this barcode already exists\./,
         );
       });
       expect(screen.getByTestId('custom-food-name-input').props.value).toBe('Duplicate Whey');
@@ -369,22 +369,40 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
 
   describe('EditCustomFoodScreen', () => {
     it('shows retryable not-found error when custom food is missing and supports multi-page lookup', async () => {
-      (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'food-page-2' });
-      const firstPageItem = makeCustomFood({ id: 'food-page-1', name: 'First Item' });
-      const secondPageItem = makeCustomFood({ id: 'food-page-2', name: 'Second Page Food' });
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        id: 'food-page-2',
+      });
+      const firstPageItem = makeCustomFood({
+        id: 'food-page-1',
+        name: 'First Item',
+      });
+      const secondPageItem = makeCustomFood({
+        id: 'food-page-2',
+        name: 'Second Page Food',
+      });
 
       mockFetch
         .mockResolvedValueOnce(makeJsonResponse(200, makeFoodListResponse([firstPageItem])))
         .mockResolvedValueOnce(
           makeJsonResponse(
             200,
-            makeFoodListResponse([firstPageItem], { total: 2, limit: 1, offset: 0, has_more: true }),
+            makeFoodListResponse([firstPageItem], {
+              total: 2,
+              limit: 1,
+              offset: 0,
+              has_more: true,
+            }),
           ),
         )
         .mockResolvedValueOnce(
           makeJsonResponse(
             200,
-            makeFoodListResponse([secondPageItem], { total: 2, limit: 1, offset: 1, has_more: false }),
+            makeFoodListResponse([secondPageItem], {
+              total: 2,
+              limit: 1,
+              offset: 1,
+              has_more: false,
+            }),
           ),
         );
 
@@ -395,8 +413,8 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-edit-load-error-message').props.children).toBe(
-          'Custom food not found.',
+        expect(screen.getByTestId('custom-food-edit-load-error')).toHaveTextContent(
+          /Custom food not found\./,
         );
       });
 
@@ -409,7 +427,11 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
 
     it('loads an existing custom food, updates it, and returns to the Foods view', async () => {
       (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'food-1' });
-      const existing = makeCustomFood({ id: 'food-1', name: 'Greek Yogurt', brand: 'Elumia' });
+      const existing = makeCustomFood({
+        id: 'food-1',
+        name: 'Greek Yogurt',
+        brand: 'Elumia',
+      });
       const updated = makeCustomFood({
         id: 'food-1',
         name: 'Greek Yogurt 0%',
@@ -455,11 +477,126 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       });
       expect(mockBack).toHaveBeenCalledTimes(1);
     });
+
+    it('shows a heading, a named back button, and a skeleton during the first load', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'food-1' });
+      mockFetch.mockReturnValue(new Promise(() => {}));
+
+      await render(
+        <TestProviders>
+          <EditCustomFoodScreen />
+        </TestProviders>,
+      );
+
+      expect(screen.getByRole('header', { name: 'Edit Custom Food' })).toBeTruthy();
+      expect(screen.getByTestId('custom-food-edit-loading')).toBeTruthy();
+      expect(screen.queryByTestId('custom-food-name-input')).toBeNull();
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Back to foods' }));
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no error and no form on 401', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'food-1' });
+      mockFetch.mockResolvedValue(
+        makeJsonResponse(401, {
+          error: { code: 'unauthorized', message: 'Unauthorized' },
+        }),
+      );
+
+      await render(
+        <TestProviders>
+          <EditCustomFoodScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('custom-food-edit-loading')).toBeNull();
+      });
+      expect(screen.queryByTestId('custom-food-edit-load-error')).toBeNull();
+      expect(screen.queryByTestId('custom-food-name-input')).toBeNull();
+    });
+
+    it('shows a failed load and recovers on retry', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'food-1' });
+      mockFetch
+        .mockResolvedValueOnce(
+          makeJsonResponse(503, {
+            error: { code: 'unavailable', message: 'Custom foods offline.' },
+          }),
+        )
+        .mockResolvedValueOnce(makeJsonResponse(200, makeFoodListResponse([makeCustomFood()])));
+
+      await render(
+        <TestProviders>
+          <EditCustomFoodScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('custom-food-edit-load-error')).toHaveTextContent(
+          /Custom foods offline\./,
+        );
+      });
+      expect(screen.queryByTestId('custom-food-edit-loading')).toBeNull();
+
+      await fireEvent.press(screen.getByTestId('custom-food-edit-load-error-retry'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('custom-food-name-input').props.value).toBe('Greek Yogurt');
+      });
+      expect(screen.queryByTestId('custom-food-edit-load-error')).toBeNull();
+    });
+
+    it.each([
+      ['finds a food on the page at offset 500', 500, true],
+      ['never requests past offset 500', 600, false],
+    ])('%s', async (_title, targetOffset, found) => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'target' });
+      mockFetch.mockImplementation(async (input: string | Request) => {
+        const url = new URL(typeof input === 'string' ? input : input.url);
+        const offset = Number(url.searchParams.get('offset'));
+        const items = Array.from({ length: 100 }, (_, index) =>
+          makeCustomFood({ id: `food-${offset + index}` }),
+        );
+        if (offset === targetOffset) {
+          items[0] = makeCustomFood({ id: 'target', name: 'Target Food' });
+        }
+        return makeJsonResponse(
+          200,
+          makeFoodListResponse(items, { total: 700, offset, has_more: true }),
+        );
+      });
+
+      await render(
+        <TestProviders>
+          <EditCustomFoodScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByTestId('custom-food-edit-loading')).toBeNull();
+      });
+      expect(captured.map((request) => new URL(request.url).searchParams.get('offset'))).toEqual([
+        '0',
+        '100',
+        '200',
+        '300',
+        '400',
+        '500',
+      ]);
+      expect(screen.queryByTestId('custom-food-name-input') !== null).toBe(found);
+      expect(screen.queryByTestId('custom-food-edit-load-error') !== null).toBe(!found);
+    });
   });
 
-  describe('CustomFoodsPanel', () => {
+  describe('CustomFoodsView', () => {
     it('supports searching, navigating to new/edit, and delete confirmation preserving history copy', async () => {
-      const yogurt = makeCustomFood({ id: 'food-1', name: 'Greek Yogurt', brand: 'Elumia' });
+      const yogurt = makeCustomFood({
+        id: 'food-1',
+        name: 'Greek Yogurt',
+        brand: 'Elumia',
+      });
       const oats = makeCustomFood({
         id: 'food-2',
         name: 'Rolled Oats',
@@ -478,13 +615,13 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
 
       await render(
         <TestProviders>
-          <CustomFoodsPanel />
+          <CustomFoodsView />
         </TestProviders>,
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-card-food-1')).toBeTruthy();
-        expect(screen.getByTestId('custom-food-card-food-2')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-1')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-2')).toBeTruthy();
       });
 
       await fireEvent.press(screen.getByTestId('custom-foods-new-button'));
@@ -503,11 +640,11 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       expect(captured[1].url).toContain('search=Yogurt');
 
       await waitFor(() => {
-        expect(screen.queryByTestId('custom-food-card-food-2')).toBeNull();
+        expect(screen.queryByTestId('custom-food-name-food-2')).toBeNull();
       });
 
       await fireEvent.press(screen.getByTestId('custom-food-delete-food-1'));
-      expect(screen.getByTestId('custom-food-delete-modal')).toBeTruthy();
+      expect(screen.getByTestId('custom-food-delete-surface')).toBeTruthy();
       expect(
         screen.getByText(
           'This removes the food from your Custom Foods list. Past diary entries and Saved Meals keep their recorded values.',
@@ -527,7 +664,7 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
       expect(captured[2].method).toBe('DELETE');
 
       await waitFor(() => {
-        expect(screen.queryByTestId('custom-food-card-food-1')).toBeNull();
+        expect(screen.queryByTestId('custom-food-name-food-1')).toBeNull();
         expect(screen.getByTestId('custom-foods-empty')).toBeTruthy();
       });
     });
@@ -546,39 +683,49 @@ describe('CustomFoodsPanel and custom-foods create/edit screens', () => {
         .mockResolvedValueOnce(
           makeJsonResponse(
             200,
-            makeFoodListResponse([item1], { total: 2, limit: 1, offset: 0, has_more: true }),
+            makeFoodListResponse([item1], {
+              total: 2,
+              limit: 1,
+              offset: 0,
+              has_more: true,
+            }),
           ),
         )
         .mockResolvedValueOnce(
           makeJsonResponse(
             200,
-            makeFoodListResponse([item2], { total: 2, limit: 1, offset: 1, has_more: false }),
+            makeFoodListResponse([item2], {
+              total: 2,
+              limit: 1,
+              offset: 1,
+              has_more: false,
+            }),
           ),
         );
 
       await render(
         <TestProviders>
-          <CustomFoodsPanel />
+          <CustomFoodsView />
         </TestProviders>,
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-foods-load-error-message').props.children).toBe(
-          'Custom foods offline.',
+        expect(screen.getByTestId('custom-foods-load-error')).toHaveTextContent(
+          /Custom foods offline\./,
         );
       });
 
       await fireEvent.press(screen.getByTestId('custom-foods-load-error-retry'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-card-food-1')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-1')).toBeTruthy();
         expect(screen.getByTestId('custom-foods-load-more-button')).toBeTruthy();
       });
 
       await fireEvent.press(screen.getByTestId('custom-foods-load-more-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('custom-food-card-food-2')).toBeTruthy();
+        expect(screen.getByTestId('custom-food-name-food-2')).toBeTruthy();
         expect(screen.queryByTestId('custom-foods-load-more-button')).toBeNull();
       });
     });

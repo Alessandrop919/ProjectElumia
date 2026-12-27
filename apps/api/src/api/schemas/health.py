@@ -24,6 +24,11 @@ ActivityType = Literal[
 ]
 
 
+# Consent text version that imports require. Raise it together with
+# `HealthConsentRequest.version` and the `app.health_records` RLS policies.
+HEALTH_CONSENT_VERSION = 2
+
+
 class SamsungHealthIntegrationResponse(BaseModel):
     """Caller's Samsung Health consent, last import time, and imported count."""
 
@@ -33,8 +38,14 @@ class SamsungHealthIntegrationResponse(BaseModel):
     archived_record_count: int
 
 
+class HealthConsentRequest(BaseModel):
+    """Version of the consent text the caller was shown and accepted."""
+
+    version: Literal[2]
+
+
 class HealthConsentResponse(BaseModel):
-    """Time of the caller's first health data consent."""
+    """Time the caller first accepted the current consent version."""
 
     consented_at: datetime
 

@@ -2,19 +2,19 @@ import type { CustomFoodResponse } from '@elumia/api-client';
 import { listCustomFoods, updateCustomFood } from '@elumia/api-client';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import {
-  CustomFoodForm,
-  customFoodScreenHeaderStyles,
-  firstRouteParam,
-  navigateBackToFoods,
-} from '@/features/nutrition/CustomFoodForm';
+import { CustomFoodFormView, navigateBackToFoods } from '@/features/nutrition/CustomFoodFormView';
+import { firstRouteParam } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { IconButton } from '@/ui/primitives/IconButton';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
+import { Screen } from '@/ui/shell/Screen';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load custom food. Check your connection and try again.';
 const NOT_FOUND_ERROR = 'Custom food not found.';
@@ -22,9 +22,10 @@ const SAVE_ERROR = 'Unable to save custom food. Check your connection and try ag
 const PAGE_LIMIT = 100;
 const MAX_OFFSET = 500;
 
+// First Light edit screen for private Custom Foods: US-0032 AC-7, AC-10, AC-11.
 export default function EditCustomFoodScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const foodId = firstRouteParam(params.id).trim();
 
@@ -105,57 +106,70 @@ export default function EditCustomFoodScreen() {
   const goBack = () => navigateBackToFoods(router);
 
   return (
-    <ScreenContainer centered={false} testID="custom-food-edit-screen">
-      <View style={customFoodScreenHeaderStyles.header}>
-        <Button
-          label="← Back"
-          variant="ghost"
-          size="sm"
+    <Screen testID="custom-food-edit-screen">
+      <View style={styles.header}>
+        <IconButton
           testID="custom-food-back-button"
+          icon="back"
+          label="Back to foods"
           onPress={goBack}
         />
-        <View style={customFoodScreenHeaderStyles.titleBlock}>
-          <Text style={[customFoodScreenHeaderStyles.kicker, { color: colors.inkMuted }]}>
-            NUTRITION // CUSTOM FOODS
-          </Text>
-          <Text
-            accessibilityRole="header"
-            style={[customFoodScreenHeaderStyles.title, { color: colors.inkPrimary }]}
-          >
-            Edit Custom Food
-          </Text>
-        </View>
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.title, { color: palette.ink }]}
+        >
+          Edit Custom Food
+        </Text>
       </View>
 
-      {loadError ? (
-        <ErrorBanner
-          message={loadError}
-          onRetry={retryLoad}
-          testID="custom-food-edit-load-error"
-        />
-      ) : null}
+      <LoadError testID="custom-food-edit-load-error" message={loadError} onRetry={retryLoad} />
 
       {loading && !food ? (
         loadError ? null : (
-          <View style={customFoodScreenHeaderStyles.loadingRow} testID="custom-food-edit-loading">
-            <ActivityIndicator size="small" color={colors.brandAmber} />
-            <Text style={[customFoodScreenHeaderStyles.hintText, { color: colors.inkSecondary }]}>
-              SYNCING CUSTOM FOOD...
-            </Text>
-          </View>
+          <SkeletonGroup
+            testID="custom-food-edit-loading"
+            label="Loading custom food"
+            style={styles.skeleton}
+          >
+            <Skeleton width="80%" height={20} />
+            <Skeleton height={76} />
+            <Skeleton height={76} />
+            <Skeleton height={76} />
+            <Skeleton height={76} />
+          </SkeletonGroup>
         )
       ) : food ? (
-        <CustomFoodForm
+        <CustomFoodFormView
           key={`${food.id}:${food.updated_at}`}
-          mode="edit"
           initialValues={food}
           submitLabel="Save Food"
           saveErrorFallback={SAVE_ERROR}
-          onSubmit={(body) => updateCustomFood({ client: apiClient, path: { food_id: food.id }, body })}
+          onSubmit={(body) =>
+            updateCustomFood({
+              client: apiClient,
+              path: { food_id: food.id },
+              body,
+            })
+          }
           onCancel={goBack}
           onSuccess={goBack}
         />
       ) : null}
-    </ScreenContainer>
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  title: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  skeleton: {
+    gap: SPACING.lg,
+  },
+});

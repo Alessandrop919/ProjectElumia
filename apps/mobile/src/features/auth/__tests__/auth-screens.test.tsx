@@ -1,6 +1,6 @@
 import type { MeResponse } from '@elumia/api-client';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
@@ -150,11 +150,12 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
         expect(screen.getByTestId('callback-error-screen')).toBeTruthy();
       });
 
-      expect(screen.getByTestId('callback-logo')).toBeTruthy();
       expect(screen.queryByTestId('callback-processing')).toBeNull();
-      expect(screen.getByTestId('callback-error-banner-message').props.children).toBe(
-        'Your session could not be verified or has expired. Please sign in again.',
-      );
+      expect(
+        within(screen.getByTestId('callback-error-banner')).getByText(
+          'Your session could not be verified or has expired. Please sign in again.',
+        ),
+      ).toBeTruthy();
       expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
 
       await fireEvent.press(screen.getByTestId('callback-continue-signin-button'));
@@ -189,7 +190,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
   });
 
   describe('/login screen', () => {
-    it('renders ElumiaLogo and ObservatoryCard and displays unverified-email error banner and verify CTA on email_not_confirmed', async () => {
+    it('displays unverified-email error banner and verify CTA on email_not_confirmed', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: null },
         error: null,
@@ -212,16 +213,16 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
         expect(screen.getByTestId('observed-auth-status').props.children).toBe('Unauthenticated');
       });
 
-      expect(screen.getByTestId('login-logo')).toBeTruthy();
-      expect(screen.getByTestId('login-card-code').props.children).toBe('AUTH.01 // SIGN IN');
+      expect(screen.getByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
 
       await fireEvent.changeText(screen.getByTestId('login-email-input'), 'ada@example.com');
       await fireEvent.changeText(screen.getByTestId('login-password-input'), 'Password123!');
       await fireEvent.press(screen.getByTestId('login-submit-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('login-error-banner-message').props.children).toBe(
+        expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
           'Your email address has not been verified yet. Verify your email before signing in.',
+          { exact: false },
         );
       });
 
@@ -271,8 +272,9 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       await fireEvent.press(screen.getByTestId('login-submit-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('login-error-banner-message').props.children).toBe(
+        expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
           'Your session could not be verified or has expired. Please sign in again.',
+          { exact: false },
         );
       });
 
@@ -317,8 +319,9 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       );
 
       await waitFor(() => {
-        expect(screen.getByTestId('login-error-banner-message').props.children).toBe(
+        expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
           'Your session could not be verified or has expired. Please sign in again.',
+          { exact: false },
         );
       });
 
@@ -337,7 +340,35 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
   });
 
   describe('/signup, /forgot-password, and /verify-email screens', () => {
-    it('renders Design System primitives and preserves signup, recovery, and email resend flows', async () => {
+    it('resends to a typed address and goes back to Sign in', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      (supabase.auth.resend as jest.Mock).mockResolvedValueOnce({ error: null });
+
+      await render(
+        <TestProviders>
+          <VerifyEmailScreen />
+        </TestProviders>,
+      );
+
+      await fireEvent.changeText(screen.getByTestId('verify-email-input'), 'grace@example.com');
+      await fireEvent.press(screen.getByTestId('verify-email-resend-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('verify-email-resend-success')).toHaveTextContent(
+          'Verification email sent to grace@example.com.',
+        );
+      });
+      expect(supabase.auth.resend).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'grace@example.com' }),
+      );
+
+      await fireEvent.press(screen.getByTestId('verify-email-signin-button'));
+      expect(mockReplace).toHaveBeenCalledWith('/(auth)/login');
+    });
+
+    it('preserves signup, recovery, and email resend flows', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: null },
         error: null,
@@ -354,8 +385,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
           <SignUpScreen />
         </TestProviders>,
       );
-      expect(screen.getByTestId('signup-logo')).toBeTruthy();
-      expect(screen.getByTestId('signup-card-code').props.children).toBe('AUTH.02 // REGISTER');
+      expect(screen.getByRole('header', { name: 'Create account' })).toBeOnTheScreen();
 
       await fireEvent.changeText(screen.getByTestId('signup-email-input'), 'ada@example.com');
       await fireEvent.changeText(screen.getByTestId('signup-password-input'), 'Password123!');
@@ -378,10 +408,8 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
           <ForgotPasswordScreen />
         </TestProviders>,
       );
-      expect(screen.getByTestId('forgot-password-logo')).toBeTruthy();
-      expect(screen.getByTestId('forgot-password-card-code').props.children).toBe(
-        'AUTH.03 // RECOVERY',
-      );
+      expect(screen.getByRole('header', { name: 'Reset password' })).toBeOnTheScreen();
+      expect(screen.getByRole('link', { name: 'Back to Sign in' })).toBeOnTheScreen();
       await fireEvent.changeText(
         screen.getByTestId('forgot-password-email-input'),
         'ada@example.com',
@@ -398,10 +426,7 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
           <VerifyEmailScreen />
         </TestProviders>,
       );
-      expect(screen.getByTestId('verify-email-logo')).toBeTruthy();
-      expect(screen.getByTestId('verify-email-card-code').props.children).toBe(
-        'AUTH.05 // VERIFICATION',
-      );
+      expect(screen.getByRole('header', { name: 'Verify your email' })).toBeOnTheScreen();
       expect(screen.getByTestId('verify-email-address').props.children).toBe('ada@example.com');
       await fireEvent.press(screen.getByTestId('verify-email-resend-button'));
       await waitFor(() => {

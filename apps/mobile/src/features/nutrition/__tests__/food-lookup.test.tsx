@@ -7,15 +7,17 @@ import type {
   NutritionDiaryEntryResponse,
 } from '@elumia/api-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Appearance, Platform } from 'react-native';
+import * as ReactNative from 'react-native';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import FoodLookupScreen from '@/app/(app)/nutrition/lookup';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { MIN_TOUCH_TARGET } from '@/ui/tokens';
 
 const INITIAL_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -163,12 +165,13 @@ describe('FoodLookupScreen', () => {
   let mockReplace: jest.Mock;
   let mockBack: jest.Mock;
   let mockCanGoBack: jest.Mock;
+  let mockDismissTo: jest.Mock;
 
   beforeEach(async () => {
     Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
     await clearCachedAppearance();
     jest.clearAllMocks();
-    jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+    jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
 
     captured = [];
     mockFetch = jest.fn();
@@ -181,10 +184,13 @@ describe('FoodLookupScreen', () => {
     mockReplace = jest.fn();
     mockBack = jest.fn();
     mockCanGoBack = jest.fn(() => true);
+    mockDismissTo = jest.fn();
 
+    (useSegments as jest.Mock).mockReturnValue(['(app)', 'nutrition', 'lookup']);
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: mockReplace,
+      dismissTo: mockDismissTo,
       navigate: jest.fn(),
       back: mockBack,
       canGoBack: mockCanGoBack,
@@ -209,7 +215,51 @@ describe('FoodLookupScreen', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('guards Open Food Facts search on < 2 chars and keeps Custom Foods loggable when OFF returns 503', async () => {
+  it('renders First Light layout, accessible header and back button, and zero legacy markers', async () => {
+    let resolveCustom!: (value: Response) => void;
+    mockFetch.mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveCustom = resolve;
+        }),
+    );
+
+    await render(
+      <TestProviders>
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    expect(screen.getByTestId('lookup-custom-loading')).toBeOnTheScreen();
+
+    await act(async () => {
+      resolveCustom(makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'food-1' })])));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+    });
+
+    expect(
+      screen.getAllByRole('header').map((header) => header.props.children),
+    ).toEqual(['Add food', 'Search and scan', 'Custom foods', 'Open Food Facts']);
+    expect(screen.getByTestId('lookup-target-tag')).toHaveTextContent('Lunch · 2026-12-20');
+    expect(screen.getByTestId('lookup-custom-item-food-1-badge')).toHaveTextContent('Custom');
+    expect(screen.queryByText(/\[custom\]|\[off\]|LKP\.|LOG\.01|NUTRITION \/\/ FOOD LOOKUP/)).toBeNull();
+
+    const backButton = screen.getByRole('button', { name: 'Back to nutrition diary' });
+    expect(backButton).toBe(screen.getByTestId('lookup-back-button'));
+    expect(backButton).toHaveStyle({ width: MIN_TOUCH_TARGET, height: MIN_TOUCH_TARGET });
+
+    await fireEvent.press(backButton);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+
+    mockCanGoBack.mockReturnValue(false);
+    await fireEvent.press(backButton);
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+  });
+
+  it('guards Open Food Facts search on < 2 chars, keeps Custom Foods loggable when OFF returns 503, and returns to diary on log', async () => {
     const customOats = makeCustomFood({ id: 'food-oats', name: 'Rolled Oats' });
     const offOats = makeOffCandidate({
       off_code: '001122334455',
@@ -236,7 +286,10 @@ describe('FoodLookupScreen', () => {
         return makeJsonResponse(200, { items: [offOats] } satisfies FoodSearchResponse);
       }
       if (url.includes('/v1/nutrition/diary/entries')) {
-        return makeJsonResponse(201, makeDiaryEntry({ custom_food_id: 'food-oats', quantity_g: 125.5 }));
+        return makeJsonResponse(
+          201,
+          makeDiaryEntry({ custom_food_id: 'food-oats', quantity_g: 125.5 }),
+        );
       }
       return makeJsonResponse(404, {});
     });
@@ -264,15 +317,14 @@ describe('FoodLookupScreen', () => {
     });
     expect(captured.some((req) => req.url.includes('/v1/nutrition/foods/search'))).toBe(false);
 
-    // 2+ char query triggers OFF and handles 503 independently of Custom Foods
+    // 2-char query triggers OFF and handles 503 independently of Custom Foods
     await fireEvent.changeText(screen.getByTestId('lookup-search-input'), 'oa');
     await fireEvent(screen.getByTestId('lookup-search-input'), 'submitEditing');
 
     await waitFor(() => {
-      expect(screen.getByTestId('lookup-off-error-message').props.children).toBe(
-        'Open Food Facts is temporarily unavailable.',
-      );
+      expect(screen.getByTestId('lookup-off-error')).toBeOnTheScreen();
     });
+    expect(screen.getByText('Open Food Facts is temporarily unavailable.')).toBeOnTheScreen();
 
     // Custom Food remains usable while OFF is in 503 error state
     expect(screen.getByTestId('lookup-custom-item-food-oats')).toBeTruthy();
@@ -281,9 +333,9 @@ describe('FoodLookupScreen', () => {
     expect(screen.getByTestId('log-food-modal')).toBeTruthy();
     expect(screen.getByTestId('log-food-quantity-input').props.value).toBe('100');
 
-    // Localized decimal comma updates preview and submits
+    // Localized decimal comma updates preview and submits via shared LogFoodSheet
     await fireEvent.changeText(screen.getByTestId('log-food-quantity-input'), '125,5');
-    expect(screen.getByTestId('log-food-preview-kcal').props.children).toBe('477');
+    expect(screen.getByTestId('log-food-preview-kcal')).toHaveTextContent('477');
 
     await fireEvent.press(screen.getByTestId('log-food-submit-button'));
 
@@ -301,16 +353,101 @@ describe('FoodLookupScreen', () => {
         quantity_g: 125.5,
       },
     });
-    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockDismissTo).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
 
     // Retrying OFF recovers results
     await fireEvent.press(screen.getByTestId('lookup-off-error-retry'));
     await waitFor(() => {
       expect(screen.getByTestId('lookup-off-item-001122334455')).toBeTruthy();
     });
+    expect(screen.getByTestId('lookup-off-item-001122334455-badge')).toHaveTextContent(
+      'Open Food Facts',
+    );
   });
 
-  it('renders Scan Barcode on native and navigates to scanner with date and slot', async () => {
+  it('paginates Custom Foods with Load more, preserves loaded items on error, and reloads on focus', async () => {
+    const firstPageItem = makeCustomFood({ id: 'food-1', name: 'Rolled Oats' });
+    const secondPageItem = makeCustomFood({ id: 'food-2', name: 'Whey Isolate', brand: null });
+    const refocusedItem = makeCustomFood({ id: 'food-3', name: 'Cottage Cheese' });
+
+    let failSecondPage = false;
+    let initialLoads = 0;
+
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('offset=1')) {
+        if (failSecondPage) {
+          return makeJsonResponse(500, {
+            error: { code: 'server_error', message: 'Failed to load next page.' },
+          });
+        }
+        return makeJsonResponse(
+          200,
+          makeCustomFoodList([secondPageItem], { total: 2, limit: 100, offset: 1, has_more: false }),
+        );
+      }
+      initialLoads += 1;
+      if (initialLoads === 1) {
+        return makeJsonResponse(
+          200,
+          makeCustomFoodList([firstPageItem], { total: 2, limit: 100, offset: 0, has_more: true }),
+        );
+      }
+      return makeJsonResponse(
+        200,
+        makeCustomFoodList([firstPageItem, secondPageItem, refocusedItem], {
+          total: 3,
+          limit: 100,
+          offset: 0,
+          has_more: false,
+        }),
+      );
+    });
+
+    await render(
+      <TestProviders>
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+    });
+    expect(screen.getByTestId('lookup-custom-count')).toHaveTextContent('2 foods');
+    expect(screen.getByTestId('lookup-custom-load-more')).toBeOnTheScreen();
+
+    // Error on Load more preserves already-loaded first page items
+    failSecondPage = true;
+    await fireEvent.press(screen.getByTestId('lookup-custom-load-more'));
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-error')).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Failed to load next page.')).toBeOnTheScreen();
+    expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+
+    // Load more succeeds and appends page 2, hiding Load more when has_more is false
+    failSecondPage = false;
+    await fireEvent.press(screen.getByTestId('lookup-custom-load-more'));
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-2')).toBeOnTheScreen();
+    });
+    expect(screen.queryByTestId('lookup-custom-error')).toBeNull();
+    expect(screen.queryByTestId('lookup-custom-load-more')).toBeNull();
+
+    // Focus reload refreshes Custom Foods (e.g., returning from custom-foods/new)
+    const focusCalls = (useFocusEffect as jest.Mock).mock.calls;
+    const latestFocusEffect = focusCalls[focusCalls.length - 1][0] as () => void;
+    await act(async () => {
+      latestFocusEffect();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-3')).toBeOnTheScreen();
+    });
+    expect(screen.getByTestId('lookup-custom-count')).toHaveTextContent('3 foods');
+  });
+
+  it('renders Scan barcode on native and navigates to scanner with date and slot', async () => {
     mockFetch.mockResolvedValue(makeJsonResponse(200, makeCustomFoodList([])));
 
     await render(
@@ -327,7 +464,7 @@ describe('FoodLookupScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/(app)/nutrition/scanner?date=2026-12-20&slot=lunch');
   });
 
-  it('omits Scan Barcode on Web while keeping manual EAN/UPC and + Custom Food', async () => {
+  it('omits Scan barcode on Web while keeping manual EAN/UPC and New custom food', async () => {
     mockFetch.mockResolvedValue(makeJsonResponse(200, makeCustomFoodList([])));
     Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
 
@@ -345,7 +482,7 @@ describe('FoodLookupScreen', () => {
     expect(screen.getByTestId('lookup-new-custom-food-button')).toBeTruthy();
   });
 
-  it('validates manual EAN/UPC input, handles found=false with pre-filled Create Custom Food, and logs found=true OFF items', async () => {
+  it('validates barcode boundaries (8/12/13/14 valid vs invalid), handles not-found prefill + return_to, and logs found OFF item via replace fallback', async () => {
     const offFood = makeOffCandidate({
       off_code: '4006381333931',
       food_name: 'Greek Yogurt 2%',
@@ -358,9 +495,14 @@ describe('FoodLookupScreen', () => {
       if (url.includes('/v1/nutrition/custom-foods')) {
         return makeJsonResponse(200, makeCustomFoodList([]));
       }
-      if (url.includes('/v1/nutrition/foods/barcode/00001234')) {
+      if (
+        url.includes('/v1/nutrition/foods/barcode/00001234') ||
+        url.includes('/v1/nutrition/foods/barcode/123456789012') ||
+        url.includes('/v1/nutrition/foods/barcode/12345678901234')
+      ) {
+        const code = url.split('/').pop() ?? '';
         return makeJsonResponse(200, {
-          barcode: '00001234',
+          barcode: code,
           found: false,
           food: null,
           prefill_name: 'Protein Crisp',
@@ -386,10 +528,20 @@ describe('FoodLookupScreen', () => {
             food_name: 'Greek Yogurt 2%',
             brand: 'Fage',
             barcode: '4006381333931',
+            quantity_g: 150,
           }),
         );
       }
       return makeJsonResponse(404, {});
+    });
+
+    // Exercise router.replace fallback when dismissTo is unavailable
+    (useRouter as jest.Mock).mockReturnValue({
+      push: mockPush,
+      replace: mockReplace,
+      navigate: jest.fn(),
+      back: mockBack,
+      canGoBack: mockCanGoBack,
     });
 
     Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
@@ -404,18 +556,41 @@ describe('FoodLookupScreen', () => {
     });
     await fireEvent.press(screen.getByTestId('lookup-barcode-toggle-button'));
 
-    // Invalid 9-digit barcode is blocked client-side
-    await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '123456789');
-    await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
-    expect(screen.getByTestId('lookup-barcode-input-error')).toBeTruthy();
+    // Invalid barcode lengths/characters are blocked client-side
+    for (const invalid of ['1234567', '123456789', '12345678901', '123456789012345', '1234abcd']) {
+      await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), invalid);
+      await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
+      expect(screen.getByTestId('lookup-barcode-input-error')).toBeTruthy();
+    }
     expect(captured.some((req) => req.url.includes('/foods/barcode/'))).toBe(false);
 
-    // Not-found barcode shows "Barcode <code> not found" and Create Custom Food pre-fill
+    // Valid 12-digit and 14-digit barcodes hit the API
+    await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '123456789012');
+    await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-barcode-not-found-text')).toHaveTextContent(
+        'Barcode 123456789012 not found',
+      );
+    });
+
+    await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '12345678901234');
+    await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-barcode-not-found-text')).toHaveTextContent(
+        'Barcode 12345678901234 not found',
+      );
+    });
+
+    // Dismiss clears the not-found panel
+    await fireEvent.press(screen.getByTestId('lookup-barcode-dismiss-button'));
+    expect(screen.queryByTestId('lookup-barcode-not-found')).toBeNull();
+
+    // Valid 8-digit not-found barcode shows prefill + Create custom food with return_to
     await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '00001234');
     await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('lookup-barcode-not-found-text').props.children).toBe(
+      expect(screen.getByTestId('lookup-barcode-not-found-text')).toHaveTextContent(
         'Barcode 00001234 not found',
       );
     });
@@ -430,14 +605,14 @@ describe('FoodLookupScreen', () => {
     expect(pushedParams.get('brand')).toBe('Elumia Labs');
     expect(pushedParams.get('return_to')).toBe('/(app)/nutrition/lookup?date=2026-12-20&slot=lunch');
 
-    // Found barcode opens quantity logging sheet and submits OFF snapshot
+    // Valid 13-digit found barcode opens shared LogFoodSheet and submits OFF snapshot
     await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '4006381333931');
     await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
 
     await waitFor(() => {
       expect(screen.getByTestId('log-food-modal')).toBeTruthy();
     });
-    expect(screen.getByTestId('log-food-name').props.children).toBe('Greek Yogurt 2%');
+    expect(screen.getByTestId('log-food-name')).toHaveTextContent('Greek Yogurt 2%');
 
     // Invalid quantities do not submit
     await fireEvent.changeText(screen.getByTestId('log-food-quantity-input'), '5001');
@@ -450,7 +625,7 @@ describe('FoodLookupScreen', () => {
     expect(screen.getByTestId('log-food-quantity-input-error')).toBeTruthy();
     expect(captured.some((req) => req.url.includes('/v1/nutrition/diary/entries'))).toBe(false);
 
-    // Valid quantity logs OFF entry with snapshot
+    // Valid quantity logs OFF entry with snapshot and falls back to router.replace
     await fireEvent.changeText(screen.getByTestId('log-food-quantity-input'), '150');
     await fireEvent.press(screen.getByTestId('log-food-submit-button'));
 
@@ -476,19 +651,51 @@ describe('FoodLookupScreen', () => {
         },
       },
     });
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
   });
 
-  it('debounces search input and ignores 401 responses during logout transitions', async () => {
-    const customFood = makeCustomFood({ id: 'food-401', name: 'Skyr' });
+  it('debounces search by 350ms and drops stale Custom Foods, OFF, and barcode responses', async () => {
+    let resolveCustomFirst!: (value: Response) => void;
+    let resolveCustomSecond!: (value: Response) => void;
+    let resolveOffFirst!: (value: Response) => void;
+    let resolveOffSecond!: (value: Response) => void;
+    let resolveBarcodeFirst!: (value: Response) => void;
 
-    mockFetch.mockImplementation(async (input: string | Request) => {
+    let customCount = 0;
+    let offCount = 0;
+    let barcodeCount = 0;
+
+    mockFetch.mockImplementation((input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
       if (url.includes('/v1/nutrition/custom-foods')) {
-        return makeJsonResponse(200, makeCustomFoodList([customFood]));
+        customCount += 1;
+        if (customCount === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveCustomFirst = resolve;
+          });
+        }
+        return new Promise<Response>((resolve) => {
+          resolveCustomSecond = resolve;
+        });
       }
-      return makeJsonResponse(401, {
-        error: { code: 'unauthorized', message: 'Unauthorized' },
-      });
+      if (url.includes('/v1/nutrition/foods/search')) {
+        offCount += 1;
+        if (offCount === 1) {
+          return new Promise<Response>((resolve) => {
+            resolveOffFirst = resolve;
+          });
+        }
+        return new Promise<Response>((resolve) => {
+          resolveOffSecond = resolve;
+        });
+      }
+      if (url.includes('/v1/nutrition/foods/barcode/')) {
+        barcodeCount += 1;
+        return new Promise<Response>((resolve) => {
+          resolveBarcodeFirst = resolve;
+        });
+      }
+      return Promise.resolve(makeJsonResponse(404, {}));
     });
 
     await render(
@@ -498,17 +705,121 @@ describe('FoodLookupScreen', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('lookup-custom-item-food-401')).toBeTruthy();
+      expect(customCount).toBe(1);
     });
 
     jest.useFakeTimers();
-    await fireEvent.changeText(screen.getByTestId('lookup-search-input'), 'skyr');
+    await fireEvent.changeText(screen.getByTestId('lookup-search-input'), 'yogurt');
+    await act(async () => {
+      jest.advanceTimersByTime(349);
+    });
     expect(captured.some((req) => req.url.includes('/v1/nutrition/foods/search'))).toBe(false);
 
     await act(async () => {
-      jest.advanceTimersByTime(400);
+      jest.advanceTimersByTime(1);
     });
     jest.useRealTimers();
+
+    await waitFor(() => {
+      expect(customCount).toBe(2);
+      expect(offCount).toBe(1);
+    });
+
+    // Trigger a newer OFF search while the first OFF request is still pending
+    await fireEvent.changeText(screen.getByTestId('lookup-search-input'), 'oats');
+    await fireEvent(screen.getByTestId('lookup-search-input'), 'submitEditing');
+
+    await waitFor(() => {
+      expect(offCount).toBe(2);
+    });
+
+    // Newer Custom Foods and OFF responses resolve first
+    await act(async () => {
+      resolveCustomSecond(
+        makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'custom-new', name: 'New Oats' })])),
+      );
+      resolveOffSecond(
+        makeJsonResponse(200, {
+          items: [makeOffCandidate({ off_code: 'off-new', food_name: 'New OFF Oats' })],
+        } satisfies FoodSearchResponse),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-custom-new')).toBeOnTheScreen();
+      expect(screen.getByTestId('lookup-off-item-off-new')).toBeOnTheScreen();
+    });
+
+    // Late older Custom Foods and OFF responses must NOT overwrite newer data
+    await act(async () => {
+      resolveCustomFirst(
+        makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'custom-stale', name: 'Stale Food' })])),
+      );
+      resolveOffFirst(
+        makeJsonResponse(200, {
+          items: [makeOffCandidate({ off_code: 'off-stale', food_name: 'Stale Yogurt' })],
+        } satisfies FoodSearchResponse),
+      );
+    });
+
+    expect(screen.queryByTestId('lookup-custom-item-custom-stale')).toBeNull();
+    expect(screen.queryByTestId('lookup-off-item-off-stale')).toBeNull();
+    expect(screen.getByTestId('lookup-custom-item-custom-new')).toBeOnTheScreen();
+    expect(screen.getByTestId('lookup-off-item-off-new')).toBeOnTheScreen();
+
+    // Duplicate barcode submit is blocked while lookup is in flight
+    await fireEvent.press(screen.getByTestId('lookup-barcode-toggle-button'));
+    await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '00001234');
+    await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
+
+    await waitFor(() => {
+      expect(barcodeCount).toBe(1);
+    });
+    expect(screen.getByTestId('lookup-barcode-submit-button')).toBeBusy();
+    expect(screen.getByTestId('lookup-barcode-submit-button')).toBeDisabled();
+
+    await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
+    expect(barcodeCount).toBe(1);
+
+    await act(async () => {
+      resolveBarcodeFirst(
+        makeJsonResponse(200, {
+          barcode: '00001234',
+          found: false,
+          food: null,
+          prefill_name: null,
+          prefill_brand: null,
+        } satisfies BarcodeLookupResponse),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-barcode-not-found-text')).toHaveTextContent(
+        'Barcode 00001234 not found',
+      );
+    });
+  });
+
+  it('ignores 401 responses silently across Custom Foods, Open Food Facts, and barcode lookup', async () => {
+    mockFetch.mockResolvedValue(
+      makeJsonResponse(401, {
+        error: { code: 'unauthorized', message: 'Unauthorized' },
+      }),
+    );
+
+    await render(
+      <TestProviders>
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(captured.some((req) => req.url.includes('/v1/nutrition/custom-foods'))).toBe(true);
+    });
+    expect(screen.queryByTestId('lookup-custom-error')).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId('lookup-search-input'), 'skyr');
+    await fireEvent(screen.getByTestId('lookup-search-input'), 'submitEditing');
 
     await waitFor(() => {
       expect(captured.some((req) => req.url.includes('/v1/nutrition/foods/search?q=skyr'))).toBe(
@@ -516,5 +827,17 @@ describe('FoodLookupScreen', () => {
       );
     });
     expect(screen.queryByTestId('lookup-off-error')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('lookup-barcode-toggle-button'));
+    await fireEvent.changeText(screen.getByTestId('lookup-barcode-input'), '4006381333931');
+    await fireEvent.press(screen.getByTestId('lookup-barcode-submit-button'));
+
+    await waitFor(() => {
+      expect(
+        captured.some((req) => req.url.includes('/v1/nutrition/foods/barcode/4006381333931')),
+      ).toBe(true);
+    });
+    expect(screen.queryByTestId('lookup-barcode-error')).toBeNull();
+    expect(screen.queryByTestId('lookup-barcode-not-found')).toBeNull();
   });
 });

@@ -1,5 +1,11 @@
 # US-0014: Samsung Health Export Import & External Activities
 
+> **Note (Partially Superseded):** The look and layout of the `Workouts` screens described here are replaced by [US-0033](US-0033-first-light-workouts.md). Data, rules, routes, and endpoints are unchanged.
+
+> **Note (Partially Superseded):** The look and layout of the `Integrations` and consent screens are replaced by [US-0034](US-0034-first-light-profile-integrations.md). Data, rules, routes, endpoints, and the consent text are unchanged.
+
+> **Note (Partially Superseded):** The consent text and the one-time acceptance are replaced by [US-0037](US-0037-health-consent-versioning.md) (versioned consent).
+
 - **ID:** `US-0014`
 - **Tracking Issue:** `#68`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

@@ -2,6 +2,8 @@
 
 > **Status:** **Implemented — Partially Superseded by [US-0003](../../requirements/user-stories/US-0003-design-system-alignment-space-themes.md) & [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md).** Delivered via [US-0002](../../requirements/user-stories/US-0002-app-shell-avatar-theme.md) (`TASK-0010`–`TASK-0015`, archived in [`docs/delivery/tasks/archive/US-0002/`](../../delivery/tasks/archive/US-0002/)). The `(app)` two-tab shell (`Home` + `Profile`) and DiceBear `9.x` avatar pipeline remain active; `accent_color` and `elumia.appearance.v1` were subsequently replaced by `dark_theme`/`light_theme`, 10 Space Themes, signature `brandAmber`, and `elumia.appearance.v2` in `US-0003`.
 
+> **Note (Partially Superseded):** The look and layout of the account `Profile` screen are replaced by [US-0034](../../requirements/user-stories/US-0034-first-light-profile-integrations.md). Data, rules, routes, and API contracts are unchanged.
+
 *   **Author:** Alessandro Petrini
 *   **Status:** Implemented (Partially Superseded by `US-0003` & `DESIGN_SYSTEM.md`)
 *   **Date:** 2026-12-13

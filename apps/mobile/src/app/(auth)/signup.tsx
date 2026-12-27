@@ -1,25 +1,23 @@
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES, TABULAR_NUMS } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/ui/primitives/Button';
+import { FormError } from '@/ui/primitives/FormError';
+import { TextField } from '@/ui/primitives/TextField';
+import { TextLink } from '@/ui/primitives/TextLink';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function SignUpScreen() {
   const router = useRouter();
-  const { colors, resolvedScheme } = useTheme();
-  const isDark = resolvedScheme === 'dark';
-  const linkColor = isDark ? colors.brandAmber : colors.accentPrimary;
+  const { palette } = useTheme().firstLight;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -92,103 +90,80 @@ export default function SignUpScreen() {
   };
 
   return (
-    <ScreenContainer
-      header={<ElumiaLogo size={32} testID="signup-logo" />}
-      title="Create account"
-      subtitle="Register with your email address and a password of at least 8 characters."
-      testID="signup-screen"
-    >
-      <ObservatoryCard
-        code="AUTH.02 // REGISTER"
-        telemetry="MIN 8 CHARS"
-        testID="signup-card"
-      >
-        <ErrorBanner message={bannerError} testID="signup-error-banner" />
+    <AuthScreen title="Create account" sentence="Register with your email address." testID="signup-screen">
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        autoComplete="email"
+        textContentType="emailAddress"
+        error={emailError}
+        editable={!submitting}
+        testID="signup-email-input"
+      />
 
-        <FormField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          error={emailError}
-          editable={!submitting}
-          testID="signup-email-input"
-        />
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="At least 8 characters"
+        secureTextEntry
+        autoComplete="password-new"
+        textContentType="newPassword"
+        helperText="Minimum 8 characters."
+        error={passwordError}
+        editable={!submitting}
+        testID="signup-password-input"
+      />
 
-        <FormField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="At least 8 characters"
-          secureTextEntry
-          autoComplete="password-new"
-          textContentType="newPassword"
-          helperText="Minimum 8 characters."
-          error={passwordError}
-          editable={!submitting}
-          testID="signup-password-input"
-        />
+      <TextField
+        label="Confirm password"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        placeholder="Re-enter your password"
+        secureTextEntry
+        autoComplete="password-new"
+        textContentType="newPassword"
+        error={confirmError}
+        editable={!submitting}
+        returnKeyType="done"
+        onSubmitEditing={() => void handleSubmit()}
+        testID="signup-confirm-password-input"
+      />
 
-        <FormField
-          label="Confirm password"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          placeholder="Re-enter your password"
-          secureTextEntry
-          autoComplete="password-new"
-          textContentType="newPassword"
-          error={confirmError}
-          editable={!submitting}
-          returnKeyType="done"
-          onSubmitEditing={() => void handleSubmit()}
-          testID="signup-confirm-password-input"
-        />
+      <FormError message={bannerError} testID="signup-error-banner" />
 
-        <Button
-          label={submitting ? 'Creating account...' : 'Create account'}
-          variant="primary"
-          family="wireframe"
-          loading={submitting}
-          disabled={submitting}
-          testID="signup-submit-button"
-          onPress={() => void handleSubmit()}
-        />
+      <Button
+        label="Create account"
+        loading={submitting}
+        style={styles.main}
+        testID="signup-submit-button"
+        onPress={() => void handleSubmit()}
+      />
 
-        <View style={styles.footer}>
-          <Text style={[styles.footerText, { color: colors.inkSecondary }]}>
-            Already have an account?
-          </Text>
-          <Link href="/(auth)/login" asChild>
-            <Pressable accessibilityRole="link" testID="signup-login-link">
-              <Text style={[styles.linkText, { color: linkColor }]}>Sign in</Text>
-            </Pressable>
-          </Link>
-        </View>
-      </ObservatoryCard>
-    </ScreenContainer>
+      <View style={styles.footer}>
+        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+          Already have an account?
+        </Text>
+        <Link href="/(auth)/login" asChild>
+          <TextLink label="Sign in" testID="signup-login-link" />
+        </Link>
+      </View>
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  main: {
+    marginTop: SPACING.sm,
+  },
   footer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
-    paddingTop: 4,
-  },
-  footerText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  linkText: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 13,
-    lineHeight: 18,
-    ...TABULAR_NUMS,
+    columnGap: SPACING.sm,
   },
 });

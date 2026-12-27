@@ -17,6 +17,7 @@ from api.health import archive_parser as archive
 from api.health import samsung_exercise_csv as exercise_csv
 from api.schemas.errors import ApiError, ErrorResponse
 from api.schemas.health import (
+    HEALTH_CONSENT_VERSION,
     HealthArchiveChunkRequest,
     HealthArchiveChunkResponse,
     HealthArchiveCsvChunkRequest,
@@ -27,6 +28,7 @@ from api.schemas.health import (
     HealthArchiveFilesSkipped,
     HealthArchiveImportCompleteResponse,
     HealthArchiveImportStartResponse,
+    HealthConsentRequest,
     HealthConsentResponse,
     SamsungHealthImportResponse,
     SamsungHealthImportSkipped,
@@ -53,7 +55,7 @@ SELECT
     (
         SELECT c.consented_at
         FROM app.health_data_consents c
-        WHERE c.user_id = %(user_id)s
+        WHERE c.user_id = %(user_id)s AND c.version = %(consent_version)s
     ) AS consented_at,
     (
         SELECT i.last_completed_at
@@ -73,15 +75,15 @@ SELECT
 """
 
 _INSERT_CONSENT_SQL = """
-INSERT INTO app.health_data_consents (user_id)
-VALUES (%s)
-ON CONFLICT (user_id) DO NOTHING
+INSERT INTO app.health_data_consents (user_id, version)
+VALUES (%s, %s)
+ON CONFLICT (user_id, version) DO NOTHING
 """
 
 _SELECT_CONSENT_SQL = """
 SELECT consented_at
 FROM app.health_data_consents
-WHERE user_id = %s
+WHERE user_id = %s AND version = %s
 """
 
 # External Activities cascade from their archive rows.
@@ -108,7 +110,7 @@ SELECT pg_catalog.pg_advisory_xact_lock(
 _HAS_CONSENT_SQL = """
 SELECT 1
 FROM app.health_data_consents
-WHERE user_id = %s
+WHERE user_id = %s AND version = %s
 """
 
 # Section 2.6: the merge keeps keys such as `files`; the `update_time` guard
@@ -415,7 +417,8 @@ async def get_samsung_health_integration(
 ) -> SamsungHealthIntegrationResponse:
     async with db.cursor() as cur:
         await cur.execute(
-            _SELECT_SAMSUNG_HEALTH_INTEGRATION_SQL, {"user_id": user.user_id}
+            _SELECT_SAMSUNG_HEALTH_INTEGRATION_SQL,
+            {"user_id": user.user_id, "consent_version": HEALTH_CONSENT_VERSION},
         )
         row = await cur.fetchone()
     if row is None:
@@ -434,14 +437,15 @@ async def get_samsung_health_integration(
     operation_id="acceptHealthConsent",
 )
 async def accept_health_consent(
+    _body: HealthConsentRequest,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> HealthConsentResponse:
     async with db.cursor() as cur:
         # Read in a separate statement so READ COMMITTED observes a consent that a
         # concurrent request committed while this insert waited on the conflict.
-        await cur.execute(_INSERT_CONSENT_SQL, (user.user_id,))
-        await cur.execute(_SELECT_CONSENT_SQL, (user.user_id,))
+        await cur.execute(_INSERT_CONSENT_SQL, (user.user_id, HEALTH_CONSENT_VERSION))
+        await cur.execute(_SELECT_CONSENT_SQL, (user.user_id, HEALTH_CONSENT_VERSION))
         row = await cur.fetchone()
     if row is None:
         raise RuntimeError("Health consent was not stored.")
@@ -468,7 +472,7 @@ async def import_samsung_health_exercises(
     body = await _read_capped_body(request)
     try:
         async with _rls_transaction(request, user) as conn, conn.cursor() as cur:
-            await cur.execute(_HAS_CONSENT_SQL, (user.user_id,))
+            await cur.execute(_HAS_CONSENT_SQL, (user.user_id, HEALTH_CONSENT_VERSION))
             if await cur.fetchone() is None:
                 raise ApiError(
                     status_code=403,
@@ -574,7 +578,7 @@ async def _archive_cursor(
     sees the generation gone after it.
     """
     async with _rls_transaction(request, user) as conn, conn.cursor() as cur:
-        await cur.execute(_HAS_CONSENT_SQL, (user.user_id,))
+        await cur.execute(_HAS_CONSENT_SQL, (user.user_id, HEALTH_CONSENT_VERSION))
         if await cur.fetchone() is None:
             raise ApiError(
                 status_code=403,

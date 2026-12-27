@@ -1,5 +1,9 @@
 # US-0001: User Authentication, First-Time Onboarding, and Account Profile
 
+> **Note (Partially Superseded):** The look and layout of the account `Profile` screen described here are replaced by [US-0034](US-0034-first-light-profile-integrations.md). Data, rules, routes, and endpoints are unchanged.
+>
+> **Note (Partially Superseded):** The look and layout of the sign-in, sign-up, verification, recovery, callback, onboarding, and startup screens are replaced by [US-0035](US-0035-first-light-access-onboarding.md). Data, rules, routes, and endpoints are unchanged.
+
 - **ID:** `US-0001`
 - **Tracking Issue:** `#3`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

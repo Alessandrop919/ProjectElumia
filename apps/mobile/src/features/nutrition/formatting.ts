@@ -34,6 +34,11 @@ export function isMealSlot(value: unknown): value is MealSlot {
   return value === 'breakfast' || value === 'lunch' || value === 'dinner' || value === 'snacks';
 }
 
+/** Extracts the first scalar value from an Expo Router search param. */
+export function firstRouteParam(value: string | string[] | undefined): string {
+  return (Array.isArray(value) ? value[0] : value) ?? '';
+}
+
 export function getMealSlotMeta(slot: MealSlot): MealSlotMeta {
   return MEAL_SLOTS.find((item) => item.id === slot) ?? MEAL_SLOTS[0];
 }

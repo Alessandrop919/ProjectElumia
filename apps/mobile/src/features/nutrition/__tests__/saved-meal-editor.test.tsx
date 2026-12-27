@@ -15,9 +15,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import SavedMealDetailScreen from '@/app/(app)/nutrition/saved-meals/[id]';
 import NewSavedMealScreen from '@/app/(app)/nutrition/saved-meals/new';
+import * as diaryChanges from '@/features/nutrition/diary-changes';
+import { getLocalIsoDate } from '@/features/nutrition/formatting';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { ToastProvider } from '@/ui/primitives/Toast';
 
 const INITIAL_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -217,12 +220,14 @@ async function readCapturedRequest(
 function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <ThemeProvider>{children}</ThemeProvider>
+      <ThemeProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-describe('SavedMealEditor & saved-meals screens', () => {
+describe('saved-meals screens', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let captured: CapturedRequest[];
@@ -387,7 +392,7 @@ describe('SavedMealEditor & saved-meals screens', () => {
     });
   });
 
-  it('keeps Custom Foods pickable in FoodPickerModal when Open Food Facts returns 503', async () => {
+  it('keeps Custom Foods pickable in the food picker when Open Food Facts returns 503', async () => {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
       if (url.includes('/v1/nutrition/custom-foods')) {
@@ -416,8 +421,8 @@ describe('SavedMealEditor & saved-meals screens', () => {
     await fireEvent(screen.getByTestId('saved-meal-picker-search-input'), 'submitEditing');
 
     await waitFor(() => {
-      expect(screen.getByTestId('saved-meal-picker-off-error-message').props.children).toBe(
-        'Open Food Facts unavailable',
+      expect(screen.getByTestId('saved-meal-picker-off-error')).toHaveTextContent(
+        /Open Food Facts unavailable/,
       );
     });
     expect(screen.getByTestId('saved-meal-picker-custom-item-cf-1')).toBeTruthy();
@@ -653,7 +658,12 @@ describe('SavedMealEditor & saved-meals screens', () => {
 
     mockFetch
       .mockResolvedValueOnce(makeJsonResponse(200, makeSavedMealDetail()))
-      .mockResolvedValueOnce(makeJsonResponse(201, makeDiaryDay([], '2026-12-19')))
+      .mockResolvedValueOnce(
+        makeJsonResponse(
+          201,
+          makeDiaryDay([makeDiaryEntry({ id: 'applied-1', entry_date: '2026-12-19' })], '2026-12-19'),
+        ),
+      )
       .mockResolvedValueOnce(makeJsonResponse(204, undefined));
 
     await render(
@@ -681,14 +691,16 @@ describe('SavedMealEditor & saved-meals screens', () => {
       meal_slot: 'lunch',
     });
     expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-19');
+    expect(screen.getByText('Morning Oats Bowl added to lunch')).toBeTruthy();
+    expect(screen.queryByTestId('apply-meal-date-input')).toBeNull();
 
     // Delete confirmation flow (cancel then confirm)
     await fireEvent.press(screen.getByTestId('saved-meal-detail-delete-button'));
-    expect(screen.getByTestId('saved-meal-delete-modal')).toBeTruthy();
+    expect(screen.getByTestId('saved-meal-delete')).toBeTruthy();
     expect(captured).toHaveLength(2);
 
     await fireEvent.press(screen.getByTestId('saved-meal-delete-cancel'));
-    expect(screen.queryByTestId('saved-meal-delete-modal')).toBeNull();
+    expect(screen.queryByTestId('saved-meal-delete')).toBeNull();
     expect(captured).toHaveLength(2);
 
     await fireEvent.press(screen.getByTestId('saved-meal-detail-delete-button'));
@@ -700,6 +712,37 @@ describe('SavedMealEditor & saved-meals screens', () => {
     expect(captured[2].url).toMatch(/\/v1\/nutrition\/saved-meals\/meal-1$/);
     expect(captured[2].method).toBe('DELETE');
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells the diary to reload after Undo of an apply from the detail screen', async () => {
+    const notify = jest.spyOn(diaryChanges, 'notifyDiaryChanged');
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'meal-1', slot: 'breakfast' });
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse(200, makeSavedMealDetail()))
+      .mockResolvedValueOnce(
+        makeJsonResponse(201, makeDiaryDay([makeDiaryEntry({ id: 'applied-1' })])),
+      )
+      .mockResolvedValueOnce(makeJsonResponse(204, undefined));
+
+    await render(
+      <TestProviders>
+        <SavedMealDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-detail-apply-button')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('saved-meal-detail-apply-button'));
+    await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
+    await waitFor(() => {
+      expect(screen.getByText('Undo')).toBeTruthy();
+    });
+    expect(notify).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(() => {
+      expect(notify).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('guards unsaved changes on Back and preserves editor state on validation, 409, and network errors', async () => {
@@ -747,8 +790,8 @@ describe('SavedMealEditor & saved-meals screens', () => {
     await fireEvent.press(screen.getByTestId('saved-meal-save-button'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('saved-meal-save-error-message').props.children).toBe(
-        'A saved meal with this name already exists.',
+      expect(screen.getByTestId('saved-meal-save-error')).toHaveTextContent(
+        /A saved meal with this name already exists\./,
       );
     });
     expect(screen.getByTestId('saved-meal-name-input').props.value).toBe('Duplicate Name');
@@ -757,9 +800,7 @@ describe('SavedMealEditor & saved-meals screens', () => {
     // Network error preserves state
     await fireEvent.press(screen.getByTestId('saved-meal-save-button'));
     await waitFor(() => {
-      expect(screen.getByTestId('saved-meal-save-error-message').props.children).toBe(
-        'Connection dropped',
-      );
+      expect(screen.getByTestId('saved-meal-save-error')).toHaveTextContent(/Connection dropped/);
     });
     expect(screen.getByTestId('saved-meal-name-input').props.value).toBe('Duplicate Name');
     expect(screen.getByTestId('saved-meal-item-0-quantity').props.value).toBe('200');
@@ -768,15 +809,15 @@ describe('SavedMealEditor & saved-meals screens', () => {
     await act(async () => {
       expect(hardwareBackCallback?.()).toBe(true);
     });
-    expect(screen.getByTestId('saved-meal-discard-modal')).toBeTruthy();
+    expect(screen.getByTestId('saved-meal-discard')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('saved-meal-discard-cancel'));
-    expect(screen.queryByTestId('saved-meal-discard-modal')).toBeNull();
+    expect(screen.queryByTestId('saved-meal-discard')).toBeNull();
     expect(screen.getByTestId('saved-meal-name-input').props.value).toBe('Duplicate Name');
 
     await fireEvent.press(screen.getByTestId('saved-meal-back-button'));
-    expect(screen.getByTestId('saved-meal-discard-modal')).toBeTruthy();
+    expect(screen.getByTestId('saved-meal-discard')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('saved-meal-discard-confirm'));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
@@ -799,5 +840,188 @@ describe('SavedMealEditor & saved-meals screens', () => {
       expect(captured).toHaveLength(1);
     });
     expect(screen.queryByTestId('saved-meal-detail-load-error')).toBeNull();
+  });
+
+  it.each([
+    ['from_date month 13', { from_date: '2026-13-01', from_slot: 'breakfast' }],
+    ['from_date month 00', { from_date: '2026-00-10', from_slot: 'breakfast' }],
+    ['from_date day 00', { from_date: '2026-12-00', from_slot: 'breakfast' }],
+    ['from_date day 32', { from_date: '2026-12-32', from_slot: 'breakfast' }],
+    ['from_date Feb 29 of a common year', { from_date: '2026-02-29', from_slot: 'breakfast' }],
+    ['from_date missing', { from_slot: 'breakfast' }],
+    ['from_slot unknown', { from_date: '2026-12-20', from_slot: 'brunch' }],
+    ['from_slot missing', { from_date: '2026-12-20' }],
+  ])('rejects capture params with %s without loading the diary', async (_case, params) => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue(params);
+
+    await render(
+      <TestProviders>
+        <NewSavedMealScreen />
+      </TestProviders>,
+    );
+
+    expect(screen.getByTestId('saved-meal-load-error')).toHaveTextContent(
+      'Invalid diary slot parameters.',
+    );
+    expect(screen.queryByTestId('saved-meal-load-error-retry')).toBeNull();
+    expect(screen.queryByTestId('saved-meal-name-input')).toBeNull();
+    expect(captured).toHaveLength(0);
+  });
+
+  it.each(['2026-01-01', '2026-12-31', '2026-02-28', '2028-02-29'])(
+    'loads the diary slot for the boundary date %s',
+    async (date) => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        from_date: date,
+        from_slot: 'breakfast',
+      });
+      mockFetch.mockResolvedValueOnce(makeJsonResponse(200, makeDiaryDay([], date)));
+
+      await render(
+        <TestProviders>
+          <NewSavedMealScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('saved-meal-capture-banner')).toBeTruthy();
+      });
+      expect(captured[0].url).toContain(`date=${date}`);
+    },
+  );
+
+  it.each([1, 30])('captures a %i-item slot through the from-slot endpoint', async (count) => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({
+      from_date: '2026-12-20',
+      from_slot: 'breakfast',
+    });
+    const entries = Array.from({ length: count }, (_, idx) =>
+      makeDiaryEntry({ id: `entry-${idx + 1}` }),
+    );
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse(200, makeDiaryDay(entries)))
+      .mockResolvedValueOnce(makeJsonResponse(201, makeSavedMealDetail()));
+
+    await render(
+      <TestProviders>
+        <NewSavedMealScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-capture-banner')).toBeTruthy();
+    });
+    expect(screen.queryByTestId('saved-meal-item-cap-notice')).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId('saved-meal-name-input'), 'Captured');
+    await fireEvent.press(screen.getByTestId('saved-meal-save-button'));
+
+    await waitFor(() => {
+      expect(captured).toHaveLength(2);
+    });
+    expect(captured[1].url).toMatch(/\/v1\/nutrition\/saved-meals\/from-slot$/);
+  });
+
+  it('retries a failed slot load and accepts an empty slot without saving it', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({
+      from_date: '2026-12-20',
+      from_slot: 'breakfast',
+    });
+    mockFetch
+      .mockRejectedValueOnce(new Error('Connection dropped'))
+      .mockResolvedValueOnce(makeJsonResponse(200, makeDiaryDay([])));
+
+    await render(
+      <TestProviders>
+        <NewSavedMealScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-load-error')).toHaveTextContent(/Connection dropped/);
+    });
+
+    await fireEvent.press(screen.getByTestId('saved-meal-load-error-retry'));
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-capture-banner')).toHaveTextContent(/no entries yet/);
+    });
+
+    await fireEvent.changeText(screen.getByTestId('saved-meal-name-input'), 'Empty');
+    await fireEvent.press(screen.getByTestId('saved-meal-save-button'));
+    expect(screen.getByTestId('saved-meal-items-error')).toBeTruthy();
+    expect(captured).toHaveLength(2);
+  });
+
+  it('shows not found on 404 and reloads on retry', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'meal-1' });
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse(404, {}))
+      .mockResolvedValueOnce(makeJsonResponse(200, makeSavedMealDetail()));
+
+    await render(
+      <TestProviders>
+        <SavedMealDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-detail-load-error')).toHaveTextContent(
+        /Saved meal not found\./,
+      );
+    });
+
+    await fireEvent.press(screen.getByTestId('saved-meal-detail-load-error-retry'));
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-name-input')).toBeTruthy();
+    });
+  });
+
+  it('keeps the meal after a failed delete and asks again on retry', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'meal-1' });
+    mockFetch
+      .mockResolvedValueOnce(makeJsonResponse(200, makeSavedMealDetail()))
+      .mockRejectedValueOnce(new Error('Connection dropped'));
+
+    await render(
+      <TestProviders>
+        <SavedMealDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-detail-delete-button')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByTestId('saved-meal-detail-delete-button'));
+    await fireEvent.press(screen.getByTestId('saved-meal-delete-confirm'));
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-delete-error')).toHaveTextContent(/Connection dropped/);
+    });
+    expect(screen.getByTestId('saved-meal-name-input')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('saved-meal-delete-error-retry'));
+    expect(screen.getByTestId('saved-meal-delete')).toBeTruthy();
+    expect(captured).toHaveLength(2);
+  });
+
+  it('defaults Apply to today and breakfast when the date and slot params are invalid', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({
+      id: 'meal-1',
+      date: '2026-02-29',
+      slot: 'brunch',
+    });
+    mockFetch.mockResolvedValueOnce(makeJsonResponse(200, makeSavedMealDetail()));
+
+    await render(
+      <TestProviders>
+        <SavedMealDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-detail-apply-button')).toBeTruthy();
+    });
+    await fireEvent.press(screen.getByTestId('saved-meal-detail-apply-button'));
+
+    expect(screen.getByTestId('apply-meal-date-input').props.value).toBe(getLocalIsoDate());
+    expect(
+      screen.getByRole('radio', { name: 'Breakfast' }).props.accessibilityState,
+    ).toMatchObject({ checked: true });
   });
 });

@@ -8,8 +8,8 @@ import { File } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { parseApiError } from '@/components/ErrorBanner';
 import { apiClient } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
 
 import { buildChunkPlan, CHUNK_LIMITS_VERSION, type ChunkPlan, materializeChunk } from './chunk-plan';
 import { ExportZipError, MAX_ZIP_BYTES, ZIP_TOO_LARGE } from './export-zip';

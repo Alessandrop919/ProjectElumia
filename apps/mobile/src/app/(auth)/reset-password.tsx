@@ -1,17 +1,15 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { scrubWebAuthUrlParams } from '@/features/auth/deep-links';
-import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { Button } from '@/ui/primitives/Button';
+import { FormError } from '@/ui/primitives/FormError';
+import { TextField } from '@/ui/primitives/TextField';
+import { SPACING } from '@/ui/tokens';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -36,7 +34,6 @@ function isMissingVerifierError(code: string | undefined, message: string): bool
 export default function ResetPasswordScreen() {
   const router = useRouter();
   const { enterPasswordRecovery, signOutLocal } = useAuth();
-  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     code?: string | string[];
     error?: string | string[];
@@ -218,152 +215,118 @@ export default function ResetPasswordScreen() {
     router.replace('/(auth)/forgot-password');
   };
 
+  // `preparing` and the two failed views pass a fragment that starts with a `FormError`, so React
+  // keeps its live region and the error of a failed link is announced when it appears.
   if (phase === 'preparing') {
     return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="reset-password-logo" />}
+      <AuthScreen
         title="Verifying reset link"
-        subtitle="Preparing your password recovery session..."
+        sentence="Preparing your password recovery session..."
         testID="reset-password-preparing"
       >
-        <ObservatoryCard code="AUTH.04 // RECOVERY" telemetry="VERIFYING">
-          <View style={styles.centered}>
-            <ActivityIndicator size="large" color={colors.brandAmber} />
-          </View>
-        </ObservatoryCard>
-      </ScreenContainer>
+        <>
+          <FormError message={null} testID="reset-password-error-banner" />
+        </>
+      </AuthScreen>
     );
   }
 
-  if (phase === 'missing_verifier') {
+  if (phase === 'missing_verifier' || phase === 'error') {
+    const missing = phase === 'missing_verifier';
     return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="reset-password-logo" />}
-        title="Open link on the same device"
-        subtitle="This password reset link could not be verified on this device."
-        testID="reset-password-missing-verifier"
+      <AuthScreen
+        title={missing ? 'Open link on the same device' : 'Reset link invalid'}
+        sentence={
+          missing
+            ? 'This password reset link could not be verified on this device.'
+            : 'We could not start password recovery.'
+        }
+        testID={missing ? 'reset-password-missing-verifier' : 'reset-password-error-screen'}
       >
-        <ObservatoryCard code="AUTH.04 // RECOVERY" telemetry="VERIFIER MISSING">
-          <ErrorBanner
-            message="Password reset links must be opened on the same device and browser where you requested them. Please request a new reset link from this device."
-            testID="reset-password-verifier-error"
+        <>
+          <FormError
+            message={
+              missing
+                ? 'Password reset links must be opened on the same device and browser where you requested them. Please request a new reset link from this device.'
+                : (phaseError ?? 'This password reset link is invalid or has expired.')
+            }
+            testID={missing ? 'reset-password-verifier-error' : 'reset-password-error-banner'}
           />
           <Button
             label="Request a new reset link"
-            variant="primary"
-            family="wireframe"
+            style={styles.main}
             testID="reset-password-request-new-button"
             onPress={() => void handleRequestNewLink()}
           />
           <Button
             label="Back to Sign in"
             variant="ghost"
-            family="wireframe"
             testID="reset-password-back-login-button"
             onPress={() => void handleCancel()}
           />
-        </ObservatoryCard>
-      </ScreenContainer>
-    );
-  }
-
-  if (phase === 'error') {
-    return (
-      <ScreenContainer
-        header={<ElumiaLogo size={32} testID="reset-password-logo" />}
-        title="Reset link invalid"
-        subtitle="We could not start password recovery."
-        testID="reset-password-error-screen"
-      >
-        <ObservatoryCard code="AUTH.04 // RECOVERY" telemetry="LINK INVALID">
-          <ErrorBanner
-            message={phaseError ?? 'This password reset link is invalid or has expired.'}
-            testID="reset-password-error-banner"
-          />
-          <Button
-            label="Request a new reset link"
-            variant="primary"
-            family="wireframe"
-            testID="reset-password-request-new-button"
-            onPress={() => void handleRequestNewLink()}
-          />
-          <Button
-            label="Back to Sign in"
-            variant="ghost"
-            family="wireframe"
-            testID="reset-password-back-login-button"
-            onPress={() => void handleCancel()}
-          />
-        </ObservatoryCard>
-      </ScreenContainer>
+        </>
+      </AuthScreen>
     );
   }
 
   return (
-    <ScreenContainer
-      header={<ElumiaLogo size={32} testID="reset-password-logo" />}
+    <AuthScreen
       title="Set a new password"
-      subtitle="Choose a new password of at least 8 characters. You will sign in again afterward."
+      sentence="You will sign in again afterward."
       testID="reset-password-screen"
     >
-      <ObservatoryCard code="AUTH.04 // RECOVERY" telemetry="SESSION LOCKED">
-        <ErrorBanner message={submitError} testID="reset-password-submit-error" />
+      <TextField
+        label="New password"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="At least 8 characters"
+        secureTextEntry
+        autoComplete="password-new"
+        textContentType="newPassword"
+        helperText="Minimum 8 characters."
+        error={passwordError}
+        editable={!submitting}
+        testID="reset-password-input"
+      />
 
-        <FormField
-          label="New password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="At least 8 characters"
-          secureTextEntry
-          autoComplete="password-new"
-          textContentType="newPassword"
-          helperText="Minimum 8 characters."
-          error={passwordError}
-          editable={!submitting}
-          testID="reset-password-input"
-        />
+      <TextField
+        label="Confirm new password"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        placeholder="Re-enter your new password"
+        secureTextEntry
+        autoComplete="password-new"
+        textContentType="newPassword"
+        error={confirmError}
+        editable={!submitting}
+        returnKeyType="done"
+        onSubmitEditing={() => void handleSubmit()}
+        testID="reset-password-confirm-input"
+      />
 
-        <FormField
-          label="Confirm new password"
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-          placeholder="Re-enter your new password"
-          secureTextEntry
-          autoComplete="password-new"
-          textContentType="newPassword"
-          error={confirmError}
-          editable={!submitting}
-          returnKeyType="done"
-          onSubmitEditing={() => void handleSubmit()}
-          testID="reset-password-confirm-input"
-        />
+      <FormError message={submitError} testID="reset-password-submit-error" />
 
-        <Button
-          label={submitting ? 'Updating password...' : 'Update password'}
-          variant="primary"
-          family="wireframe"
-          loading={submitting}
-          disabled={submitting}
-          testID="reset-password-submit-button"
-          onPress={() => void handleSubmit()}
-        />
+      <Button
+        label="Update password"
+        loading={submitting}
+        style={styles.main}
+        testID="reset-password-submit-button"
+        onPress={() => void handleSubmit()}
+      />
 
-        <Button
-          label="Cancel"
-          variant="ghost"
-          family="wireframe"
-          disabled={submitting}
-          testID="reset-password-cancel-button"
-          onPress={() => void handleCancel()}
-        />
-      </ObservatoryCard>
-    </ScreenContainer>
+      <Button
+        label="Cancel"
+        variant="ghost"
+        disabled={submitting}
+        testID="reset-password-cancel-button"
+        onPress={() => void handleCancel()}
+      />
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  centered: {
-    alignItems: 'center',
-    paddingVertical: 16,
+  main: {
+    marginTop: SPACING.sm,
   },
 });

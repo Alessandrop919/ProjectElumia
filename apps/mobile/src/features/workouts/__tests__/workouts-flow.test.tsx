@@ -8,7 +8,7 @@ import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Appearance, BackHandler, StyleSheet } from 'react-native';
+import { Appearance, BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WorkoutDetailScreen from '@/app/(app)/workouts/[id]';
@@ -16,12 +16,7 @@ import NewWorkoutScreen from '@/app/(app)/workouts/new';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
-import {
-  ConstellationChart,
-  type ConstellationExerciseSeries,
-} from '@/features/workouts/ConstellationChart';
-import { WorkoutEditor } from '@/features/workouts/WorkoutEditor';
+import { WorkoutEditorView } from '@/features/workouts/WorkoutEditorView';
 import { supabase } from '@/lib/supabase';
 
 const INITIAL_SAFE_AREA_METRICS = {
@@ -357,7 +352,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     // The inline add button only appears once there is a block to put it under
     expect(screen.queryByTestId('workout-inline-add-exercise-button')).toBeNull();
 
-    // Open ExercisePickerModal and inspect muscle-group sections + search + inline + Custom
+    // Open the exercise picker and inspect muscle-group sections + search + inline + Custom
     await fireEvent.press(screen.getByTestId('workout-add-exercise-button'));
     await waitFor(() => {
       expect(screen.getByTestId('exercise-picker-section-chest')).toBeTruthy();
@@ -370,12 +365,13 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       expect(screen.getByTestId('workout-block-0')).toBeTruthy();
     });
 
-    // Strength rows read REPS then weight, in the header, the cells and the tab order
+    // Strength rows read reps then weight, in the header and the tab order
     expect(
       within(screen.getByTestId('workout-block-0'))
-        .getAllByText(/^(REPS|KG)$/)
+        // The column titles are hidden from screen readers: each input has its own name.
+        .getAllByText(/^(Reps|kg)$/, { includeHiddenElements: true })
         .map((node) => node.props.children),
-    ).toEqual(['REPS', 'KG', 'REPS', 'KG']);
+    ).toEqual(['Reps', 'kg']);
     expect(
       screen.getAllByTestId(/^block-0-set-0-(reps|weight)$/).map((node) => node.props.testID),
     ).toEqual(['block-0-set-0-reps', 'block-0-set-0-weight']);
@@ -404,7 +400,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     expect(screen.queryByTestId('block-0-set-1-weight')).toBeNull();
 
     // Add a second, custom exercise from the button under the last block
-    await fireEvent.press(screen.getByTestId('workout-inline-add-exercise-button'));
+    await fireEvent.press(screen.getByTestId('workout-add-exercise-button'));
     await waitFor(() => {
       expect(screen.getByTestId('exercise-picker-custom-toggle')).toBeTruthy();
     });
@@ -460,7 +456,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await fireEvent.press(screen.getByTestId('workout-save-button'));
     expect(createCallCount).toBe(2);
     expect(
-      screen.getByTestId('workout-inline-add-exercise-button').props.accessibilityState,
+      screen.getByTestId('workout-add-exercise-button').props.accessibilityState,
     ).toMatchObject({ disabled: true });
 
     const submitted = capturedCreateBodies[1] as {
@@ -518,7 +514,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
   });
 
-  it('renders detail ConstellationChart, brandAmber PR badges, custom SVG fallback, and performs zero-drift imperial edit round-trip', async () => {
+  it('renders detail set stars, records, custom SVG fallback, and performs zero-drift imperial edit round-trip', async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', saved: '1' });
     const capturedPutBodies: unknown[] = [];
 
@@ -548,26 +544,16 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       expect(screen.getByTestId('workout-detail-title').props.children).toBe('Hybrid Push + Run');
     });
 
-    // Post-save PR summary banner & ConstellationChart & PR badges
+    // Post-save record message, set stars, and records
     expect(screen.getByTestId('workout-detail-pr-banner')).toBeTruthy();
-    expect(screen.getByTestId('workout-detail-pr-banner-tag-text').props.children).toBe(
-      '[pr: ★ 2]',
-    );
-    expect(screen.getByTestId('workout-detail-constellation')).toBeTruthy();
-    expect(screen.getByTestId('workout-detail-constellation-pr-ring-0-1')).toBeTruthy();
-    expect(screen.getByTestId('workout-detail-pr-badge-0-0-text').props.children).toBe(
-      '[pr: ★ 135 lb]',
-    );
     expect(
-      StyleSheet.flatten(screen.getByTestId('workout-detail-pr-badge-0-0-dot').props.style),
-    ).toMatchObject({
-      backgroundColor: DARK_THEME_PALETTES.umbra.brandAmber,
-    });
-    expect(screen.getByTestId('workout-detail-pr-badge-2-0-text').props.children).toBe(
-      '[pr: ★ 3.11 mi]',
-    );
+      screen.getByTestId('workout-detail-pr-banner-tag', { includeHiddenElements: true }),
+    ).toHaveTextContent('★ 2');
+    expect(screen.getByTestId('workout-detail-set-stars')).toBeTruthy();
+    expect(screen.getByTestId('workout-detail-pr-badge-0-0')).toHaveTextContent('★ 135 lb');
+    expect(screen.getByTestId('workout-detail-pr-badge-2-0')).toHaveTextContent('★ 3.11 mi');
 
-    // Custom exercise renders Observatory SVG fallback instead of Image
+    // Custom exercise renders the SVG fallback instead of Image
     expect(screen.getByTestId('workout-detail-thumb-0-image')).toBeTruthy();
     expect(screen.getByTestId('custom-artwork-svg-freeweight')).toBeTruthy();
 
@@ -656,8 +642,12 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     );
 
     await fireEvent.press(screen.getByTestId('workout-detail-delete-button'));
+    await fireEvent.press(screen.getByTestId('workout-delete-confirm-modal-cancel'));
+    expect(screen.queryByTestId('workout-delete-confirm-modal')).toBeNull();
+    expect(deleteCount).toBe(0);
+    await fireEvent.press(screen.getByTestId('workout-detail-delete-button'));
     expect(screen.getByTestId('workout-delete-confirm-modal')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('workout-delete-confirm-button'));
+    await fireEvent.press(screen.getByTestId('workout-delete-confirm-modal-confirm'));
     await waitFor(() => {
       expect(deleteCount).toBe(1);
       expect(mockDismissTo).toHaveBeenCalledWith('/(app)/workouts?view=history');
@@ -718,6 +708,14 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     expect(screen.queryByTestId('workout-clone-back-guard-modal')).toBeNull();
     expect(screen.getByTestId('workout-cloned-banner')).toBeTruthy();
 
+    // Closing the sheet also means continue editing
+    await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
+    await fireEvent.press(screen.getByTestId('workout-clone-back-guard-modal-backdrop'));
+    expect(screen.queryByTestId('workout-clone-back-guard-modal')).toBeNull();
+    expect(screen.getByTestId('workout-cloned-banner')).toBeTruthy();
+    expect(mockDismissTo).not.toHaveBeenCalled();
+    expect(deleteCount).toBe(1);
+
     // Top-bar Back -> "Keep as-is" navigates without calling DELETE
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(screen.getByTestId('workout-clone-back-guard-modal')).toBeTruthy();
@@ -761,8 +759,9 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
 
     await render(
       <TestProviders>
-        <WorkoutEditor
-          mode="edit"
+        <WorkoutEditorView
+          title="Edit Workout"
+          onBack={jest.fn()}
           unitSystem="imperial"
           initialSession={{
             ...HYBRID_SESSION_DETAIL,
@@ -863,11 +862,11 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
 
     await fireEvent.changeText(screen.getByTestId('workout-title-input'), 'Leg Day');
     await fireEvent.press(screen.getByTestId('new-workout-back-button'));
-    expect(screen.getByTestId('workout-discard-changes-modal')).toBeTruthy();
+    expect(screen.getByTestId('workout-discard-changes')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('workout-discard-changes-cancel'));
-    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-discard-changes')).toBeNull();
     expect(screen.getByTestId('workout-title-input').props.value).toBe('Leg Day');
 
     await act(async () => {
@@ -875,6 +874,32 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
     await fireEvent.press(screen.getByTestId('workout-discard-changes-confirm'));
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the skeleton, with no error, when the session load answers 401', async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
+    let loads = 0;
+    mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
+      const { url } = await getRequestDetails([input, init]);
+      if (url.endsWith('/v1/me')) {
+        return makeJsonResponse(200, makeMe('metric'));
+      }
+      loads += 1;
+      return makeJsonResponse(401, {
+        error: { code: 'unauthorized', message: 'Sign in again.', details: null },
+      });
+    });
+
+    await render(
+      <TestProviders>
+        <WorkoutDetailScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => expect(loads).toBe(1));
+    await act(async () => {});
+
+    expect(screen.getByTestId('workout-detail-loading')).toBeTruthy();
+    expect(screen.queryByTestId('workout-detail-load-error')).toBeNull();
   });
 
   it('drops the editing marker left in the URL by a reload', async () => {
@@ -946,7 +971,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     expect(mockSetParams).toHaveBeenLastCalledWith({ editing: '1' });
     await fireEvent.press(screen.getByTestId('workout-detail-back-button'));
     expect(mockSetParams).toHaveBeenLastCalledWith({ editing: undefined, mode: undefined });
-    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-discard-changes')).toBeNull();
     expect(screen.queryByTestId('workout-editor')).toBeNull();
 
     await fireEvent.press(screen.getByTestId('workout-detail-edit-button'));
@@ -954,41 +979,11 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await act(async () => {
       expect(hardwareBackListener?.()).toBe(true);
     });
-    expect(screen.getByTestId('workout-discard-changes-modal')).toBeTruthy();
+    expect(screen.getByTestId('workout-discard-changes')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('workout-discard-changes-confirm'));
     expect(screen.queryByTestId('workout-editor')).toBeNull();
     expect(screen.getByTestId('workout-detail-title').props.children).toBe('Hybrid Push + Run');
-  });
-
-  it('asks before removing an exercise block that holds values', async () => {
-    const base = HYBRID_SESSION_DETAIL.sets;
-    await render(
-      <TestProviders>
-        <WorkoutEditor
-          mode="edit"
-          unitSystem="metric"
-          initialSession={{
-            ...HYBRID_SESSION_DETAIL,
-            sets: [base[0], { ...base[2], reps: null, weight_kg: null }],
-          }}
-          onSubmit={jest.fn()}
-        />
-      </TestProviders>,
-    );
-
-    // Empty block: removed immediately
-    await fireEvent.press(screen.getByTestId('block-1-remove'));
-    expect(screen.queryByTestId('workout-block-1')).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('block-0-remove'));
-    expect(screen.getByTestId('workout-remove-exercise-modal')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('workout-remove-exercise-cancel'));
-    expect(screen.getByTestId('workout-block-0')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('block-0-remove'));
-    await fireEvent.press(screen.getByTestId('workout-remove-exercise-confirm'));
-    expect(screen.queryByTestId('workout-block-0')).toBeNull();
   });
 
   it('ignores hardware back while a new workout or an edit is being saved', async () => {
@@ -1020,7 +1015,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await act(async () => {
       expect(hardwareBackListener?.()).toBe(true);
     });
-    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-discard-changes')).toBeNull();
     await creating.unmount();
 
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
@@ -1038,7 +1033,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     await act(async () => {
       expect(hardwareBackListener?.()).toBe(true);
     });
-    expect(screen.queryByTestId('workout-discard-changes-modal')).toBeNull();
+    expect(screen.queryByTestId('workout-discard-changes')).toBeNull();
   });
 
   it('handles detail load error retry and bypasses clone Back guard when session is null', async () => {
@@ -1072,8 +1067,8 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('workout-detail-load-error-message').props.children).toBe(
-        'Temporary database outage.',
+      expect(screen.getByTestId('workout-detail-load-error')).toHaveTextContent(
+        /Temporary database outage\./,
       );
     });
 
@@ -1093,14 +1088,15 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
   });
 
-  it('validates WorkoutEditor date/time, future bound, RPE step/range, local banner priority, and displays block exercise names', async () => {
+  it('validates WorkoutEditorView date/time, future bound, RPE step/range, local banner priority, and displays block exercise names', async () => {
     const onSubmit = jest.fn<Promise<void>, [WorkoutSessionWriteRequest]>(async () => {});
     const onDismissBannerError = jest.fn();
 
     await render(
       <TestProviders>
-        <WorkoutEditor
-          mode="edit"
+        <WorkoutEditorView
+          title="Edit Workout"
+          onBack={jest.fn()}
           unitSystem="metric"
           initialSession={HYBRID_SESSION_DETAIL}
           bannerError="Stale server error"
@@ -1163,83 +1159,5 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     const submittedPayload = onSubmit.mock.calls[0][0] as { performed_at?: string };
     const expectedIso = new Date(2026, 11, 10, 9, 15, 0, 0).toISOString();
     expect(submittedPayload.performed_at).toBe(expectedIso);
-  });
-
-  it('renders ConstellationChart for empty series, flat/equal values, and duration-only cardio', async () => {
-    const emptyRender = await render(
-      <TestProviders>
-        <ConstellationChart series={[]} testID="chart-empty" />
-      </TestProviders>,
-    );
-    expect(screen.queryByTestId('chart-empty')).toBeNull();
-    await emptyRender.unmount();
-
-    const flatAndDurationOnlySeries: ConstellationExerciseSeries[] = [
-      {
-        exercise_id: 'ex-flat',
-        exercise_name: 'Barbell Squat',
-        modality: 'strength',
-        entry_order: 0,
-        sets: [
-          {
-            set_number: 1,
-            reps: 5,
-            weight_kg: 100,
-            duration_seconds: null,
-            distance_km: null,
-            is_pr: false,
-          },
-          {
-            set_number: 2,
-            reps: 5,
-            weight_kg: 100,
-            duration_seconds: null,
-            distance_km: null,
-            is_pr: false,
-          },
-        ],
-      },
-      {
-        exercise_id: 'ex-plank-cardio',
-        exercise_name: 'Jump Rope',
-        modality: 'cardio',
-        entry_order: 1,
-        sets: [
-          {
-            set_number: 1,
-            reps: null,
-            weight_kg: null,
-            duration_seconds: 180,
-            distance_km: null,
-            is_pr: true,
-          },
-        ],
-      },
-    ];
-
-    const chartRender = await render(
-      <TestProviders>
-        <ConstellationChart series={flatAndDurationOnlySeries} testID="chart-flat" />
-      </TestProviders>,
-    );
-
-    const flatNode = screen.getByTestId('chart-flat-node-0-0');
-    const cardioPrNode = screen.getByTestId('chart-flat-node-1-0');
-    expect(Number.isFinite(Number(flatNode.props.cy))).toBe(true);
-    expect(Number.isFinite(Number(cardioPrNode.props.cy))).toBe(true);
-    expect(screen.getByTestId('chart-flat-pr-ring-1-1')).toBeTruthy();
-    await chartRender.unmount();
-
-    const singleSetSeries: ConstellationExerciseSeries[] = [flatAndDurationOnlySeries[1]];
-    await render(
-      <TestProviders>
-        <ConstellationChart series={singleSetSeries} testID="chart-single" />
-      </TestProviders>,
-    );
-    expect(StyleSheet.flatten(screen.getByTestId('chart-single-axis-row').props.style)).toMatchObject(
-      {
-        justifyContent: 'center',
-      },
-    );
   });
 });

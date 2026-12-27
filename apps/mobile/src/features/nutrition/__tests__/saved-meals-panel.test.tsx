@@ -10,10 +10,11 @@ import { Appearance } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import NutritionScreen from '@/app/(app)/nutrition/index';
-import { SavedMealsPanel } from '@/features/nutrition/SavedMealsPanel';
+import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { ToastProvider } from '@/ui/primitives/Toast';
 
 const INITIAL_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -138,12 +139,14 @@ async function readCapturedRequest(
 function TestProviders({ children }: { children: ReactNode }) {
   return (
     <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <ThemeProvider>{children}</ThemeProvider>
+      <ThemeProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
 
-describe('SavedMealsPanel & Nutrition index tab wiring', () => {
+describe('SavedMealsView & Nutrition index tab wiring', () => {
   const originalFetch = globalThis.fetch;
   let mockFetch: jest.Mock;
   let captured: CapturedRequest[];
@@ -206,7 +209,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await render(
       <TestProviders>
-        <SavedMealsPanel activeDate="2026-12-18" />
+        <SavedMealsView activeDate="2026-12-18" />
       </TestProviders>,
     );
 
@@ -214,8 +217,6 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
       expect(screen.getByTestId('saved-meal-name-meal-1').props.children).toBe('Morning Oats Bowl');
     });
 
-    expect(screen.getByTestId('saved-meal-card-meal-1-code').props.children).toBe('MLS // 3 ITEMS');
-    expect(screen.getByTestId('saved-meal-card-meal-1-telemetry').props.children).toBe('540 kcal');
     expect(screen.getByTestId('saved-meal-count-meal-1').props.children).toBe('3 items');
     expect(screen.getByTestId('saved-meal-macros-meal-1').props.children).toBe(
       '540 kcal · P 36.5g · C 68.2g · F 13.4g',
@@ -242,14 +243,12 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await render(
       <TestProviders>
-        <SavedMealsPanel />
+        <SavedMealsView />
       </TestProviders>,
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('saved-meals-load-error-message').props.children).toBe(
-        'Network offline',
-      );
+      expect(screen.getByTestId('saved-meals-load-error')).toHaveTextContent(/Network offline/);
     });
 
     await fireEvent.press(screen.getByTestId('saved-meals-load-error-retry'));
@@ -270,7 +269,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await render(
       <TestProviders>
-        <SavedMealsPanel activeDate="2026-12-18" onApplied={onApplied} />
+        <SavedMealsView activeDate="2026-12-18" onApplied={onApplied} />
       </TestProviders>,
     );
 
@@ -283,7 +282,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
     expect(screen.getByTestId('apply-saved-meal-modal')).toBeTruthy();
     expect(screen.getByTestId('apply-meal-date-input').props.value).toBe('2026-12-18');
     expect(screen.getByTestId('apply-meal-slot-breakfast').props.accessibilityState).toMatchObject({
-      selected: true,
+      checked: true,
     });
 
     await fireEvent.press(screen.getByTestId('apply-meal-next-date-button'));
@@ -291,7 +290,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await fireEvent.press(screen.getByTestId('apply-meal-slot-lunch'));
     expect(screen.getByTestId('apply-meal-slot-lunch').props.accessibilityState).toMatchObject({
-      selected: true,
+      checked: true,
     });
 
     await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
@@ -327,7 +326,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await render(
       <TestProviders>
-        <SavedMealsPanel activeDate="2026-12-18" onApplied={onApplied} />
+        <SavedMealsView activeDate="2026-12-18" onApplied={onApplied} />
       </TestProviders>,
     );
 
@@ -348,8 +347,8 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
     await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('apply-meal-error-message').props.children).toBe(
-        'Maximum of 100 diary entries per day reached.',
+      expect(screen.getByTestId('apply-meal-error')).toHaveTextContent(
+        /Maximum of 100 diary entries per day reached\./,
       );
     });
     expect(screen.getByTestId('apply-saved-meal-modal')).toBeTruthy();
@@ -359,9 +358,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
     await waitFor(() => {
-      expect(screen.getByTestId('apply-meal-error-message').props.children).toBe(
-        'Temporary timeout',
-      );
+      expect(screen.getByTestId('apply-meal-error')).toHaveTextContent(/Temporary timeout/);
     });
 
     await fireEvent.press(screen.getByTestId('apply-meal-error-retry'));
@@ -402,7 +399,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
     );
 
     expect(screen.getByTestId('nutrition-view-meals').props.accessibilityState).toMatchObject({
-      selected: true,
+      checked: true,
     });
     expect(screen.getByTestId('nutrition-panel-meals')).toBeTruthy();
     expect(screen.getByTestId('saved-meals-apply-target-text').props.children).toBe(
@@ -416,7 +413,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
     await fireEvent.press(screen.getByTestId('saved-meal-apply-meal-1'));
     expect(screen.getByTestId('apply-meal-date-input').props.value).toBe('2026-12-16');
     expect(screen.getByTestId('apply-meal-slot-dinner').props.accessibilityState).toMatchObject({
-      selected: true,
+      checked: true,
     });
 
     await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
@@ -465,8 +462,75 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     expect(screen.getByTestId('nutrition-panel-diary')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getByTestId('diary-date-label').props.children).toBe('2026-12-16');
+      expect(screen.getByTestId('diary-date-label').props.children).toBe('16 Dec');
     });
+  });
+
+  it('reloads the hidden diary after applying a meal and again after Undo', async () => {
+    let diaryReads = 0;
+    const applied = makeDiaryDay('2026-12-16');
+    applied.slots[0].entries = ['a', 'b', 'c'].map((id) => ({
+      id,
+    })) as unknown as NutritionDiaryDayResponse['slots'][number]['entries'];
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/diary/entries/')) {
+        return makeJsonResponse(204, undefined);
+      }
+      if (url.includes('/v1/nutrition/diary')) {
+        diaryReads += 1;
+        return makeJsonResponse(200, makeDiaryDay('2026-12-16'));
+      }
+      if (url.endsWith('/apply')) {
+        return makeJsonResponse(201, applied);
+      }
+      return makeJsonResponse(200, [makeSavedMeal()]);
+    });
+    // The date does not change on apply, so only the reload key can refresh the diary.
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ view: 'meals', date: '2026-12-16' });
+
+    await render(
+      <TestProviders>
+        <NutritionScreen />
+      </TestProviders>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-apply-meal-1')).toBeTruthy();
+    });
+    const readsBeforeApply = diaryReads;
+
+    await fireEvent.press(screen.getByTestId('saved-meal-apply-meal-1'));
+    await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
+    await waitFor(() => {
+      expect(diaryReads).toBe(readsBeforeApply + 1);
+    });
+
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(() => {
+      expect(diaryReads).toBe(readsBeforeApply + 2);
+    });
+    expect(captured.filter((request) => request.method === 'DELETE')).toHaveLength(3);
+  });
+
+  it.each([
+    ['2028-02-29', true],
+    ['2027-02-29', false],
+    ['2026-12-31', true],
+    ['2026-12-32', false],
+  ])('shows the apply target for apply_date=%s: %s', async (applyDate, accepted) => {
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      return makeJsonResponse(200, url.includes('/v1/nutrition/diary') ? makeDiaryDay() : []);
+    });
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ view: 'meals', apply_date: applyDate });
+
+    await render(
+      <TestProviders>
+        <NutritionScreen />
+      </TestProviders>,
+    );
+
+    expect(screen.queryByTestId('saved-meals-apply-target-banner') !== null).toBe(accepted);
   });
 
   it('ignores 401 responses on load and apply without displaying error banners', async () => {
@@ -481,7 +545,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     const firstRender = await render(
       <TestProviders>
-        <SavedMealsPanel />
+        <SavedMealsView />
       </TestProviders>,
     );
 
@@ -493,7 +557,7 @@ describe('SavedMealsPanel & Nutrition index tab wiring', () => {
 
     await render(
       <TestProviders>
-        <SavedMealsPanel activeDate="2026-12-20" />
+        <SavedMealsView activeDate="2026-12-20" />
       </TestProviders>,
     );
 
