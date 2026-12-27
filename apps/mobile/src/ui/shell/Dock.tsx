@@ -49,7 +49,7 @@ export function dockHidden(segments: readonly string[]) {
   const leaf = segments[segments.length - 1];
   return (
     (segments.includes('workouts') &&
-      (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start')) ||
+      (leaf === 'new' || leaf === '[id]' || leaf === 'edit' || leaf === 'start' || leaf === 'live')) ||
     (segments[0] === '(app)' && segments[1] === 'nutrition' && segments.length > 2)
   );
 }

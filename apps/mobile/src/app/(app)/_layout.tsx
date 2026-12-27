@@ -1,10 +1,11 @@
 import { useSegments } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { Dock, useDockLayout } from '@/ui/shell/Dock';
 import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
 
@@ -14,12 +15,29 @@ export const unstable_settings = {
 
 export default function AppGroupLayout() {
   const { colors } = useTheme();
-  const { me } = useAuth();
+  const { me, session } = useAuth();
+  const userId = session?.user.id;
   const dockLayout = useDockLayout();
   const [quickLogVisible, setQuickLogVisible] = useState(false);
   const segments: readonly string[] = useSegments();
   // Every screen of these stacks is a First Light screen.
   const sky = ['home', 'workouts', 'nutrition', 'profile'].includes(segments[1]);
+
+  // At every app open, so the workout in progress is back before anything asks for it (AC-11).
+  useEffect(() => {
+    if (!userId) return;
+    liveWorkoutStore.load(userId);
+    if (Platform.OS !== 'web') return;
+    // Follows other tabs: a workout they saved must not be written back here and sent again.
+    // It cannot wait for the save, because `Finish` writes the workout first.
+    // shortcut: `Finish` in two tabs before either save commits can duplicate; lock across tabs
+    // if this is reported.
+    const follow = (event: StorageEvent) => {
+      if (event.key === 'elumia.live-workout') liveWorkoutStore.load(userId);
+    };
+    window.addEventListener('storage', follow);
+    return () => window.removeEventListener('storage', follow);
+  }, [userId]);
 
   return (
     // The dock has no background: this one shows in the space it reserves.

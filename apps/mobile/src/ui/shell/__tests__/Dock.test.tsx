@@ -241,6 +241,7 @@ describe('Dock', () => {
     [['(app)', 'workouts'], true],
     [['(app)', 'workouts', 'exercises'], true],
     [['(app)', 'workouts', 'new'], false],
+    [['(app)', 'workouts', 'live'], false],
     [['(app)', 'workouts', '[id]'], false],
     [['(app)', 'workouts', 'templates', '[id]', 'edit'], false],
     [['(app)', 'workouts', 'templates', '[id]', 'start'], false],
