@@ -1,6 +1,6 @@
 # ProjectElumia US-0005 Technical Design: Workout Templates
 
-> **Note (Partially Superseded):** Sections 4.1 and 4.5 describe the start of a template as a pre-filled logger. [US-0007](../../requirements/user-stories/US-0007-live-workout-session.md) replaces it: `templates/[id]/start` loads the template, then opens `workouts/live`, which keeps the workout when the user leaves the screen. Initial values, conversion rules, and API contracts are unchanged.
+> **Note (Partially Superseded):** Sections 4.1 and 4.5 describe the start of a template as a pre-filled logger. [US-0007](../../requirements/user-stories/US-0007-live-workout-session.md) replaces it: `templates/[id]/start` loads the template, then opens `workouts/live`, which keeps the workout when the user leaves the screen. Initial values, conversion rules, and API contracts are unchanged. The look and layout of the template screens, including `TemplateEditor.tsx`, are replaced by [US-0033](../../requirements/user-stories/US-0033-first-light-workouts.md). Data, validation, routes, and API contracts are unchanged.
 
 - **Author:** Alessandro Petrini
 - **Status:** Approved

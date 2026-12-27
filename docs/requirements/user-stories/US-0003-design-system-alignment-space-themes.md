@@ -1,5 +1,7 @@
 # US-0003: Elumia Design System Alignment & Space Theme Contract Evolution
 
+> **Note (Partially Superseded):** The Observatory palettes, fonts, components, and dock are replaced by First Light ([US-0029](US-0029-first-light-foundations.md) to [US-0036](US-0036-first-light-cleanup.md)). The ten theme IDs, their defaults, and the saved appearance are unchanged.
+
 - **ID:** `US-0003`
 - **Tracking Issue:** `#24`
 - **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0297`
 - **Tracking Issue:** `#433`
 - **Parent User Story:** `US-0036` (`#431`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~6 lines`
