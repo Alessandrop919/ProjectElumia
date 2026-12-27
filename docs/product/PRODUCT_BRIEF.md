@@ -286,7 +286,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0033: First Light Workouts](../requirements/user-stories/US-0033-first-light-workouts.md) (`In Review`)
   - [US-0034: First Light Profile and Integrations](../requirements/user-stories/US-0034-first-light-profile-integrations.md) (`In Review`)
   - [US-0035: First Light Access and Onboarding](../requirements/user-stories/US-0035-first-light-access-onboarding.md) (`In Review`)
-  - [US-0036: First Light Cleanup and Release to `main`](../requirements/user-stories/US-0036-first-light-cleanup.md) (`Ready`)
+  - [US-0036: First Light Cleanup and Release to `main`](../requirements/user-stories/US-0036-first-light-cleanup.md) (`In Review`)
   - [US-0037: Versioned Health Data Consent](../requirements/user-stories/US-0037-health-consent-versioning.md) (`In Review`)
 - **Design Documents:**
   - [Design System: First Light](../designs/DESIGN_SYSTEM.md) (`Approved`)
