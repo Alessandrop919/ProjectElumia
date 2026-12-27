@@ -3,7 +3,7 @@
 - **ID:** `TASK-0278`
 - **Tracking Issue:** `#408`
 - **Parent User Story:** `US-0008` (`#251`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0277`
 - **Size estimate:** `1 file / ~140 lines`
@@ -60,4 +60,4 @@ Add the trend rules as pure functions: from history entries to the measure, poin
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; round 1 `Should fix` on a missing boundary test resolved).
