@@ -9,15 +9,14 @@ import { GEOLOGICA, heroRole, MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tok
 
 import { clearCachedAppearance } from '../appearance-storage';
 import { DEFAULT_THEME_CONTEXT_VALUE, ThemeProvider, useTheme } from '../ThemeProvider';
-import { DARK_THEME_PALETTES, LIGHT_THEME_PALETTES, type SpaceThemeId } from '../tokens';
+import type { SpaceThemeId } from '../tokens';
 
 function Harness() {
-  const { colors, firstLight, previewAppearance } = useTheme();
+  const { firstLight, previewAppearance } = useTheme();
 
   return (
     <View>
       <Text testID="tokens">{JSON.stringify(firstLight)}</Text>
-      <Text testID="colors">{JSON.stringify(colors)}</Text>
       <Pressable
         testID="dark-kepler"
         onPress={() => previewAppearance({ themeMode: 'dark', darkTheme: 'kepler' })}
@@ -91,34 +90,30 @@ describe('First Light type roles and useTheme() tokens', () => {
     expect(MAX_CAPPED_FONT_SCALE).toBe(1.3);
   });
 
-  it('loads the four Geologica files and keeps the old fonts', async () => {
+  it('loads only the four Geologica files', async () => {
     (useFonts as jest.Mock).mockReturnValue([false, null]);
     await render(<RootLayout />);
 
     const fontMap = (useFonts as jest.Mock).mock.calls.at(-1)?.[0];
-    expect(Object.keys(fontMap)).toEqual(expect.arrayContaining(Object.values(GEOLOGICA)));
-    expect(Object.keys(fontMap)).toHaveLength(10);
+    expect(Object.keys(fontMap).sort()).toEqual(Object.values(GEOLOGICA).sort());
   });
 
   it('gives the default context the aphelion tokens', () => {
     expect(JSON.stringify(DEFAULT_THEME_CONTEXT_VALUE.firstLight)).toBe(expectedTokens('aphelion'));
   });
 
-  it('changes the new tokens on theme switch and leaves the old colors as they were', async () => {
+  it('changes the tokens on theme switch', async () => {
     await render(
       <ThemeProvider>
         <Harness />
       </ThemeProvider>,
     );
     expect(rendered('tokens')).toBe(expectedTokens('aphelion'));
-    expect(rendered('colors')).toBe(JSON.stringify(LIGHT_THEME_PALETTES.aphelion));
 
     await fireEvent.press(screen.getByTestId('dark-kepler'));
     expect(rendered('tokens')).toBe(expectedTokens('kepler'));
-    expect(rendered('colors')).toBe(JSON.stringify(DARK_THEME_PALETTES.kepler));
 
     await fireEvent.press(screen.getByTestId('light-lyra'));
     expect(rendered('tokens')).toBe(expectedTokens('lyra'));
-    expect(rendered('colors')).toBe(JSON.stringify(LIGHT_THEME_PALETTES.lyra));
   });
 });

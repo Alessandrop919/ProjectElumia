@@ -22,12 +22,12 @@ To prevent security debt, broken trust boundaries, and schema coupling as domain
 7. **Nutrition Core & Saved Meals (Planned — `US-0020`):** Introduce the Nutrition domain pillar in dedicated `app.*` tables (`ON DELETE CASCADE` to `auth.users(id)`), completely independent of the Samsung Health archive: daily calorie (`kcal`) and 3-macro (`Protein`, `Carbohydrates`, `Fat` in `g`) tracking against fixed manual daily targets, 4 standard meal slots (`Breakfast`, `Lunch`, `Dinner`, `Snacks`) with timezone-aware day navigation (`profiles.timezone`), Open Food Facts search and barcode lookup via FastAPI proxy/cache with immutable `100g` nutrition snapshots persisted in PostgreSQL (no pre-populated food catalog), RLS-isolated user custom foods, cross-platform barcode lookup (`expo-camera` scanner on iOS/Android; text search and manual `EAN`/`UPC` entry on Web), private reusable Saved Meals applied as independent editable copies, a new `Nutrition` section in the dock, and a Daily Macro/Calorie Summary card on `Home`.
 8. **Full Health Data Archive (Planned — `US-0019`):** Extend the export import to every health data category and per-session sample file, with resumable chunked import.
 9. **Health Connect Continuous Sync (Planned — `US-0018`):** Keep the archive current on Android by reading Samsung Health data from Android Health Connect.
-10. **Live Workout Session & Rest Timer (Planned — `US-0007`):** Add set check-off during training, measured workout duration, and a rest timer, on the existing workout API (Section 3.11).
-11. **Progress Trends (Planned — `US-0008`):** Add the trend of one exercise across several sessions, on the existing exercise history API (Section 3.12). Every other multi-session chart stays deferred.
+10. **Live Workout Session & Rest Timer (Delivered — `US-0007`):** Add set check-off during training, measured workout duration, and a rest timer, on the existing workout API (Section 3.11).
+11. **Progress Trends (Delivered — `US-0008`):** Add the trend of one exercise across several sessions, on the existing exercise history API (Section 3.12). Every other multi-session chart stays deferred.
 12. **Daily Habits & Streaks (Planned — `US-0006`):** Add timezone-aware daily habit check-ins, streaks, and a streak visualization. The place of `Habits` in the navigation is decided when this story is designed.
 13. **Personal Goals (Planned — `US-0009`) & Platform Hardening (Future):** Add Personal Goals (`Orbital Goal Rings`) linked to workouts and habits, alongside platform hardening (In-App Account Deletion `US-0010`, mandatory before the first public release; Custom Avatar Upload via Supabase Storage; OAuth/MFA; and CI/E2E automation).
 
-**First Light Redesign (In progress — `US-0029`):** Replace the Observatory look on every screen with the First Light design system, without changing features, routes, or API contracts. `US-0029` delivers the foundations; screens follow area by area.
+**First Light Redesign (Delivered — `US-0029`–`US-0036`):** Every screen uses the First Light design system in place of the Observatory look. `US-0029` delivered the foundations, `US-0030` to `US-0035` the screens, and `US-0036` removed what was left of the old look.
 
 **Workout Insights (Planned — `US-0024`, `US-0025`, `US-0026`, `US-0027`; not yet sequenced):** Add read-only insights computed from existing Elumia workout data: per-exercise history with an estimated one-rep max, weekly muscle group balance, a monthly training report, and filters and search in the `Workouts` history (Section 3.9).
 
@@ -49,7 +49,7 @@ No unapproved domain module, entity, or workflow outside the active approved sco
   - read-only insights into their own training: progress on each exercise, balance across muscle groups, monthly review, and fast retrieval of past sessions (planned: `US-0024`, `US-0025`, `US-0026`, `US-0027`);
   - a unified cross-domain weekly Observatory view combining workouts, nutrition adherence, and optional watch recovery signals into a transparent `0–100` Weekly Alignment Score with day-by-day drill-downs (planned: `US-0028`).
 
-## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005` / `US-0014`; planned `US-0007` / `US-0008` / `US-0020` / `US-0019` / `US-0018` / `US-0024`–`US-0028`)
+## 3. Current Approved Product Scope (`V1` / `V1.1` / `US-0003` / `US-0004` / `US-0005` / `US-0014` / `US-0007` / `US-0008`; planned `US-0020` / `US-0019` / `US-0018` / `US-0024`–`US-0028`)
 
 ### 3.1 Authentication and Session Lifecycle
 
@@ -161,7 +161,7 @@ A unified, deterministic cross-domain weekly synthesis computed on request in Fa
 - **`Home` placement & full `Weekly Briefing` screen:** Shows the weekly alignment on `Home` (Section 3.4) and opens the dedicated `Weekly Briefing` screen from there, with previous/next ISO week navigation (`← / →`), quick target editing (`weekly_workout_target`, `daily_step_target`), and day-level drill-downs into existing `Workouts` and `Nutrition` views.
 - **Schema & dependency gate:** Adding the two profile target columns (`weekly_workout_target`, `daily_step_target`) and any read-performance index on `app.health_records` requires explicit schema approval during technical design. No new package dependency is approved by this story.
 
-### 3.11 Live Workout Session & Rest Timer (Planned — `US-0007`)
+### 3.11 Live Workout Session & Rest Timer (Delivered — `US-0007`)
 
 - **Set check-off:** While training, the user marks each set as completed and can undo it. The session shows how many sets are done and which one is next.
 - **Measured duration:** The session starts when the user starts the workout. The elapsed time is measured from the start time, so it stays correct when the app goes to the background, and is saved in the existing `duration_seconds` field. The start time is saved as `performed_at`.
@@ -169,7 +169,7 @@ A unified, deterministic cross-domain weekly synthesis computed on request in Fa
 - **Active workout across screens:** A workout in progress stays reachable from every main screen until it is saved or discarded. Only one workout can be in progress at a time. It is stored only on the device and restored when the app reopens.
 - **No contract change:** The session is saved through the existing `POST /v1/workouts`. No endpoint, table, column, or dependency is added.
 
-### 3.12 Exercise Trend (Planned — `US-0008`, limited scope)
+### 3.12 Exercise Trend (Delivered — `US-0008`, limited scope)
 
 - **One exercise across sessions:** A chart shows the best set of one exercise in its latest 8 sessions, oldest to newest. It draws one measure, the one most of those sessions have (weight or repetitions, distance or duration), says how many sessions are left out, and marks the drawn sessions that set a personal record by the `US-0004` rule.
 - **Placement:** The trend is on the Exercise Insights page (`US-0024`) and on `Home`, for the exercise found in the most of the latest 20 sessions.
@@ -253,7 +253,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
 - `US-0005` Workout Templates ([US-0005](../requirements/user-stories/US-0005-workout-templates.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks.
 - Planned `US-0020` Nutrition Core & Saved Meals ([US-0020](../requirements/user-stories/US-0020-nutrition-core.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI (including Open Food Facts proxy/cache contract tests), `@elumia/api-client`, and mobile checks.
 - The health data stories `US-0014`, `US-0019`, and `US-0018` each satisfy their acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks.
-- Planned `US-0007` and `US-0008` each satisfy their acceptance criteria in the mobile checks, with no change to the OpenAPI contract or the database schema.
+- `US-0007` and `US-0008` each satisfy their acceptance criteria in the mobile checks, with no change to the OpenAPI contract or the database schema.
 - `US-0029` First Light foundations ([US-0029](../requirements/user-stories/US-0029-first-light-foundations.md)) satisfies its acceptance criteria in the mobile checks, including contrast on all ten themes, with no change to features, routes, or API contracts.
 - The planned workout insights stories `US-0024`, `US-0025`, `US-0026`, and `US-0027` each satisfy their acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks, without changing existing Weekly Workout Summary, personal record, or history behavior.
 - Planned `US-0028` Weekly Observatory Briefing ([US-0028](../requirements/user-stories/US-0028-weekly-observatory-briefing.md)) satisfies its acceptance criteria across PostgreSQL RLS integration, FastAPI, `@elumia/api-client`, and mobile checks, preserving `US-0004` Weekly Workout Summary / PR behavior and `US-0020` Nutrition diary behavior while gracefully handling missing watch or nutrition data.
@@ -283,9 +283,11 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0030: First Light Home](../requirements/user-stories/US-0030-first-light-home.md) (`Ready`)
   - [US-0031: First Light Weekly Briefing](../requirements/user-stories/US-0031-first-light-weekly-briefing.md) (`Ready`)
   - [US-0032: First Light Nutrition](../requirements/user-stories/US-0032-first-light-nutrition.md) (`Ready`)
-  - [US-0033: First Light Workouts](../requirements/user-stories/US-0033-first-light-workouts.md) (`Ready`)
-  - [US-0034: First Light Profile and Integrations](../requirements/user-stories/US-0034-first-light-profile-integrations.md) (`Ready`)
-  - [US-0035: First Light Access and Onboarding](../requirements/user-stories/US-0035-first-light-access-onboarding.md) (`Ready`)
+  - [US-0033: First Light Workouts](../requirements/user-stories/US-0033-first-light-workouts.md) (`In Review`)
+  - [US-0034: First Light Profile and Integrations](../requirements/user-stories/US-0034-first-light-profile-integrations.md) (`In Review`)
+  - [US-0035: First Light Access and Onboarding](../requirements/user-stories/US-0035-first-light-access-onboarding.md) (`In Review`)
+  - [US-0036: First Light Cleanup and Release to `main`](../requirements/user-stories/US-0036-first-light-cleanup.md) (`In Review`)
+  - [US-0037: Versioned Health Data Consent](../requirements/user-stories/US-0037-health-consent-versioning.md) (`In Review`)
 - **Design Documents:**
   - [Design System: First Light](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

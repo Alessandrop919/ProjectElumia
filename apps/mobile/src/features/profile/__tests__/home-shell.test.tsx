@@ -33,11 +33,11 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
 import { startLiveWorkout } from '@/features/workouts/live-workout';
 import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { supabase } from '@/lib/supabase';
 import { Dock } from '@/ui/shell/Dock';
+import { PALETTES } from '@/ui/tokens';
 
 jest.mock('expo-router/js-tabs', () => ({
   Tabs: Object.assign(
@@ -468,7 +468,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
     it('registers the 4 approved tabs and renders the dock over the screen background', async () => {
       expect(unstable_settings).toEqual({ initialRouteName: 'home' });
       writeCachedAppearance({ themeMode: 'dark', darkTheme: 'kepler', lightTheme: 'aurora' });
-      const palette = DARK_THEME_PALETTES.kepler;
+      const palette = PALETTES.kepler;
       mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
       mockSignedIn();
       setWidth(390);
@@ -480,13 +480,13 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
 
       expect(StyleSheet.flatten(screen.getByTestId('app-tabs-container').props.style)).toMatchObject(
-        { backgroundColor: palette.void },
+        { backgroundColor: palette.sky },
       );
 
       const tabsProps = (Tabs as unknown as jest.Mock).mock.lastCall![0] as TabsMockProps;
       expect('initialRouteName' in tabsProps).toBe(false);
       expect(tabsProps.screenOptions.headerShown).toBe(false);
-      expect(tabsProps.screenOptions.sceneStyle).toEqual({ backgroundColor: palette.void });
+      expect(tabsProps.screenOptions.sceneStyle).toEqual({ backgroundColor: palette.sky });
 
       const screens = (Tabs.Screen as unknown as jest.Mock).mock.calls
         .slice(0, 4)

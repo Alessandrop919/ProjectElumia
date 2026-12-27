@@ -30,13 +30,12 @@ EAS is unconfigured (`eas.json` absent); never create `eas.json` or invoke `eas-
 
 ## Design System & Visual Identity
 
-Follow [DESIGN_SYSTEM.md](../../docs/designs/DESIGN_SYSTEM.md) (First Light), migrating screen by screen (Section 12):
+Follow [DESIGN_SYSTEM.md](../../docs/designs/DESIGN_SYSTEM.md) (First Light):
 - 10 Space Themes (**5 Dark**, default `umbra`; **5 Light**, default `aphelion`).
-- **New code** lives in `src/ui/{tokens,primitives,celestial,shell}`: colors from `useTheme().firstLight`, type roles from `src/ui/tokens/typography.ts` (`Geologica`, `tabular-nums`). No literal colors in components.
-- **Unmigrated screens** keep `src/components`, `src/features/theme/tokens.ts` (`useTheme().colors`, `brandAmber` accent), `IBM Plex Sans` + `JetBrains Mono`. Leave old components and tokens unchanged until the last screen using them has moved.
-- New screens never use the old system, and old screens never mix the two.
+- Shared UI lives in `src/ui/{tokens,primitives,celestial,shell}`: reuse it before adding a component. Colors come from `useTheme().firstLight`, type roles from `src/ui/tokens/typography.ts` (`Geologica`, `tabular-nums`).
+- `src/features/theme/tokens.ts` holds theme IDs, names, modes, and defaults only: never colors, fonts, or type styles.
 - Routes, `testID` values, and API contracts do not change because of the design system.
-- Zero ad-hoc hex colors, color-named themes, or unapproved themes/features outside [PRODUCT_BRIEF.md](../../docs/product/PRODUCT_BRIEF.md) and `DESIGN_SYSTEM.md`.
+- Zero literal colors in components, color-named themes, or unapproved themes/features outside [PRODUCT_BRIEF.md](../../docs/product/PRODUCT_BRIEF.md) and `DESIGN_SYSTEM.md`.
 
 ## Rules
 

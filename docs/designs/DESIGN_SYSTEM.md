@@ -3,7 +3,7 @@
 - **Status:** Approved
 - **Scope:** Visual identity, tokens, typography, motion, components, and drawings for `apps/mobile/` (iOS, Android, Web).
 - **Precedence:** Canonical visual reference for all frontend work. Any deviation needs explicit human approval.
-- **Replaces:** the Observatory design system. Its text is in Git at commit `333d91e`. Section 12 states what stays valid during the migration.
+- **Replaces:** the Observatory design system. Its text is in Git at commit `333d91e`.
 
 ---
 
@@ -251,7 +251,7 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 - Pill `68` high, up to `440` wide, above the safe area. A short light on the top edge moves to the active section.
 - The center action opens a sheet to log food or start a workout. Food opens on the meal that fits the hour in `profiles.timezone`: breakfast `05–10`, lunch `11–15`, dinner `18–22`, snacks at any other hour. The user can change it. The food view offers search, barcode scan, one-tap Saved Meals, and copying yesterday's same meal when present.
 - From `960px` the dock is a vertical bar on the left, and the light runs along its left edge.
-- **Reserved space:** the dock never covers content. It reserves its height at the bottom, or its width on the left from `960px`, on every screen, including those not yet migrated. The reserved area shows the screen background.
+- **Reserved space:** the dock never covers content. It reserves its height at the bottom, or its width on the left from `960px`, on every screen. The reserved area shows the screen background.
 - Where the dock is hidden today, it stays hidden.
 - `Habits` (`US-0006`) is not part of this layout. Its place is decided when that story is designed.
 
@@ -283,15 +283,14 @@ A four-point star in `ink`. The wordmark `Elumia` is set in Geologica Medium.
 | :--- | :--- | :--- |
 | Variable weight `380` for body text | Static `400` | Static files render the same on every platform |
 | Translucent dock with blur | Opaque `raised` | Text stays readable over any content, with no blur filter |
-| Dock floats over content | Dock reserves its space | Screens not yet migrated would be covered |
+| Dock floats over content | Dock reserves its space | The dock would cover content at the end of a screen |
 | Moons without an outline | `moonOutline` | Some moons fell below `3:1` over the planet |
 | Light error text `#9C1D35` | `#8C1830` | The original reached only `4.48:1` on the Aphelion zenith |
 
 ---
 
-## 12. Code and Migration
+## 12. Code
 
-- New code lives in `src/ui/tokens`, `src/ui/primitives`, `src/ui/celestial`, and `src/ui/shell`. No component contains a literal color.
-- Old components in `src/components` and the old tokens in `src/features/theme/tokens.ts` stay unchanged until the last screen that uses them has moved. New screens never use them, and old screens never mix the two systems.
-- Old tokens, IBM Plex Sans, and JetBrains Mono are removed after the last screen has moved.
+- The design system lives in `src/ui/tokens`, `src/ui/primitives`, `src/ui/celestial`, and `src/ui/shell`. Screens and their sections use it and add no colors, fonts, or type styles of their own. No component contains a literal color.
+- `src/features/theme` holds the theme IDs, names, and references of Section 2, the saved appearance, and `useTheme()`.
 - Routes, `testID` values, and API contracts do not change because of this design system.
