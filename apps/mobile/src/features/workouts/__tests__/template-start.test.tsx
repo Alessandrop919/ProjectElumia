@@ -5,16 +5,19 @@ import type {
 } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
-import type { ReactElement } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import { type ReactElement, useEffect } from 'react';
 import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import LiveWorkoutScreen from '@/app/(app)/workouts/live';
 import NewWorkoutScreen from '@/app/(app)/workouts/new';
 import StartTemplateScreen from '@/app/(app)/workouts/templates/[id]/start';
 import TemplateDetailScreen from '@/app/(app)/workouts/templates/[id]/index';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { startLiveWorkout } from '@/features/workouts/live-workout';
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { TemplatesSection } from '@/features/workouts/TemplatesSection';
 import { supabase } from '@/lib/supabase';
 import { Dock } from '@/ui/shell/Dock';
@@ -118,7 +121,7 @@ function makeJsonResponse(status: number, body?: unknown): Response {
   } as unknown as Response;
 }
 
-describe('Start a template in the pre-filled logger', () => {
+describe('Start a template as a live workout', () => {
   const originalFetch = globalThis.fetch;
   let unitSystem: 'metric' | 'imperial';
   let templateResponses: Response[];
@@ -128,6 +131,10 @@ describe('Start a template in the pre-filled logger', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    liveWorkoutStore.clear();
+    (useFocusEffect as jest.Mock).mockImplementation((effect: () => void) =>
+      useEffect(effect, [effect]),
+    );
     unitSystem = 'metric';
     templateResponses = [];
     writes = [];
@@ -229,13 +236,53 @@ describe('Start a template in the pre-filled logger', () => {
       ([request]) => (request as Request).method !== 'GET',
     );
 
+  const LIVE = '/(app)/workouts/live';
+  const USER = MOCK_SESSION.user.id;
+  const stored = () => liveWorkoutStore.load(USER);
+  const templateReads = () =>
+    (globalThis.fetch as jest.Mock).mock.calls.filter(
+      ([request]) => new URL((request as Request).url).pathname === '/v1/workout-templates/tpl-1',
+    );
+  const otherWorkout = () => startLiveWorkout({ unitSystem: 'metric' }, 1000);
+
+  const tree = (element: ReactElement) => (
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <ThemeProvider>
+        <AuthProvider>{element}</AuthProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+
+  /** Starts from the route, then shows the live workout it moved to. */
   async function startTemplate() {
-    await renderScreen(<StartTemplateScreen />, 'workout-title-input');
+    const start = await render(tree(<StartTemplateScreen />));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(LIVE));
+    await start.unmount();
+    await renderScreen(<LiveWorkoutScreen />, 'workout-title-input');
   }
 
-  it('pre-fills the title, hints the repetition targets, and writes nothing until saved', async () => {
+  /** Completes every set of the five-set template, filling the repetitions it leaves open. */
+  async function completeAll() {
+    await type('block-0-set-0-reps', '8');
+    await type('block-0-set-1-reps', '5');
+    await type('block-0-set-2-reps', '5');
+    await type('block-1-set-0-reps', '10');
+    for (const id of ['0-set-0', '0-set-1', '0-set-2', '1-set-0', '2-set-0']) {
+      await press(`block-${id}-check`);
+    }
+  }
+
+  it('starts when the template has loaded, at that time, and writes nothing', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 27, 10, 0));
     await startTemplate();
 
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(stored()).toMatchObject({
+      templateId: 'tpl-1',
+      startedAt: Date.UTC(2026, 11, 27, 10, 0),
+      unitSystem: 'metric',
+    });
+    expect(screen.getByTestId('live-workout-elapsed')).toHaveTextContent('00:00');
     expect(value('workout-title-input')).toBe('Push Day');
     expect(nonGetCalls()).toHaveLength(0);
 
@@ -247,16 +294,66 @@ describe('Start a template in the pre-filled logger', () => {
     expect(value('block-0-set-0-weight')).toBe('100');
     expect(value('block-2-set-0-duration')).toBe('25:00');
 
-    // Untouched: leaving needs no confirmation.
-    expect(hardwareBack?.()).toBe(false);
-    await press('new-workout-back-button');
+    // Nothing is lost by leaving, so there is nothing to confirm.
+    await press('live-workout-back-button');
     expect(router.back).toHaveBeenCalled();
-    expect(screen.queryByTestId('workout-discard-changes-confirm')).toBeNull();
+    expect(screen.queryByTestId('live-workout-discard-confirm')).toBeNull();
   });
 
-  it('asks before discarding once the form was edited', async () => {
-    await startTemplate();
-    await type('block-0-set-0-reps', '8');
+  it('returns to the workout in progress without loading the template', async () => {
+    liveWorkoutStore.start(USER, otherWorkout());
+
+    await render(tree(<StartTemplateScreen />));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(LIVE));
+    await act(async () => {});
+
+    expect(templateReads()).toHaveLength(0);
+    expect(stored()).toMatchObject({ templateId: null, startedAt: 1000 });
+  });
+
+  it('keeps a workout that was started while the template was loading', async () => {
+    let finish: (response: Response) => void = () => {};
+    templateResponses = [new Promise<Response>((resolve) => (finish = resolve)) as never];
+    await render(tree(<StartTemplateScreen />));
+    await waitFor(() => expect(templateReads()).toHaveLength(1));
+
+    await act(async () => {
+      liveWorkoutStore.start(USER, otherWorkout());
+      finish(makeJsonResponse(200, makeTemplate()));
+    });
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(LIVE));
+    expect(stored()).toMatchObject({ templateId: null, startedAt: 1000 });
+  });
+
+  it('replaces nothing when the template loads after the screen lost focus', async () => {
+    let focused = true;
+    let effect: () => void = () => {};
+    (useFocusEffect as jest.Mock).mockImplementation((next: () => void) => {
+      effect = () => void next();
+      useEffect(() => {
+        if (focused) next();
+      }, [next]);
+    });
+    let finish: (response: Response) => void = () => {};
+    templateResponses = [new Promise<Response>((resolve) => (finish = resolve)) as never];
+    await render(tree(<StartTemplateScreen />));
+    await waitFor(() => expect(templateReads()).toHaveLength(1));
+
+    focused = false;
+    await act(async () => finish(makeJsonResponse(200, makeTemplate())));
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(stored()).toBeNull();
+
+    await act(async () => effect());
+    expect(router.replace).toHaveBeenCalledWith(LIVE);
+    expect(stored()).toMatchObject({ templateId: 'tpl-1' });
+  });
+
+  it('still asks before + Log Workout discards an edited form', async () => {
+    await renderScreen(<NewWorkoutScreen />, 'workout-title-input');
+    expect(hardwareBack?.()).toBe(false);
+    await type('workout-title-input', 'Legs');
 
     let handled: boolean | undefined;
     await act(async () => {
@@ -266,14 +363,17 @@ describe('Start a template in the pre-filled logger', () => {
     expect(router.back).not.toHaveBeenCalled();
   });
 
-  it('blocks saving with an empty repetition or duration', async () => {
+  it('keeps a set open while its repetitions or duration are empty', async () => {
     await startTemplate();
     await type('block-2-set-0-duration', '');
 
-    await press('workout-save-button');
+    await press('block-0-set-0-check');
+    await press('block-2-set-0-check');
 
     expect(screen.getByTestId('block-0-set-0-error')).toBeTruthy();
     expect(screen.getByTestId('block-2-set-0-error')).toBeTruthy();
+    expect(stored()?.completedSetIds).toEqual([]);
+    expect(screen.getByTestId('live-workout-finish-button')).toBeDisabled();
     expect(writes).toHaveLength(0);
   });
 
@@ -281,14 +381,11 @@ describe('Start a template in the pre-filled logger', () => {
     unitSystem = 'imperial';
     await startTemplate();
     // 100 kg is shown as 220.5 lb, which would convert back to 100.02 kg.
-    await waitFor(() => expect(value('block-0-set-0-weight')).toBe('220.5'));
+    expect(value('block-0-set-0-weight')).toBe('220.5');
     expect(value('block-2-set-0-distance')).toBe('3.18');
 
-    await type('block-0-set-0-reps', '8');
-    await type('block-0-set-1-reps', '5');
-    await type('block-0-set-2-reps', '5');
-    await type('block-1-set-0-reps', '10');
-    await press('workout-save-button');
+    await completeAll();
+    await press('live-workout-finish-button');
 
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith('/(app)/workouts/sess-new?saved=1'),
@@ -313,7 +410,7 @@ describe('Start a template in the pre-filled logger', () => {
   it('keeps the original kg and the hint on a set cloned from an untouched suggestion', async () => {
     unitSystem = 'imperial';
     await startTemplate();
-    await waitFor(() => expect(value('block-0-set-0-weight')).toBe('220.5'));
+    expect(value('block-0-set-0-weight')).toBe('220.5');
 
     // Leave the 100 kg row as the last one, so that + Add Set clones it.
     await press('block-0-set-2-remove');
@@ -324,12 +421,12 @@ describe('Start a template in the pre-filled logger', () => {
 
     await type('block-0-set-0-reps', '8');
     await type('block-0-set-1-reps', '8');
-    await type('block-1-set-0-reps', '10');
-    await press('workout-save-button');
+    await press('block-0-set-0-check');
+    await press('block-0-set-1-check');
+    await press('live-workout-finish-button');
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    const bench = writes[0].body.sets.filter((set) => set.exercise_id === 'ex-bench');
-    expect(bench).toEqual([
+    expect(writes[0].body.sets).toEqual([
       expect.objectContaining({ set_number: 1, weight_kg: 100 }),
       expect.objectContaining({ set_number: 2, weight_kg: 100 }),
     ]);
@@ -358,16 +455,13 @@ describe('Start a template in the pre-filled logger', () => {
     await press('exercise-picker-item-ex-curl');
     expect(screen.getByTestId('block-3-set-0-weight-warning')).toBeTruthy();
 
-    await type('block-0-set-0-reps', '8');
     await type('block-0-set-1-reps', '5');
-    await type('block-0-set-2-reps', '5');
-    await type('block-1-set-0-reps', '10');
-    await type('block-3-set-0-reps', '12');
-    await press('workout-save-button');
+    await press('block-0-set-1-check');
+    await press('live-workout-finish-button');
     await waitFor(() => expect(writes).toHaveLength(1));
   });
 
-  it('shows retry and not-found states, then opens the logger', async () => {
+  it('shows retry and not-found states, then starts the workout', async () => {
     templateResponses = [
       makeJsonResponse(500, { error: { code: 'internal', message: 'Boom.' } }),
     ];
@@ -376,7 +470,8 @@ describe('Start a template in the pre-filled logger', () => {
     await act(async () => {
       fireEvent.press(screen.getByTestId('template-start-load-error-retry'));
     });
-    await waitFor(() => expect(screen.getByTestId('workout-title-input')).toBeTruthy());
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(LIVE));
+    expect(stored()).toMatchObject({ templateId: 'tpl-1' });
   });
 
   it('shows not-found for a missing template', async () => {
@@ -384,7 +479,8 @@ describe('Start a template in the pre-filled logger', () => {
       makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found.' } }),
     ];
     await renderScreen(<StartTemplateScreen />, 'template-start-not-found');
-    expect(screen.queryByTestId('workout-title-input')).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+    expect(stored()).toBeNull();
   });
 
   it('keeps + Log Workout empty', async () => {

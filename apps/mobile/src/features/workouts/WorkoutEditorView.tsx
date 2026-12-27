@@ -4,7 +4,6 @@ import type {
   ExerciseResponse,
   WorkoutSessionCreateRequest,
   WorkoutSessionDetailResponse,
-  WorkoutTemplateDetailResponse,
 } from '@elumia/api-client';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
@@ -39,7 +38,6 @@ import {
   formatLocalDatePart,
   formatLocalTimePart,
   hydrateBlocksFromSession,
-  hydrateBlocksFromTemplate,
   MAX_TITLE_LENGTH,
   moveBlock,
   removeSet,
@@ -56,10 +54,8 @@ export interface WorkoutEditorViewProps {
   /** Heading of the screen. */
   title: string;
   unitSystem: UnitSystem;
-  /** Seeds the form once, as `template` does: give the view a `key` to load another. */
+  /** Seeds the form once: give the view a `key` to load another. */
   initialSession?: WorkoutSessionDetailResponse;
-  /** For a new workout only: pre-fills the rows and records the template as its origin. */
-  template?: WorkoutTemplateDetailResponse;
   /** Locks the form and Back while a save runs. */
   submitting?: boolean;
   /** Why the last save failed. */
@@ -86,7 +82,6 @@ export function WorkoutEditorView({
   title: heading,
   unitSystem,
   initialSession,
-  template,
   submitting = false,
   bannerError,
   onDismissBannerError,
@@ -103,7 +98,7 @@ export function WorkoutEditorView({
   const { palette, spectrum } = useTheme().firstLight;
   const { fontScale } = useWindowDimensions();
 
-  const [title, setTitle] = useState(() => initialSession?.title ?? template?.name ?? '');
+  const [title, setTitle] = useState(() => initialSession?.title ?? '');
   const [dateInput, setDateInput] = useState(() =>
     formatLocalDatePart(resolveInitialDate(initialSession?.performed_at)),
   );
@@ -117,9 +112,7 @@ export function WorkoutEditorView({
   const [notes, setNotes] = useState(() => initialSession?.notes ?? '');
   const [metadataExpanded, setMetadataExpanded] = useState(false);
   const [blocks, setBlocks] = useState<EditableExerciseBlock[]>(() =>
-    template
-      ? hydrateBlocksFromTemplate(template, unitSystem)
-      : hydrateBlocksFromSession(initialSession, unitSystem),
+    hydrateBlocksFromSession(initialSession, unitSystem),
   );
   const [pickerVisible, setPickerVisible] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<EditableExerciseBlock | null>(null);
@@ -212,7 +205,6 @@ export function WorkoutEditorView({
     const result = validateWorkout(
       { title, dateInput, timeInput, performedAtTouched, durationMinutesInput, notes, blocks },
       unitSystem,
-      template?.id,
     );
     setTitleError(result.titleError);
     setDateTimeError(result.dateTimeError);
@@ -423,7 +415,6 @@ export function WorkoutEditorView({
                 unitSystem={unitSystem}
                 disabled={submitting}
                 setErrors={setErrors}
-                warnMissingWeight={Boolean(template)}
                 onMove={(direction) => setBlocks((prev) => moveBlock(prev, index, direction))}
                 onRemove={() => requestRemoveBlock(block)}
                 onToggleRpe={() =>

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0273`
 - **Tracking Issue:** `#401`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0269, TASK-0272`
 - **Size estimate:** `4 files / ~230 lines`
@@ -52,4 +52,4 @@ Add the route `workouts/live`: load the workout when the app opens, save, retry,
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 2; one `Should fix` resolved).

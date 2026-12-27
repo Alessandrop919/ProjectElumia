@@ -3,7 +3,7 @@
 - **ID:** `TASK-0274`
 - **Tracking Issue:** `#402`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0273`
 - **Size estimate:** `5 files / ~170 lines`
@@ -50,4 +50,6 @@ Start from a template and from the quick log, return to the workout in progress,
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (one `Should fix` resolved: the deleted test is recorded below).
+
+Deleted test case: `WorkoutEditorView.test.tsx` "starts from a template, warns about a missing weight, and records the origin". `WorkoutEditorView` no longer has a `template` prop; the title, the missing-weight warning, and `template_id` are tested on the live workout in `template-start.test.tsx`.

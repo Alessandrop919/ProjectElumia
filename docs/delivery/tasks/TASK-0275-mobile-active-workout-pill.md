@@ -3,7 +3,7 @@
 - **ID:** `TASK-0275`
 - **Tracking Issue:** `#403`
 - **Parent User Story:** `US-0007` (`#250`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0273`
 - **Size estimate:** `5 files / ~180 lines`
@@ -51,4 +51,4 @@ Mount the pill above the dock, or under the content from `960px`, show toasts ab
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no blocking findings).

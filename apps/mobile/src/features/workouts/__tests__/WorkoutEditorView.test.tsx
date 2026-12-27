@@ -2,7 +2,6 @@ import type {
   ExerciseResponse,
   WorkoutSessionCreateRequest,
   WorkoutSessionDetailResponse,
-  WorkoutTemplateDetailResponse,
 } from '@elumia/api-client';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
@@ -16,32 +15,6 @@ jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
-
-const targets = {
-  target_reps_min: 8,
-  target_reps_max: 8,
-  target_duration_seconds: null,
-  target_distance_km: null,
-  suggested_weight_kg: 60,
-};
-
-const template = (setCount = 1, weight: number | null = 60): WorkoutTemplateDetailResponse => ({
-  id: 'tpl',
-  name: 'Push day',
-  created_at: '2026-12-25T08:00:00Z',
-  updated_at: '2026-12-25T08:00:00Z',
-  exercises: [
-    {
-      exercise_id: 'bench',
-      exercise_slug: null,
-      exercise_name: 'Bench press',
-      modality: 'strength',
-      muscle_group: 'chest',
-      equipment: 'barbell',
-      sets: Array.from({ length: setCount }, () => ({ ...targets, suggested_weight_kg: weight })),
-    },
-  ],
-});
 
 const savedSet = (
   values: Partial<WorkoutSessionDetailResponse['sets'][number]>,
@@ -62,6 +35,17 @@ const savedSet = (
   rpe: null,
   is_pr: false,
   ...values,
+});
+
+/** A plain session of one exercise, for the cases that only need filled rows. */
+const strengthSession = (setCount = 1): WorkoutSessionDetailResponse => ({
+  ...session,
+  title: 'Push day',
+  duration_seconds: null,
+  notes: null,
+  sets: Array.from({ length: setCount }, (_, index) =>
+    savedSet({ id: `set-${index}`, set_number: index + 1, weight_kg: 60 }),
+  ),
 });
 
 /** Stored values that their rounded inputs would not give back. */
@@ -134,9 +118,6 @@ const type = (testID: string, text: string) =>
   fireEvent.changeText(screen.getByTestId(testID), text);
 const value = (testID: string) => screen.getByTestId(testID).props.value;
 
-/** Fills the reps a template leaves to be logged. */
-const logReps = () => type('block-0-set-0-reps', '8');
-
 const originalWindow = ReactNative.Dimensions.get('window');
 
 describe('WorkoutEditorView', () => {
@@ -188,23 +169,13 @@ describe('WorkoutEditorView', () => {
     });
   });
 
-  it('starts from a template, warns about a missing weight, and records the origin', async () => {
-    await render(view({ template: template(1, null) }));
-    expect(value('workout-title-input')).toBe('Push day');
-    expect(screen.getByTestId('block-0-set-0-weight-warning')).toBeTruthy();
-    await logReps();
-    await press('workout-save-button');
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ template_id: 'tpl' }));
-  });
-
   it.each([
     ['120 characters', 'N'.repeat(120), null],
     ['121 characters', 'N'.repeat(121), 'Title must be 120 characters or fewer.'],
     ['spaces only', ' ', 'Enter a workout title.'],
   ])('checks a title of %s', async (_label, title, error) => {
-    await render(view({ template: template() }));
+    await render(view({ initialSession: strengthSession() }));
     expect(screen.getByTestId('workout-title-input')).toHaveProp('maxLength', 120);
-    await logReps();
     await type('workout-title-input', title);
     await press('workout-save-button');
     if (error) {
@@ -223,8 +194,7 @@ describe('WorkoutEditorView', () => {
     ['1441 minutes', 'workout-duration-input', '1441', 'workout-duration-input-error'],
     ['-1 minutes', 'workout-duration-input', '-1', 'workout-duration-input-error'],
   ])('checks %s and opens the fields on an error', async (_label, field, text, errorId) => {
-    await render(view({ template: template() }));
-    await logReps();
+    await render(view({ initialSession: strengthSession() }));
     await press('workout-metadata-accordion-toggle');
     expect(screen.getByTestId('workout-notes-input')).toHaveProp('maxLength', 2000);
     await type(field, text);
@@ -247,8 +217,7 @@ describe('WorkoutEditorView', () => {
   ])('checks a time %i minutes in the future', async (minutes, valid) => {
     const at = new Date(2026, 5, 15, 12, 0);
     jest.spyOn(Date, 'now').mockReturnValue(at.getTime());
-    await render(view({ template: template() }));
-    await logReps();
+    await render(view({ initialSession: strengthSession() }));
     await press('workout-metadata-accordion-toggle');
     await type('workout-date-input', '2026-06-15');
     await type('workout-time-input', `12:0${minutes}`);
@@ -258,10 +227,7 @@ describe('WorkoutEditorView', () => {
   });
 
   it('accepts 200 sets and rejects 201', async () => {
-    await render(view({ template: template(199) }));
-    for (let index = 0; index < 199; index += 1) {
-      await type(`block-0-set-${index}-reps`, '8');
-    }
+    await render(view({ initialSession: strengthSession(199) }));
     await press('block-0-add-set');
     await press('workout-save-button');
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -322,7 +288,7 @@ describe('WorkoutEditorView', () => {
   });
 
   it('copies the last set into a new one and reports unsaved changes', async () => {
-    await render(view({ template: template() }));
+    await render(view({ initialSession: strengthSession() }));
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     await press('block-0-add-set');
     expect(value('block-0-set-1-weight')).toBe('60');
@@ -334,7 +300,7 @@ describe('WorkoutEditorView', () => {
   });
 
   it('removes an exercise with values only after confirmation, an empty one at once', async () => {
-    await render(view({ template: template() }));
+    await render(view({ initialSession: strengthSession() }));
     await press('block-0-remove');
     expect(
       screen.getByText('Bench press and its sets will be removed from this workout.'),
@@ -375,8 +341,7 @@ describe('WorkoutEditorView', () => {
     onSubmit.mockImplementationOnce(
       () => new Promise<void>((resolve) => (finish = () => resolve())),
     );
-    await render(view({ template: template() }));
-    await logReps();
+    await render(view({ initialSession: strengthSession() }));
     await press('workout-save-button');
     await press('workout-save-button');
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -384,7 +349,7 @@ describe('WorkoutEditorView', () => {
   });
 
   it('locks the form while saving, and Back alone on request', async () => {
-    const { rerender } = await render(view({ template: template(), submitting: true }));
+    const { rerender } = await render(view({ initialSession: strengthSession(), submitting: true }));
     for (const id of [
       'workout-editor-back-button',
       'workout-add-exercise-button',
@@ -395,7 +360,7 @@ describe('WorkoutEditorView', () => {
     }
     expect(screen.getByTestId('workout-title-input')).toHaveProp('editable', false);
 
-    await rerender(view({ template: template(), backDisabled: true }));
+    await rerender(view({ initialSession: strengthSession(), backDisabled: true }));
     expect(screen.getByTestId('workout-editor-back-button')).toBeDisabled();
     expect(screen.getByTestId('workout-save-button')).toBeEnabled();
   });

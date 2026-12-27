@@ -1,11 +1,13 @@
 import type { WorkoutTemplateDetailResponse } from '@elumia/api-client';
 import { getWorkoutTemplate } from '@elumia/api-client';
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { WorkoutLogger } from '@/features/workouts/WorkoutLogger';
+import { startLiveWorkout } from '@/features/workouts/live-workout';
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
 import { EmptyState } from '@/ui/primitives/EmptyState';
@@ -21,6 +23,10 @@ const LOAD_ERROR = 'Unable to load template. Check your connection and try again
 export default function StartTemplateScreen() {
   const router = useRouter();
   const { palette } = useTheme().firstLight;
+  const { me, session } = useAuth();
+  const userId = session?.user.id;
+  // Not known until `me` has loaded; the workout keeps the unit it starts with.
+  const unitSystem = me ? (me.profile?.unit_system ?? 'metric') : undefined;
   const params = useLocalSearchParams<{ id: string }>();
   const templateId = (Array.isArray(params.id) ? params.id[0] : params.id) ?? '';
 
@@ -29,6 +35,7 @@ export default function StartTemplateScreen() {
   const [notFound, setNotFound] = useState(false);
   // Only the newest request may write state (retry).
   const requestRef = useRef(0);
+  const leftRef = useRef(false);
 
   const load = useCallback(async () => {
     const request = ++requestRef.current;
@@ -58,16 +65,26 @@ export default function StartTemplateScreen() {
   }, [templateId]);
 
   useEffect(() => {
+    // With a workout in progress the template is not needed.
+    if (!userId || liveWorkoutStore.load(userId)) return;
     void Promise.resolve().then(load);
     return () => {
       requestRef.current += 1;
     };
-  }, [load]);
+  }, [load, userId]);
 
-  // The editor builds its rows once: it is mounted only after the template has loaded.
-  if (template) {
-    return <WorkoutLogger template={template} />;
-  }
+  // Only while focused: a late load must not replace a screen the user has moved to.
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId || leftRef.current) return;
+      if (!liveWorkoutStore.load(userId)) {
+        if (!template || !unitSystem) return;
+        liveWorkoutStore.start(userId, startLiveWorkout({ unitSystem, template }, Date.now()));
+      }
+      leftRef.current = true;
+      router.replace('/(app)/workouts/live' as Href);
+    }, [router, template, unitSystem, userId]),
+  );
 
   const leave = () => {
     if (router.canGoBack()) {

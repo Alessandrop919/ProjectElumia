@@ -29,6 +29,8 @@ export function openHistory(
     above.every(
       (route) =>
         route.name === 'exercises' ||
+        // The workout in progress is in its store, so popping the screen loses nothing.
+        route.name === 'live' ||
         route.name === 'insights/[exerciseId]' ||
         route.name === 'templates/[id]/index' ||
         (route.name === '[id]' && !isDraft(route.params)),

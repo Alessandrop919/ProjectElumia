@@ -31,6 +31,8 @@ import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 import { clearCachedAppearance, writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES } from '@/features/theme/tokens';
+import { startLiveWorkout } from '@/features/workouts/live-workout';
+import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
 import { supabase } from '@/lib/supabase';
 import { Dock } from '@/ui/shell/Dock';
 
@@ -511,8 +513,47 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
 
       const tabsProps = (Tabs as unknown as jest.Mock).mock.lastCall![0] as TabsMockProps;
-      const dock = tabsProps.tabBar({} as BottomTabBarProps) as { props: { sky: boolean } };
-      expect(dock.props.sky).toBe(sky);
+      const bar = tabsProps.tabBar({} as BottomTabBarProps) as {
+        props: { children: [unknown, { props: { sky: boolean } }] };
+      };
+      expect(bar.props.children[1].props.sky).toBe(sky);
+    });
+
+    it.each([
+      [959, true],
+      [960, false],
+      [961, false],
+    ])('at %ipx draws one workout pill, in the tab bar: %s', async (width, inTabBar) => {
+      const tabsMock = Tabs as unknown as jest.Mock;
+      const original = tabsMock.getMockImplementation()!;
+      const options = { title: 'Home', tabBarButtonTestID: 'tab-home' };
+      const { props } = buildMockTabBarProps({ options }, { options });
+      tabsMock.mockImplementation((tabs: TabsMockProps) => tabs.tabBar(props));
+      mockHomeApi(COMPLETED_ME, () => makeJsonResponse(200, makeSummary()));
+      mockSignedIn();
+      setWidth(width);
+      (useSegments as jest.Mock).mockReturnValue(['(app)', 'home']);
+      liveWorkoutStore.start(
+        MOCK_SESSION.user.id,
+        startLiveWorkout({ unitSystem: 'metric' }, Date.now()),
+      );
+
+      try {
+        await render(
+          <HomeTestProviders>
+            <AppGroupLayout />
+          </HomeTestProviders>,
+        );
+
+        await waitFor(() => expect(screen.getAllByTestId('active-workout-pill')).toHaveLength(1));
+        const bar = (tabsMock.mock.lastCall![0] as TabsMockProps).tabBar(props) as {
+          props: { children: [unknown, unknown] };
+        };
+        expect(bar.props.children[0] !== null).toBe(inTabBar);
+      } finally {
+        await act(async () => liveWorkoutStore.clear());
+        tabsMock.mockImplementation(original);
+      }
     });
 
     it('opens quick log from the dock and dates the food entry in the profile timezone', async () => {

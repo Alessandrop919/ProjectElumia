@@ -48,6 +48,7 @@ const ROUTES = {
   '(app)/workouts/exercises': Stub,
   '(app)/workouts/insights/[exerciseId]': Stub,
   '(app)/workouts/new': Stub,
+  '(app)/workouts/live': Stub,
   '(app)/workouts/[id]': Stub,
   '(app)/workouts/templates/new': Stub,
   '(app)/workouts/templates/[id]/index': Stub,
@@ -190,6 +191,7 @@ describe('History shortcut from the Home tab', () => {
       ['exercise insights', ['/(app)/workouts/insights/ex-1']],
       ['insights above a session', ['/(app)/workouts/insights/ex-1', '/(app)/workouts/sess-1']],
       ['a saved session', ['/(app)/workouts/sess-1']],
+      ['the live workout', ['/(app)/workouts/live']],
       ['a template detail', ['/(app)/workouts/templates/tpl-1']],
     ])('returns to the existing History with %s open', async (_label, hrefs) => {
       const app = await openWorkouts(view, hrefs);

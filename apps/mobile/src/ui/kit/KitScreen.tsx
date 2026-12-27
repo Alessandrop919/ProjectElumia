@@ -60,6 +60,13 @@ import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
 import { type DuplicateLock, HistorySection } from '@/features/workouts/HistorySection';
+import {
+  REST_EXTENSION_SECONDS,
+  REST_SECONDS,
+  startLiveWorkout,
+} from '@/features/workouts/live-workout';
+import { LiveWorkoutView } from '@/features/workouts/LiveWorkoutView';
+import { RestTimer } from '@/features/workouts/RestTimer';
 import { SessionDetailView } from '@/features/workouts/SessionDetailView';
 import {
   hydrateBlocks,
@@ -935,6 +942,8 @@ const KIT_QUICK_LOG: QuickLogActions = {
   copy: async (entries) => ({ status: 'success', entryIds: entries.map((entry) => entry.id) }),
   apply: async (meal) => ({ status: 'success', entryIds: [meal.id] }),
   undo: async (entryIds) => ({ status: 'success', entryIds: [...entryIds] }),
+  // The kit starts no workout.
+  startWorkout: () => {},
 };
 
 function QuickLog() {
@@ -2490,13 +2499,7 @@ function WorkoutEditor() {
             testID="kit-workout-editor"
             title="Log workout"
             unitSystem="metric"
-            // Started from a template, to show hints and missing-weight warnings.
-            template={{
-              ...KIT_TEMPLATE_DRAFT,
-              id: 'kit-template',
-              created_at: '2026-12-25T08:00:00Z',
-              updated_at: '2026-12-25T08:00:00Z',
-            }}
+            initialSession={KIT_SESSION}
             onBack={() => showToast({ message: 'Leaves the editor' })}
             // The kit saves nothing over the network.
             onSubmit={async (payload) => showToast({ message: `${payload.title} saved` })}
@@ -2864,6 +2867,86 @@ function ProfilePreferences() {
   );
 }
 
+/** Stands still, so the kit runs no clock. */
+function Rest() {
+  const [rest, setRest] = useState({ remaining: 72, total: REST_SECONDS });
+
+  return (
+    <View style={styles.roles}>
+      <RestTimer
+        testID="kit-rest-timer"
+        {...rest}
+        onExtend={() =>
+          setRest(({ remaining, total }) => ({
+            remaining: remaining + REST_EXTENSION_SECONDS,
+            total: Math.max(total, remaining + REST_EXTENSION_SECONDS),
+          }))
+        }
+        onSkip={() => setRest({ remaining: 0, total: REST_SECONDS })}
+      />
+      <Button
+        testID="kit-rest-timer-start"
+        variant="secondary"
+        label="Start rest"
+        onPress={() => setRest({ remaining: REST_SECONDS, total: REST_SECONDS })}
+      />
+      {/* No section of its own: it shares the rest timer one. */}
+      <LiveWorkoutSample />
+    </View>
+  );
+}
+
+/** Closed until asked for, like the editor views, so the clock runs only while it is open. */
+function LiveWorkoutSample() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <View style={styles.buttons}>
+      <Button
+        testID="kit-live-workout-toggle"
+        variant="secondary"
+        label={open ? 'Hide live workout view' : 'Show live workout view'}
+        onPress={() => setOpen(!open)}
+      />
+      {open ? <LiveWorkoutPreview /> : null}
+    </View>
+  );
+}
+
+function LiveWorkoutPreview() {
+  const showToast = useToast();
+  const start = () =>
+    startLiveWorkout(
+      {
+        unitSystem: 'metric',
+        template: {
+          ...KIT_TEMPLATE_DRAFT,
+          id: 'kit-template',
+          created_at: '2026-12-25T08:00:00Z',
+          updated_at: '2026-12-25T08:00:00Z',
+        },
+      },
+      Date.now(),
+    );
+  const [workout, setWorkout] = useState(start);
+
+  return (
+    <View style={styles.editorSample}>
+      <LiveWorkoutView
+        testID="kit-live-workout"
+        workout={workout}
+        onChange={setWorkout}
+        // The kit saves nothing over the network.
+        onFinish={async (payload) => showToast({ message: `${payload.title} saved` })}
+        onDiscard={() => setWorkout(start())}
+        onBack={() => showToast({ message: 'Leaves the workout' })}
+        loadExercises={loadKitExercises}
+        createExercise={createKitExercise}
+      />
+    </View>
+  );
+}
+
 const SECTIONS: readonly { title: string; description: string; Body: ComponentType }[] = [
   {
     title: 'Sky',
@@ -3173,6 +3256,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Preferences section',
     description: 'Name, region, units, and targets. Here it saves nothing.',
     Body: ProfilePreferences,
+  },
+  {
+    title: 'Rest timer',
+    description: 'The countdown under a completed set, to extend or skip. Here the time stands still.',
+    Body: Rest,
   },
 ];
 
