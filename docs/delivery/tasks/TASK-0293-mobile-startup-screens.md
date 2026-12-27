@@ -3,7 +3,7 @@
 - **ID:** `TASK-0293`
 - **Tracking Issue:** `#425`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0285`
 - **Size estimate:** `3 files / ~150 lines`
@@ -46,4 +46,4 @@ Replace the startup loading and connection error screens; the error uses `FormEr
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.
