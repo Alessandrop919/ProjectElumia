@@ -3,7 +3,7 @@
 - **ID:** `TASK-0292`
 - **Tracking Issue:** `#424`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0285`
 - **Size estimate:** `1 file / ~180 lines`
@@ -46,4 +46,4 @@ Replace first profile setup with `TextField`, `SelectField`, `SegmentedControl`,
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS`.

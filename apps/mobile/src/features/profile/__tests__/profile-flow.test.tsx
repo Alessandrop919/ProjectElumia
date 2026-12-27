@@ -1,6 +1,6 @@
 import type { MeResponse } from '@elumia/api-client';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Appearance, StyleSheet, Text, View } from 'react-native';
@@ -179,10 +179,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         expect(screen.getByTestId('observed-auth-status').props.children).toBe('NeedsProfile');
       });
 
-      expect(screen.getByTestId('profile-setup-logo')).toBeTruthy();
-      expect(screen.getByTestId('profile-setup-card-code').props.children).toBe(
-        'ONB.01 // PROFILE SETUP',
-      );
+      expect(screen.getByRole('header', { name: 'Set up your profile' })).toBeTruthy();
 
       await fireEvent.changeText(
         screen.getByTestId('profile-setup-display-name-input'),
@@ -253,7 +250,7 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       });
     });
 
-    it('preserves form input with in-place ErrorBanner on 503 failure and succeeds on retry', async () => {
+    it('preserves form input with in-place error on 503 failure and succeeds on retry', async () => {
       (supabase.auth.getSession as jest.Mock).mockResolvedValue({
         data: { session: MOCK_SESSION },
         error: null,
@@ -288,9 +285,11 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await fireEvent.press(screen.getByTestId('profile-setup-submit-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('profile-setup-error-banner-message').props.children).toBe(
-          'Auth service temporarily unavailable',
-        );
+        expect(
+          within(screen.getByTestId('profile-setup-error-banner')).getByText(
+            'Auth service temporarily unavailable',
+          ),
+        ).toBeTruthy();
       });
 
       // Form stays mounted in NeedsProfile with user input preserved.

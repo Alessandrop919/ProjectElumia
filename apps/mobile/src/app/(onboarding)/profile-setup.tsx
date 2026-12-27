@@ -1,31 +1,37 @@
 import type { ProfileUpsertRequest } from '@elumia/api-client';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
-import { Button } from '@/components/Button';
-import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
-import { ObservatoryCard } from '@/components/ObservatoryCard';
-import { ScreenContainer } from '@/components/ScreenContainer';
-import { SegmentedControl } from '@/components/SegmentedControl';
-import { SelectField } from '@/components/SelectField';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { getDeviceDefaults, type UnitSystem } from '@/features/auth/device-defaults';
+import { FieldGroup } from '@/features/profile/FieldGroup';
 import {
   LOCALE_OPTIONS,
   TIMEZONE_OPTIONS,
   withCurrentOption,
 } from '@/features/profile/preferences';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { apiClient, upsertMyProfile } from '@/lib/api';
+import { parseApiError } from '@/lib/api-error';
+import { Button } from '@/ui/primitives/Button';
+import { LoadError } from '@/ui/primitives/LoadError';
+import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
+import { SelectField } from '@/ui/primitives/SelectField';
+import { TextField } from '@/ui/primitives/TextField';
+import { SPACING } from '@/ui/tokens';
+import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const MAX_DISPLAY_NAME_LENGTH = 80;
 
+const UNIT_OPTIONS: SegmentOptions<UnitSystem> = [
+  { value: 'metric', label: 'Metric' },
+  { value: 'imperial', label: 'Imperial' },
+];
+
 export default function ProfileSetupScreen() {
   const { setMeProfile, signOutLocal } = useAuth();
-  const { colors } = useTheme();
+  const { palette } = useTheme().firstLight;
   const [initialDefaults] = useState(() => getDeviceDefaults());
 
   const [displayName, setDisplayName] = useState('');
@@ -94,113 +100,86 @@ export default function ProfileSetupScreen() {
   };
 
   return (
-    <ScreenContainer
-      header={<ElumiaLogo size={32} testID="profile-setup-logo" />}
+    <AuthScreen
       title="Set up your profile"
-      subtitle="Choose how you appear in ProjectElumia and confirm your regional preferences."
+      sentence="Choose how you appear and confirm your regional preferences."
       testID="profile-setup-screen"
     >
-      <ObservatoryCard
-        code="ONB.01 // PROFILE SETUP"
-        telemetry="INITIALIZATION"
-        testID="profile-setup-card"
-      >
-        <ErrorBanner
-          message={bannerError}
-          onRetry={() => void handleSubmit()}
-          testID="profile-setup-error-banner"
-        />
+      <TextField
+        label="Display name"
+        value={displayName}
+        onChangeText={setDisplayName}
+        placeholder="Ada Lovelace"
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        maxLength={MAX_DISPLAY_NAME_LENGTH}
+        error={fieldErrors.display_name}
+        editable={!submitting}
+        testID="profile-setup-display-name-input"
+      />
 
-        <FormField
-          label="Display name"
-          value={displayName}
-          onChangeText={setDisplayName}
-          placeholder="Ada Lovelace"
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
-          maxLength={MAX_DISPLAY_NAME_LENGTH}
-          error={fieldErrors.display_name}
-          editable={!submitting}
-          testID="profile-setup-display-name-input"
-        />
+      <SelectField
+        label="Locale"
+        value={locale}
+        options={withCurrentOption(LOCALE_OPTIONS, initialDefaults.locale)}
+        onChange={setLocale}
+        helperText="Country and language preference."
+        error={fieldErrors.locale}
+        disabled={submitting}
+        testID="profile-setup-locale-input"
+      />
 
-        <SelectField
-          label="Locale"
-          value={locale}
-          options={withCurrentOption(LOCALE_OPTIONS, initialDefaults.locale)}
-          onChange={setLocale}
-          searchable
-          helperText="Country and language preference."
-          error={fieldErrors.locale}
+      <SelectField
+        label="Timezone"
+        value={timezone}
+        options={withCurrentOption(TIMEZONE_OPTIONS, initialDefaults.timezone)}
+        onChange={setTimezone}
+        helperText="Used for your weekly summary."
+        error={fieldErrors.timezone}
+        disabled={submitting}
+        testID="profile-setup-timezone-input"
+      />
+
+      <FieldGroup label="Unit system" error={fieldErrors.unit_system}>
+        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>Unit system</Text>
+        <SegmentedControl
+          testID="profile-setup-unit"
+          label="Unit system"
+          options={UNIT_OPTIONS}
+          value={unitSystem}
+          onChange={setUnitSystem}
           disabled={submitting}
-          testID="profile-setup-locale-input"
         />
+      </FieldGroup>
 
-        <SelectField
-          label="Timezone"
-          value={timezone}
-          options={withCurrentOption(TIMEZONE_OPTIONS, initialDefaults.timezone)}
-          onChange={setTimezone}
-          searchable
-          helperText="Used for your weekly summary."
-          error={fieldErrors.timezone}
-          disabled={submitting}
-          testID="profile-setup-timezone-input"
-        />
+      <LoadError
+        message={bannerError}
+        onRetry={() => void handleSubmit()}
+        testID="profile-setup-error-banner"
+      />
 
-        <View style={styles.unitGroup}>
-          <SegmentedControl
-            label="Unit system"
-            value={unitSystem}
-            onChange={setUnitSystem}
-            disabled={submitting}
-            testID="profile-setup-unit-system"
-            options={[
-              { value: 'metric', label: 'Metric', testID: 'profile-setup-unit-metric' },
-              { value: 'imperial', label: 'Imperial', testID: 'profile-setup-unit-imperial' },
-            ]}
-          />
-          {fieldErrors.unit_system ? (
-            <Text
-              accessibilityRole="alert"
-              style={[styles.errorText, { color: colors.dangerText }]}
-            >
-              {fieldErrors.unit_system}
-            </Text>
-          ) : null}
-        </View>
+      <Button
+        label="Complete setup"
+        loading={submitting}
+        style={styles.main}
+        testID="profile-setup-submit-button"
+        onPress={() => void handleSubmit()}
+      />
 
-        <Button
-          label={submitting ? 'Saving profile...' : 'Complete setup'}
-          variant="primary"
-          family="wireframe"
-          loading={submitting}
-          disabled={submitting}
-          testID="profile-setup-submit-button"
-          onPress={() => void handleSubmit()}
-        />
-
-        <Button
-          label="Sign out"
-          variant="ghost"
-          family="terminal"
-          disabled={submitting}
-          testID="profile-setup-signout-button"
-          onPress={() => void signOutLocal()}
-        />
-      </ObservatoryCard>
-    </ScreenContainer>
+      <Button
+        label="Sign out"
+        variant="ghost"
+        disabled={submitting}
+        testID="profile-setup-signout-button"
+        onPress={() => void signOutLocal()}
+      />
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  unitGroup: {
-    gap: 6,
-  },
-  errorText: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 13,
-    lineHeight: 18,
+  main: {
+    marginTop: SPACING.sm,
   },
 });
