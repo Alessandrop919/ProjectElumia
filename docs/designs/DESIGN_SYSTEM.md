@@ -19,6 +19,7 @@
 | Moon phases | One phase for each day | Daily alignment score, from new moon (0) to full moon (100) |
 
 1. **Light is data.** Glows, gradients, and filled shapes appear only where they carry a value. Everything else is type, space, and `1px` lines.
+   The one exception is the crescent moon on `Sign in`: it is decorative and hidden from screen readers.
 2. **One main thing per screen.** One large number or one main action. The rest is quieter.
 3. **Plain words.** Labels say what the user sees or does. No section codes, coordinates, brackets, or command prefixes.
 4. **Color never works alone.** A name, a number, a shape, or a position always repeats what a color says.
@@ -155,6 +156,7 @@ One family: **Geologica** (SIL Open Font License), loaded as static files in fou
 - Every touch target is at least `44 × 44`.
 - **Phone:** one column, up to `560px` wide.
 - **From `960px`:** two columns (`1.35 : 1`) up to `1240px`, with the dock as a vertical bar on the left.
+- Signed-out and onboarding screens have one column and no dock. From `960px` that column is centered in both directions.
 
 ---
 
@@ -193,6 +195,8 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 | **Load error** | One sentence in `ink` with a `Try again` button, in place of the content that failed | Announced politely. Data already on screen stays, with the sentence above it |
 | **Avatar** | Circle, image or initials on `fill` | Initials show while the image loads or when it fails |
 | **Screen** | Sky, safe areas, scrolling content, margins and columns of Section 5 | The sky continues in the space reserved for the dock |
+| **Form error** | One sentence in `dangerText` above the main action, with an optional `Dismiss` | For an error of the whole form. Announced when it appears. Field errors stay under their field |
+| **Text link** | `label` type, underlined, `ink` | Moves to another screen. Target at least `44 × 44` |
 
 **Orrery figure:** an isometric line drawing (azimuth `45°`) with `1px` lines and no color. A round two-step base (radii `36` and `20`) carries a post `58` high with a sun of radius `19` on top. Three horizontal arms, `34`, `56`, and `80` long, leave the post at heights `46`, `30`, and `14`, at angles of `-69°`, `143°`, and `18°`. Each ends in an open, empty cup of radius `7`, `8.5`, and `11`. It does not move.
 

@@ -1,4 +1,5 @@
-// Moon phase: DESIGN_SYSTEM.md Section 8.5. The lit area is the daily score out of 100.
+// Moon phase: DESIGN_SYSTEM.md Section 8.5. The lit area is the daily score out of 100, except for
+// the decorative crescent of `Sign in` (Section 1).
 import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -20,6 +21,10 @@ export interface MoonPhaseProps {
   score: number | null | undefined;
   /** `today` adds an outer ring; a `future` day is a dashed outline, whatever its score. */
   day?: 'past' | 'today' | 'future';
+  /** Side of the drawing, in points. */
+  size?: number;
+  /** Carries no value, so screen readers skip it. */
+  decorative?: boolean;
   testID?: string;
 }
 
@@ -30,7 +35,13 @@ function describe(score: number | null, day: MoonPhaseProps['day']) {
   return day === 'today' ? `Today, ${text}` : text[0].toUpperCase() + text.slice(1);
 }
 
-export function MoonPhase({ score, day = 'past', testID }: MoonPhaseProps) {
+export function MoonPhase({
+  score,
+  day = 'past',
+  size = SIZE,
+  decorative = false,
+  testID,
+}: MoonPhaseProps) {
   const { palette, derived } = useTheme().firstLight;
   const future = day === 'future';
   // Out of range stops at new or full moon; a score that is not a number is no score.
@@ -40,8 +51,13 @@ export function MoonPhase({ score, day = 'past', testID }: MoonPhaseProps) {
   const lit = value === null ? '' : litPath(shown, RADIUS);
 
   return (
-    <View testID={testID} accessible role="img" aria-label={describe(value, day)}>
-      <Svg width={SIZE} height={SIZE} viewBox={VIEW_BOX}>
+    <View
+      testID={testID}
+      {...(decorative
+        ? { 'aria-hidden': true }
+        : { accessible: true, role: 'img' as const, 'aria-label': describe(value, day) })}
+    >
+      <Svg width={size} height={size} viewBox={VIEW_BOX}>
         {value !== null && <Circle testID="moon-night" r={RADIUS} fill={palette.night1} />}
         {lit !== '' && (
           <Path testID="moon-lit" d={lit} fill={palette.lit1} transform={`rotate(${DRAWING.tilt})`} />
@@ -52,7 +68,8 @@ export function MoonPhase({ score, day = 'past', testID }: MoonPhaseProps) {
           fill="none"
           // Without a score the outline is the only mark of the day, so it takes the stronger color.
           stroke={value === null ? palette.controlBorder : derived.lineStrong}
-          strokeWidth={RIM_WIDTH}
+          // The line keeps its width at any size.
+          strokeWidth={(RIM_WIDTH * SIZE) / size}
           strokeDasharray={future ? DASHES : undefined}
         />
         {day === 'today' && (
@@ -61,7 +78,7 @@ export function MoonPhase({ score, day = 'past', testID }: MoonPhaseProps) {
             r={TODAY_RADIUS}
             fill="none"
             stroke={palette.ink}
-            strokeWidth={TODAY_WIDTH}
+            strokeWidth={(TODAY_WIDTH * SIZE) / size}
           />
         )}
       </Svg>

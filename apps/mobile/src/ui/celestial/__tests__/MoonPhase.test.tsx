@@ -114,4 +114,15 @@ describe('MoonPhase', () => {
     expect(move).toHaveBeenLastCalledWith(0.25, 'spring');
     expect(lit()).toHaveProp('d', litPath(0.25, 16));
   });
+
+  it('hides a decorative moon from screen readers, at the given size with the same line', async () => {
+    await render(moon({ testID: 'm', score: 14, size: 190, decorative: true }));
+
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.queryByTestId('m')).toBeNull();
+    expect(screen.getByTestId('m', { includeHiddenElements: true })).toHaveProp('aria-hidden', true);
+    const node = screen.getByTestId('moon-rim', { includeHiddenElements: true });
+    // 0.9 of the 38 point moon, scaled down as the drawing is scaled up.
+    expect(node.props.strokeWidth).toBeCloseTo((0.9 * 38) / 190);
+  });
 });

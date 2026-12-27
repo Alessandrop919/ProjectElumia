@@ -19,6 +19,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthScreen } from '@/features/auth/AuthScreen';
 import { ImportStatus } from '@/features/health/ImportStatus';
 import type { ImportState } from '@/features/health/useSamsungImport';
 import { DaySection } from '@/features/home/DaySection';
@@ -96,6 +97,7 @@ import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/But
 import { ChipGroup } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
 import { EmptyState } from '@/ui/primitives/EmptyState';
+import { FormError } from '@/ui/primitives/FormError';
 import { Icon, ICON_PATHS, type IconName } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
@@ -105,6 +107,7 @@ import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/Segmented
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
+import { TextLink } from '@/ui/primitives/TextLink';
 import { useToast } from '@/ui/primitives/Toast';
 import { ActiveWorkoutPill } from '@/ui/shell/ActiveWorkoutPill';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
@@ -630,6 +633,37 @@ function LoadErrors() {
   );
 }
 
+function FormErrors() {
+  const [failed, setFailed] = useState(true);
+
+  return (
+    <View style={styles.roles}>
+      <FormError
+        testID="kit-form-error"
+        message={failed ? 'Unable to sign in. Check your connection and try again.' : null}
+        onDismiss={() => setFailed(false)}
+      />
+      {failed ? null : (
+        <Button
+          testID="kit-form-error-again"
+          variant="secondary"
+          label="Fail the form"
+          onPress={() => setFailed(true)}
+        />
+      )}
+    </View>
+  );
+}
+
+function TextLinks() {
+  return (
+    <View style={styles.buttons}>
+      <TextLink testID="kit-text-link" label="Forgot password?" onPress={noop} />
+      <TextLink label="Create an account" onPress={noop} />
+    </View>
+  );
+}
+
 // Inline pictures, so the kit asks the network for nothing: a small gradient and a broken file.
 const AVATARS = [
   { id: 'image', name: 'Ada Lovelace', uri: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAgElEQVR4nAXBIQEAIAxFwcVZiEVALAASSQDEInz9FIIASAJyZx5EkMEIVqDgBC8wb0QjG6OxGmqcxmuYd6KTndFZHXVO53XMJzHJyZisiSZn8ibmRRRZjGIVKk7xCnMRIsUQS0gc8YT5Jja5GZu10eZs3sb8Epe8jMu66HIu7/IBVQZeAc9CfcUAAAAASUVORK5CYII=' },
@@ -901,6 +935,28 @@ function Moons() {
           <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
         </View>
       ))}
+    </View>
+  );
+}
+
+function Crescent() {
+  return <MoonPhase testID="kit-crescent" score={14} size={200} decorative />;
+}
+
+function AuthScreenSample() {
+  const { derived } = useTheme().firstLight;
+
+  return (
+    // A fixed height, as for the screen sample.
+    <View style={[styles.authSample, { borderColor: derived.lineStrong }]}>
+      <AuthScreen
+        testID="kit-auth"
+        title="Sign in"
+        sentence="Access your Elumia account."
+        art={<Crescent />}
+      >
+        <Button label="Sign in" size="lg" onPress={noop} />
+      </AuthScreen>
     </View>
   );
 }
@@ -3086,6 +3142,16 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     Body: LoadErrors,
   },
   {
+    title: 'Form error',
+    description: 'One announced sentence for an error of the whole form, above the main action.',
+    Body: FormErrors,
+  },
+  {
+    title: 'Text link',
+    description: 'Underlined, in ink, for a move to another screen.',
+    Body: TextLinks,
+  },
+  {
     title: 'Avatar',
     description:
       'A circle with a picture, or initials while it loads, when it fails, or without one.',
@@ -3120,6 +3186,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description:
       'The lit area is the daily score. Today has a ring, a day to come is dashed, no score is empty.',
     Body: Moons,
+  },
+  {
+    title: 'Access screen',
+    description:
+      'Logo, drawing, title, and sentence on a screen centered from 960px. The crescent is decorative.',
+    Body: AuthScreenSample,
   },
   {
     title: 'Empty state',
@@ -3401,6 +3473,12 @@ const styles = StyleSheet.create({
   },
   screenSample: {
     height: 264,
+    overflow: 'hidden',
+    borderRadius: RADIUS.card,
+    borderWidth: LINE_WIDTH,
+  },
+  authSample: {
+    height: 560,
     overflow: 'hidden',
     borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,

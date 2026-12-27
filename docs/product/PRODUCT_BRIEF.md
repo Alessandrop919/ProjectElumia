@@ -285,6 +285,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0032: First Light Nutrition](../requirements/user-stories/US-0032-first-light-nutrition.md) (`Ready`)
   - [US-0033: First Light Workouts](../requirements/user-stories/US-0033-first-light-workouts.md) (`Ready`)
   - [US-0034: First Light Profile and Integrations](../requirements/user-stories/US-0034-first-light-profile-integrations.md) (`Ready`)
+  - [US-0035: First Light Access and Onboarding](../requirements/user-stories/US-0035-first-light-access-onboarding.md) (`Ready`)
 - **Design Documents:**
   - [Design System: First Light](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

@@ -2,6 +2,8 @@
 
 > **Status:** **Implemented** — Delivered via [US-0001](../../requirements/user-stories/US-0001-auth-onboarding-profile.md) (`TASK-0001`–`TASK-0009`, archived in [`docs/delivery/tasks/archive/US-0001/`](../../delivery/tasks/archive/US-0001/)). For current workspace contracts and verification commands, refer to the repository `README.md` contracts and area `AGENTS.md` files.
 
+> **Note (Partially Superseded):** The look and layout of the screens are replaced by [US-0035](../../requirements/user-stories/US-0035-first-light-access-onboarding.md). Flows, routes, and API contracts are unchanged.
+
 *   **Author:** Alessandro Petrini
 *   **Status:** Implemented
 *   **Date:** 2026-12-02
