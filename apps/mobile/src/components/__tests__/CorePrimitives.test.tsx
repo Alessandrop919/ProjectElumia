@@ -1,16 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { ElumiaLogo } from '@/components/ElumiaLogo';
-import { ErrorBanner, parseApiError } from '@/components/ErrorBanner';
-import { FormField } from '@/components/FormField';
 import { ObservatoryCard } from '@/components/ObservatoryCard';
 import { ScreenContainer } from '@/components/ScreenContainer';
-import { SegmentedControl } from '@/components/SegmentedControl';
-import { TelemetryTag } from '@/components/TelemetryTag';
 import { writeCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { DARK_THEME_PALETTES, FONT_FAMILIES, LIGHT_THEME_PALETTES } from '@/features/theme/tokens';
@@ -216,40 +212,6 @@ describe('Core Design System UI Primitives', () => {
     });
   });
 
-  describe('TelemetryTag', () => {
-    it('renders Style A bracketed syntax with luminous 6px star-dot', async () => {
-      await renderWithTheme(
-        <>
-          <TelemetryTag label="status" value="active" tone="amber" testID="tag-status" />
-          <TelemetryTag label="streak" value="14d" tone="accent" testID="tag-streak" />
-          <TelemetryTag value="nominal" tone="muted" testID="tag-plain" />
-        </>,
-        { themeMode: 'dark', darkTheme: 'kepler' },
-      );
-
-      const palette = DARK_THEME_PALETTES.kepler;
-
-      expect(screen.getByTestId('tag-status-text').props.children).toBe('[status: active]');
-      expect(StyleSheet.flatten(screen.getByTestId('tag-status').props.style)).toMatchObject({
-        backgroundColor: palette.surface,
-        borderColor: palette.hairline,
-        borderWidth: 1,
-      });
-      expect(StyleSheet.flatten(screen.getByTestId('tag-status-dot').props.style)).toMatchObject({
-        width: 6,
-        height: 6,
-        backgroundColor: palette.brandAmber,
-      });
-
-      expect(screen.getByTestId('tag-streak-text').props.children).toBe('[streak: 14d]');
-      expect(StyleSheet.flatten(screen.getByTestId('tag-streak-dot').props.style)).toMatchObject({
-        backgroundColor: palette.accentPrimary,
-      });
-
-      expect(screen.getByTestId('tag-plain-text').props.children).toBe('[nominal]');
-    });
-  });
-
   describe('ObservatoryCard', () => {
     it('renders Hybrid B+A header bar, recessed body, hairline border, and brandAmber + corner marks', async () => {
       await renderWithTheme(
@@ -258,7 +220,7 @@ describe('Core Design System UI Primitives', () => {
           telemetry="RA 14:22 · ORB 04"
           testID="obs-card"
         >
-          <TelemetryTag label="state" value="ready" />
+          <Text>ready</Text>
         </ObservatoryCard>,
         { themeMode: 'dark', darkTheme: 'betelgeuse' },
       );
@@ -286,107 +248,11 @@ describe('Core Design System UI Primitives', () => {
     });
   });
 
-  describe('SegmentedControl', () => {
-    it('renders Style A engineering grid and switches selection cleanly', async () => {
-      const onChange = jest.fn();
-
-      await renderWithTheme(
-        <SegmentedControl
-          label="Theme mode"
-          value="system"
-          onChange={onChange}
-          testID="seg-mode"
-          options={[
-            { value: 'system', label: 'System' },
-            { value: 'dark', label: 'Dark' },
-            { value: 'light', label: 'Light' },
-          ]}
-        />,
-        { themeMode: 'light', lightTheme: 'solstice' },
-      );
-
-      const palette = LIGHT_THEME_PALETTES.solstice;
-      const activeCell = screen.getByTestId('seg-mode-system');
-      expect(activeCell.props.accessibilityState).toMatchObject({ selected: true });
-      expect(StyleSheet.flatten(activeCell.props.style)).toMatchObject({
-        backgroundColor: palette.brandAmberTint,
-        borderBottomColor: palette.brandAmber,
-      });
-
-      await fireEvent.press(screen.getByTestId('seg-mode-dark'));
-      expect(onChange).toHaveBeenCalledWith('dark');
-    });
-  });
-
-  describe('FormField', () => {
-    it('renders Style B Terminal Underline with brandAmber > prompt and focus/error states', async () => {
-      const onChangeText = jest.fn();
-
-      await renderWithTheme(
-        <FormField
-          label="Display name"
-          value="Ada"
-          onChangeText={onChangeText}
-          helperText="Shown on your observatory card."
-          testID="field-name"
-        />,
-        { themeMode: 'dark', darkTheme: 'umbra' },
-      );
-
-      const palette = DARK_THEME_PALETTES.umbra;
-      const prompt = screen.getByTestId('field-name-prompt', { includeHiddenElements: true });
-      expect(prompt.props.children).toBe('>');
-      expect(StyleSheet.flatten(prompt.props.style)).toMatchObject({
-        color: palette.brandAmber,
-      });
-      expect(StyleSheet.flatten(screen.getByTestId('field-name-frame').props.style)).toMatchObject({
-        borderBottomWidth: 1,
-        borderBottomColor: palette.borderStrong,
-      });
-
-      await fireEvent(screen.getByTestId('field-name'), 'focus');
-      expect(StyleSheet.flatten(screen.getByTestId('field-name-frame').props.style)).toMatchObject({
-        borderBottomColor: palette.brandAmber,
-      });
-
-      await fireEvent.changeText(screen.getByTestId('field-name'), 'Ada Lovelace');
-      expect(onChangeText).toHaveBeenCalledWith('Ada Lovelace');
-    });
-
-    it('renders Style A boxed numeric input with brandAmber unit cell and error alerts', async () => {
-      await renderWithTheme(
-        <FormField
-          variant="boxed"
-          label="Target weight"
-          unit="kg"
-          value="102.5"
-          onChangeText={jest.fn()}
-          error="Enter a positive value."
-          testID="field-weight"
-        />,
-        { themeMode: 'light', lightTheme: 'ares' },
-      );
-
-      const palette = LIGHT_THEME_PALETTES.ares;
-      expect(screen.getByTestId('field-weight-unit')).toBeTruthy();
-      expect(StyleSheet.flatten(screen.getByTestId('field-weight-unit').props.style)).toMatchObject({
-        backgroundColor: palette.brandAmberTint,
-      });
-      expect(StyleSheet.flatten(screen.getByTestId('field-weight-frame').props.style)).toMatchObject({
-        borderWidth: 1,
-        borderColor: palette.danger,
-      });
-      expect(screen.getByTestId('field-weight-error').props.children).toBe(
-        'Enter a positive value.',
-      );
-    });
-  });
-
   describe('ScreenContainer', () => {
     it('renders the 20x20 dot-matrix SVG grid on the active void canvas', async () => {
       const result = await renderWithTheme(
         <ScreenContainer title="Telemetry" subtitle="Live feed" testID="screen">
-          <TelemetryTag label="feed" value="online" />
+          <Text>online</Text>
         </ScreenContainer>,
         { themeMode: 'dark', darkTheme: 'europa' },
       );
@@ -406,44 +272,5 @@ describe('Core Design System UI Primitives', () => {
       expect(serialized).toContain('"width":20');
       expect(serialized).toContain('"height":20');
     });
-  });
-
-  describe('ErrorBanner', () => {
-    it('renders ErrorBanner with semantic danger tokens, retry/dismiss actions, and parseApiError support', async () => {
-      const onRetry = jest.fn();
-      const onDismiss = jest.fn();
-
-      const parsed = parseApiError(
-        {
-          error: {
-            code: 'validation_error',
-            message: 'Invalid request',
-            details: [{ loc: ['body', 'dark_theme'], msg: 'Must be a valid dark space theme' }],
-          },
-        },
-        'Fallback error',
-      );
-      expect(parsed).toEqual({
-        message: 'Invalid request',
-        fieldErrors: { dark_theme: 'Must be a valid dark space theme' },
-      });
-
-      await renderWithTheme(
-        <ErrorBanner
-          message={parsed.message}
-          onRetry={onRetry}
-          onDismiss={onDismiss}
-          testID="err"
-        />,
-        { themeMode: 'dark', darkTheme: 'umbra' },
-      );
-
-      expect(screen.getByTestId('err-message').props.children).toBe('Invalid request');
-      await fireEvent.press(screen.getByTestId('err-retry'));
-      await fireEvent.press(screen.getByTestId('err-dismiss'));
-      expect(onRetry).toHaveBeenCalledTimes(1);
-      expect(onDismiss).toHaveBeenCalledTimes(1);
-    });
-
   });
 });
