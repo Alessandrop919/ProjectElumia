@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { type ToastOptions, ToastProvider, useToast } from '@/ui/primitives/Toast';
+import { setPillSpace } from '@/ui/shell/pill-space';
 import { PALETTES } from '@/ui/tokens';
 
 jest.mock('expo-router', () => ({ useSegments: jest.fn() }));
@@ -67,6 +68,7 @@ describe('Toast', () => {
     ReactNative.Platform.OS = originalOS;
     jest.useRealTimers();
     jest.restoreAllMocks();
+    setPillSpace(0);
   });
 
   afterAll(() => {
@@ -222,6 +224,30 @@ describe('Toast', () => {
         paddingLeft: 25,
         paddingRight: 16,
       });
+    },
+  );
+
+  it.each<[number, string[], number, number, number]>([
+    // width, segments, pill height, bottom inset, paddingBottom
+    [390, ['(app)', 'home'], 68, 0, 156],
+    [959, ['(app)', 'home'], 68, 34, 178],
+    [960, ['(app)', 'home'], 68, 34, 68],
+    [960, ['(app)', 'home'], 33, 34, 34],
+    [960, ['(app)', 'home'], 34, 34, 34],
+    [960, ['(app)', 'home'], 35, 34, 35],
+    [390, ['(app)', 'workouts', 'live'], 68, 34, 34],
+    [390, ['(auth)', 'login'], 68, 34, 34],
+  ])(
+    'clears the workout pill at width %i on %j with height %i and inset %i (paddingBottom %i)',
+    async (width, segments, pill, bottom, paddingBottom) => {
+      setWindowWidth(width);
+      setSegments(segments);
+      setInsets({ bottom });
+      await renderToasts();
+
+      await act(() => setPillSpace(pill));
+
+      expect(hostStyle()).toMatchObject({ paddingBottom });
     },
   );
 

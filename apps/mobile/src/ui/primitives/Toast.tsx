@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { Button } from '@/ui/primitives/Button';
 import { dockHidden, dockReservedSpace, useDockLayout } from '@/ui/shell/Dock';
+import { usePillSpace } from '@/ui/shell/pill-space';
 import {
   CONTROL_HEIGHT,
   LAYOUT,
@@ -51,7 +52,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const segments = Array.isArray(rawSegments) ? rawSegments : [];
   const docked = segments[0] === '(app)' && !dockHidden(segments);
   const reserved = docked ? dockReservedSpace(layout, insets) : null;
-  const paddingBottom = layout === 'bottom' && reserved ? reserved.bottom : insets.bottom;
+  const measuredPill = usePillSpace();
+  const pill = docked ? measuredPill : 0;
+  // At the bottom the pill stacks on the dock; beside a left bar it already covers the inset.
+  const paddingBottom =
+    layout === 'bottom' && reserved ? reserved.bottom + pill : Math.max(insets.bottom, pill);
   const paddingLeft = layout === 'left' && reserved ? reserved.left : insets.left;
   const [toast, setToast] = useState<(ToastOptions & { id: number }) | null>(null);
   const [focusedId, setFocusedId] = useState<number | null>(null);

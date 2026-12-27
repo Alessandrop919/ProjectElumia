@@ -6,6 +6,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { liveWorkoutStore } from '@/features/workouts/live-workout-store';
+import { ActiveWorkoutPillHost } from '@/ui/shell/ActiveWorkoutPillHost';
 import { Dock, useDockLayout } from '@/ui/shell/Dock';
 import { QuickLogSheet } from '@/ui/shell/QuickLogSheet';
 
@@ -47,7 +48,10 @@ export default function AppGroupLayout() {
     >
       <Tabs
         tabBar={(props) => (
-          <Dock {...props} sky={sky} onQuickLog={() => setQuickLogVisible(true)} />
+          <>
+            {dockLayout === 'bottom' ? <ActiveWorkoutPillHost userId={userId} sky={sky} /> : null}
+            <Dock {...props} sky={sky} onQuickLog={() => setQuickLogVisible(true)} />
+          </>
         )}
         screenOptions={{
           headerShown: false,
@@ -70,6 +74,8 @@ export default function AppGroupLayout() {
           options={{ title: 'Profile', tabBarButtonTestID: 'tab-profile' }}
         />
       </Tabs>
+      {/* Beside a left bar the navigator has no place under the screens. */}
+      {dockLayout === 'left' ? <ActiveWorkoutPillHost userId={userId} sky={sky} /> : null}
       <QuickLogSheet
         testID="quick-log"
         visible={quickLogVisible}
