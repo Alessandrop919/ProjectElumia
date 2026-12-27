@@ -3,7 +3,7 @@
 - **ID:** `TASK-0283`
 - **Tracking Issue:** `#415`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0281`
 - **Size estimate:** `2 files / ~70 lines`
@@ -41,4 +41,4 @@ Add an underlined link with a `44` target and a focus ring (AC-8).
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (round 2; added the pressed and disabled states).

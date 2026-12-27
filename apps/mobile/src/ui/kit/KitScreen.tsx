@@ -106,6 +106,7 @@ import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/Segmented
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { Stepper } from '@/ui/primitives/Stepper';
 import { TextField } from '@/ui/primitives/TextField';
+import { TextLink } from '@/ui/primitives/TextLink';
 import { useToast } from '@/ui/primitives/Toast';
 import { ActiveWorkoutPill } from '@/ui/shell/ActiveWorkoutPill';
 import { Dock, type DockLayout, type DockProps } from '@/ui/shell/Dock';
@@ -649,6 +650,15 @@ function FormErrors() {
           onPress={() => setFailed(true)}
         />
       )}
+    </View>
+  );
+}
+
+function TextLinks() {
+  return (
+    <View style={styles.buttons}>
+      <TextLink testID="kit-text-link" label="Forgot password?" onPress={noop} />
+      <TextLink label="Create an account" onPress={noop} />
     </View>
   );
 }
@@ -3112,6 +3122,11 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     title: 'Form error',
     description: 'One announced sentence for an error of the whole form, above the main action.',
     Body: FormErrors,
+  },
+  {
+    title: 'Text link',
+    description: 'Underlined, in ink, for a move to another screen.',
+    Body: TextLinks,
   },
   {
     title: 'Avatar',
