@@ -3,7 +3,7 @@
 - **ID:** `TASK-0284`
 - **Tracking Issue:** `#416`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0281`
 - **Size estimate:** `3 files / ~60 lines`
@@ -42,4 +42,4 @@
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (no blocking findings). The kit shows both pieces in the Access screen sample added by TASK-0285.

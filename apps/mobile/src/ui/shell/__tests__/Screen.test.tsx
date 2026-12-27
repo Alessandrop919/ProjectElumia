@@ -60,6 +60,23 @@ describe('Screen', () => {
   });
 
   it.each([
+    [959, true, undefined],
+    [960, true, 'center'],
+    [960, false, undefined],
+  ])('at width %i with centered=%s justifies the content %s', async (width, centered, justify) => {
+    setWindowWidth(width);
+    await render(
+      <ThemeProvider>
+        <Screen centered={centered}>
+          <ReactNative.Text>Main</ReactNative.Text>
+        </Screen>
+      </ThemeProvider>,
+    );
+
+    expect(contentStyle().justifyContent).toBe(justify);
+  });
+
+  it.each([
     [959, false, 20],
     [960, true, 48],
     [961, true, 48],

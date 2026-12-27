@@ -15,10 +15,12 @@ export interface ScreenProps {
   side?: ReactNode;
   /** For a grid of cards: the wide width, as one column. */
   grid?: boolean;
+  /** From `BREAKPOINTS.wide` the content is also centered vertically. */
+  centered?: boolean;
   testID?: string;
 }
 
-export function Screen({ children, side, grid = false, testID = 'screen' }: ScreenProps) {
+export function Screen({ children, side, grid = false, centered = false, testID = 'screen' }: ScreenProps) {
   const { palette } = useTheme().firstLight;
   const insets = useSafeAreaInsets();
   const segments: readonly string[] = useSegments();
@@ -50,6 +52,7 @@ export function Screen({ children, side, grid = false, testID = 'screen' }: Scre
             nestedScrollEnabled
             contentContainerStyle={[
               styles.content,
+              wide && centered && styles.centered,
               {
                 // An inset inside the margin is already cleared by it.
                 paddingLeft: Math.max(margin, docked && wide ? 0 : insets.left),
@@ -89,6 +92,9 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     paddingVertical: SPACING.xxl,
+  },
+  centered: {
+    justifyContent: 'center',
   },
   columns: {
     width: '100%',
