@@ -3,7 +3,7 @@
 - **ID:** `TASK-0277`
 - **Tracking Issue:** `#407`
 - **Parent User Story:** `US-0008` (`#251`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0276`
 - **Size estimate:** `3 files / ~80 lines`
@@ -49,4 +49,4 @@ Let each point of `ExerciseTrend` bring its own text, unit, and optional detail,
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (no `Must fix` or `Should fix`).

@@ -105,18 +105,23 @@ export function setStarLayout(
 
 /**
  * One point per session, oldest to newest. Sessions without a value are left out;
- * `index` is the position in `values`.
+ * `index` is the position in `values`. The vertical range is widened by `margin` on both sides.
  */
-export function trendLayout(values: readonly Maybe[], width = 340, height = 132): TrendNode[] {
+export function trendLayout(
+  values: readonly Maybe[],
+  margin: number,
+  width = 340,
+  height = 132,
+): TrendNode[] {
   const padX = 18;
   const padY = 22;
   const known = values.flatMap((value, index) => (isFiniteNumber(value) ? [{ value, index }] : []));
-  // The margin of 2 units also keeps equal values from dividing by zero.
-  const lo = Math.min(...known.map((p) => p.value)) - 2;
-  const hi = Math.max(...known.map((p) => p.value)) + 2;
+  const lo = Math.min(...known.map((p) => p.value)) - margin;
+  const hi = Math.max(...known.map((p) => p.value)) + margin;
   return known.map(({ value, index }, i) => ({
     index,
     x: known.length === 1 ? width / 2 : padX + (i * (width - 2 * padX)) / (known.length - 1),
-    y: height - padY - ((value - lo) / (hi - lo)) * (height - 2 * padY),
+    // An empty range (equal values, no margin) sits at mid height.
+    y: height - padY - (hi > lo ? (value - lo) / (hi - lo) : 0.5) * (height - 2 * padY),
   }));
 }

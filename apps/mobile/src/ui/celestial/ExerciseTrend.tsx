@@ -34,10 +34,16 @@ const DRAG_SLOP = 10;
 export interface TrendPoint {
   /** Keeps the selection on its session when the points change. */
   id: string;
-  /** A session without a value is left out. */
+  /** Places the point; a session without a value is left out. */
   value: number | null;
+  /** The value as it reads, such as "72.5" or "25:00". */
+  text: string;
+  /** Such as "kg"; empty for a duration. */
+  unit: string;
   /** Ready to show, such as "12 Dec". */
   date: string;
+  /** The rest of the set, such as "6 reps". */
+  detail?: string;
   /** A personal record. */
   record?: boolean;
 }
@@ -45,7 +51,8 @@ export interface TrendPoint {
 export interface ExerciseTrendProps {
   /** Oldest to newest. */
   points: readonly TrendPoint[];
-  unit: string;
+  /** Added below the lowest and above the highest value, in the unit of `value`. */
+  margin: number;
   /** Accessible name of the chart, such as "Bench press, best set per session". */
   label: string;
   emptyMessage?: string;
@@ -57,7 +64,7 @@ const RECORD = 'personal record';
 
 export function ExerciseTrend({
   points,
-  unit,
+  margin,
   label,
   emptyMessage = 'No sessions yet',
   testID,
@@ -69,10 +76,11 @@ export function ExerciseTrend({
     () =>
       trendLayout(
         points.map((point) => point.value),
+        margin,
         WIDTH,
         HEIGHT,
       ),
-    [points],
+    [points, margin],
   );
 
   if (nodes.length === 0) {
@@ -88,20 +96,24 @@ export function ExerciseTrend({
   const found = nodes.findIndex((node) => points[node.index].id === picked);
   const selected = found < 0 ? nodes.length - 1 : found;
   const point = points[nodes[selected].index];
-  const value = point.value!.toLocaleString('en-US');
+  const record = point.record ? RECORD : undefined;
+  // A duration has no unit, so no space either.
+  const amount = [point.text, point.unit].filter(Boolean).join(' ');
 
   return (
     <View testID={testID} style={styles.box}>
       <View style={styles.reading}>
         <Text testID={testID && `${testID}-value`} style={[TYPE_ROLES.display, { color: palette.ink }]}>
-          {value}
-          <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>{` ${unit}`}</Text>
+          {point.text}
+          {point.unit ? (
+            <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>{` ${point.unit}`}</Text>
+          ) : null}
         </Text>
         <Text
           testID={testID && `${testID}-date`}
           style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
         >
-          {point.record ? `${point.date} · ${RECORD}` : point.date}
+          {[point.date, point.detail, record].filter(Boolean).join(' · ')}
         </Text>
       </View>
       <Chart
@@ -109,7 +121,7 @@ export function ExerciseTrend({
         nodes={nodes}
         selected={selected}
         label={label}
-        valueText={`${point.date}, ${value} ${unit}${point.record ? `, ${RECORD}` : ''}`}
+        valueText={[point.date, amount, point.detail, record].filter(Boolean).join(', ')}
         onSelect={(index) => setPicked(points[nodes[index].index].id)}
         testID={testID && `${testID}-chart`}
       />

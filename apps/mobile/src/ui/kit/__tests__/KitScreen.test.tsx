@@ -120,6 +120,21 @@ describe('Kit screen', () => {
     expect(screen.queryByTestId('history-filter')).toBeNull();
   });
 
+  it('reads the trend samples with a detail and with a duration', async () => {
+    await renderKit();
+    const value = () => screen.getByTestId('kit-trend-value');
+    const date = () => screen.getByTestId('kit-trend-date');
+    expect(value()).toHaveTextContent('80 kg');
+    expect(date()).toHaveTextContent('25 Dec · 6 reps · personal record');
+
+    await fireEvent.press(screen.getByTestId('kit-trend-sample-time'));
+    expect(value()).toHaveTextContent('25:00');
+    expect(screen.getByTestId('kit-trend-chart')).toHaveProp(
+      'accessibilityLabel',
+      'Plank, best set per session',
+    );
+  });
+
   it('extends, skips, and restarts the rest timer', async () => {
     await renderKit();
     const time = () => screen.getByTestId('kit-rest-timer-time');
