@@ -1050,6 +1050,10 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         'PasswordRecovery',
       );
       expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('pkce-reset-code');
+      // While preparing: title and sentence only.
+      expect(screen.getByTestId('reset-password-preparing')).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: 'Verifying reset link' })).toBeOnTheScreen();
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
 
       await act(async () => {
         authCallback?.('SIGNED_IN', MOCK_SESSION);
@@ -1133,9 +1137,66 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       await waitFor(() => {
         expect(screen.getByTestId('reset-password-missing-verifier')).toBeTruthy();
       });
-      expect(screen.getByTestId('reset-password-verifier-error-message').props.children).toContain(
-        'same device',
+      expect(screen.getByTestId('reset-password-verifier-error')).toHaveTextContent(/same device/);
+
+      await fireEvent.press(screen.getByTestId('reset-password-back-login-button'));
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(auth)/login');
+      });
+    });
+
+    it('keeps the live region mounted while preparing, so the link error is announced', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ code: 'pkce-expired-code' });
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+      let resolveExchange!: (value: unknown) => void;
+      (supabase.auth.exchangeCodeForSession as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveExchange = resolve;
+          }),
       );
+
+      await render(
+        <TestProviders>
+          <ResetPasswordScreen />
+        </TestProviders>,
+      );
+      const region = screen.getByTestId('reset-password-error-banner-region');
+
+      await act(async () => {
+        resolveExchange({ data: { session: null }, error: { message: 'Link expired' } });
+      });
+
+      expect(screen.getByTestId('reset-password-error-banner')).toHaveTextContent('Link expired');
+      expect(screen.getByTestId('reset-password-error-banner-region')).toBe(region);
+    });
+
+    it('shows the error of an invalid link and lets the user request a new one', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        error: 'access_denied',
+        error_description: 'Email link is invalid or has expired',
+      });
+
+      await render(
+        <TestProviders>
+          <ResetPasswordScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('reset-password-error-screen')).toBeOnTheScreen();
+      });
+      expect(screen.getByTestId('reset-password-error-banner')).toHaveTextContent(
+        'Email link is invalid or has expired',
+      );
+
+      await fireEvent.press(screen.getByTestId('reset-password-request-new-button'));
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(auth)/forgot-password');
+      });
     });
   });
 });

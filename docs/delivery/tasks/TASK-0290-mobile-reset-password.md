@@ -3,7 +3,7 @@
 - **ID:** `TASK-0290`
 - **Tracking Issue:** `#422`
 - **Parent User Story:** `US-0035` (`#412`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0282, TASK-0285`
 - **Size estimate:** `1 file / ~180 lines`
@@ -41,4 +41,4 @@ Replace the four `reset-password` views; the effect and handlers do not change (
 
 ## Review
 
-- [ ] Independent review verdict: `[PASS | BLOCKED]`.
+- [x] Independent review verdict: `PASS` (round 2; the live region test was added).
