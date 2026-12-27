@@ -228,8 +228,9 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 ### 8.4 Exercise Trend
 
 - One point for each session, oldest to newest. A personal record is a four-point star, any other session is a dot.
-- Touching, dragging, or using the arrow keys selects a session and shows its value and date above the chart. Screen readers can adjust it like a slider.
+- Touching, dragging, or using the arrow keys selects a session and shows its value and date above the chart, with the rest of the best set: repetitions beside a weight, duration beside a distance. Screen readers can adjust it like a slider.
 - One session shows a single centered point. No session shows an empty state.
+- One chart draws one measure; a session without it has no point. The vertical range goes from the lowest to the highest value, plus a margin on both sides: `2` kg, `2` repetitions, `0.2` km, or `60` seconds. It is computed on the stored values, so the shape is the same in every unit system.
 
 ### 8.5 Moon Phases
 

@@ -35,7 +35,7 @@ Let each point of `ExerciseTrend` bring its own text, unit, and optional detail,
 ## Verification and Test Plan
 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
-- **Expected verification outcomes:** A duration reads `25:00` with no unit or trailing space; a detail is shown and announced; equal values and one point stay at mid height; the margin changes the drawn height as expected.
+- **Expected verification outcomes:** A duration reads `25:00` with no unit or trailing space; a detail is shown and announced; equal values and one point stay at mid height; the margin changes the drawn height as expected. An existing test case is deleted only with a written reason.
 
 ## Security and Data Impact
 

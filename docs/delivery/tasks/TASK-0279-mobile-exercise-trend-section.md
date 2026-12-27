@@ -36,7 +36,7 @@ Add the trend section that loads its own history, with every state, and place it
 ## Verification and Test Plan
 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
-- **Expected verification outcomes:** Skeleton, error with retry, data kept after a failed reload, and a `401` with no error and no empty state; `limit=8` and `offset=0` are sent; the open action is called and is absent on Insights; history pagination is unchanged. `exercise-insights.test.tsx` counts history requests and takes the last focus effect as the one of the page, so both must be adapted, and the chart needs a gesture root.
+- **Expected verification outcomes:** Skeleton, error with retry, data kept after a failed reload, and a `401` with no error and no empty state; `limit=8` and `offset=0` are sent; the open action is called and is absent on Insights; history pagination is unchanged. `exercise-insights.test.tsx` counts history requests and takes the last focus effect as the one of the page, so both must be adapted, and the chart needs a gesture root. An existing test case is deleted only with a written reason.
 
 ## Security and Data Impact
 

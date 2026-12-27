@@ -3,7 +3,7 @@
 - **ID:** `TASK-0276`
 - **Tracking Issue:** `#406`
 - **Parent User Story:** `US-0008` (`#251`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `4 files / ~25 lines`
@@ -37,4 +37,4 @@ Apply the approved texts for the exercise trend to the product brief, the design
 
 ## Review
 
-- [ ] Independent review verdict: `pending`.
+- [x] Independent review verdict: `PASS` (round 1; no blocking findings. The rule on deleted test cases was added to `TASK-0277`, `TASK-0279`, and `TASK-0280`).

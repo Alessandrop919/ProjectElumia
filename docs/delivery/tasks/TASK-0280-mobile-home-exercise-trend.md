@@ -38,7 +38,7 @@ Show on `Home` the trend of the exercise found in the most of the latest `20` se
 ## Verification and Test Plan
 
 - **Commands to run:** `pnpm run typecheck:mobile`, `pnpm run lint:mobile`, `pnpm --filter mobile run test`
-- **Expected verification outcomes:** A failed list and a failed history are each retried alone and block no other section; a `401` on either shows no error and no empty state; no sessions shows the empty state; `Open insights` opens the exercise shown; when the exercise changes on refocus with the old request still open, the old values never appear under the new name. Both adapted suites must answer the two new requests, with a gesture root where the chart has data.
+- **Expected verification outcomes:** A failed list and a failed history are each retried alone and block no other section; a `401` on either shows no error and no empty state; no sessions shows the empty state; `Open insights` opens the exercise shown; when the exercise changes on refocus with the old request still open, the old values never appear under the new name. Both adapted suites must answer the two new requests, with a gesture root where the chart has data. An existing test case is deleted only with a written reason.
 
 ## Security and Data Impact
 
