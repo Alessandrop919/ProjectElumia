@@ -1,5 +1,4 @@
 import type { ProfileResponse } from '@elumia/api-client';
-import type { TextStyle } from 'react-native';
 
 export type ThemeMode = ProfileResponse['theme_mode'];
 export type DarkThemeId = ProfileResponse['dark_theme'];
@@ -341,88 +340,6 @@ export const SPACE_THEMES_BY_ID: Record<SpaceThemeId, SpaceThemeMeta> = {
   aurora: LIGHT_THEMES[3],
   ares: LIGHT_THEMES[4],
 };
-
-export const FONT_FAMILIES = {
-  sansRegular: 'IBMPlexSans-Regular',
-  sansMedium: 'IBMPlexSans-Medium',
-  sansSemiBold: 'IBMPlexSans-SemiBold',
-  monoRegular: 'JetBrainsMono-Regular',
-  monoMedium: 'JetBrainsMono-Medium',
-  monoSemiBold: 'JetBrainsMono-SemiBold',
-} as const;
-
-export const TABULAR_NUMS: Pick<TextStyle, 'fontVariant'> = {
-  fontVariant: ['tabular-nums'],
-};
-
-export const TYPOGRAPHY = {
-  display: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 24,
-    lineHeight: 30,
-  },
-  title: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 20,
-    lineHeight: 26,
-  },
-  heading: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  body: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  bodyMedium: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  label: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  caption: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  mono: {
-    fontFamily: FONT_FAMILIES.monoRegular,
-    fontSize: 13,
-    lineHeight: 18,
-    fontVariant: ['tabular-nums'],
-  },
-  monoMedium: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 13,
-    lineHeight: 18,
-    fontVariant: ['tabular-nums'],
-  },
-  monoSemiBold: {
-    fontFamily: FONT_FAMILIES.monoSemiBold,
-    fontSize: 13,
-    lineHeight: 18,
-    fontVariant: ['tabular-nums'],
-  },
-  telemetryHeader: {
-    fontFamily: FONT_FAMILIES.monoMedium,
-    fontSize: 11,
-    lineHeight: 14,
-    letterSpacing: 0.8,
-    fontVariant: ['tabular-nums'],
-  },
-  wordmark: {
-    fontFamily: FONT_FAMILIES.monoSemiBold,
-    fontSize: 18,
-    lineHeight: 22,
-    letterSpacing: 0.5,
-  },
-} as const satisfies Record<string, TextStyle>;
 
 export function isThemeMode(value: unknown): value is ThemeMode {
   return value === 'system' || value === 'light' || value === 'dark';

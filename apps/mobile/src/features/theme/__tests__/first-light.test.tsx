@@ -91,13 +91,12 @@ describe('First Light type roles and useTheme() tokens', () => {
     expect(MAX_CAPPED_FONT_SCALE).toBe(1.3);
   });
 
-  it('loads the four Geologica files and keeps the old fonts', async () => {
+  it('loads only the four Geologica files', async () => {
     (useFonts as jest.Mock).mockReturnValue([false, null]);
     await render(<RootLayout />);
 
     const fontMap = (useFonts as jest.Mock).mock.calls.at(-1)?.[0];
-    expect(Object.keys(fontMap)).toEqual(expect.arrayContaining(Object.values(GEOLOGICA)));
-    expect(Object.keys(fontMap)).toHaveLength(10);
+    expect(Object.keys(fontMap).sort()).toEqual(Object.values(GEOLOGICA).sort());
   });
 
   it('gives the default context the aphelion tokens', () => {

@@ -24,14 +24,11 @@ import {
   DEFAULT_DARK_THEME,
   DEFAULT_LIGHT_THEME,
   DEFAULT_THEME_MODE,
-  FONT_FAMILIES,
   LIGHT_THEME_PALETTES,
   LIGHT_THEMES,
   resolveActiveThemeId,
   resolveThemeColors,
-  TABULAR_NUMS,
   THEME_MODES,
-  TYPOGRAPHY,
 } from '../tokens';
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -386,17 +383,6 @@ describe('Space Theme Tokens, Appearance Storage, and ThemeProvider', () => {
       inkMuted: '#8A716A',
       inkOnAmber: '#FFFFFF',
     });
-
-    expect(FONT_FAMILIES).toEqual({
-      sansRegular: 'IBMPlexSans-Regular',
-      sansMedium: 'IBMPlexSans-Medium',
-      sansSemiBold: 'IBMPlexSans-SemiBold',
-      monoRegular: 'JetBrainsMono-Regular',
-      monoMedium: 'JetBrainsMono-Medium',
-      monoSemiBold: 'JetBrainsMono-SemiBold',
-    });
-    expect(TABULAR_NUMS.fontVariant).toEqual(['tabular-nums']);
-    expect(TYPOGRAPHY.mono.fontVariant).toEqual(['tabular-nums']);
   });
 
   it('meets WCAG 2.1 AA contrast for primary/secondary inks and semantic danger across all 10 space palettes', () => {

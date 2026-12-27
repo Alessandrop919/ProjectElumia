@@ -13,7 +13,6 @@ import { AuthScreen } from '@/features/auth/AuthScreen';
 import { parseAuthDeepLink } from '@/features/auth/deep-links';
 import { StartupLoading } from '@/features/auth/StartupLoading';
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
-import { FONT_FAMILIES } from '@/features/theme/tokens';
 import { Button } from '@/ui/primitives/Button';
 import { FormError } from '@/ui/primitives/FormError';
 import { ToastProvider } from '@/ui/primitives/Toast';
@@ -23,12 +22,6 @@ import { GEOLOGICA } from '@/ui/tokens/typography';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const FONT_ASSETS = {
-  [FONT_FAMILIES.sansRegular]: require('../../assets/fonts/IBMPlexSans-Regular.ttf'),
-  [FONT_FAMILIES.sansMedium]: require('../../assets/fonts/IBMPlexSans-Medium.ttf'),
-  [FONT_FAMILIES.sansSemiBold]: require('../../assets/fonts/IBMPlexSans-SemiBold.ttf'),
-  [FONT_FAMILIES.monoRegular]: require('../../assets/fonts/JetBrainsMono-Regular.ttf'),
-  [FONT_FAMILIES.monoMedium]: require('../../assets/fonts/JetBrainsMono-Medium.ttf'),
-  [FONT_FAMILIES.monoSemiBold]: require('../../assets/fonts/JetBrainsMono-SemiBold.ttf'),
   [GEOLOGICA.extraLight]: require('../../assets/fonts/Geologica-ExtraLight.ttf'),
   [GEOLOGICA.light]: require('../../assets/fonts/Geologica-Light.ttf'),
   [GEOLOGICA.regular]: require('../../assets/fonts/Geologica-Regular.ttf'),
