@@ -3,7 +3,7 @@
 - **ID:** `TASK-0313`
 - **Tracking Issue:** `#462`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0311`, `TASK-0312`
 - **Size estimate:** `2 files / ~200 lines`
@@ -13,7 +13,7 @@
 
 A barcode lookup reads custom foods, then the library, then Open Food Facts, and keeps what it found in the library and in the personal list (AC-1, AC-3, AC-6).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 

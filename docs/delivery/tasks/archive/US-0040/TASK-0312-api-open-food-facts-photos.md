@@ -3,7 +3,7 @@
 - **ID:** `TASK-0312`
 - **Tracking Issue:** `#461`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0309`
 - **Size estimate:** `3 files / ~90 lines`
@@ -13,7 +13,7 @@
 
 Request the front photo from Open Food Facts and return it as an optional `image_url` in food results (AC-9).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 

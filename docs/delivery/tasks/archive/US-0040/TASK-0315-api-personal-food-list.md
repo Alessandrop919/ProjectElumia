@@ -3,7 +3,7 @@
 - **ID:** `TASK-0315`
 - **Tracking Issue:** `#464`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0311`, `TASK-0312`
 - **Size estimate:** `4 files / ~220 lines`
@@ -13,7 +13,7 @@
 
 Add `GET /v1/nutrition/library`: the user's library and custom foods in one list, newest use first, with search and pagination (AC-7, AC-8).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 

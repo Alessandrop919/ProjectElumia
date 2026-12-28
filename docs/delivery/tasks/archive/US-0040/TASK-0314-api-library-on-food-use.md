@@ -3,7 +3,7 @@
 - **ID:** `TASK-0314`
 - **Tracking Issue:** `#463`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0313`
 - **Size estimate:** `3 files / ~150 lines`
@@ -13,7 +13,7 @@
 
 Logging an Open Food Facts food, alone or through a Saved Meal, or saving it in a Saved Meal adds it to the personal list at once, and to the library from a server download (AC-2, AC-3, AC-7, AC-10).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
