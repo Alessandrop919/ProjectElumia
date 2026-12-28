@@ -55,7 +55,8 @@ class _StoredEntry:
     created_at: datetime
     updated_at: datetime
 
-    def row(self) -> tuple[Any, ...]:
+    def row(self, library: "dict[str, _StoredLibraryFood]") -> tuple[Any, ...]:
+        food = library.get(self.off_code) if self.off_code is not None else None
         return (
             self.id,
             self.entry_date,
@@ -70,6 +71,7 @@ class _StoredEntry:
             self.quantity_g,
             self.created_at,
             self.updated_at,
+            food.image_url if food is not None else None,
         )
 
 
@@ -180,7 +182,7 @@ class _FakeCursor:
                 updated_at=now,
             )
             store.entries[entry.id] = entry
-            self._row = entry.row()
+            self._row = entry.row(store.library)
         elif normalized.startswith("UPDATE APP.NUTRITION_DIARY_ENTRIES"):
             quantity, slot, entry_id = params
             entry = next((e for e in owned if e.id == entry_id), None)
@@ -191,7 +193,7 @@ class _FakeCursor:
             if slot is not None:
                 entry.meal_slot = slot
             entry.updated_at = store.now()
-            self._row = entry.row()
+            self._row = entry.row(store.library)
         elif normalized.startswith("DELETE FROM APP.NUTRITION_DIARY_ENTRIES"):
             entry = next((e for e in owned if e.id == params[0]), None)
             if entry is not None:
@@ -201,7 +203,7 @@ class _FakeCursor:
             assert "ORDER BY CREATED_AT ASC, ID ASC" in normalized
             matching = [e for e in owned if e.entry_date == params[0]]
             matching.sort(key=lambda e: (e.created_at, e.id.int))
-            self._rows = [e.row() for e in matching]
+            self._rows = [e.row(store.library) for e in matching]
         elif "FROM APP.FOOD_LIBRARY" in normalized:
             assert "BARCODE IS NOT NULL" in normalized
             assert "ORDER BY (OFF_CODE = %S) DESC, FETCHED_AT DESC" in normalized
@@ -961,6 +963,72 @@ def test_update_and_delete_entry(client: TestClient, store: _FakeStore) -> None:
     assert deleted.status_code == 204
     assert deleted.content == b""
     assert store.entries == {}
+
+
+_PHOTO_URL = (
+    "https://images.openfoodfacts.org/images/products/800/123/456/7890/front.jpg"
+)
+
+
+@pytest.mark.parametrize(
+    ("source", "library_image", "expected"),
+    [
+        ("open_food_facts", _PHOTO_URL, _PHOTO_URL),
+        ("open_food_facts", None, None),
+        ("open_food_facts", "no library row", None),
+        ("custom", _PHOTO_URL, None),
+    ],
+)
+def test_entry_image_url_is_the_same_in_create_update_and_day(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+    source: str,
+    library_image: str | None,
+    expected: str | None,
+) -> None:
+    off_client.fail = True
+    code = "8001234567890"
+    macros = (Decimal(1), Decimal(2), Decimal(3), Decimal(4))
+    if library_image != "no library row":
+        store.library[code] = _StoredLibraryFood(
+            off_code=code,
+            barcode=code,
+            food_name="Library name",
+            brand=None,
+            macros=macros,
+            image_url=library_image,
+            fetched_at=store.clock,
+        )
+    if source == "custom":
+        food_id = uuid4()
+        store.custom_foods[food_id] = (user_id, ("Oats", None, code, *macros))
+        body = _custom_entry(food_id)
+    else:
+        body = _off_entry()
+
+    created = client.post("/v1/nutrition/diary/entries", json=body)
+    assert created.status_code == 201
+    entry = created.json()
+    assert entry["image_url"] == expected
+    if source == "open_food_facts":
+        # The library adds only the photo: the entry keeps its own snapshot.
+        assert entry["food_name"] == "Greek Yogurt 0%"
+        assert entry["calories_kcal_100g"] == 59.0
+
+    updated = client.put(
+        f"/v1/nutrition/diary/entries/{entry['id']}", json={"meal_slot": "snacks"}
+    )
+    assert updated.status_code == 200
+    assert updated.json() == {
+        **entry,
+        "meal_slot": "snacks",
+        "updated_at": updated.json()["updated_at"],
+    }
+
+    day = client.get("/v1/nutrition/diary", params={"date": "2026-12-19"}).json()
+    assert day["slots"][3]["entries"] == [updated.json()]
 
 
 def test_unknown_entry_ids_return_404(client: TestClient, store: _FakeStore) -> None:

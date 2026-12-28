@@ -1461,6 +1461,10 @@ export type NutritionDiaryEntryResponse = {
      */
     id: string;
     /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
      * Meal Slot
      */
     meal_slot: 'breakfast' | 'lunch' | 'dinner' | 'snacks';

@@ -30,6 +30,7 @@ from api.services.food_catalog import (
     record_used_off_foods,
     refresh_library_foods_in_background,
     schedule_library_refresh,
+    search_library_foods,
     upsert_food_library,
     upsert_personal_food,
 )
@@ -226,6 +227,22 @@ async def test_find_library_food_rejects_invalid_barcode_before_db() -> None:
         await find_library_food_by_barcode(conn, "123")  # type: ignore[arg-type]
     assert exc_info.value.status_code == 422
     assert conn.cursor_opened == 0
+
+
+async def test_search_library_foods_binds_escaped_pattern_and_limit() -> None:
+    class _ListCursor(_FakeCursor):
+        async def fetchall(self) -> list[tuple[Any, ...]]:
+            return []
+
+    conn = _FakeConn()
+    conn.cursor_obj = _ListCursor()
+    assert await search_library_foods(conn, "5!0%_", 7) == []  # type: ignore[arg-type]
+
+    sql, params = conn.cursor_obj.executed[0]
+    assert "FROM app.food_library" in sql
+    assert "food_name ILIKE %s ESCAPE '!' OR brand ILIKE %s ESCAPE '!'" in sql
+    assert sql.endswith("LIMIT %s")
+    assert params == ("%5!!0!%!_%", "%5!!0!%!_%", 7)
 
 
 async def test_upsert_personal_food_validates_off_code_and_runs_upsert() -> None:
@@ -473,6 +490,60 @@ async def _rls_tx(conn: psycopg.AsyncConnection[Any], user_id: UUID):
     async with conn.transaction():
         await _set_rls_context(conn, user_id)
         yield conn
+
+
+@_requires_local_db
+async def test_search_library_foods_matches_name_and_brand_in_postgres() -> None:
+    user_id = uuid4()
+    token = f"zq{uuid4().hex[:10]}"
+    codes = [f"{token}-{index}" for index in range(3)]
+    foods = [
+        NormalizedOffFood(
+            off_code=code,
+            barcode=None,
+            name=name,
+            brand=brand,
+            kcal_per_100g=Decimal("100.00"),
+            protein_g_per_100g=Decimal("10.00"),
+            carbs_g_per_100g=Decimal("10.00"),
+            fat_g_per_100g=Decimal("2.00"),
+            image_url=None,
+        )
+        for code, name, brand in (
+            (codes[0], f"{token} 100%_!", None),
+            (codes[1], f"{token} 100xy!", None),
+            (codes[2], "Plain", token.upper()),
+        )
+    ]
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                _rls_tx(conn, user_id),
+            ):
+                for food in foods:
+                    await upsert_food_library(conn, food)
+
+                async def found(query: str, limit: int = 25) -> set[str]:
+                    rows = await search_library_foods(conn, query, limit)
+                    return {row.off_code for row in rows}
+
+                assert await found(token) == set(codes)
+                assert await found(f"{token} 100%") == {codes[0]}
+                assert await found(f"{token} 100%_!") == {codes[0]}
+                assert await found(f"{token} 100_") == set()
+                assert len(await found(token, 2)) == 2
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)", (codes,)
+            )
+            await delete_auth_user(admin_conn, user_id)
 
 
 @_requires_local_db

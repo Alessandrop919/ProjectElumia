@@ -112,8 +112,19 @@ _ENTRY_COLUMNS = """
     updated_at
 """
 
+# A scalar subquery is a left join that RETURNING also accepts. Custom foods have a NULL
+# off_code, so they never match a library row.
+_ENTRY_RESPONSE_COLUMNS = f"""
+    {_ENTRY_COLUMNS},
+    (
+        SELECT l.image_url
+        FROM app.food_library AS l
+        WHERE l.off_code = nutrition_diary_entries.off_code
+    ) AS image_url
+"""
+
 _SELECT_DAY_ENTRIES_SQL = f"""
-SELECT {_ENTRY_COLUMNS}
+SELECT {_ENTRY_RESPONSE_COLUMNS}
 FROM app.nutrition_diary_entries
 WHERE entry_date = %s
 ORDER BY created_at ASC, id ASC
@@ -165,7 +176,7 @@ INSERT INTO app.nutrition_diary_entries (
     quantity_g
 )
 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-RETURNING {_ENTRY_COLUMNS}
+RETURNING {_ENTRY_RESPONSE_COLUMNS}
 """
 
 _UPDATE_ENTRY_SQL = f"""
@@ -174,7 +185,7 @@ SET
     quantity_g = COALESCE(%s::numeric, quantity_g),
     meal_slot = COALESCE(%s::text, meal_slot)
 WHERE id = %s
-RETURNING {_ENTRY_COLUMNS}
+RETURNING {_ENTRY_RESPONSE_COLUMNS}
 """
 
 _DELETE_ENTRY_SQL = """
@@ -255,6 +266,7 @@ def _row_to_entry(row: tuple[Any, ...]) -> NutritionDiaryEntryResponse:
         consumed=sum_nutrition_totals([_row_contribution(row)]),
         created_at=row[14],
         updated_at=row[15],
+        image_url=row[16],
     )
 
 

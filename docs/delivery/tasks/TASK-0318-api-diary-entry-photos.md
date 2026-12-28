@@ -3,7 +3,7 @@
 - **ID:** `TASK-0318`
 - **Tracking Issue:** `#467`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0314`, `TASK-0315`
 - **Size estimate:** `2 files / ~70 lines`
@@ -44,4 +44,5 @@ Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-pho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1; no findings)
+- Deviations to assess: the photo is read by a scalar subquery, not a `JOIN`; the response column list is separate from `_ENTRY_COLUMNS`, which `observatory.py` imports; `apps/api/tests/test_saved_meals.py` (outside File Scope) got one column in a fake row; `apps/api/tests/test_rls_integration_nutrition.py` gained cases; Saved Meal apply also returns `image_url`; a first log can return `image_url: null` until the background download ends.

@@ -1,4 +1,5 @@
 import asyncio
+import re
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -70,6 +71,19 @@ class _StoredFood:
 
 def _canonical(barcode: str) -> str:
     return "0" + barcode if len(barcode) == 12 else barcode
+
+
+def _ilike(pattern: str, value: str) -> bool:
+    """PostgreSQL ILIKE with ESCAPE '!'."""
+    parts: list[str] = []
+    for token in re.findall(r"!.|.", pattern, re.DOTALL):
+        if token == "%":
+            parts.append(".*")
+        elif token == "_":
+            parts.append(".")
+        else:
+            parts.append(re.escape(token[-1]))
+    return re.fullmatch("".join(parts), value, re.IGNORECASE | re.DOTALL) is not None
 
 
 @dataclass
@@ -199,6 +213,34 @@ class _FakeCursor:
                 ),
                 None,
             )
+        elif "FROM APP.FOOD_LIBRARY" in normalized and "ILIKE" in normalized:
+            assert "FOOD_NAME ILIKE %S ESCAPE '!' OR BRAND ILIKE %S ESCAPE '!'" in (
+                normalized
+            )
+            name_pattern, brand_pattern, limit = params
+            assert name_pattern == brand_pattern
+            matches = sorted(
+                (
+                    f
+                    for f in store.library.values()
+                    if _ilike(name_pattern, f.food_name)
+                    or (f.brand is not None and _ilike(brand_pattern, f.brand))
+                ),
+                key=lambda f: (f.food_name.lower(), f.off_code),
+            )
+            self._rows = [
+                (
+                    f.off_code,
+                    f.barcode,
+                    f.food_name,
+                    f.brand,
+                    *f.macros,
+                    f.image_url,
+                    f.fetched_at,
+                    True,
+                )
+                for f in matches[:limit]
+            ]
         elif "FROM APP.FOOD_LIBRARY" in normalized:
             assert "BARCODE IS NOT NULL" in normalized
             assert "ORDER BY (OFF_CODE = %S) DESC, FETCHED_AT DESC" in normalized
@@ -598,7 +640,7 @@ def test_custom_food_validation_fails_before_any_query(
 # ------------------------------------------------------------------------- OFF search
 
 
-def test_search_uses_off_client_without_db_checkout(
+def test_search_releases_db_before_off_and_maps_results(
     client: TestClient, pool: _FakePool, off_client: _FakeOffClient
 ) -> None:
     photo = "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.633.200.jpg"
@@ -638,17 +680,135 @@ def test_search_uses_off_client_without_db_checkout(
         ]
     }
     assert off_client.calls == [("search", "nutella", 5)]
-    assert pool.checkout_count == 0
+    assert off_client.active_connections_at_call == [0]
+    assert pool.checkout_count == 1
+    # Results that are not used are not stored.
+    assert pool.store.library == {}
+    assert pool.store.personal_foods == {}
 
     assert client.get("/v1/nutrition/foods/search", params={"q": "milk"}).status_code
     assert off_client.calls[-1] == ("search", "milk", 20)
-    assert pool.checkout_count == 0
+    assert off_client.active_connections_at_call == [0, 0]
+
+
+def _add_library_food(
+    store: _FakeStore, code: str, name: str, brand: str | None = None
+) -> None:
+    store.library[code] = _StoredLibraryFood(
+        off_code=code,
+        barcode=code,
+        food_name=name,
+        brand=brand,
+        macros=(Decimal(100), Decimal(10), Decimal(10), Decimal(2)),
+        image_url=None,
+        fetched_at=_BASE_TIME,
+    )
+
+
+def _search_codes(client: TestClient, **params: Any) -> list[str]:
+    resp = client.get("/v1/nutrition/foods/search", params=params)
+    assert resp.status_code == 200, resp.text
+    return [item["off_code"] for item in resp.json()["items"]]
+
+
+def test_search_lists_library_name_and_brand_matches_first_without_duplicates(
+    client: TestClient, store: _FakeStore, off_client: _FakeOffClient
+) -> None:
+    _add_library_food(store, "012345678905", "Oat Drink")
+    _add_library_food(store, "40000000", "Porridge", brand="OATLY")
+    _add_library_food(store, "50000000", "Water")
+    off_client.search_result = (
+        _off_food(code="40000000"),
+        _off_food(code="0012345678905"),  # 13-digit form of a library code
+        _off_food(code="3017620422003"),
+    )
+    assert _search_codes(client, q="oat") == [
+        "012345678905",
+        "40000000",
+        "3017620422003",
+    ]
+    assert set(store.library) == {"012345678905", "40000000", "50000000"}
+    assert store.personal_foods == {}
+
+
+def test_search_keeps_one_of_two_library_forms_of_a_code(
+    client: TestClient, store: _FakeStore, off_client: _FakeOffClient
+) -> None:
+    _add_library_food(store, "012345678905", "Oat A")
+    _add_library_food(store, "0012345678905", "Oat B")
+    off_client.search_result = ()
+    assert _search_codes(client, q="oat") == ["012345678905"]
+
+
+@pytest.mark.parametrize(
+    ("library_count", "expected"),
+    [
+        (2, ["10000000", "10000001", "90000000"]),
+        (3, ["10000000", "10000001", "10000002"]),
+        (4, ["10000000", "10000001", "10000002"]),
+    ],
+)
+def test_search_keeps_library_and_off_results_within_limit(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    library_count: int,
+    expected: list[str],
+) -> None:
+    for index in range(library_count):
+        _add_library_food(store, f"1000000{index}", f"Oat {index}")
+    off_client.search_result = (
+        _off_food(code="90000000"),
+        _off_food(code="90000001"),
+    )
+    assert _search_codes(client, q="oat", limit=3) == expected
+
+
+@pytest.mark.parametrize(
+    ("q", "expected"),
+    [
+        ("0%", ["10000000"]),
+        ("a_b", ["20000000"]),
+        ("y!", ["30000000"]),
+    ],
+)
+def test_search_treats_wildcards_in_text_literally(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    q: str,
+    expected: list[str],
+) -> None:
+    _add_library_food(store, "10000000", "100% Juice")
+    _add_library_food(store, "11000000", "100 Grams")
+    _add_library_food(store, "20000000", "A_B Bar")
+    _add_library_food(store, "21000000", "AxB Bar")
+    _add_library_food(store, "30000000", "Yummy!")
+    off_client.search_result = ()
+    assert _search_codes(client, q=q) == expected
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"q": "oa"},
+        {"q": "x" * 80},
+        {"q": "milk", "limit": 1},
+        {"q": "milk", "limit": 25},
+    ],
+)
+def test_search_accepts_exact_q_and_limit_bounds(
+    client: TestClient, off_client: _FakeOffClient, params: dict[str, Any]
+) -> None:
+    assert client.get("/v1/nutrition/foods/search", params=params).status_code == 200
+    assert off_client.calls == [("search", params["q"], params.get("limit", 20))]
 
 
 @pytest.mark.parametrize(
     "params",
     [
         {},
+        {"q": "a"},
         {"q": " a "},
         {"q": "x" * 81},
         {"q": "ok\x07"},
@@ -688,7 +848,26 @@ def test_search_maps_off_outage_and_missing_client_to_503(
     missing = bare.get("/v1/nutrition/foods/search", params={"q": "milk"})
     assert missing.status_code == 503
     assert missing.json()["error"]["code"] == "external_service_unavailable"
-    assert pool.checkout_count == 0
+
+
+def test_search_returns_library_matches_when_off_is_down_or_missing(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    jwks_client: Any,
+    pool: _FakePool,
+    es256_keypair: ES256KeyPair,
+    user_id: UUID,
+) -> None:
+    _add_library_food(store, "40000000", "Oat Drink")
+    off_client.fail = True
+    assert _search_codes(client, q="oat") == ["40000000"]
+    assert off_client.active_connections_at_call == [0]
+
+    bare = TestClient(_build_app(jwks_client, pool, None))
+    bare.headers.update(_auth_headers(es256_keypair, user_id))
+    assert _search_codes(bare, q="oat") == ["40000000"]
+    assert store.personal_foods == {}
 
 
 # ---------------------------------------------------------------------- barcode lookup

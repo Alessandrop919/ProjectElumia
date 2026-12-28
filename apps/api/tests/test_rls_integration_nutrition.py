@@ -2216,3 +2216,90 @@ async def test_library_removal_keeps_library_history_and_others_until_logged_aga
         assert _names(await _list_library(api)) == ["Removable oats"]
     finally:
         await _delete_library_rows(admin_conn, [code])
+
+
+async def test_diary_entries_read_photos_from_the_library(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    admin_conn, headers = api.admin_conn, api.headers[0]
+    # Not digit-only, so logging them never schedules an Open Food Facts download.
+    tag = uuid4().hex[:10]
+    with_photo, no_photo, no_row = (f"photo-{tag}-{letter}" for letter in "abc")
+    food_id = await _seed_library_custom_food(
+        admin_conn, api.users[0], "Home soup", _used_at(1)
+    )
+    custom_body = _off_diary_body()
+    custom_body["item"] = {
+        "source_type": "custom",
+        "custom_food_id": str(food_id),
+        "quantity_g": 100,
+    }
+
+    try:
+        await _seed_library_row(admin_conn, with_photo, "Library name")
+        await _seed_library_row(admin_conn, no_photo, "Library name")
+        await admin_conn.execute(
+            "UPDATE app.food_library SET image_url = NULL WHERE off_code = %s",
+            (no_photo,),
+        )
+        entries: dict[str, dict[str, Any]] = {}
+        for code, expected in (
+            (with_photo, _VALID_OFF_IMAGE_URL),
+            (no_photo, None),
+            (no_row, None),
+            (None, None),
+        ):
+            body = custom_body
+            if code is not None:
+                body = _off_diary_body()
+                body["item"]["off_code"] = code
+            created = await api.client.post(
+                "/v1/nutrition/diary/entries", headers=headers, json=body
+            )
+            assert created.status_code == 201, created.text
+            entry = created.json()
+            assert (entry["off_code"], entry["image_url"]) == (code, expected)
+            if code is not None:
+                assert entry["food_name"] == body["item"]["snapshot"]["food_name"]
+
+            updated = await api.client.put(
+                f"/v1/nutrition/diary/entries/{entry['id']}",
+                headers=headers,
+                json={"meal_slot": "snacks"},
+            )
+            assert updated.status_code == 200, updated.text
+            assert updated.json() == {
+                **entry,
+                "meal_slot": "snacks",
+                "updated_at": updated.json()["updated_at"],
+            }
+            entries[entry["id"]] = updated.json()
+
+        day = await api.client.get(
+            "/v1/nutrition/diary", headers=headers, params={"date": _NUTRITION_DATE}
+        )
+        assert day.status_code == 200, day.text
+        listed = [e for slot in day.json()["slots"] for e in slot["entries"]]
+        assert {e["id"]: e for e in listed} == entries
+        assert len(listed) == 4
+
+        # Applying a Saved Meal returns the same day shape.
+        meal_item = _off_diary_body()["item"]
+        meal_item["off_code"] = with_photo
+        meal = await api.client.post(
+            "/v1/nutrition/saved-meals",
+            headers=headers,
+            json={"name": "Photo meal", "items": [meal_item]},
+        )
+        assert meal.status_code == 201, meal.text
+        applied = await api.client.post(
+            f"/v1/nutrition/saved-meals/{meal.json()['id']}/apply",
+            headers=headers,
+            json={"entry_date": _NUTRITION_DATE, "meal_slot": "dinner"},
+        )
+        assert applied.status_code == 201, applied.text
+        dinner = applied.json()["slots"][2]["entries"]
+        assert [e["image_url"] for e in dinner] == [_VALID_OFF_IMAGE_URL]
+    finally:
+        await _delete_library_rows(admin_conn, [with_photo, no_photo, no_row])
