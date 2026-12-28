@@ -1,26 +1,19 @@
-// First Light diary day view: US-0032 AC-2, AC-3, AC-10, AC-11.
-import type {
-  NutritionDiaryDayResponse,
-  NutritionDiaryEntryResponse,
-  NutritionMealSlotResponse,
-} from '@elumia/api-client';
+// First Light diary day view: US-0032 AC-2, AC-3, AC-10, AC-11; US-0041 AC-1.
+import type { NutritionDiaryDayResponse, NutritionMealSlotResponse } from '@elumia/api-client';
 import { getNutritionDiaryDay } from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import {
-  EditDiaryEntrySheet,
-  type EditDiaryEntrySheetProps,
-} from '@/features/nutrition/EditDiaryEntrySheet';
+import { FoodThumb } from '@/features/nutrition/FoodThumb';
 import {
   formatKcal,
+  formatKcalValue,
   isValidIsoDate,
   MEAL_SLOTS,
   type MealSlot,
   stepIsoDate,
 } from '@/features/nutrition/formatting';
-import { MealEntryRow } from '@/features/nutrition/MealEntryRow';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
@@ -32,7 +25,7 @@ import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
-import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
+import { CONTROL_HEIGHT, LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { heroRole, MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load nutrition diary. Check your connection and try again.';
@@ -50,10 +43,12 @@ export interface DiaryDayResult {
   response?: { status?: number };
 }
 
+const MAX_SLOT_THUMBS = 3;
+const THUMB_SIZE = CONTROL_HEIGHT.sm;
+
 export interface DiaryViewProps {
   initialDate?: string;
   onDateChange?: (nextDate: string) => void;
-  onApplyMeal?: (date: string, slot: MealSlot) => void;
   /** Change it to reload the day on screen, for example after an applied meal is undone. */
   reloadKey?: number;
   /** Places the two columns, as in `Screen`'s `children` and `side`. Without it they stack. */
@@ -62,7 +57,6 @@ export interface DiaryViewProps {
   /** Optional overrides so KitScreen can preview the view. `loadDay` must be a stable function. */
   loadDay?: (date: string | undefined) => Promise<DiaryDayResult>;
   onNavigate?: (href: Href) => void;
-  entryRequests?: Pick<EditDiaryEntrySheetProps, 'onSubmit' | 'onDelete' | 'onRestore'>;
 }
 
 const defaultLoadDay = (date: string | undefined): Promise<DiaryDayResult> =>
@@ -168,17 +162,98 @@ function MacroCell({
   );
 }
 
+function MealSlotRow({
+  slot,
+  label,
+  onOpen,
+  onAddFood,
+}: {
+  slot: NutritionMealSlotResponse;
+  label: string;
+  onOpen: () => void;
+  onAddFood: () => void;
+}) {
+  const { palette, derived } = useTheme().firstLight;
+  const { focusVisible, focusProps } = useFocusVisible();
+  const id = slot.meal_slot;
+  const meal = label.toLowerCase();
+  const count = slot.entries.length;
+  const visibleEntries = slot.entries.slice(0, MAX_SLOT_THUMBS);
+  const overflow = count - visibleEntries.length;
+  const kcal = formatKcalValue(slot.subtotal.calories_kcal);
+  const countLabel = count === 0 ? 'empty' : `${count} ${count === 1 ? 'food' : 'foods'}`;
+
+  return (
+    <View
+      testID={`diary-slot-${id}`}
+      style={[styles.slotRow, { borderTopColor: derived.line }]}
+    >
+      <Pressable
+        testID={`diary-slot-${id}-open`}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${kcal} kilocalories, ${countLabel}`}
+        onPress={onOpen}
+        {...focusProps}
+        style={({ pressed }) => [
+          styles.slotPress,
+          pressed && { backgroundColor: derived.pressed },
+          focusVisible && focusRing(palette.ink),
+        ]}
+      >
+        <View style={styles.slotHeader}>
+          <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
+          <Text
+            testID={`diary-slot-${id}-subtotal`}
+            style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}
+          >
+            {formatKcal(slot.subtotal.calories_kcal)}
+          </Text>
+        </View>
+        {visibleEntries.length > 0 ? (
+          <View testID={`diary-slot-${id}-photos`} style={styles.slotPhotos}>
+            {visibleEntries.map((entry, index) => (
+              <FoodThumb
+                key={entry.id}
+                testID={`diary-slot-${id}-photo-${index}`}
+                uri={entry.image_url}
+                size={THUMB_SIZE}
+              />
+            ))}
+            {overflow > 0 ? (
+              <View
+                testID={`diary-slot-${id}-photos-overflow`}
+                style={[
+                  styles.overflowBadge,
+                  { backgroundColor: derived.fill, borderColor: derived.line },
+                ]}
+              >
+                <Text style={[TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }]}>
+                  {`+${overflow}`}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+      </Pressable>
+      <IconButton
+        testID={`diary-slot-${id}-add-food`}
+        icon="plus"
+        label={`Add food to ${meal}`}
+        onPress={onAddFood}
+      />
+    </View>
+  );
+}
+
 /** The diary of one day: date navigator, planet and macros, and the four meals. */
 export function DiaryView({
   initialDate,
   onDateChange,
-  onApplyMeal,
   reloadKey,
   children,
   testID = 'nutrition-panel-diary',
   loadDay: requestDay = defaultLoadDay,
   onNavigate,
-  entryRequests,
 }: DiaryViewProps) {
   const router = useRouter();
   const { palette, derived, spectrum } = useTheme().firstLight;
@@ -196,7 +271,6 @@ export function DiaryView({
   const [day, setDay] = useState<NutritionDiaryDayResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editingEntry, setEditingEntry] = useState<NutritionDiaryEntryResponse | null>(null);
   const [selected, setSelected] = useState<MacroKey | null>(null);
 
   const requestRef = useRef(0);
@@ -260,14 +334,6 @@ export function DiaryView({
   };
 
   const navigate = (href: Href) => (onNavigate ? onNavigate(href) : router.push(href));
-
-  const applyMeal = (date: string, slot: MealSlot) => {
-    if (onApplyMeal) {
-      onApplyMeal(date, slot);
-    } else {
-      router.setParams({ view: 'meals', apply_date: date, apply_slot: slot });
-    }
-  };
 
   const activeDate = requestedDate ?? day?.date;
   const shownDate = day?.date ?? requestedDate;
@@ -407,89 +473,26 @@ export function DiaryView({
         </SkeletonGroup>
       ) : null}
 
-      <EditDiaryEntrySheet
-        {...entryRequests}
-        visible={Boolean(editingEntry)}
-        entry={editingEntry}
-        onClose={() => setEditingEntry(null)}
-        onSaved={() => {
-          setEditingEntry(null);
-          reload();
-        }}
-        onDeleted={reload}
-        onRestored={reload}
-      />
     </View>
   );
 
   const side = day ? (
-    <View testID="diary-slots" style={styles.column}>
+    <View testID="diary-slots" style={styles.slotList}>
+      <Text accessibilityRole="header" style={styles.hidden}>
+        Meals
+      </Text>
       {MEAL_SLOTS.map(({ id, label }) => {
         const slot = day.slots.find((item) => item.meal_slot === id) ?? emptySlot(id);
-        const meal = label.toLowerCase();
-
         return (
-          <View key={id} testID={`diary-slot-${id}`} style={styles.slot}>
-            <View style={styles.slotHeader}>
-              <Text
-                accessibilityRole="header"
-                style={[TYPE_ROLES.heading, styles.slotTitle, { color: palette.ink }]}
-              >
-                {label}
-              </Text>
-              <Text
-                testID={`diary-slot-${id}-subtotal`}
-                style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}
-              >
-                {formatKcal(slot.subtotal.calories_kcal)}
-              </Text>
-              <IconButton
-                testID={`diary-slot-${id}-add-food`}
-                icon="plus"
-                label={`Add food to ${meal}`}
-                onPress={() =>
-                  navigate(`/(app)/nutrition/lookup?date=${day.date}&slot=${id}` as Href)
-                }
-              />
-            </View>
-            {slot.entries.length === 0 ? (
-              <Text
-                testID={`diary-slot-${id}-empty`}
-                style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
-              >
-                {`No foods logged in ${meal}.`}
-              </Text>
-            ) : (
-              slot.entries.map((entry) => (
-                <MealEntryRow key={entry.id} entry={entry} onPress={() => setEditingEntry(entry)} />
-              ))
-            )}
-            <View style={styles.slotActions}>
-              <Button
-                testID={`diary-slot-${id}-apply-meal`}
-                variant="secondary"
-                size="sm"
-                label="Apply meal"
-                accessibilityLabel={`Apply meal to ${meal}`}
-                onPress={() => applyMeal(day.date, id)}
-              />
-              {slot.entries.length > 0 ? (
-                <Button
-                  testID={`diary-slot-${id}-save-meal`}
-                  variant="ghost"
-                  size="sm"
-                  icon="food"
-                  label="Save as meal"
-                  accessibilityLabel={`Save as meal from ${meal}`}
-                  onPress={() =>
-                    navigate(
-                      `/(app)/nutrition/saved-meals/new?from_date=${day.date}&from_slot=${id}` as Href,
-                    )
-                  }
-                />
-              ) : null}
-            </View>
-          </View>
+          <MealSlotRow
+            key={id}
+            slot={slot}
+            label={label}
+            onOpen={() => navigate(`/(app)/nutrition/meal?date=${day.date}&slot=${id}` as Href)}
+            onAddFood={() =>
+              navigate(`/(app)/nutrition/lookup?date=${day.date}&slot=${id}` as Href)
+            }
+          />
         );
       })}
     </View>
@@ -584,21 +587,42 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.lg,
   },
-  slot: {
+  slotList: {},
+  slotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    paddingVertical: SPACING.md,
+    borderTopWidth: LINE_WIDTH,
+  },
+  slotPress: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
     gap: SPACING.sm,
+    borderRadius: RADIUS.control,
+    ...NO_OUTLINE,
   },
   slotHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: SPACING.md,
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: SPACING.md,
   },
-  slotTitle: {
-    flexGrow: 1,
-  },
-  slotActions: {
+  slotPhotos: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: SPACING.sm,
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  overflowBadge: {
+    minWidth: THUMB_SIZE,
+    height: THUMB_SIZE,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADIUS.control,
+    borderWidth: LINE_WIDTH,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -1752,12 +1752,6 @@ function Diary() {
           <DiaryView
             loadDay={loadKitDiaryDay}
             onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
-            onApplyMeal={(_date, slot) => showToast({ message: `Applies a meal to ${slot}` })}
-            entryRequests={{
-              onSubmit: async () => ({ data: KIT_LOG_FOOD_ENTRY }),
-              onDelete: async () => ({ response: { ok: true, status: 204 } }),
-              onRestore: async () => ({ data: KIT_LOG_FOOD_ENTRY }),
-            }}
           />
         </View>
       ) : null}
