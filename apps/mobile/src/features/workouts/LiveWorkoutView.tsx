@@ -1,7 +1,7 @@
 // First Light live workout: US-0007 Layout, AC-2 to AC-4, AC-8, AC-10, AC-13, AC-14.
 // The workout itself, saving, and discarding belong to the screen that renders it.
 import type { ExerciseResponse, WorkoutSessionCreateRequest } from '@elumia/api-client';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -95,8 +95,34 @@ export function LiveWorkoutView({
   const [blocksError, setBlocksError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const finishInFlightRef = useRef(false);
+  // By `localId`, and of the view only: it is not part of the stored workout.
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [followedSetId, setFollowedSetId] = useState<string | null>(null);
 
   const { blocks, completedSetIds, currentSetId } = workout;
+
+  const expandBlocksWith = (setIds: readonly string[]) => {
+    const ids = blocks
+      .filter((block) => block.sets.some((row) => setIds.includes(row.localId)))
+      .map((block) => block.localId);
+    setExpandedIds((prev) => new Set([...prev, ...ids]));
+  };
+  // Opens the exercise of each new current set and closes none. Adjusted while drawing, so the
+  // set is never shown closed first.
+  if (currentSetId !== followedSetId) {
+    setFollowedSetId(currentSetId);
+    if (currentSetId !== null) expandBlocksWith([currentSetId]);
+  }
+
+  const toggleBlock = (blockId: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(blockId)) {
+        next.add(blockId);
+      }
+      return next;
+    });
+
   const { completed, total } = getSetCounts(workout);
   const setErrors: Record<string, string> = {};
   for (const id of flaggedSetIds) {
@@ -120,8 +146,11 @@ export function LiveWorkoutView({
     onChange((current) => updateLiveBlocks(current, update));
   };
 
-  const addExercise = (exercise: ExerciseResponse) =>
-    editBlocks((prev) => addExerciseBlock(prev, exercise));
+  const addExercise = (exercise: ExerciseResponse) => {
+    const [added] = addExerciseBlock([], exercise);
+    editBlocks((prev) => [...prev, added]);
+    setExpandedIds((prev) => new Set(prev).add(added.localId));
+  };
 
   const removeBlock = (blockId: string) =>
     editBlocks((prev) => prev.filter((block) => block.localId !== blockId));
@@ -143,7 +172,10 @@ export function LiveWorkoutView({
     if (completedSetIds.includes(setId)) {
       onChange((current) => undoSet(current, setId));
     } else if (getSetError(workout, setId)) {
-      setFlaggedSetIds((prev) => [...prev, setId]);
+      const flagged = [...flaggedSetIds, setId];
+      setFlaggedSetIds(flagged);
+      // An error must be in view, also in an exercise that was collapsed again.
+      expandBlocksWith(flagged.filter((id) => getSetError(workout, id)));
     } else {
       // The change runs at the press, so the rest starts then.
       onChange((current) => completeSet(current, setId, Date.now()));
@@ -160,6 +192,7 @@ export function LiveWorkoutView({
     setNotesError(result.notesError);
     setBlocksError(result.blocksError);
     setFlaggedSetIds(Object.keys(result.setErrors));
+    expandBlocksWith(Object.keys(result.setErrors));
     if (!result.payload) {
       onDismissError?.();
       setFormError('Fix the highlighted fields before saving.');
@@ -295,39 +328,52 @@ export function LiveWorkoutView({
       ) : null}
 
       <View>
-        {blocks.map((block, index) => (
-          <WorkoutExerciseBlock
-            key={block.localId}
-            block={block}
-            index={index}
-            blockCount={blocks.length}
-            unitSystem={workout.unitSystem}
-            disabled={saving}
-            setErrors={setErrors}
-            warnMissingWeight={workout.templateId !== null}
-            checkOff={{
-              completedSetIds,
-              currentSetId,
-              onToggle: toggleSet,
-              renderBelowSet: (setId) =>
-                workout.rest?.setId === setId ? (
-                  <Rest workout={workout} onChange={onChange} />
-                ) : null,
-            }}
-            onMove={(direction) => editBlocks((prev) => moveBlock(prev, index, direction))}
-            onRemove={() => requestRemoveBlock(block)}
-            onToggleRpe={() =>
-              editBlocks((prev) =>
-                updateBlock(prev, block.localId, (item) => ({ ...item, showRpe: !item.showRpe })),
-              )
-            }
-            onAddSet={() => editBlocks((prev) => addSet(prev, block.localId))}
-            onRemoveSet={(setId) => editBlocks((prev) => removeSet(prev, block.localId, setId))}
-            onChangeSet={(setId, field, value) =>
-              editBlocks((prev) => changeSet(prev, block.localId, setId, field, value))
-            }
-          />
-        ))}
+        {blocks.map((block, index) => {
+          const expanded = expandedIds.has(block.localId);
+          return (
+            <Fragment key={block.localId}>
+              <WorkoutExerciseBlock
+                block={block}
+                index={index}
+                blockCount={blocks.length}
+                unitSystem={workout.unitSystem}
+                disabled={saving}
+                setErrors={setErrors}
+                warnMissingWeight={workout.templateId !== null}
+                expanded={expanded}
+                onToggle={() => toggleBlock(block.localId)}
+                checkOff={{
+                  completedSetIds,
+                  currentSetId,
+                  onToggle: toggleSet,
+                  renderBelowSet: (setId) =>
+                    workout.rest?.setId === setId ? (
+                      <Rest workout={workout} onChange={onChange} />
+                    ) : null,
+                }}
+                onMove={(direction) => editBlocks((prev) => moveBlock(prev, index, direction))}
+                onRemove={() => requestRemoveBlock(block)}
+                onToggleRpe={() =>
+                  editBlocks((prev) =>
+                    updateBlock(prev, block.localId, (item) => ({
+                      ...item,
+                      showRpe: !item.showRpe,
+                    })),
+                  )
+                }
+                onAddSet={() => editBlocks((prev) => addSet(prev, block.localId))}
+                onRemoveSet={(setId) => editBlocks((prev) => removeSet(prev, block.localId, setId))}
+                onChangeSet={(setId, field, value) =>
+                  editBlocks((prev) => changeSet(prev, block.localId, setId, field, value))
+                }
+              />
+              {/* A collapsed exercise draws no sets, so its running rest goes under it. */}
+              {!expanded && block.sets.some((row) => row.localId === workout.rest?.setId) ? (
+                <Rest workout={workout} onChange={onChange} />
+              ) : null}
+            </Fragment>
+          );
+        })}
       </View>
 
       <WorkoutNotesField

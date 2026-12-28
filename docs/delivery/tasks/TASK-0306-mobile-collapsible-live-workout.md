@@ -3,7 +3,7 @@
 - **ID:** `TASK-0306`
 - **Tracking Issue:** `#455`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0304`
 - **Size estimate:** `1 files / ~90 lines`
@@ -45,4 +45,6 @@ Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-ed
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+**Deviations to assess:** `__tests__/template-start.test.tsx` is outside the File Scope; block toggle presses were added because collapsed exercises do not render their sets. An exercise added during a live workout starts expanded.
+
+- [x] Independent review verdict: `PASS` (both deviations accepted).
