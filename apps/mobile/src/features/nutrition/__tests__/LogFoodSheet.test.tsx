@@ -155,6 +155,21 @@ describe('LogFoodSheet', () => {
     expect(screen.getByTestId('log-food-preview-protein')).toHaveTextContent('—');
   });
 
+  it('shows the photo and the credit of an Open Food Facts food, and neither for a custom food', async () => {
+    const photo = 'https://images.openfoodfacts.org/images/products/400/front.200.jpg';
+    const hidden = { includeHiddenElements: true };
+    const credit = 'Food photos and data: Open Food Facts, CC BY-SA.';
+    const { rerender } = await render(renderSheet({ food: { ...OFF_FOOD, image_url: photo } }));
+
+    expect(screen.getByTestId('log-food-thumb-image', hidden)).toHaveProp('source', { uri: photo });
+    expect(screen.getByText(credit)).toBeOnTheScreen();
+
+    await rerender(renderSheet({ food: CUSTOM_FOOD }));
+    expect(screen.queryByTestId('log-food-thumb-image', hidden)).toBeNull();
+    expect(screen.getByTestId('log-food-thumb-drawing', hidden)).toBeTruthy();
+    expect(screen.queryByText(credit)).toBeNull();
+  });
+
   it('submits custom food with comma decimal and updated meal slot', async () => {
     await render(renderSheet({ food: CUSTOM_FOOD, initialSlot: 'breakfast' }));
 

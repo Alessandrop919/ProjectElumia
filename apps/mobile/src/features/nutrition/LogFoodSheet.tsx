@@ -8,6 +8,7 @@ import { createNutritionDiaryEntry } from '@elumia/api-client';
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { FoodThumb } from '@/features/nutrition/FoodThumb';
 import {
   computeScaledTotals,
   formatKcalValue,
@@ -29,6 +30,7 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOG_FOOD_ERROR = 'Unable to log food entry. Check your connection and try again.';
 const INVALID_QUANTITY_ERROR = 'Enter a quantity between 0.1 and 5,000 g.';
+const PHOTO_CREDIT = 'Food photos and data: Open Food Facts, CC BY-SA.';
 
 const SLOT_OPTIONS: readonly ChipOption<MealSlot>[] = MEAL_SLOTS.map((slot) => ({
   value: slot.id,
@@ -230,20 +232,31 @@ export function LogFoodSheet({
     >
       {food ? (
         <>
-          <View style={styles.identity}>
-            <Text
-              accessibilityRole="header"
-              testID="log-food-name"
-              style={[TYPE_ROLES.heading, { color: palette.ink }]}
-            >
-              {food.food_name}
-            </Text>
-            {food.brand ? (
-              <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>{food.brand}</Text>
-            ) : null}
-            <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
-              {`${sourceLabel} · ${entryDate}`}
-            </Text>
+          <View style={styles.header}>
+            <FoodThumb testID="log-food-thumb" uri={food.image_url} />
+            <View style={styles.identity}>
+              <Text
+                accessibilityRole="header"
+                testID="log-food-name"
+                style={[TYPE_ROLES.heading, { color: palette.ink }]}
+              >
+                {food.food_name}
+              </Text>
+              {food.brand ? (
+                <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>{food.brand}</Text>
+              ) : null}
+              <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+                {`${sourceLabel} · ${entryDate}`}
+              </Text>
+              {food.source_type === 'open_food_facts' ? (
+                <Text
+                  testID="log-food-photo-credit"
+                  style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+                >
+                  {PHOTO_CREDIT}
+                </Text>
+              ) : null}
+            </View>
           </View>
 
           <View
@@ -342,7 +355,14 @@ export function LogFoodSheet({
 const DOT_SIZE = 7;
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.md,
+  },
   identity: {
+    flex: 1,
+    minWidth: 0,
     gap: SPACING.xs,
   },
   previewGrid: {

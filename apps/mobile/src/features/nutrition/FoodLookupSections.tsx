@@ -6,6 +6,7 @@ import type {
 } from '@elumia/api-client';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FoodThumb } from '@/features/nutrition/FoodThumb';
 import { formatMacroSummary } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { Button } from '@/ui/primitives/Button';
@@ -123,27 +124,35 @@ export function CandidateRow({
         focusVisible && focusRing(palette.ink),
       ]}
     >
-      <View style={styles.resultHeader}>
-        <View style={styles.resultIdentity}>
-          <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>
-            {candidate.food_name}
-          </Text>
-          {candidate.brand ? (
-            <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
-              {candidate.brand}
+      <FoodThumb testID={`${testID}-thumb`} uri={candidate.image_url} />
+      <View style={styles.resultBody}>
+        <View style={styles.resultHeader}>
+          <View style={styles.resultIdentity}>
+            <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>
+              {candidate.food_name}
             </Text>
-          ) : null}
+            {candidate.brand ? (
+              <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+                {candidate.brand}
+              </Text>
+            ) : null}
+          </View>
+          <View>
+            <Text
+              testID={badgeTestID}
+              style={[TYPE_ROLES.micro, { color: palette.inkSecondary }]}
+            >
+              {sourceLabel}
+            </Text>
+            {candidate.source_type === 'open_food_facts' ? (
+              <Text style={[TYPE_ROLES.micro, { color: palette.inkSecondary }]}>CC BY-SA</Text>
+            ) : null}
+          </View>
         </View>
-        <Text
-          testID={badgeTestID}
-          style={[TYPE_ROLES.micro, { color: palette.inkSecondary }]}
-        >
-          {sourceLabel}
+        <Text style={[TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }]}>
+          {`${per100gSummary} / 100g`}
         </Text>
       </View>
-      <Text style={[TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }]}>
-        {`${per100gSummary} / 100g`}
-      </Text>
     </Pressable>
   );
 }
@@ -537,20 +546,31 @@ const styles = StyleSheet.create({
     borderBottomWidth: LINE_WIDTH,
   },
   resultRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     minHeight: MIN_TOUCH_TARGET,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.xs,
-    gap: SPACING.xs,
+    gap: SPACING.md,
     ...NO_OUTLINE,
   },
+  resultBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: SPACING.xs,
+  },
+  // Wraps the source under the name when large text leaves no room beside it.
   resultHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: SPACING.md,
   },
   resultIdentity: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: MIN_TOUCH_TARGET * 3,
     minWidth: 0,
     gap: SPACING.xs,
   },

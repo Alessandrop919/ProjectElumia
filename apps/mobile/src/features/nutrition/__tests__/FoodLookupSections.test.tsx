@@ -309,6 +309,25 @@ describe('FoodLookupSections', () => {
     expect(offErrorProps.onRetryOff).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the photo, or a drawing without one, on every result, and the licence on Open Food Facts', async () => {
+    const photo = 'https://images.openfoodfacts.org/images/products/400/front.200.jpg';
+    const hidden = { includeHiddenElements: true };
+    await renderSections({
+      appliedQuery: 'yogurt',
+      offItems: [
+        makeOffCandidate({ off_code: '111', image_url: photo }),
+        makeOffCandidate({ off_code: '222', image_url: null }),
+      ],
+    });
+
+    expect(screen.getByTestId('lookup-off-item-111-thumb-image', hidden)).toHaveProp('source', { uri: photo });
+    expect(screen.queryByTestId('lookup-off-item-222-thumb-image', hidden)).toBeNull();
+    expect(screen.getByTestId('lookup-off-item-222-thumb-drawing', hidden)).toBeTruthy();
+    expect(screen.getByTestId('lookup-custom-item-food-1-thumb-drawing', hidden)).toBeTruthy();
+    // One per Open Food Facts row; the custom food has none.
+    expect(screen.getAllByText('CC BY-SA')).toHaveLength(2);
+  });
+
   it('invokes onSelectFood with normalized candidate for Custom Food and Open Food Facts rows', async () => {
     const customFood = makeCustomFood({ id: 'food-oats', name: 'Rolled Oats' });
     const offFood = makeOffCandidate({ off_code: '001122334455', food_name: 'Instant Oats' });
