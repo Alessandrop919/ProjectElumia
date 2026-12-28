@@ -3,7 +3,7 @@
 - **ID:** `TASK-0317`
 - **Tracking Issue:** `#466`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0314`
 - **Size estimate:** `2 files / ~110 lines`
@@ -13,7 +13,7 @@
 
 Food search returns library matches before Open Food Facts results, without duplicates (AC-5). Custom foods keep their own request, as today.
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 

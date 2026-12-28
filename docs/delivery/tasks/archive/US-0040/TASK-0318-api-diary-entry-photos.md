@@ -3,7 +3,7 @@
 - **ID:** `TASK-0318`
 - **Tracking Issue:** `#467`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0314`, `TASK-0315`
 - **Size estimate:** `2 files / ~70 lines`
@@ -13,7 +13,7 @@
 
 Diary entries return an optional `image_url` read from the library (AC-9; US-0041 AC-1).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
