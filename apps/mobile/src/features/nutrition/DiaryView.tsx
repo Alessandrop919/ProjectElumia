@@ -15,15 +15,12 @@ import {
 } from '@/features/nutrition/EditDiaryEntrySheet';
 import {
   formatKcal,
-  formatKcalValue,
-  formatMacroGrams,
-  formatMacroValue,
-  formatQuantityGrams,
   isValidIsoDate,
   MEAL_SLOTS,
   type MealSlot,
   stepIsoDate,
 } from '@/features/nutrition/formatting';
+import { MealEntryRow } from '@/features/nutrition/MealEntryRow';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
@@ -167,68 +164,6 @@ function MacroCell({
       {selected && (
         <View testID={`${testID}-mark`} style={[styles.mark, { backgroundColor: color }]} />
       )}
-    </Pressable>
-  );
-}
-
-function EntryRow({
-  entry,
-  onPress,
-}: {
-  entry: NutritionDiaryEntryResponse;
-  onPress: () => void;
-}) {
-  const { palette, derived } = useTheme().firstLight;
-  const { focusVisible, focusProps } = useFocusVisible();
-  const testID = `diary-entry-${entry.id}`;
-  const source = entry.source_type === 'custom' ? 'Custom' : 'Open Food Facts';
-  const quantity = formatQuantityGrams(entry.quantity_g);
-  const { calories_kcal, protein_g, carbs_g, fat_g } = entry.consumed;
-  const detail = [TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }];
-
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={[
-        `Edit ${entry.food_name}`,
-        entry.brand,
-        quantity,
-        source,
-        `${formatKcalValue(calories_kcal)} kilocalories`,
-        `protein ${formatMacroValue(protein_g)} grams`,
-        `carbs ${formatMacroValue(carbs_g)} grams`,
-        `fat ${formatMacroValue(fat_g)} grams`,
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      onPress={onPress}
-      {...focusProps}
-      style={({ pressed }) => [
-        styles.entry,
-        { borderTopColor: derived.line },
-        pressed && { backgroundColor: derived.pressed },
-        focusVisible && focusRing(palette.ink),
-      ]}
-    >
-      <View style={styles.identity}>
-        <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{entry.food_name}</Text>
-        <View style={styles.meta}>
-          {entry.brand ? <Text style={detail}>{entry.brand}</Text> : null}
-          <Text testID={`${testID}-quantity`} style={detail}>
-            {quantity}
-          </Text>
-          <Text testID={`${testID}-source`} style={detail}>
-            {source}
-          </Text>
-          <Text testID={`${testID}-macros`} style={detail}>
-            {`P ${formatMacroGrams(protein_g)} · C ${formatMacroGrams(carbs_g)} · F ${formatMacroGrams(fat_g)}`}
-          </Text>
-        </View>
-      </View>
-      <Text testID={`${testID}-kcal`} style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
-        {formatKcal(calories_kcal)}
-      </Text>
     </Pressable>
   );
 }
@@ -526,7 +461,7 @@ export function DiaryView({
               </Text>
             ) : (
               slot.entries.map((entry) => (
-                <EntryRow key={entry.id} entry={entry} onPress={() => setEditingEntry(entry)} />
+                <MealEntryRow key={entry.id} entry={entry} onPress={() => setEditingEntry(entry)} />
               ))
             )}
             <View style={styles.slotActions}>
@@ -574,8 +509,6 @@ export function DiaryView({
 const READING_WIDTH = 96;
 const DOT_SIZE = 9;
 const MARK_HEIGHT = 2;
-// The room a food name needs beside its calories; with less, the calories go under.
-const ENTRY_WIDTH = 180;
 
 const styles = StyleSheet.create({
   column: {
@@ -662,27 +595,6 @@ const styles = StyleSheet.create({
   },
   slotTitle: {
     flexGrow: 1,
-  },
-  entry: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    minHeight: MIN_TOUCH_TARGET,
-    paddingVertical: SPACING.sm,
-    borderTopWidth: LINE_WIDTH,
-    ...NO_OUTLINE,
-  },
-  identity: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: ENTRY_WIDTH,
-    gap: SPACING.xs,
-  },
-  meta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: SPACING.sm,
   },
   slotActions: {
     flexDirection: 'row',

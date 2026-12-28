@@ -175,6 +175,32 @@ describe('DiaryView', () => {
     expect(screen.getByTestId('diary-slot-lunch-empty')).toBeTruthy();
   });
 
+  it('shows the food photo on an entry, or a drawing without one', async () => {
+    const photo = 'https://images.openfoodfacts.org/yogurt.jpg';
+    const hidden = { includeHiddenElements: true };
+    serveDays({
+      slots: [
+        {
+          meal_slot: 'breakfast',
+          entries: [
+            { ...ENTRY, id: 'entry-photo', image_url: photo },
+            { ...ENTRY, id: 'entry-none', image_url: null },
+          ],
+          subtotal: { calories_kcal: 236, protein_g: 40.8, carbs_g: 14.4, fat_g: 1.6 },
+        },
+        { meal_slot: 'lunch', entries: [], subtotal: ZERO },
+        { meal_slot: 'dinner', entries: [], subtotal: ZERO },
+        { meal_slot: 'snacks', entries: [], subtotal: ZERO },
+      ],
+    });
+    await renderView();
+
+    expect(screen.getByTestId('diary-entry-entry-photo-thumb-image', hidden)).toHaveProp('source', {
+      uri: photo,
+    });
+    expect(screen.getByTestId('diary-entry-entry-none-thumb-drawing', hidden)).toBeTruthy();
+  });
+
   it('draws the food icon on Save as meal without changing its name', async () => {
     await renderView();
 
