@@ -1,7 +1,7 @@
 """Nutrition foods router: Custom Foods CRUD, Open Food Facts search and barcode lookup.
 
-ADR-0004: search never checks out a DB connection, and barcode lookup closes its
-RLS-scoped DB transaction before any outbound Open Food Facts HTTP call.
+ADR-0004, ADR-0005: search and barcode lookup close their RLS-scoped DB
+transaction before any outbound Open Food Facts HTTP call.
 """
 
 from contextlib import asynccontextmanager
@@ -34,6 +34,7 @@ from api.schemas.nutrition import (
 from api.services.food_catalog import (
     LibraryFood,
     find_library_food_by_barcode,
+    search_library_foods,
     upsert_food_library,
     upsert_personal_food,
 )
@@ -202,6 +203,17 @@ def _off_candidate(food: NormalizedOffFood) -> FoodCandidateResponse:
     )
 
 
+def _without_duplicate_codes(
+    candidates: list[FoodCandidateResponse],
+) -> list[FoodCandidateResponse]:
+    """Keep the first candidate of each code, treating 12 and 13 digit forms as one."""
+    unique: dict[str, FoodCandidateResponse] = {}
+    for candidate in candidates:
+        assert candidate.off_code is not None
+        unique.setdefault(canonical_barcode_key(candidate.off_code), candidate)
+    return list(unique.values())
+
+
 def _write_params(payload: CustomFoodWriteRequest) -> tuple[Any, ...]:
     return (
         payload.name,
@@ -357,13 +369,25 @@ async def delete_custom_food(
     operation_id="searchOpenFoodFacts",
 )
 async def search_open_food_facts(
-    _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
-    off_client: Annotated[OpenFoodFactsClient, Depends(get_off_client)],
+    request: Request,
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     q: OffSearchQueryParam,
     limit: Annotated[int, Query(ge=1, le=25)] = 20,
 ) -> FoodSearchResponse:
-    foods = await off_client.search(q, limit)
-    return FoodSearchResponse(items=[_off_candidate(food) for food in foods])
+    # Close the RLS transaction before calling Open Food Facts (ADR-0005).
+    async with asynccontextmanager(get_authenticated_db)(request, user) as conn:
+        library = await search_library_foods(conn, q, limit)
+    items = [food.to_candidate() for food in library]
+
+    try:
+        foods = await get_off_client(request).search(q, limit)
+    except ExternalServiceUnavailableError:
+        if not items:
+            raise
+    else:
+        items += [_off_candidate(food) for food in foods]
+
+    return FoodSearchResponse(items=_without_duplicate_codes(items)[:limit])
 
 
 @router.get(

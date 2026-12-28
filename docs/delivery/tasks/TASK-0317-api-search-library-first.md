@@ -3,7 +3,7 @@
 - **ID:** `TASK-0317`
 - **Tracking Issue:** `#466`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0314`
 - **Size estimate:** `2 files / ~110 lines`
@@ -44,4 +44,5 @@ Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-pho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1; 0 Must fix, 0 Should fix, 2 Nice to have)
+- Deviations to assess: library matches are ordered by `lower(food_name), off_code`; 12- and 13-digit forms count as one code, also between two library rows; Open Food Facts is still called when the library fills `limit`; library rows are deduplicated after the SQL `LIMIT`; `apps/api/src/api/README.md` was edited.

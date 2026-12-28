@@ -29,8 +29,7 @@ from api.services.open_food_facts import (
 
 FOOD_LIBRARY_FRESH_DAYS = 30
 
-_SELECT_LIBRARY_FOOD_BY_BARCODE_SQL = f"""
-SELECT
+_LIBRARY_FOOD_COLUMNS = f"""
     off_code,
     barcode,
     food_name,
@@ -42,6 +41,20 @@ SELECT
     image_url,
     fetched_at,
     (pg_catalog.now() - fetched_at <= interval '{FOOD_LIBRARY_FRESH_DAYS} days') AS is_fresh
+"""
+
+# shortcut: unindexed ILIKE scan; upgrade trigger (ADR-0005): library past 100,000 rows
+# or search p95 above 25 ms -> pg_trgm GIN index through an approved migration.
+_SEARCH_LIBRARY_FOODS_SQL = f"""
+SELECT {_LIBRARY_FOOD_COLUMNS}
+FROM app.food_library
+WHERE food_name ILIKE %s ESCAPE '!' OR brand ILIKE %s ESCAPE '!'
+ORDER BY pg_catalog.lower(food_name), off_code
+LIMIT %s
+"""
+
+_SELECT_LIBRARY_FOOD_BY_BARCODE_SQL = f"""
+SELECT {_LIBRARY_FOOD_COLUMNS}
 FROM app.food_library
 WHERE barcode IS NOT NULL
   AND (CASE WHEN char_length(barcode) = 12 THEN '0' || barcode ELSE barcode END) = %s
@@ -121,6 +134,20 @@ async def find_library_food_by_barcode(
         await cur.execute(_SELECT_LIBRARY_FOOD_BY_BARCODE_SQL, (canonical, normalized))
         row = await cur.fetchone()
     return _row_to_library_food(row) if row is not None else None
+
+
+async def search_library_foods(
+    conn: AsyncConnection[Any],
+    query: str,
+    limit: int,
+) -> list[LibraryFood]:
+    """Find library foods whose name or brand contains the literal query text."""
+    escaped = query.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    pattern = f"%{escaped}%"
+    async with conn.cursor() as cur:
+        await cur.execute(_SEARCH_LIBRARY_FOODS_SQL, (pattern, pattern, limit))
+        rows = await cur.fetchall()
+    return [_row_to_library_food(row) for row in rows]
 
 
 async def upsert_food_library(
