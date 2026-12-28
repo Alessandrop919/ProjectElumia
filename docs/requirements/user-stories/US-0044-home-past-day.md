@@ -46,7 +46,7 @@
 
 Two PRs: 1/2 `apps/api` (`0345`), 2/2 `apps/mobile` (`0346`–`0349`).
 
-- [ ] [`TASK-0345`](../../delivery/tasks/TASK-0345-api-workout-summary-week.md) (`#494`)
+- [ ] [`TASK-0345`](../../delivery/tasks/archive/US-0044/TASK-0345-api-workout-summary-week.md) (`#494`)
 - [ ] [`TASK-0346`](../../delivery/tasks/TASK-0346-mobile-day-calendar-sheet.md) (`#495`)
 - [ ] [`TASK-0347`](../../delivery/tasks/TASK-0347-mobile-home-day-header.md) (`#496`)
 - [ ] [`TASK-0348`](../../delivery/tasks/TASK-0348-mobile-home-day-nutrition.md) (`#497`)
