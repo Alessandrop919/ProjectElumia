@@ -323,3 +323,4 @@ Recorded for later evaluation only. They are not approved scope and require a re
 - **Architectural Decision Records:**
   - [ADR-0001: Dual-Plane Auth Boundary, Async ES256 JWKS Verification, and Transaction-Scoped PostgreSQL RLS via psycopg](../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md)
   - [ADR-0002: Cross-Platform Session Persistence, Expo Web SPA Mode, PKCE Auth Flows, and Generated OpenAPI Client Contract](../architecture/adr/ADR-0002-session-persistence-web-client-contract.md)
+  - [ADR-0005: Shared Read-Only Food Library, Owner-Isolated Personal Food List, Post-Commit Refresh, and Direct Open Food Facts Thumbnails](../architecture/adr/ADR-0005-shared-food-library-photos.md) (`Accepted`)

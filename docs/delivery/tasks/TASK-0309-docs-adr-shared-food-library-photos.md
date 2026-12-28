@@ -3,7 +3,7 @@
 - **ID:** `TASK-0309`
 - **Tracking Issue:** `#458`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `5 files / ~200 lines`
@@ -41,4 +41,4 @@ Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-pho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 2; Round 1 `Must fix` #1 on `food_library_image_url_check` query-string exclusion and `Nice to have` #2 on canonical `12 <-> 13` freshness matching resolved and re-verified)

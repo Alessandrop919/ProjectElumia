@@ -1,6 +1,8 @@
 import asyncio
 from collections.abc import Callable
+from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -788,3 +790,1074 @@ async def test_samsung_health_deletion_and_nutrition_deletes_are_isolated(
         (ids["entry"],),
     )
     assert await cur.fetchone() == (ids["food"],)
+
+
+# --- US-0040 Shared Food Library (TASK-0310 / ADR-0005) ------------------------------------
+
+_UPSERT_FOOD_LIBRARY_SQL = (
+    "SELECT app.upsert_food_library(%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
+_SELECT_FOOD_LIBRARY_BY_CODE_SQL = (
+    "SELECT off_code, barcode, food_name, brand, calories_kcal_100g, "
+    "protein_g_100g, carbs_g_100g, fat_g_100g, image_url, fetched_at "
+    "FROM app.food_library WHERE off_code = %s"
+)
+_CANONICAL_BARCODE_LOOKUP_SQL = (
+    "SELECT off_code, barcode FROM app.food_library "
+    "WHERE barcode IS NOT NULL "
+    "AND (CASE WHEN char_length(barcode) = 12 THEN '0' || barcode ELSE barcode END) "
+    "= (CASE WHEN char_length(%s) = 12 THEN '0' || %s ELSE %s END) "
+    "ORDER BY (off_code = %s) DESC, fetched_at DESC LIMIT 1"
+)
+_VALID_OFF_IMAGE_URL = (
+    "https://images.openfoodfacts.org/images/products/400/638/133/3931/front_en.3.200.jpg"
+)
+
+
+def _food_library_args(
+    *,
+    off_code: str = "4006381333931",
+    barcode: str | None = "4006381333931",
+    food_name: str = "Rolled Oats",
+    brand: str | None = "Elumia Mill",
+    calories_kcal_100g: Decimal | str = Decimal("370.00"),
+    protein_g_100g: Decimal | str = Decimal("13.00"),
+    carbs_g_100g: Decimal | str = Decimal("60.00"),
+    fat_g_100g: Decimal | str = Decimal("7.00"),
+    image_url: str | None = _VALID_OFF_IMAGE_URL,
+) -> tuple[object, ...]:
+    return (
+        off_code,
+        barcode,
+        food_name,
+        brand,
+        Decimal(calories_kcal_100g),
+        Decimal(protein_g_100g),
+        Decimal(carbs_g_100g),
+        Decimal(fat_g_100g),
+        image_url,
+    )
+
+
+async def test_food_library_shared_read_upsert_update_and_no_user_columns() -> None:
+    """User A upserts via app.upsert_food_library; User A & B read; re-upsert updates row."""
+    user_a = uuid4()
+    user_b = uuid4()
+    off_code = f"off-shared-{uuid4().hex[:12]}"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        col_cur = await admin_conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'app' AND table_name = 'food_library' "
+            "ORDER BY ordinal_position"
+        )
+        assert [row[0] for row in await col_cur.fetchall()] == [
+            "off_code",
+            "barcode",
+            "food_name",
+            "brand",
+            "calories_kcal_100g",
+            "protein_g_100g",
+            "carbs_g_100g",
+            "fat_g_100g",
+            "image_url",
+            "fetched_at",
+        ]
+
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(
+                            off_code=off_code,
+                            barcode="4006381333931",
+                            food_name="Initial Oats",
+                            brand="Brand One",
+                            calories_kcal_100g="350.50",
+                            protein_g_100g="12.25",
+                            carbs_g_100g="58.75",
+                            fat_g_100g="6.50",
+                            image_url=_VALID_OFF_IMAGE_URL,
+                        ),
+                    )
+                    cur_a = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    row_a = await cur_a.fetchone()
+                    assert row_a is not None
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    cur_b = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    row_b = await cur_b.fetchone()
+                    assert row_b == row_a
+                    assert row_b[:9] == (
+                        off_code,
+                        "4006381333931",
+                        "Initial Oats",
+                        "Brand One",
+                        Decimal("350.50"),
+                        Decimal("12.25"),
+                        Decimal("58.75"),
+                        Decimal("6.50"),
+                        _VALID_OFF_IMAGE_URL,
+                    )
+                    initial_fetched_at = row_b[9]
+
+                await asyncio.sleep(0.02)
+
+                updated_image = (
+                    "https://images.openfoodfacts.org/images/products/updated.jpg"
+                )
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(
+                            off_code=off_code,
+                            barcode="012345678905",
+                            food_name="Updated Oats",
+                            brand=None,
+                            calories_kcal_100g="380.00",
+                            protein_g_100g="14.00",
+                            carbs_g_100g="62.00",
+                            fat_g_100g="8.00",
+                            image_url=updated_image,
+                        ),
+                    )
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    cur_after = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    updated_row = await cur_after.fetchone()
+                    assert updated_row is not None
+                    assert updated_row[:9] == (
+                        off_code,
+                        "012345678905",
+                        "Updated Oats",
+                        None,
+                        Decimal("380.00"),
+                        Decimal("14.00"),
+                        Decimal("62.00"),
+                        Decimal("8.00"),
+                        updated_image,
+                    )
+                    assert updated_row[9] > initial_fetched_at
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = %s", (off_code,)
+            )
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)
+
+
+async def test_food_library_privileges_and_fail_closed_roles() -> None:
+    """Direct writes by authenticated, claimless authenticated, anon, and elumia_api fail closed."""
+    user_id = uuid4()
+    off_code = f"off-priv-{uuid4().hex[:12]}"
+    forged_code = f"off-forged-{uuid4().hex[:12]}"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # Seed one valid row via the SECURITY DEFINER function as an authenticated user.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_id)
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(off_code=off_code),
+                    )
+
+                    # Direct INSERT, UPDATE, and DELETE on app.food_library by authenticated fail.
+                    direct_insert_sql = (
+                        "INSERT INTO app.food_library "
+                        "(off_code, food_name, calories_kcal_100g, protein_g_100g, "
+                        "carbs_g_100g, fat_g_100g) "
+                        "VALUES (%s, 'Direct Insert', 100, 5, 10, 2)"
+                    )
+                    direct_update_sql = (
+                        "UPDATE app.food_library SET food_name = 'Tampered' "
+                        "WHERE off_code = %s"
+                    )
+                    direct_writes: tuple[tuple[str, tuple[object, ...]], ...] = (
+                        (direct_insert_sql, (forged_code,)),
+                        (direct_update_sql, (off_code,)),
+                        (
+                            "DELETE FROM app.food_library WHERE off_code = %s",
+                            (off_code,),
+                        ),
+                    )
+                    for sql, params in direct_writes:
+                        with pytest.raises(pg_errors.InsufficientPrivilege):
+                            async with conn.transaction():
+                                await conn.execute(sql, params)
+
+                # authenticated without JWT claims (auth.uid() IS NULL) reads 0 rows
+                # and app.upsert_food_library fails with ERRCODE 42501.
+                async with conn.transaction():
+                    await conn.execute(
+                        "SELECT pg_catalog.set_config('request.jwt.claims', '', true), "
+                        "pg_catalog.set_config('request.jwt.claim.sub', '', true)"
+                    )
+                    await conn.execute("SET LOCAL ROLE authenticated")
+                    uid_cur = await conn.execute("SELECT auth.uid()")
+                    assert await uid_cur.fetchone() == (None,)
+
+                    select_cur = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    assert await select_cur.fetchall() == []
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="authenticated JWT subject required",
+                    ) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                _UPSERT_FOOD_LIBRARY_SQL,
+                                _food_library_args(off_code=forged_code),
+                            )
+                    assert exc_info.value.sqlstate == "42501"
+
+                # Raw elumia_api (without SET LOCAL ROLE) fails closed on table and function.
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(off_code=forged_code),
+                    )
+
+            # anon fails closed on both app.food_library and app.upsert_food_library.
+            async with admin_conn.transaction():
+                await admin_conn.execute("SET LOCAL ROLE anon")
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with admin_conn.transaction():
+                        await admin_conn.execute(
+                            _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                        )
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with admin_conn.transaction():
+                        await admin_conn.execute(
+                            _UPSERT_FOOD_LIBRARY_SQL,
+                            _food_library_args(off_code=forged_code),
+                        )
+
+            # Confirm the legitimate row remained unmodified and no forged row exists.
+            cur = await admin_conn.execute(
+                "SELECT off_code, food_name FROM app.food_library "
+                "WHERE off_code = ANY(%s)",
+                ([off_code, forged_code],),
+            )
+            assert await cur.fetchall() == [(off_code, "Rolled Oats")]
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                ([off_code, forged_code],),
+            )
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_food_library_check_constraint_boundaries() -> None:
+    """Exact column limits succeed; values just outside each single boundary fail."""
+    user_id = uuid4()
+    image_prefix = "https://images.openfoodfacts.org/"
+    image_500 = f"{image_prefix}{'a' * (500 - len(image_prefix) - 4)}.jpg"
+    image_501 = f"{image_prefix}{'a' * (501 - len(image_prefix) - 4)}.jpg"
+    assert len(image_500) == 500
+    assert len(image_501) == 501
+
+    tag = uuid4().hex[:8]
+    code_64 = f"{tag}{'x' * (64 - len(tag))}"
+    assert len(code_64) == 64
+
+    valid_cases: list[dict[str, Any]] = [
+        {"off_code": "9"},
+        {"off_code": code_64},
+        {"off_code": f"{tag}-bc-null", "barcode": None},
+        {"off_code": f"{tag}-bc-8", "barcode": "12345678"},
+        {"off_code": f"{tag}-bc-12", "barcode": "012345678905"},
+        {"off_code": f"{tag}-bc-13", "barcode": "4006381333931"},
+        {"off_code": f"{tag}-bc-14", "barcode": "12345678901234"},
+        {"off_code": f"{tag}-fn-1", "food_name": "A"},
+        {"off_code": f"{tag}-fn-120", "food_name": "F" * 120},
+        {"off_code": f"{tag}-br-null", "brand": None},
+        {"off_code": f"{tag}-br-1", "brand": "B"},
+        {"off_code": f"{tag}-br-80", "brand": "M" * 80},
+        {"off_code": f"{tag}-cal-0", "calories_kcal_100g": "0.00"},
+        {"off_code": f"{tag}-cal-max", "calories_kcal_100g": "1200.00"},
+        {"off_code": f"{tag}-pro-0", "protein_g_100g": "0.00"},
+        {"off_code": f"{tag}-pro-max", "protein_g_100g": "100.00"},
+        {"off_code": f"{tag}-carb-0", "carbs_g_100g": "0.00"},
+        {"off_code": f"{tag}-carb-max", "carbs_g_100g": "100.00"},
+        {"off_code": f"{tag}-fat-0", "fat_g_100g": "0.00"},
+        {"off_code": f"{tag}-fat-max", "fat_g_100g": "100.00"},
+        {"off_code": f"{tag}-img-null", "image_url": None},
+        {"off_code": f"{tag}-img-500", "image_url": image_500},
+    ]
+    created_codes = [case["off_code"] for case in valid_cases]
+    invalid_base_code = f"{tag}-invalid"
+    created_codes.append(invalid_base_code)
+
+    invalid_cases: tuple[tuple[dict[str, Any], str], ...] = (
+        ({"off_code": ""}, "food_library_off_code_check"),
+        ({"off_code": f" {tag}"}, "food_library_off_code_check"),
+        ({"off_code": f"{tag} "}, "food_library_off_code_check"),
+        ({"off_code": "x" * 65}, "food_library_off_code_check"),
+        (
+            {"off_code": invalid_base_code, "barcode": "1234567"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "123456789"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "12345678901"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "123456789012345"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "123456789012a"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "food_name": ""},
+            "food_library_food_name_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "food_name": "   "},
+            "food_library_food_name_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "food_name": "F" * 121},
+            "food_library_food_name_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "brand": ""},
+            "food_library_brand_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "brand": "   "},
+            "food_library_brand_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "brand": "M" * 81},
+            "food_library_brand_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "calories_kcal_100g": "-0.01"},
+            "food_library_calories_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "calories_kcal_100g": "1200.01"},
+            "food_library_calories_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "protein_g_100g": "-0.01"},
+            "food_library_protein_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "protein_g_100g": "100.01"},
+            "food_library_protein_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "carbs_g_100g": "-0.01"},
+            "food_library_carbs_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "carbs_g_100g": "100.01"},
+            "food_library_carbs_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "fat_g_100g": "-0.01"},
+            "food_library_fat_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "fat_g_100g": "100.01"},
+            "food_library_fat_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "image_url": image_501},
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "http://images.openfoodfacts.org/images/products/1.jpg",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://world.openfoodfacts.org/images/products/1.jpg",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/images/products/1.jpg?a=1",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/images/products/1.jpg#x",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/images/products/1 .jpg",
+            },
+            "food_library_image_url_check",
+        ),
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                conn.transaction(),
+            ):
+                await _set_rls_context(conn, user_id)
+
+                for overrides in valid_cases:
+                    args = _food_library_args(**overrides)
+                    await conn.execute(_UPSERT_FOOD_LIBRARY_SQL, args)
+                    cur = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (overrides["off_code"],)
+                    )
+                    row = await cur.fetchone()
+                    assert row is not None
+                    assert row[:9] == args
+
+                for overrides, expected_constraint in invalid_cases:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                _UPSERT_FOOD_LIBRARY_SQL,
+                                _food_library_args(**overrides),
+                            )
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+
+                cur_invalid = await conn.execute(
+                    _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (invalid_base_code,)
+                )
+                assert await cur_invalid.fetchone() is None
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                (created_codes,),
+            )
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_food_library_canonical_barcode_index_lookup() -> None:
+    """12 <-> 13 digit canonical GTIN lookup uses food_library_canonical_barcode_idx."""
+    user_id = uuid4()
+    upc_12 = "012345678905"
+    ean_13_of_upc = "0012345678905"
+    ean_13_only = "0098765432109"
+    upc_12_of_ean = "098765432109"
+    code_upc = f"off-upc-{uuid4().hex[:8]}"
+    code_ean_only = f"off-ean-{uuid4().hex[:8]}"
+    created_codes = [code_upc, code_ean_only, ean_13_of_upc]
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        idx_cur = await admin_conn.execute(
+            "SELECT i.indisunique "
+            "FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            "JOIN pg_catalog.pg_index i ON i.indexrelid = c.oid "
+            "WHERE n.nspname = 'app' AND c.relname = 'food_library_canonical_barcode_idx'"
+        )
+        assert await idx_cur.fetchone() == (False,)
+
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                conn.transaction(),
+            ):
+                await _set_rls_context(conn, user_id)
+                await conn.execute(
+                    _UPSERT_FOOD_LIBRARY_SQL,
+                    _food_library_args(off_code=code_upc, barcode=upc_12),
+                )
+                await conn.execute(
+                    _UPSERT_FOOD_LIBRARY_SQL,
+                    _food_library_args(off_code=code_ean_only, barcode=ean_13_only),
+                )
+
+                # 13-digit lookup finds the stored 12-digit UPC-A row.
+                cur_13_to_12 = await conn.execute(
+                    _CANONICAL_BARCODE_LOOKUP_SQL,
+                    (ean_13_of_upc, ean_13_of_upc, ean_13_of_upc, ean_13_of_upc),
+                )
+                assert await cur_13_to_12.fetchone() == (code_upc, upc_12)
+
+                # 12-digit lookup finds the stored 13-digit EAN-13 row.
+                cur_12_to_13 = await conn.execute(
+                    _CANONICAL_BARCODE_LOOKUP_SQL,
+                    (upc_12_of_ean, upc_12_of_ean, upc_12_of_ean, upc_12_of_ean),
+                )
+                assert await cur_12_to_13.fetchone() == (code_ean_only, ean_13_only)
+
+                # Non-unique index allows distinct 12- and 13-digit OFF codes to coexist,
+                # while ORDER BY (off_code = %s) DESC prefers an exact off_code match.
+                await conn.execute(
+                    _UPSERT_FOOD_LIBRARY_SQL,
+                    _food_library_args(
+                        off_code=ean_13_of_upc, barcode=ean_13_of_upc
+                    ),
+                )
+                cur_exact = await conn.execute(
+                    _CANONICAL_BARCODE_LOOKUP_SQL,
+                    (ean_13_of_upc, ean_13_of_upc, ean_13_of_upc, ean_13_of_upc),
+                )
+                assert await cur_exact.fetchone() == (ean_13_of_upc, ean_13_of_upc)
+
+            # Verify PostgreSQL's planner can satisfy the canonical lookup via the index.
+            async with admin_conn.transaction():
+                await admin_conn.execute("SET LOCAL enable_seqscan = off")
+                plan_cur = await admin_conn.execute(
+                    f"EXPLAIN (COSTS OFF) {_CANONICAL_BARCODE_LOOKUP_SQL}",
+                    (ean_13_of_upc, ean_13_of_upc, ean_13_of_upc, ean_13_of_upc),
+                )
+                plan_text = "\n".join(row[0] for row in await plan_cur.fetchall())
+                assert "food_library_canonical_barcode_idx" in plan_text
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                (created_codes,),
+            )
+            await delete_auth_user(admin_conn, user_id)
+
+
+# --- US-0040 Personal Food List (TASK-0311 / ADR-0005) -------------------------------------
+
+_PERSONAL_FOODS_MIGRATION_PATH = (
+    Path(__file__).resolve().parents[3]
+    / "supabase"
+    / "migrations"
+    / "20261228000002_create_personal_food_list.sql"
+)
+_INSERT_PERSONAL_FOOD_SQL = (
+    "INSERT INTO app.personal_foods (user_id, off_code, last_used_at) "
+    "VALUES (%s, %s, %s)"
+)
+_SELECT_PERSONAL_FOODS_SQL = (
+    "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+    "ORDER BY last_used_at DESC, off_code ASC"
+)
+
+
+def _extract_personal_foods_backfill_sql() -> str:
+    migration_sql = _PERSONAL_FOODS_MIGRATION_PATH.read_text(encoding="utf-8")
+    marker = "INSERT INTO app.personal_foods"
+    return migration_sql[migration_sql.index(marker) :].strip()
+
+
+async def test_personal_foods_owner_rls_isolation_and_no_library_fk() -> None:
+    """Each user reads/writes only their own rows; off_code needs no app.food_library row."""
+    user_a = uuid4()
+    user_b = uuid4()
+    unlisted_code = f"off-unlisted-{uuid4().hex[:10]}"
+    second_code = f"off-second-{uuid4().hex[:10]}"
+    t_old = datetime(2026, 12, 10, 8, 0, tzinfo=UTC)
+    t_mid = datetime(2026, 12, 12, 9, 30, tzinfo=UTC)
+    t_new = datetime(2026, 12, 15, 18, 45, tzinfo=UTC)
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        col_cur = await admin_conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'app' AND table_name = 'personal_foods' "
+            "ORDER BY ordinal_position"
+        )
+        assert [row[0] for row in await col_cur.fetchall()] == [
+            "user_id",
+            "off_code",
+            "last_used_at",
+        ]
+
+        # Confirm single FK to auth.users (ON DELETE CASCADE) and NO FK to app.food_library.
+        fk_cur = await admin_conn.execute(
+            "SELECT rn.nspname, rc.relname, c.confdeltype "
+            "FROM pg_catalog.pg_constraint c "
+            "JOIN pg_catalog.pg_class t ON t.oid = c.conrelid "
+            "JOIN pg_catalog.pg_namespace tn ON tn.oid = t.relnamespace "
+            "JOIN pg_catalog.pg_class rc ON rc.oid = c.confrelid "
+            "JOIN pg_catalog.pg_namespace rn ON rn.oid = rc.relnamespace "
+            "WHERE tn.nspname = 'app' AND t.relname = 'personal_foods' "
+            "AND c.contype = 'f'"
+        )
+        assert await fk_cur.fetchall() == [("auth", "users", "c")]
+
+        idx_cur = await admin_conn.execute(
+            "SELECT 1 FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'app' AND c.relname = 'personal_foods_user_last_used_idx'"
+        )
+        assert await idx_cur.fetchone() == (1,)
+
+        lib_cur = await admin_conn.execute(
+            "SELECT count(*) FROM app.food_library WHERE off_code = ANY(%s)",
+            ([unlisted_code, second_code],),
+        )
+        assert await lib_cur.fetchone() == (0,)
+
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # User A inserts two codes without any matching app.food_library row,
+                # updates one timestamp, and reads them ordered by last_used_at DESC.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_a, unlisted_code, t_old)
+                    )
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_a, second_code, t_mid)
+                    )
+                    cur_a = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a.fetchall() == [
+                        (user_a, second_code, t_mid),
+                        (user_a, unlisted_code, t_old),
+                    ]
+
+                    updated_a = await conn.execute(
+                        "UPDATE app.personal_foods SET last_used_at = %s "
+                        "WHERE off_code = %s",
+                        (t_new, unlisted_code),
+                    )
+                    assert updated_a.rowcount == 1
+                    cur_a_after = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a_after.fetchall() == [
+                        (user_a, unlisted_code, t_new),
+                        (user_a, second_code, t_mid),
+                    ]
+
+                # User B sees 0 of User A's rows, can store the same off_code under
+                # User B's own user_id, and cannot read, insert, update, or delete User A's rows.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    cur_b_empty = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_b_empty.fetchall() == []
+
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_b, unlisted_code, t_old)
+                    )
+                    cur_b = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_b.fetchall() == [
+                        (user_b, unlisted_code, t_old)
+                    ]
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_PERSONAL_FOOD_SQL,
+                                (user_a, f"forged-{uuid4().hex[:6]}", t_new),
+                            )
+
+                    tamper_update = await conn.execute(
+                        "UPDATE app.personal_foods SET last_used_at = %s "
+                        "WHERE user_id = %s",
+                        (t_old, user_a),
+                    )
+                    assert tamper_update.rowcount == 0
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "UPDATE app.personal_foods SET user_id = %s "
+                                "WHERE user_id = %s",
+                                (user_a, user_b),
+                            )
+
+                    tamper_delete = await conn.execute(
+                        "DELETE FROM app.personal_foods WHERE user_id = %s",
+                        (user_a,),
+                    )
+                    assert tamper_delete.rowcount == 0
+
+                # User A's rows are untouched and User A can delete their own row.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    cur_a_intact = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a_intact.fetchall() == [
+                        (user_a, unlisted_code, t_new),
+                        (user_a, second_code, t_mid),
+                    ]
+                    deleted_a = await conn.execute(
+                        "DELETE FROM app.personal_foods WHERE off_code = %s",
+                        (second_code,),
+                    )
+                    assert deleted_a.rowcount == 1
+                    cur_a_remaining = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a_remaining.fetchall() == [
+                        (user_a, unlisted_code, t_new)
+                    ]
+        finally:
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)
+
+
+async def test_personal_foods_privileges_and_fail_closed_roles() -> None:
+    """authenticated without JWT claims, anon, and raw elumia_api all fail closed."""
+    user_id = uuid4()
+    off_code = f"off-pf-priv-{uuid4().hex[:8]}"
+    used_at = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_id)
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_id, off_code, used_at)
+                    )
+
+                # authenticated without JWT claims (auth.uid() IS NULL) fails closed.
+                async with conn.transaction():
+                    await conn.execute(
+                        "SELECT pg_catalog.set_config('request.jwt.claims', '', true), "
+                        "pg_catalog.set_config('request.jwt.claim.sub', '', true)"
+                    )
+                    await conn.execute("SET LOCAL ROLE authenticated")
+                    uid_cur = await conn.execute("SELECT auth.uid()")
+                    assert await uid_cur.fetchone() == (None,)
+
+                    select_cur = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await select_cur.fetchall() == []
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_PERSONAL_FOOD_SQL,
+                                (user_id, "forged-code", used_at),
+                            )
+
+                    updated = await conn.execute(
+                        "UPDATE app.personal_foods SET last_used_at = now()"
+                    )
+                    assert updated.rowcount == 0
+                    deleted = await conn.execute("DELETE FROM app.personal_foods")
+                    assert deleted.rowcount == 0
+
+                # Raw elumia_api (without SET LOCAL ROLE) fails closed on every operation.
+                raw_statements: tuple[tuple[str, tuple[object, ...]], ...] = (
+                    (_SELECT_PERSONAL_FOODS_SQL, ()),
+                    (
+                        _INSERT_PERSONAL_FOOD_SQL,
+                        (user_id, "forged-raw", used_at),
+                    ),
+                    ("UPDATE app.personal_foods SET last_used_at = now()", ()),
+                    ("DELETE FROM app.personal_foods", ()),
+                )
+                for sql, params in raw_statements:
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        await conn.execute(sql, params)
+
+            # anon fails closed on every operation.
+            async with admin_conn.transaction():
+                await admin_conn.execute("SET LOCAL ROLE anon")
+                for sql, params in raw_statements:
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with admin_conn.transaction():
+                            await admin_conn.execute(sql, params)
+
+            cur = await admin_conn.execute(
+                "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+                "WHERE user_id = %s",
+                (user_id,),
+            )
+            assert await cur.fetchall() == [(user_id, off_code, used_at)]
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_personal_foods_off_code_check_constraint_boundaries() -> None:
+    """1-char and 64-char trimmed off_code succeed; empty, untrimmed, and 65-char fail."""
+    user_id = uuid4()
+    code_1 = "7"
+    code_64 = "k" * 64
+    assert len(code_64) == 64
+
+    invalid_codes = (
+        "",
+        " ",
+        " 123",
+        "123 ",
+        " 123 ",
+        "k" * 65,
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                conn.transaction(),
+            ):
+                await _set_rls_context(conn, user_id)
+                for valid_code in (code_1, code_64):
+                    await conn.execute(
+                        "INSERT INTO app.personal_foods (user_id, off_code) "
+                        "VALUES (%s, %s)",
+                        (user_id, valid_code),
+                    )
+
+                for invalid_code in invalid_codes:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.personal_foods (user_id, off_code) "
+                                "VALUES (%s, %s)",
+                                (user_id, invalid_code),
+                            )
+                    assert (
+                        exc_info.value.diag.constraint_name
+                        == "personal_foods_off_code_check"
+                    )
+
+                cur = await conn.execute(
+                    "SELECT off_code FROM app.personal_foods ORDER BY char_length(off_code)"
+                )
+                assert [row[0] for row in await cur.fetchall()] == [code_1, code_64]
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_personal_foods_cascades_on_account_deletion() -> None:
+    """Deleting a user from auth.users cascades only that user's app.personal_foods rows."""
+    deleted_user = uuid4()
+    surviving_user = uuid4()
+    shared_code = f"off-cascade-{uuid4().hex[:8]}"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=deleted_user)
+        await seed_auth_user(admin_conn, user_id=surviving_user)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                for uid in (deleted_user, surviving_user):
+                    async with conn.transaction():
+                        await _set_rls_context(conn, uid)
+                        await conn.execute(
+                            "INSERT INTO app.personal_foods (user_id, off_code) "
+                            "VALUES (%s, %s)",
+                            (uid, shared_code),
+                        )
+
+            await delete_auth_user(admin_conn, deleted_user)
+
+            counts_deleted = await _count_user_rows(
+                admin_conn, ("app.personal_foods",), deleted_user
+            )
+            counts_surviving = await _count_user_rows(
+                admin_conn, ("app.personal_foods",), surviving_user
+            )
+            assert counts_deleted == {"app.personal_foods": 0}
+            assert counts_surviving == {"app.personal_foods": 1}
+        finally:
+            await delete_auth_user(admin_conn, surviving_user)
+            await delete_auth_user(admin_conn, deleted_user)
+
+
+async def test_personal_foods_migration_backfill_deduplicates_max_ts_and_leaves_library_empty() -> (
+    None
+):
+    """Backfill SQL inserts 1 row per (user_id, btrim(off_code)) with MAX(ts) and 0 library rows."""
+    user_a = uuid4()
+    user_b = uuid4()
+    code_meal_wins = f"off-meal-wins-{uuid4().hex[:8]}"
+    code_diary_wins = f"off-diary-wins-{uuid4().hex[:8]}"
+    code_meal_only = f"off-meal-only-{uuid4().hex[:8]}"
+    t1 = datetime(2026, 12, 10, 8, 0, tzinfo=UTC)
+    t2 = datetime(2026, 12, 12, 9, 30, tzinfo=UTC)
+    t3 = datetime(2026, 12, 15, 18, 45, tzinfo=UTC)
+    t4 = datetime(2026, 12, 20, 11, 15, tzinfo=UTC)
+    backfill_sql = _extract_personal_foods_backfill_sql()
+
+    insert_off_diary_sql = (
+        "INSERT INTO app.nutrition_diary_entries "
+        "(user_id, entry_date, meal_slot, source_type, off_code, food_name, "
+        "calories_kcal_100g, protein_g_100g, carbs_g_100g, fat_g_100g, quantity_g, "
+        "created_at, updated_at) "
+        "VALUES (%s, '2026-12-15', 'breakfast', 'open_food_facts', %s, 'OFF Diary Food', "
+        "350, 12, 58, 6, 100, %s, %s)"
+    )
+    insert_off_meal_item_sql = (
+        "INSERT INTO app.saved_meal_items "
+        "(saved_meal_id, user_id, item_order, source_type, off_code, food_name, "
+        "calories_kcal_100g, protein_g_100g, carbs_g_100g, fat_g_100g, quantity_g, "
+        "created_at) "
+        "VALUES (%s, %s, %s, 'open_food_facts', %s, 'OFF Meal Food', "
+        "350, 12, 58, 6, 80, %s)"
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+        try:
+            lib_before_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.food_library"
+            )
+            assert await lib_before_cur.fetchone() == (0,)
+
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # User A: custom food + custom diary/meal rows (must be ignored) and
+                # duplicate open_food_facts codes across diary (including padded off_code)
+                # and saved meals with distinct timestamps.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    ids_a = await _seed_nutrition_rows(conn, user_a)
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_a, f"  {code_meal_wins}  ", t1, t1),
+                    )
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_a, code_meal_wins, t1, t2),
+                    )
+                    await conn.execute(
+                        insert_off_meal_item_sql,
+                        (ids_a["meal"], user_a, 1, code_meal_wins, t3),
+                    )
+                    await conn.execute(
+                        insert_off_meal_item_sql,
+                        (ids_a["meal"], user_a, 2, code_diary_wins, t1),
+                    )
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_a, code_diary_wins, t1, t4),
+                    )
+                    await conn.execute(
+                        insert_off_meal_item_sql,
+                        (ids_a["meal"], user_a, 3, f" {code_meal_only} ", t2),
+                    )
+
+                # User B: shares code_meal_wins with an earlier timestamp + custom rows.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    await _seed_nutrition_rows(conn, user_b)
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_b, code_meal_wins, t1, t1),
+                    )
+
+            pre_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.personal_foods WHERE user_id = ANY(%s)",
+                ([user_a, user_b],),
+            )
+            assert await pre_cur.fetchone() == (0,)
+
+            # Execute the exact migration backfill SQL and verify deduplicated MAX(ts).
+            await admin_conn.execute(backfill_sql)
+
+            expected_rows = [
+                (user_a, code_diary_wins, t4),
+                (user_a, code_meal_wins, t3),
+                (user_a, code_meal_only, t2),
+                (user_b, code_meal_wins, t1),
+            ]
+            rows_cur = await admin_conn.execute(
+                "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+                "WHERE user_id = ANY(%s) "
+                "ORDER BY user_id = %s DESC, last_used_at DESC, off_code ASC",
+                ([user_a, user_b], user_a),
+            )
+            assert await rows_cur.fetchall() == expected_rows
+
+            # Re-applying the migration backfill SQL is idempotent (ON CONFLICT DO NOTHING).
+            second_run = await admin_conn.execute(backfill_sql)
+            assert second_run.rowcount == 0
+            rows_after_cur = await admin_conn.execute(
+                "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+                "WHERE user_id = ANY(%s) "
+                "ORDER BY user_id = %s DESC, last_used_at DESC, off_code ASC",
+                ([user_a, user_b], user_a),
+            )
+            assert await rows_after_cur.fetchall() == expected_rows
+
+            # Zero rows were written to app.food_library.
+            lib_after_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.food_library"
+            )
+            assert await lib_after_cur.fetchone() == (0,)
+        finally:
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)

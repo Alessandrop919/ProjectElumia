@@ -72,6 +72,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
 | ADR-0003: Health Data Archive, Source Rules, Consent & Upload | [ADR-0003-health-data-archive-source-rules-consent-upload.md](architecture/adr/ADR-0003-health-data-archive-source-rules-consent-upload.md) | Per-user JSONB archive, source and overlap rules, versioned consent, client-driven upload |
 | ADR-0004: Open Food Facts Proxy, In-Process Cache & Snapshots | [ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md](architecture/adr/ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) | Application-plane Open Food Facts proxy, bounded in-process LRU/TTL cache, and immutable per-user snapshots |
+| ADR-0005: Shared Food Library, Personal List & Photos | [ADR-0005-shared-food-library-photos.md](architecture/adr/ADR-0005-shared-food-library-photos.md) | Shared read-only Open Food Facts library, owner-only personal food list, post-commit refresh, and allowlisted thumbnail loading |
 
 ## Delivery & Tasks
 
