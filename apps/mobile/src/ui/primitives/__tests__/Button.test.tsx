@@ -3,6 +3,7 @@ import * as ReactNative from 'react-native';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { Button, type ButtonProps } from '@/ui/primitives/Button';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 import { deriveColors, PALETTES, SPECTRUM } from '@/ui/tokens';
 
 const palette = PALETTES.aphelion;
@@ -81,6 +82,67 @@ describe('Button', () => {
     await screen.rerender(view(true));
 
     expect(surface()).toMatchObject({ backgroundColor: palette.cta, transform: [{ scale: 1 }] });
+  });
+
+  it.each([
+    ['sm', 16, 4],
+    ['md', 20, 8],
+    ['lg', 24, 12],
+  ] as const)(
+    'gives only ghost a 1px controlBorder edge, taken out of the %s padding',
+    async (size, horizontal, vertical) => {
+      await renderButton({ variant: 'ghost', size });
+
+      expect(surface()).toMatchObject({
+        borderWidth: 1,
+        borderColor: palette.controlBorder,
+        paddingHorizontal: horizontal - 1,
+        paddingVertical: vertical - 1,
+      });
+    },
+  );
+
+  it.each(['primary', 'secondary', 'danger'] as const)('draws no edge on %s', async (variant) => {
+    await renderButton({ variant });
+
+    expect(surface().borderWidth).toBeUndefined();
+    expect(surface()).toMatchObject({ paddingHorizontal: 20, paddingVertical: 8 });
+  });
+
+  const paths = () =>
+    screen.container
+      .queryAll((node) => typeof node.props.d === 'string', { includeSelf: true })
+      .map((node) => node.props.d);
+
+  it('has no icon unless one is passed', async () => {
+    await renderButton();
+
+    expect(paths()).toEqual([]);
+    expect(surface().flexDirection).toBeUndefined();
+  });
+
+  it('puts a decorative icon in the ink before the label, keeping the name', async () => {
+    await renderButton({ icon: 'food', variant: 'ghost' });
+
+    expect(screen.getByRole('button', { name: 'Start workout' })).toBeOnTheScreen();
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(paths()).toEqual([ICON_PATHS.food]);
+    expect(surface().flexDirection).toBe('row');
+  });
+
+  it('hides the icon with the label while loading', async () => {
+    const hidden = () =>
+      screen.container.queryAll(
+        (node) => ReactNative.StyleSheet.flatten(node.props.style)?.opacity === 0,
+      );
+    await renderButton({ icon: 'food', loading: true });
+
+    expect(paths()).toEqual([ICON_PATHS.food]);
+    expect(
+      hidden().some(
+        (node) => node.queryAll((child) => child.props.d === ICON_PATHS.food).length > 0,
+      ),
+    ).toBe(true);
   });
 
   it.each([

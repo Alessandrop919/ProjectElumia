@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DiaryView, type DiaryViewProps } from '@/features/nutrition/DiaryView';
 import { stepIsoDate } from '@/features/nutrition/formatting';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 import { ToastProvider } from '@/ui/primitives/Toast';
 
 jest.mock('@elumia/api-client', () => {
@@ -172,6 +173,13 @@ describe('DiaryView', () => {
     expect(screen.getByTestId('diary-slot-breakfast-save-meal')).toBeTruthy();
     expect(screen.queryByTestId('diary-slot-lunch-save-meal')).toBeNull();
     expect(screen.getByTestId('diary-slot-lunch-empty')).toBeTruthy();
+  });
+
+  it('draws the food icon on Save as meal without changing its name', async () => {
+    await renderView();
+
+    const save = screen.getByRole('button', { name: 'Save as meal from breakfast' });
+    expect(save.queryAll((node) => node.props.d === ICON_PATHS.food)).not.toHaveLength(0);
   });
 
   it('makes a chosen macro the main number, and back', async () => {
