@@ -114,6 +114,10 @@ export function WorkoutEditorView({
   const [blocks, setBlocks] = useState<EditableExerciseBlock[]>(() =>
     hydrateBlocksFromSession(initialSession, unitSystem),
   );
+  // By `localId`, so the state stays with its exercise when the order changes.
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
+    () => new Set(blocks.slice(0, 1).map((block) => block.localId)),
+  );
   const [pickerVisible, setPickerVisible] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<EditableExerciseBlock | null>(null);
 
@@ -179,11 +183,28 @@ export function WorkoutEditorView({
 
   const addExercise = (exercise: ExerciseResponse) => {
     setBlocksError(null);
-    setBlocks((prev) => addExerciseBlock(prev, exercise));
+    const [added] = addExerciseBlock([], exercise);
+    setBlocks((prev) => [...prev, added]);
+    setExpandedIds((prev) => new Set(prev).add(added.localId));
   };
 
-  const removeBlock = (blockId: string) =>
+  const removeBlock = (blockId: string) => {
     setBlocks((prev) => prev.filter((block) => block.localId !== blockId));
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(blockId);
+      return next;
+    });
+  };
+
+  const toggleBlock = (blockId: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(blockId)) {
+        next.add(blockId);
+      }
+      return next;
+    });
 
   const requestRemoveBlock = (block: EditableExerciseBlock) => {
     const hasValues = block.sets.some((row) =>
@@ -212,6 +233,11 @@ export function WorkoutEditorView({
     setNotesError(result.notesError);
     setBlocksError(result.blocksError);
     setSetErrors(result.setErrors);
+    // An error must be in view, also in an exercise that was collapsed again.
+    const failedIds = blocks
+      .filter((block) => block.sets.some((row) => result.setErrors[row.localId]))
+      .map((block) => block.localId);
+    setExpandedIds((prev) => new Set([...prev, ...failedIds]));
     if (result.dateTimeError || result.durationError || result.notesError) {
       setMetadataExpanded(true);
     }
@@ -415,6 +441,8 @@ export function WorkoutEditorView({
                 unitSystem={unitSystem}
                 disabled={submitting}
                 setErrors={setErrors}
+                expanded={expandedIds.has(block.localId)}
+                onToggle={() => toggleBlock(block.localId)}
                 onMove={(direction) => setBlocks((prev) => moveBlock(prev, index, direction))}
                 onRemove={() => requestRemoveBlock(block)}
                 onToggleRpe={() =>
