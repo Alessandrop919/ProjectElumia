@@ -3,7 +3,7 @@
 - **ID:** `TASK-0311`
 - **Tracking Issue:** `#460`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0310`
 - **Size estimate:** `2 files / ~130 lines`
@@ -13,7 +13,7 @@
 
 Create the private list of the library foods a user has scanned or used, keyed by user and food code, and fill it from existing diary entries and Saved Meals (AC-4, AC-8).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
