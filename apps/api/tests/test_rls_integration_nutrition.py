@@ -788,3 +788,588 @@ async def test_samsung_health_deletion_and_nutrition_deletes_are_isolated(
         (ids["entry"],),
     )
     assert await cur.fetchone() == (ids["food"],)
+
+
+# --- US-0040 Shared Food Library (TASK-0310 / ADR-0005) ------------------------------------
+
+_UPSERT_FOOD_LIBRARY_SQL = (
+    "SELECT app.upsert_food_library(%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
+_SELECT_FOOD_LIBRARY_BY_CODE_SQL = (
+    "SELECT off_code, barcode, food_name, brand, calories_kcal_100g, "
+    "protein_g_100g, carbs_g_100g, fat_g_100g, image_url, fetched_at "
+    "FROM app.food_library WHERE off_code = %s"
+)
+_CANONICAL_BARCODE_LOOKUP_SQL = (
+    "SELECT off_code, barcode FROM app.food_library "
+    "WHERE barcode IS NOT NULL "
+    "AND (CASE WHEN char_length(barcode) = 12 THEN '0' || barcode ELSE barcode END) "
+    "= (CASE WHEN char_length(%s) = 12 THEN '0' || %s ELSE %s END) "
+    "ORDER BY (off_code = %s) DESC, fetched_at DESC LIMIT 1"
+)
+_VALID_OFF_IMAGE_URL = (
+    "https://images.openfoodfacts.org/images/products/400/638/133/3931/front_en.3.200.jpg"
+)
+
+
+def _food_library_args(
+    *,
+    off_code: str = "4006381333931",
+    barcode: str | None = "4006381333931",
+    food_name: str = "Rolled Oats",
+    brand: str | None = "Elumia Mill",
+    calories_kcal_100g: Decimal | str = Decimal("370.00"),
+    protein_g_100g: Decimal | str = Decimal("13.00"),
+    carbs_g_100g: Decimal | str = Decimal("60.00"),
+    fat_g_100g: Decimal | str = Decimal("7.00"),
+    image_url: str | None = _VALID_OFF_IMAGE_URL,
+) -> tuple[object, ...]:
+    return (
+        off_code,
+        barcode,
+        food_name,
+        brand,
+        Decimal(calories_kcal_100g),
+        Decimal(protein_g_100g),
+        Decimal(carbs_g_100g),
+        Decimal(fat_g_100g),
+        image_url,
+    )
+
+
+async def test_food_library_shared_read_upsert_update_and_no_user_columns() -> None:
+    """User A upserts via app.upsert_food_library; User A & B read; re-upsert updates row."""
+    user_a = uuid4()
+    user_b = uuid4()
+    off_code = f"off-shared-{uuid4().hex[:12]}"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        col_cur = await admin_conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'app' AND table_name = 'food_library' "
+            "ORDER BY ordinal_position"
+        )
+        assert [row[0] for row in await col_cur.fetchall()] == [
+            "off_code",
+            "barcode",
+            "food_name",
+            "brand",
+            "calories_kcal_100g",
+            "protein_g_100g",
+            "carbs_g_100g",
+            "fat_g_100g",
+            "image_url",
+            "fetched_at",
+        ]
+
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(
+                            off_code=off_code,
+                            barcode="4006381333931",
+                            food_name="Initial Oats",
+                            brand="Brand One",
+                            calories_kcal_100g="350.50",
+                            protein_g_100g="12.25",
+                            carbs_g_100g="58.75",
+                            fat_g_100g="6.50",
+                            image_url=_VALID_OFF_IMAGE_URL,
+                        ),
+                    )
+                    cur_a = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    row_a = await cur_a.fetchone()
+                    assert row_a is not None
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    cur_b = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    row_b = await cur_b.fetchone()
+                    assert row_b == row_a
+                    assert row_b[:9] == (
+                        off_code,
+                        "4006381333931",
+                        "Initial Oats",
+                        "Brand One",
+                        Decimal("350.50"),
+                        Decimal("12.25"),
+                        Decimal("58.75"),
+                        Decimal("6.50"),
+                        _VALID_OFF_IMAGE_URL,
+                    )
+                    initial_fetched_at = row_b[9]
+
+                await asyncio.sleep(0.02)
+
+                updated_image = (
+                    "https://images.openfoodfacts.org/images/products/updated.jpg"
+                )
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(
+                            off_code=off_code,
+                            barcode="012345678905",
+                            food_name="Updated Oats",
+                            brand=None,
+                            calories_kcal_100g="380.00",
+                            protein_g_100g="14.00",
+                            carbs_g_100g="62.00",
+                            fat_g_100g="8.00",
+                            image_url=updated_image,
+                        ),
+                    )
+
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    cur_after = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    updated_row = await cur_after.fetchone()
+                    assert updated_row is not None
+                    assert updated_row[:9] == (
+                        off_code,
+                        "012345678905",
+                        "Updated Oats",
+                        None,
+                        Decimal("380.00"),
+                        Decimal("14.00"),
+                        Decimal("62.00"),
+                        Decimal("8.00"),
+                        updated_image,
+                    )
+                    assert updated_row[9] > initial_fetched_at
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = %s", (off_code,)
+            )
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)
+
+
+async def test_food_library_privileges_and_fail_closed_roles() -> None:
+    """Direct writes by authenticated, claimless authenticated, anon, and elumia_api fail closed."""
+    user_id = uuid4()
+    off_code = f"off-priv-{uuid4().hex[:12]}"
+    forged_code = f"off-forged-{uuid4().hex[:12]}"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # Seed one valid row via the SECURITY DEFINER function as an authenticated user.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_id)
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(off_code=off_code),
+                    )
+
+                    # Direct INSERT, UPDATE, and DELETE on app.food_library by authenticated fail.
+                    direct_insert_sql = (
+                        "INSERT INTO app.food_library "
+                        "(off_code, food_name, calories_kcal_100g, protein_g_100g, "
+                        "carbs_g_100g, fat_g_100g) "
+                        "VALUES (%s, 'Direct Insert', 100, 5, 10, 2)"
+                    )
+                    direct_update_sql = (
+                        "UPDATE app.food_library SET food_name = 'Tampered' "
+                        "WHERE off_code = %s"
+                    )
+                    direct_writes: tuple[tuple[str, tuple[object, ...]], ...] = (
+                        (direct_insert_sql, (forged_code,)),
+                        (direct_update_sql, (off_code,)),
+                        (
+                            "DELETE FROM app.food_library WHERE off_code = %s",
+                            (off_code,),
+                        ),
+                    )
+                    for sql, params in direct_writes:
+                        with pytest.raises(pg_errors.InsufficientPrivilege):
+                            async with conn.transaction():
+                                await conn.execute(sql, params)
+
+                # authenticated without JWT claims (auth.uid() IS NULL) reads 0 rows
+                # and app.upsert_food_library fails with ERRCODE 42501.
+                async with conn.transaction():
+                    await conn.execute(
+                        "SELECT pg_catalog.set_config('request.jwt.claims', '', true), "
+                        "pg_catalog.set_config('request.jwt.claim.sub', '', true)"
+                    )
+                    await conn.execute("SET LOCAL ROLE authenticated")
+                    uid_cur = await conn.execute("SELECT auth.uid()")
+                    assert await uid_cur.fetchone() == (None,)
+
+                    select_cur = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                    assert await select_cur.fetchall() == []
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="authenticated JWT subject required",
+                    ) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                _UPSERT_FOOD_LIBRARY_SQL,
+                                _food_library_args(off_code=forged_code),
+                            )
+                    assert exc_info.value.sqlstate == "42501"
+
+                # Raw elumia_api (without SET LOCAL ROLE) fails closed on table and function.
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                    )
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    await conn.execute(
+                        _UPSERT_FOOD_LIBRARY_SQL,
+                        _food_library_args(off_code=forged_code),
+                    )
+
+            # anon fails closed on both app.food_library and app.upsert_food_library.
+            async with admin_conn.transaction():
+                await admin_conn.execute("SET LOCAL ROLE anon")
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with admin_conn.transaction():
+                        await admin_conn.execute(
+                            _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (off_code,)
+                        )
+                with pytest.raises(pg_errors.InsufficientPrivilege):
+                    async with admin_conn.transaction():
+                        await admin_conn.execute(
+                            _UPSERT_FOOD_LIBRARY_SQL,
+                            _food_library_args(off_code=forged_code),
+                        )
+
+            # Confirm the legitimate row remained unmodified and no forged row exists.
+            cur = await admin_conn.execute(
+                "SELECT off_code, food_name FROM app.food_library "
+                "WHERE off_code = ANY(%s)",
+                ([off_code, forged_code],),
+            )
+            assert await cur.fetchall() == [(off_code, "Rolled Oats")]
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                ([off_code, forged_code],),
+            )
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_food_library_check_constraint_boundaries() -> None:
+    """Exact column limits succeed; values just outside each single boundary fail."""
+    user_id = uuid4()
+    image_prefix = "https://images.openfoodfacts.org/"
+    image_500 = f"{image_prefix}{'a' * (500 - len(image_prefix) - 4)}.jpg"
+    image_501 = f"{image_prefix}{'a' * (501 - len(image_prefix) - 4)}.jpg"
+    assert len(image_500) == 500
+    assert len(image_501) == 501
+
+    tag = uuid4().hex[:8]
+    code_64 = f"{tag}{'x' * (64 - len(tag))}"
+    assert len(code_64) == 64
+
+    valid_cases: list[dict[str, Any]] = [
+        {"off_code": "9"},
+        {"off_code": code_64},
+        {"off_code": f"{tag}-bc-null", "barcode": None},
+        {"off_code": f"{tag}-bc-8", "barcode": "12345678"},
+        {"off_code": f"{tag}-bc-12", "barcode": "012345678905"},
+        {"off_code": f"{tag}-bc-13", "barcode": "4006381333931"},
+        {"off_code": f"{tag}-bc-14", "barcode": "12345678901234"},
+        {"off_code": f"{tag}-fn-1", "food_name": "A"},
+        {"off_code": f"{tag}-fn-120", "food_name": "F" * 120},
+        {"off_code": f"{tag}-br-null", "brand": None},
+        {"off_code": f"{tag}-br-1", "brand": "B"},
+        {"off_code": f"{tag}-br-80", "brand": "M" * 80},
+        {"off_code": f"{tag}-cal-0", "calories_kcal_100g": "0.00"},
+        {"off_code": f"{tag}-cal-max", "calories_kcal_100g": "1200.00"},
+        {"off_code": f"{tag}-pro-0", "protein_g_100g": "0.00"},
+        {"off_code": f"{tag}-pro-max", "protein_g_100g": "100.00"},
+        {"off_code": f"{tag}-carb-0", "carbs_g_100g": "0.00"},
+        {"off_code": f"{tag}-carb-max", "carbs_g_100g": "100.00"},
+        {"off_code": f"{tag}-fat-0", "fat_g_100g": "0.00"},
+        {"off_code": f"{tag}-fat-max", "fat_g_100g": "100.00"},
+        {"off_code": f"{tag}-img-null", "image_url": None},
+        {"off_code": f"{tag}-img-500", "image_url": image_500},
+    ]
+    created_codes = [case["off_code"] for case in valid_cases]
+    invalid_base_code = f"{tag}-invalid"
+    created_codes.append(invalid_base_code)
+
+    invalid_cases: tuple[tuple[dict[str, Any], str], ...] = (
+        ({"off_code": ""}, "food_library_off_code_check"),
+        ({"off_code": f" {tag}"}, "food_library_off_code_check"),
+        ({"off_code": f"{tag} "}, "food_library_off_code_check"),
+        ({"off_code": "x" * 65}, "food_library_off_code_check"),
+        (
+            {"off_code": invalid_base_code, "barcode": "1234567"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "123456789"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "12345678901"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "123456789012345"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "barcode": "123456789012a"},
+            "food_library_barcode_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "food_name": ""},
+            "food_library_food_name_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "food_name": "   "},
+            "food_library_food_name_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "food_name": "F" * 121},
+            "food_library_food_name_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "brand": ""},
+            "food_library_brand_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "brand": "   "},
+            "food_library_brand_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "brand": "M" * 81},
+            "food_library_brand_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "calories_kcal_100g": "-0.01"},
+            "food_library_calories_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "calories_kcal_100g": "1200.01"},
+            "food_library_calories_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "protein_g_100g": "-0.01"},
+            "food_library_protein_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "protein_g_100g": "100.01"},
+            "food_library_protein_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "carbs_g_100g": "-0.01"},
+            "food_library_carbs_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "carbs_g_100g": "100.01"},
+            "food_library_carbs_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "fat_g_100g": "-0.01"},
+            "food_library_fat_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "fat_g_100g": "100.01"},
+            "food_library_fat_100g_check",
+        ),
+        (
+            {"off_code": invalid_base_code, "image_url": image_501},
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "http://images.openfoodfacts.org/images/products/1.jpg",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://world.openfoodfacts.org/images/products/1.jpg",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/images/products/1.jpg?a=1",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/images/products/1.jpg#x",
+            },
+            "food_library_image_url_check",
+        ),
+        (
+            {
+                "off_code": invalid_base_code,
+                "image_url": "https://images.openfoodfacts.org/images/products/1 .jpg",
+            },
+            "food_library_image_url_check",
+        ),
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                conn.transaction(),
+            ):
+                await _set_rls_context(conn, user_id)
+
+                for overrides in valid_cases:
+                    args = _food_library_args(**overrides)
+                    await conn.execute(_UPSERT_FOOD_LIBRARY_SQL, args)
+                    cur = await conn.execute(
+                        _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (overrides["off_code"],)
+                    )
+                    row = await cur.fetchone()
+                    assert row is not None
+                    assert row[:9] == args
+
+                for overrides, expected_constraint in invalid_cases:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                _UPSERT_FOOD_LIBRARY_SQL,
+                                _food_library_args(**overrides),
+                            )
+                    assert exc_info.value.diag.constraint_name == expected_constraint
+
+                cur_invalid = await conn.execute(
+                    _SELECT_FOOD_LIBRARY_BY_CODE_SQL, (invalid_base_code,)
+                )
+                assert await cur_invalid.fetchone() is None
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                (created_codes,),
+            )
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_food_library_canonical_barcode_index_lookup() -> None:
+    """12 <-> 13 digit canonical GTIN lookup uses food_library_canonical_barcode_idx."""
+    user_id = uuid4()
+    upc_12 = "012345678905"
+    ean_13_of_upc = "0012345678905"
+    ean_13_only = "0098765432109"
+    upc_12_of_ean = "098765432109"
+    code_upc = f"off-upc-{uuid4().hex[:8]}"
+    code_ean_only = f"off-ean-{uuid4().hex[:8]}"
+    created_codes = [code_upc, code_ean_only, ean_13_of_upc]
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        idx_cur = await admin_conn.execute(
+            "SELECT i.indisunique "
+            "FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            "JOIN pg_catalog.pg_index i ON i.indexrelid = c.oid "
+            "WHERE n.nspname = 'app' AND c.relname = 'food_library_canonical_barcode_idx'"
+        )
+        assert await idx_cur.fetchone() == (False,)
+
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                conn.transaction(),
+            ):
+                await _set_rls_context(conn, user_id)
+                await conn.execute(
+                    _UPSERT_FOOD_LIBRARY_SQL,
+                    _food_library_args(off_code=code_upc, barcode=upc_12),
+                )
+                await conn.execute(
+                    _UPSERT_FOOD_LIBRARY_SQL,
+                    _food_library_args(off_code=code_ean_only, barcode=ean_13_only),
+                )
+
+                # 13-digit lookup finds the stored 12-digit UPC-A row.
+                cur_13_to_12 = await conn.execute(
+                    _CANONICAL_BARCODE_LOOKUP_SQL,
+                    (ean_13_of_upc, ean_13_of_upc, ean_13_of_upc, ean_13_of_upc),
+                )
+                assert await cur_13_to_12.fetchone() == (code_upc, upc_12)
+
+                # 12-digit lookup finds the stored 13-digit EAN-13 row.
+                cur_12_to_13 = await conn.execute(
+                    _CANONICAL_BARCODE_LOOKUP_SQL,
+                    (upc_12_of_ean, upc_12_of_ean, upc_12_of_ean, upc_12_of_ean),
+                )
+                assert await cur_12_to_13.fetchone() == (code_ean_only, ean_13_only)
+
+                # Non-unique index allows distinct 12- and 13-digit OFF codes to coexist,
+                # while ORDER BY (off_code = %s) DESC prefers an exact off_code match.
+                await conn.execute(
+                    _UPSERT_FOOD_LIBRARY_SQL,
+                    _food_library_args(
+                        off_code=ean_13_of_upc, barcode=ean_13_of_upc
+                    ),
+                )
+                cur_exact = await conn.execute(
+                    _CANONICAL_BARCODE_LOOKUP_SQL,
+                    (ean_13_of_upc, ean_13_of_upc, ean_13_of_upc, ean_13_of_upc),
+                )
+                assert await cur_exact.fetchone() == (ean_13_of_upc, ean_13_of_upc)
+
+            # Verify PostgreSQL's planner can satisfy the canonical lookup via the index.
+            async with admin_conn.transaction():
+                await admin_conn.execute("SET LOCAL enable_seqscan = off")
+                plan_cur = await admin_conn.execute(
+                    f"EXPLAIN (COSTS OFF) {_CANONICAL_BARCODE_LOOKUP_SQL}",
+                    (ean_13_of_upc, ean_13_of_upc, ean_13_of_upc, ean_13_of_upc),
+                )
+                plan_text = "\n".join(row[0] for row in await plan_cur.fetchall())
+                assert "food_library_canonical_barcode_idx" in plan_text
+        finally:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                (created_codes,),
+            )
+            await delete_auth_user(admin_conn, user_id)
