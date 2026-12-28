@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient
 
 from api.auth.jwks import JWKSClient
 from api.main import app, create_app
+from api.routers import workouts
 from api.schemas.exercises import Equipment, Modality, MuscleGroup
 from api.schemas.workouts import SessionTypeFilter
 
@@ -482,8 +483,7 @@ class _FakeWorkoutsCursor:
             self._rows = [self._row] if self._row is not None else []
 
         elif normalized.startswith("WITH BOUNDS AS"):
-            tz = params[0]
-            week_start = _iso_week_start(store.now, tz)
+            tz, week_start = params
             week_end = week_start + timedelta(days=6)
             week_session_ids = {
                 s.id
@@ -512,9 +512,13 @@ class _FakeWorkoutsCursor:
             self._rows = [self._row]
 
         elif "SELECT DISTINCT DATE_TRUNC('WEEK'" in normalized:
-            tz, limit_weeks = params
+            tz, _tz_filter, week_end, limit_weeks = params
             weeks = sorted(
-                {_iso_week_start(s.performed_at, tz) for s in self._caller_sessions()},
+                {
+                    _iso_week_start(s.performed_at, tz)
+                    for s in self._caller_sessions()
+                    if _local_date(s.performed_at, tz) <= week_end
+                },
                 reverse=True,
             )[:limit_weeks]
             self._rows = [(wk,) for wk in weeks]
@@ -1720,12 +1724,14 @@ def test_workout_summary_timezone_fallback_iso_week_monday_streak_and_weekly_prs
     jwks_transport_factory: Callable[
         [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
     ],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
     # Monday 2026-12-14 02:30:00 UTC:
     # - In UTC: Monday of week 2026-12-14 .. 2026-12-20
     # - In America/New_York (UTC-5): Sunday 2026-12-13 21:30:00 -> week 2026-12-07 .. 2026-12-13!
     store = _FakeStore(now=datetime(2026, 12, 14, 2, 30, 0, tzinfo=UTC))
+    monkeypatch.setattr(workouts, "_utc_now", lambda: store.now)
     user_a = uuid4()
     pool = _FakeWorkoutsPool(store)
     test_app = _build_test_app(
@@ -1880,6 +1886,220 @@ def test_workout_summary_timezone_fallback_iso_week_monday_streak_and_weekly_prs
         assert utc_after_log["last_session"]["title"] == "Monday UTC Lift"
         assert utc_after_log["last_session"]["pr_count"] == 1
 
+        # Passing the current week explicitly matches omitting week_start.
+        assert (
+            client.get(
+                "/v1/workouts/summary",
+                headers=headers,
+                params={"week_start": "2026-12-14"},
+            ).json()
+            == utc_after_log
+        )
+
+        # Past week (Week -2: 2026-11-30..2026-12-06):
+        # - totals & records reflect that week
+        # - streak is as of Week -2 (1 week; gap before it at Week -4, Week -1/0 ignored)
+        # - last_session stays the latest session as of today
+        week_minus_2 = client.get(
+            "/v1/workouts/summary",
+            headers=headers,
+            params={"week_start": "2026-11-30"},
+        ).json()
+        assert week_minus_2 == {
+            "timezone": "UTC",
+            "week_start_date": "2026-11-30",
+            "week_end_date": "2026-12-06",
+            "sessions_count": 1,
+            "total_volume_kg": 600.0,
+            "total_distance_km": 0.0,
+            "weekly_streak_weeks": 1,
+            "pr_count_this_week": 1,
+            "last_session": utc_after_log["last_session"],
+        }
+
+        # Past week (Week -1: 2026-12-07..2026-12-13): streak is 2 as of Week -1.
+        week_minus_1 = client.get(
+            "/v1/workouts/summary",
+            headers=headers,
+            params={"week_start": "2026-12-07"},
+        ).json()
+        assert week_minus_1["sessions_count"] == 1
+        assert week_minus_1["total_distance_km"] == pytest.approx(5.0)
+        assert week_minus_1["weekly_streak_weeks"] == 2
+        assert week_minus_1["pr_count_this_week"] == 1
+        assert week_minus_1["last_session"] == utc_after_log["last_session"]
+
+        # Empty past week right after an active week preserves streak as of that week.
+        week_minus_3 = client.get(
+            "/v1/workouts/summary",
+            headers=headers,
+            params={"week_start": "2026-11-23"},
+        ).json()
+        assert week_minus_3["sessions_count"] == 0
+        assert week_minus_3["weekly_streak_weeks"] == 1
+        assert week_minus_3["pr_count_this_week"] == 0
+        assert week_minus_3["last_session"] == utc_after_log["last_session"]
+
+
+@pytest.mark.parametrize(
+    ("week_start", "expected_status"),
+    [
+        ("2000-01-03", 200),
+        ("2026-12-14", 200),
+        ("1999-12-27", 422),
+        ("2000-01-04", 422),
+        ("2026-12-15", 422),
+        ("2026-12-20", 422),
+        ("2026-12-21", 422),
+        ("0001-01-01", 422),
+        ("9999-12-27", 422),
+        ("not-a-date", 422),
+        ("", 422),
+    ],
+)
+def test_workout_summary_week_start_bounds_and_validation(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+    monkeypatch: pytest.MonkeyPatch,
+    week_start: str,
+    expected_status: int,
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore(now=datetime(2026, 12, 16, 12, 0, tzinfo=UTC))
+    monkeypatch.setattr(workouts, "_utc_now", lambda: store.now)
+    user_a = uuid4()
+    pool = _FakeWorkoutsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers = _auth_headers(es256_keypair, user_a)
+
+    with TestClient(test_app) as client:
+        resp = client.get(
+            "/v1/workouts/summary",
+            headers=headers,
+            params={"week_start": week_start},
+        )
+    assert resp.status_code == expected_status
+    if expected_status == 200:
+        body = resp.json()
+        assert body["week_start_date"] == week_start
+        assert body["week_end_date"] == str(
+            date.fromisoformat(week_start) + timedelta(days=6)
+        )
+    else:
+        error = resp.json()["error"]
+        assert error["code"] == "validation_error"
+        assert error["details"][0]["loc"] == ["query", "week_start"]
+
+
+def test_workout_summary_week_start_limit_follows_profile_timezone_and_dst(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    # Sunday 2026-12-13 20:00 UTC: still Sunday in Los Angeles, already Monday in Kiritimati.
+    store = _FakeStore(now=datetime(2026, 12, 13, 20, 0, tzinfo=UTC))
+    monkeypatch.setattr(workouts, "_utc_now", lambda: store.now)
+    user_a = uuid4()
+    pool = _FakeWorkoutsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers = _auth_headers(es256_keypair, user_a)
+
+    with TestClient(test_app) as client:
+        store.profiles[user_a] = "America/Los_Angeles"
+        assert (
+            client.get(
+                "/v1/workouts/summary",
+                headers=headers,
+                params={"week_start": "2026-12-07"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get(
+                "/v1/workouts/summary",
+                headers=headers,
+                params={"week_start": "2026-12-14"},
+            ).status_code
+            == 422
+        )
+
+        store.profiles[user_a] = "Pacific/Kiritimati"
+        assert (
+            client.get(
+                "/v1/workouts/summary",
+                headers=headers,
+                params={"week_start": "2026-12-14"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get(
+                "/v1/workouts/summary",
+                headers=headers,
+                params={"week_start": "2026-12-21"},
+            ).status_code
+            == 422
+        )
+
+        # DST transitions: Europe/Rome spring-forward (2026-03-29) and America/Los_Angeles fall-back (2026-11-01).
+        for tz, monday, first_iso, end_iso in (
+            ("Europe/Rome", "2026-03-23", "2026-03-22T23:00:00Z", "2026-03-29T22:00:00Z"),
+            ("America/Los_Angeles", "2026-10-26", "2026-10-26T07:00:00Z", "2026-11-02T08:00:00Z"),
+        ):
+            store.sessions.clear()
+            store.sets.clear()
+            store.profiles[user_a] = tz
+            start_at = datetime.fromisoformat(first_iso)
+            end_at = datetime.fromisoformat(end_iso)
+            minute = timedelta(minutes=1)
+            for ts, reps in (
+                (start_at - minute, 1),
+                (start_at, 2),
+                (end_at - minute, 3),
+                (end_at, 4),
+            ):
+                client.post(
+                    "/v1/workouts",
+                    headers=headers,
+                    json={
+                        "title": "DST Boundary",
+                        "performed_at": ts.isoformat(),
+                        "sets": [
+                            {
+                                "exercise_id": str(BENCH_ID),
+                                "entry_order": 0,
+                                "set_number": 1,
+                                "reps": reps,
+                                "weight_kg": 100,
+                            }
+                        ],
+                    },
+                )
+            summary = client.get(
+                "/v1/workouts/summary",
+                headers=headers,
+                params={"week_start": monday},
+            )
+            assert summary.status_code == 200
+            body = summary.json()
+            assert body["sessions_count"] == 2
+            assert body["total_volume_kg"] == pytest.approx(500.0)
+            assert body["weekly_streak_weeks"] == 2
+            assert body["last_session"]["performed_at"] == end_at.isoformat().replace("+00:00", "Z")
+
 
 def test_workouts_auth_and_503_guards_do_not_touch_db_pool(
     es256_keypair: ES256KeyPair,
@@ -1972,7 +2192,10 @@ def test_workouts_openapi_schema_operation_ids_enums_and_zero_env_export(
     tmp_path: Path,
 ) -> None:
     schema = app.openapi()
-    assert schema["paths"]["/v1/workouts/summary"]["get"]["operationId"] == "getWorkoutSummary"
+    summary_get = schema["paths"]["/v1/workouts/summary"]["get"]
+    assert summary_get["operationId"] == "getWorkoutSummary"
+    (week_param,) = summary_get["parameters"]
+    assert (week_param["name"], week_param["required"]) == ("week_start", False)
     assert schema["paths"]["/v1/workouts"]["get"]["operationId"] == "listWorkouts"
     assert schema["paths"]["/v1/workouts"]["post"]["operationId"] == "createWorkout"
     assert schema["paths"]["/v1/workouts/{session_id}"]["get"]["operationId"] == "getWorkout"

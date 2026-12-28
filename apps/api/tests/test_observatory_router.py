@@ -17,7 +17,7 @@ from test_activity_history import _exercise_ids
 from test_workouts import _build_test_app, _FakeWorkoutsPool, _make_jwks_client
 
 from api.main import app
-from api.routers import observatory
+from api.routers import observatory, workouts
 
 _PATH = "/v1/observatory/weekly-briefing"
 # Wednesday; the current ISO week starts on 2026-12-14.
@@ -37,6 +37,7 @@ def pinned_now(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _pin(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
     monkeypatch.setattr(observatory, "_utc_now", lambda: now)
+    monkeypatch.setattr(workouts, "_utc_now", lambda: now)
 
 
 async def _set_profile(
@@ -221,7 +222,17 @@ def test_briefing_openapi_operation() -> None:
 @_requires_local_supabase
 @pytest.mark.parametrize(
     "week_start",
-    ["2026-12-15", "2026-12-21", "1999-12-27", "0001-01-01", "9999-12-27", "x", ""],
+    [
+        "2026-12-15",
+        "2026-12-20",
+        "2026-12-21",
+        "1999-12-27",
+        "2000-01-04",
+        "0001-01-01",
+        "9999-12-27",
+        "x",
+        "",
+    ],
 )
 async def test_briefing_rejects_invalid_week_start(
     templates_api: _TemplatesApi,  # noqa: F811
@@ -420,7 +431,7 @@ async def test_briefing_week_limits_follow_the_profile_timezone(
     await _add_session(api, (start_at - minute).isoformat())
     first_id = await _add_session(api, start_at.isoformat())
     last_id = await _add_session(api, (end_at - minute).isoformat())
-    await _add_session(api, end_at.isoformat())
+    next_id = await _add_session(api, end_at.isoformat())
 
     body = await _briefing(api, monday)
 
@@ -431,6 +442,20 @@ async def test_briefing_week_limits_follow_the_profile_timezone(
     }
     assert body["training"]["sessions_count"] == 2
     assert body["previous_week_alignment_score"] == 25
+
+    summary_resp = await api.client.get(
+        "/v1/workouts/summary",
+        headers=api.headers[0],
+        params={"week_start": str(monday)},
+    )
+    assert summary_resp.status_code == 200, summary_resp.text
+    summary = summary_resp.json()
+    assert summary["timezone"] == tz
+    assert summary["week_start_date"] == str(monday)
+    assert summary["week_end_date"] == str(monday + timedelta(days=6))
+    assert summary["sessions_count"] == 2
+    assert summary["weekly_streak_weeks"] == 2
+    assert summary["last_session"]["id"] == next_id
 
 
 @_requires_local_supabase

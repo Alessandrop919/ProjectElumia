@@ -8769,6 +8769,27 @@
     "/v1/workouts/summary": {
       "get": {
         "operationId": "getWorkoutSummary",
+        "parameters": [
+          {
+            "description": "Monday of the week; defaults to the current ISO week.",
+            "in": "query",
+            "name": "week_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Monday of the week; defaults to the current ISO week.",
+              "title": "Week Start"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

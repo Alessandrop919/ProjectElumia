@@ -4683,7 +4683,14 @@ export type CreateWorkoutResponse = CreateWorkoutResponses[keyof CreateWorkoutRe
 export type GetWorkoutSummaryData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Week Start
+         *
+         * Monday of the week; defaults to the current ISO week.
+         */
+        week_start?: string | null;
+    };
     url: '/v1/workouts/summary';
 };
 
