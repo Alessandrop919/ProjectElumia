@@ -1,16 +1,28 @@
-"""Shared food library and personal food list database helpers (ADR-0005)."""
+"""Shared food library and personal food list database helpers (ADR-0005).
 
+shortcut: post-response in-process FastAPI BackgroundTasks for logged-food library population; upgrade trigger: ASGI worker restarts drop uncached first-log library downloads noticeably in multi-worker deployments — evaluate a durable DB-backed retry queue or worker in a future ADR (personal_foods snapshot fallback already prevents user-visible data loss).
+"""
+
+from collections.abc import Iterable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+import httpx
+import psycopg
+from fastapi import BackgroundTasks, Request
 from psycopg import AsyncConnection
 
+from api.auth.jwks import AuthenticatedUser
+from api.db.session import get_authenticated_db
+from api.schemas.errors import ApiError
 from api.schemas.nutrition import FoodCandidateResponse
 from api.services.open_food_facts import (
     NormalizedOffFood,
+    OpenFoodFactsClient,
     canonical_barcode_key,
     validate_barcode,
 )
@@ -152,3 +164,90 @@ async def upsert_personal_food(
         raise ValueError("off_code must be between 1 and 64 characters.")
     async with conn.cursor() as cur:
         await cur.execute(_UPSERT_PERSONAL_FOOD_SQL, (user_id, normalized_code))
+
+
+async def record_used_off_foods(
+    conn: AsyncConnection[Any],
+    user_id: UUID,
+    off_codes: Iterable[str],
+) -> tuple[str, ...]:
+    """Upsert personal_foods in the caller's transaction and list barcodes to download.
+
+    Every distinct Open Food Facts off_code is recorded in app.personal_foods at once.
+    Only codes passing strict digit-only barcode validation that lack a fresh (<= 30d)
+    canonical 12 <-> 13 match in app.food_library are returned for background refresh.
+    """
+    distinct_codes: list[str] = []
+    seen_codes: set[str] = set()
+    for raw_code in off_codes:
+        code = raw_code.strip() if isinstance(raw_code, str) else ""
+        if code in seen_codes:
+            continue
+        seen_codes.add(code)
+        await upsert_personal_food(conn, user_id, code)
+        distinct_codes.append(code)
+
+    barcodes_to_download: list[str] = []
+    queued_canonical: set[str] = set()
+    for code in distinct_codes:
+        try:
+            barcode = validate_barcode(code)
+        except ApiError:
+            continue
+        canonical = canonical_barcode_key(barcode)
+        if canonical in queued_canonical:
+            continue
+        library_row = await find_library_food_by_barcode(conn, barcode)
+        if library_row is None or not library_row.is_fresh:
+            queued_canonical.add(canonical)
+            barcodes_to_download.append(barcode)
+    return tuple(barcodes_to_download)
+
+
+async def refresh_library_foods_in_background(
+    request: Request,
+    user: AuthenticatedUser,
+    barcodes: Sequence[str],
+) -> None:
+    """Download missing/stale barcodes post-commit with zero DB connection held on HTTP."""
+    off_client: OpenFoodFactsClient | None = getattr(
+        request.app.state, "off_client", None
+    )
+    if off_client is None:
+        return
+
+    for raw_barcode in barcodes:
+        try:
+            barcode = validate_barcode(raw_barcode)
+        except ApiError:
+            continue
+
+        try:
+            entry = await off_client.lookup_barcode(barcode)
+        except (ApiError, httpx.HTTPError):
+            continue
+
+        if entry.food is None:
+            continue
+
+        try:
+            async with asynccontextmanager(get_authenticated_db)(request, user) as conn:
+                await upsert_food_library(conn, entry.food)
+        except (ApiError, psycopg.Error):
+            continue
+
+
+def schedule_library_refresh(
+    background_tasks: BackgroundTasks,
+    request: Request,
+    user: AuthenticatedUser,
+    barcodes: Sequence[str],
+) -> None:
+    """Schedule a post-response BackgroundTasks download when barcodes need refreshing."""
+    if barcodes:
+        background_tasks.add_task(
+            refresh_library_foods_in_background,
+            request,
+            user,
+            tuple(barcodes),
+        )

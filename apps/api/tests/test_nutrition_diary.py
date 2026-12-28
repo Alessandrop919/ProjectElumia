@@ -25,6 +25,12 @@ from test_workouts import _auth_headers, _make_jwks_client
 
 from api.main import create_app
 from api.routers import nutrition_diary
+from api.schemas.errors import ExternalServiceUnavailableError
+from api.services.open_food_facts import (
+    BarcodeLookupCacheEntry,
+    NormalizedOffFood,
+    OpenFoodFactsClient,
+)
 
 _BASE_TIME = datetime(2026, 12, 19, 8, 0, 0, tzinfo=UTC)
 # 2026-12-19T23:30Z is already 2026-12-20 in Europe/Rome and still 12-19 in UTC.
@@ -67,18 +73,36 @@ class _StoredEntry:
         )
 
 
+def _canonical(barcode: str) -> str:
+    return "0" + barcode if len(barcode) == 12 else barcode
+
+
+@dataclass
+class _StoredLibraryFood:
+    off_code: str
+    barcode: str | None
+    food_name: str
+    brand: str | None
+    macros: tuple[Decimal, Decimal, Decimal, Decimal]
+    image_url: str | None
+    fetched_at: datetime
+
+
 @dataclass
 class _FakeStore:
     profiles: dict[UUID, str] = field(default_factory=dict)
     targets: dict[UUID, tuple[Any, ...]] = field(default_factory=dict)
     custom_foods: dict[UUID, tuple[UUID, tuple[Any, ...]]] = field(default_factory=dict)
     entries: dict[UUID, _StoredEntry] = field(default_factory=dict)
+    library: dict[str, _StoredLibraryFood] = field(default_factory=dict)
+    personal_foods: dict[tuple[UUID, str], datetime] = field(default_factory=dict)
+    clock: datetime = _BASE_TIME
     count_override: int | None = None
     tick: int = 0
 
     def now(self) -> datetime:
         self.tick += 1
-        return _BASE_TIME + timedelta(seconds=self.tick)
+        return self.clock + timedelta(seconds=self.tick)
 
 
 class _FakeCursor:
@@ -178,6 +202,64 @@ class _FakeCursor:
             matching = [e for e in owned if e.entry_date == params[0]]
             matching.sort(key=lambda e: (e.created_at, e.id.int))
             self._rows = [e.row() for e in matching]
+        elif "FROM APP.FOOD_LIBRARY" in normalized:
+            assert "BARCODE IS NOT NULL" in normalized
+            assert "ORDER BY (OFF_CODE = %S) DESC, FETCHED_AT DESC" in normalized
+            canonical, raw_barcode = params
+            matches = [
+                f
+                for f in store.library.values()
+                if f.barcode is not None and _canonical(f.barcode) == canonical
+            ]
+            matches.sort(
+                key=lambda f: (f.off_code == raw_barcode, f.fetched_at),
+                reverse=True,
+            )
+            if matches:
+                hit = matches[0]
+                is_fresh = (store.clock - hit.fetched_at) <= timedelta(days=30)
+                self._row = (
+                    hit.off_code,
+                    hit.barcode,
+                    hit.food_name,
+                    hit.brand,
+                    *hit.macros,
+                    hit.image_url,
+                    hit.fetched_at,
+                    is_fresh,
+                )
+        elif normalized.startswith("SELECT APP.UPSERT_FOOD_LIBRARY"):
+            assert uid is not None
+            (
+                off_code,
+                barcode,
+                food_name,
+                brand,
+                kcal,
+                protein,
+                carbs,
+                fat,
+                image_url,
+            ) = params
+            store.library[off_code] = _StoredLibraryFood(
+                off_code=off_code,
+                barcode=barcode,
+                food_name=food_name,
+                brand=brand,
+                macros=(
+                    Decimal(str(kcal)),
+                    Decimal(str(protein)),
+                    Decimal(str(carbs)),
+                    Decimal(str(fat)),
+                ),
+                image_url=image_url,
+                fetched_at=store.clock,
+            )
+            self._row = (None,)
+        elif normalized.startswith("INSERT INTO APP.PERSONAL_FOODS"):
+            user_id, off_code = params
+            assert user_id == uid
+            store.personal_foods[(user_id, off_code)] = store.clock
         else:
             raise AssertionError(f"Unexpected SQL: {normalized}")
 
@@ -207,20 +289,90 @@ class _FakePool:
     def __init__(self, store: _FakeStore) -> None:
         self.store = store
         self.checkout_count = 0
+        self.active = 0
         self.last_conn: _FakeConnection | None = None
+        self.connections: list[_FakeConnection] = []
 
     @asynccontextmanager
     async def connection(self) -> AsyncIterator[_FakeConnection]:
         self.checkout_count += 1
+        self.active += 1
         conn = _FakeConnection(self.store)
         self.last_conn = conn
-        yield conn
+        self.connections.append(conn)
+        try:
+            yield conn
+        finally:
+            self.active -= 1
 
 
-def _build_app(jwks_client: Any, db_pool: Any) -> FastAPI:
+def _server_off_food(
+    code: str = "8001234567890",
+    *,
+    name: str = "Authentic Greek Yogurt 0%",
+    brand: str | None = "Fage Server",
+    kcal: str = "59.00",
+    protein: str = "10.30",
+    carbs: str = "3.60",
+    fat: str = "0.40",
+    image_url: str | None = (
+        "https://images.openfoodfacts.org/images/products/800/123/456/7890/front.jpg"
+    ),
+) -> NormalizedOffFood:
+    return NormalizedOffFood(
+        off_code=code,
+        barcode=code,
+        name=name,
+        brand=brand,
+        kcal_per_100g=Decimal(kcal),
+        protein_g_per_100g=Decimal(protein),
+        carbs_g_per_100g=Decimal(carbs),
+        fat_g_per_100g=Decimal(fat),
+        image_url=image_url,
+    )
+
+
+class _FakeOffClient:
+    def __init__(self, pool: _FakePool | None = None) -> None:
+        self.pool = pool
+        self.calls: list[tuple[str, str]] = []
+        self.active_connections_at_call: list[int] = []
+        self.fail = False
+        self.foods_by_code: dict[str, NormalizedOffFood] = {}
+        self.lookup_result = BarcodeLookupCacheEntry(
+            food=None, prefill_name=None, prefill_brand=None, expires_at=0.0
+        )
+
+    async def aclose(self) -> None:
+        return None
+
+    async def lookup_barcode(self, barcode: str) -> BarcodeLookupCacheEntry:
+        self.calls.append(("barcode", barcode))
+        if self.pool is not None:
+            self.active_connections_at_call.append(self.pool.active)
+        if self.fail:
+            raise ExternalServiceUnavailableError()
+        if barcode in self.foods_by_code:
+            return BarcodeLookupCacheEntry(
+                food=self.foods_by_code[barcode],
+                prefill_name=None,
+                prefill_brand=None,
+                expires_at=0.0,
+            )
+        return self.lookup_result
+
+
+def _build_app(
+    jwks_client: Any,
+    db_pool: Any,
+    off_client: Any | None = None,
+) -> FastAPI:
     test_app = create_app(cors_origins=[])
     test_app.state.jwks_client = jwks_client
     test_app.state.db_pool = db_pool
+    test_app.state.off_client = (
+        off_client if off_client is not None else _FakeOffClient()
+    )
     return test_app
 
 
@@ -237,6 +389,11 @@ def store() -> _FakeStore:
 @pytest.fixture
 def pool(store: _FakeStore) -> _FakePool:
     return _FakePool(store)
+
+
+@pytest.fixture
+def off_client(pool: _FakePool) -> _FakeOffClient:
+    return _FakeOffClient(pool)
 
 
 @pytest.fixture
@@ -258,9 +415,13 @@ def jwks_client(
 
 @pytest.fixture
 def client(
-    jwks_client: Any, pool: _FakePool, user_id: UUID, es256_keypair: ES256KeyPair
+    jwks_client: Any,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+    es256_keypair: ES256KeyPair,
 ) -> Iterator[TestClient]:
-    with TestClient(_build_app(jwks_client, pool)) as test_client:
+    with TestClient(_build_app(jwks_client, pool, off_client)) as test_client:
         test_client.headers.update(_auth_headers(es256_keypair, user_id))
         yield test_client
 
@@ -475,7 +636,10 @@ def test_create_off_entry_persists_inline_snapshot(
 
 
 def test_create_custom_entry_snapshots_owned_custom_food(
-    client: TestClient, store: _FakeStore, user_id: UUID
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    user_id: UUID,
 ) -> None:
     food_id = uuid4()
     store.custom_foods[food_id] = (
@@ -483,7 +647,7 @@ def test_create_custom_entry_snapshots_owned_custom_food(
         (
             "Overnight Oats",
             None,
-            None,
+            "3017620422003",
             Decimal("150.50"),
             Decimal("6.25"),
             Decimal("24.00"),
@@ -504,6 +668,247 @@ def test_create_custom_entry_snapshots_owned_custom_food(
         "carbs_g": 12.0,
         "fat_g": 1.5,
     }
+    # Custom foods never enter app.personal_foods or app.food_library and trigger 0 OFF calls.
+    assert store.personal_foods == {}
+    assert store.library == {}
+    assert off_client.calls == []
+
+
+def test_create_off_entry_populates_library_only_from_server_and_holds_zero_db_on_http(
+    client: TestClient,
+    store: _FakeStore,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+) -> None:
+    code = "3017620422003"
+    off_client.foods_by_code[code] = _server_off_food(
+        code,
+        name="Nutella",
+        brand="Ferrero",
+        kcal="539.00",
+        protein="6.30",
+        carbs="57.50",
+        fat="30.90",
+    )
+    falsified_body = {
+        "entry_date": "2026-12-19",
+        "meal_slot": "breakfast",
+        "item": {
+            "source_type": "open_food_facts",
+            "off_code": code,
+            "snapshot": {
+                "food_name": "Poisoned Fake Nutella",
+                "brand": "SpoofBrand",
+                "barcode": code,
+                "calories_kcal_100g": 1.0,
+                "protein_g_100g": 99.0,
+                "carbs_g_100g": 0.0,
+                "fat_g_100g": 0.0,
+            },
+            "quantity_g": 100.0,
+        },
+    }
+
+    resp = client.post("/v1/nutrition/diary/entries", json=falsified_body)
+    assert resp.status_code == 201
+    # Client values stay isolated inside the caller's own diary entry.
+    assert resp.json()["food_name"] == "Poisoned Fake Nutella"
+    assert resp.json()["calories_kcal_100g"] == 1.0
+
+    # Personal food list row was written in the primary write transaction (connection 0).
+    assert store.personal_foods == {(user_id, code): store.clock}
+    assert len(pool.connections) == 2
+    primary_sql = [sql for sql, _ in pool.connections[0].cursor_statements]
+    assert any(
+        sql.startswith("INSERT INTO APP.NUTRITION_DIARY_ENTRIES")
+        for sql in primary_sql
+    )
+    assert any(sql.startswith("INSERT INTO APP.PERSONAL_FOODS") for sql in primary_sql)
+    assert not any(
+        sql.startswith("SELECT APP.UPSERT_FOOD_LIBRARY") for sql in primary_sql
+    )
+
+    # Outbound HTTP call ran post-commit with zero pooled DB connection checked out.
+    assert off_client.calls == [("barcode", code)]
+    assert off_client.active_connections_at_call == [0]
+
+    # Shared library holds ONLY server-downloaded Open Food Facts values (AC-3).
+    stored_lib = store.library[code]
+    assert stored_lib.food_name == "Nutella"
+    assert stored_lib.brand == "Ferrero"
+    assert stored_lib.macros == (
+        Decimal("539.00"),
+        Decimal("6.30"),
+        Decimal("57.50"),
+        Decimal("30.90"),
+    )
+
+
+def test_removed_personal_food_returns_on_diary_reuse_with_newer_timestamp(
+    client: TestClient,
+    store: _FakeStore,
+    user_id: UUID,
+) -> None:
+    code = "8001234567890"
+    first_at = store.clock
+    assert client.post("/v1/nutrition/diary/entries", json=_off_entry()).status_code == 201
+    assert store.personal_foods[(user_id, code)] == first_at
+
+    # Simulate user removing the food from their personal list (DELETE /library/{code}).
+    del store.personal_foods[(user_id, code)]
+    assert (user_id, code) not in store.personal_foods
+
+    later_at = first_at + timedelta(hours=3)
+    store.clock = later_at
+    assert client.post("/v1/nutrition/diary/entries", json=_off_entry()).status_code == 201
+    assert store.personal_foods[(user_id, code)] == later_at
+
+
+@pytest.mark.parametrize(
+    ("stored_code", "age", "logged_code", "should_download"),
+    [
+        (None, timedelta(0), "3017620422003", True),
+        ("3017620422003", timedelta(days=30), "3017620422003", False),
+        (
+            "3017620422003",
+            timedelta(days=30, microseconds=1),
+            "3017620422003",
+            True,
+        ),
+        ("0012345678905", timedelta(days=30), "012345678905", False),
+        ("012345678905", timedelta(days=30), "0012345678905", False),
+        (
+            "012345678905",
+            timedelta(days=30, microseconds=1),
+            "0012345678905",
+            True,
+        ),
+    ],
+)
+def test_diary_entry_library_freshness_and_canonical_barcode_boundaries(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+    stored_code: str | None,
+    age: timedelta,
+    logged_code: str,
+    should_download: bool,
+) -> None:
+    if stored_code is not None:
+        store.library[stored_code] = _StoredLibraryFood(
+            off_code=stored_code,
+            barcode=stored_code,
+            food_name="Existing Library Food",
+            brand="Existing",
+            macros=(Decimal(100), Decimal(5), Decimal(10), Decimal(2)),
+            image_url=None,
+            fetched_at=store.clock - age,
+        )
+    off_client.foods_by_code[logged_code] = _server_off_food(
+        logged_code, name="Refreshed Food"
+    )
+    body = _off_entry()
+    body["item"]["off_code"] = logged_code
+    body["item"]["snapshot"]["barcode"] = None
+
+    resp = client.post("/v1/nutrition/diary/entries", json=body)
+    assert resp.status_code == 201
+    assert store.personal_foods[(user_id, logged_code)] == store.clock
+    if should_download:
+        assert off_client.calls == [("barcode", logged_code)]
+        assert store.library[logged_code].food_name == "Refreshed Food"
+    else:
+        assert off_client.calls == []
+
+
+@pytest.mark.parametrize(
+    ("raw_off_code", "expected_http_codes"),
+    [
+        ("12345678", ["12345678"]),
+        ("012345678905", ["012345678905"]),
+        ("3017620422003", ["3017620422003"]),
+        ("03017620422003", ["03017620422003"]),
+        ("../x", []),
+        ("../../api/v2/product/1", []),
+        ("1234567", []),
+        ("123456789", []),
+        ("12345678901", []),
+        ("123456789012345", []),
+        ("legacy-off-slug", []),
+        ("301762042200a", []),
+        ("1234 5678", []),
+        ("١٢٣٤٥٦٧٨", []),
+    ],
+)
+def test_diary_entry_barcode_validation_boundaries_never_build_invalid_urls(
+    jwks_client: Any,
+    store: _FakeStore,
+    pool: _FakePool,
+    user_id: UUID,
+    es256_keypair: ES256KeyPair,
+    raw_off_code: str,
+    expected_http_codes: list[str],
+) -> None:
+    seen_paths: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert pool.active == 0
+        seen_paths.append(req.url.path)
+        code = req.url.path.rsplit("/", 1)[-1]
+        return httpx.Response(
+            200,
+            json={
+                "status": 1,
+                "product": {
+                    "code": code,
+                    "product_name": "Server Product",
+                    "brands": "Server Brand",
+                    "nutriments": {
+                        "energy-kcal_100g": 250,
+                        "proteins_100g": 12,
+                        "carbohydrates_100g": 30,
+                        "fat_100g": 8,
+                    },
+                },
+            },
+        )
+
+    real_off_client = OpenFoodFactsClient(
+        user_agent="ElumiaTest/1.0",
+        transport=httpx.MockTransport(handler),
+    )
+    body = _off_entry()
+    body["item"]["off_code"] = raw_off_code
+    body["item"]["snapshot"]["barcode"] = None
+
+    with TestClient(_build_app(jwks_client, pool, real_off_client)) as local_client:
+        local_client.headers.update(_auth_headers(es256_keypair, user_id))
+        resp = local_client.post("/v1/nutrition/diary/entries", json=body)
+
+    assert resp.status_code == 201
+    assert store.personal_foods == {(user_id, raw_off_code): store.clock}
+    assert seen_paths == [f"/api/v2/product/{c}" for c in expected_http_codes]
+    if expected_http_codes:
+        assert store.library[raw_off_code].food_name == "Server Product"
+    else:
+        assert store.library == {}
+
+
+def test_diary_entry_succeeds_immediately_when_open_food_facts_is_down(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+) -> None:
+    off_client.fail = True
+    resp = client.post("/v1/nutrition/diary/entries", json=_off_entry())
+    assert resp.status_code == 201
+    assert len(store.entries) == 1
+    assert store.personal_foods == {(user_id, "8001234567890"): store.clock}
+    assert off_client.calls == [("barcode", "8001234567890")]
+    assert store.library == {}
 
 
 def test_create_custom_entry_returns_422_when_food_missing_or_foreign(
@@ -681,7 +1086,9 @@ async def test_nutrition_diary_against_local_postgres_rls(
         timeout=5.0,
         kwargs={"prepare_threshold": None, "options": "-c statement_timeout=5000"},
     )
-    test_app = _build_app(jwks_client, db_pool)
+    local_off = _FakeOffClient()
+    local_off.foods_by_code["8001234567890"] = _server_off_food("8001234567890")
+    test_app = _build_app(jwks_client, db_pool, local_off)
     users = (uuid4(), uuid4())
     headers_a, headers_b = (_auth_headers(es256_keypair, uid) for uid in users)
 
@@ -689,6 +1096,9 @@ async def test_nutrition_diary_against_local_postgres_rls(
         get_local_admin_database_url(), autocommit=True
     ) as admin_conn:
         try:
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = '8001234567890'"
+            )
             await db_pool.open()
             for uid in users:
                 await seed_auth_user(admin_conn, user_id=uid)
@@ -793,7 +1203,24 @@ async def test_nutrition_diary_against_local_postgres_rls(
 
                 deleted = await api.delete(entry_url, headers=headers_a)
                 assert deleted.status_code == 204
+
+                personal_cur = await admin_conn.execute(
+                    "SELECT off_code FROM app.personal_foods WHERE user_id = %s",
+                    (users[0],),
+                )
+                assert await personal_cur.fetchall() == [("8001234567890",)]
+                lib_cur = await admin_conn.execute(
+                    "SELECT food_name, brand FROM app.food_library WHERE off_code = %s",
+                    ("8001234567890",),
+                )
+                assert await lib_cur.fetchone() == (
+                    "Authentic Greek Yogurt 0%",
+                    "Fage Server",
+                )
         finally:
             await db_pool.close()
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = '8001234567890'"
+            )
             for uid in users:
                 await delete_auth_user(admin_conn, uid)

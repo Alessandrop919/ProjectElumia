@@ -16,7 +16,8 @@ from conftest import (
 )
 from rls_helpers import _set_rls_context
 
-from api.schemas.errors import ApiError
+from api.auth.jwks import AuthenticatedUser
+from api.schemas.errors import ApiError, ExternalServiceUnavailableError
 from api.schemas.nutrition import (
     CustomFoodWriteRequest,
     FoodCandidateResponse,
@@ -26,10 +27,13 @@ from api.services.food_catalog import (
     FOOD_LIBRARY_FRESH_DAYS,
     LibraryFood,
     find_library_food_by_barcode,
+    record_used_off_foods,
+    refresh_library_foods_in_background,
+    schedule_library_refresh,
     upsert_food_library,
     upsert_personal_food,
 )
-from api.services.open_food_facts import NormalizedOffFood
+from api.services.open_food_facts import BarcodeLookupCacheEntry, NormalizedOffFood
 
 
 class _FakeCursor:
@@ -236,6 +240,224 @@ async def test_upsert_personal_food_validates_off_code_and_runs_upsert() -> None
     for bad_code in ("", "   ", "x" * 65):
         with pytest.raises(ValueError, match="off_code"):
             await upsert_personal_food(conn, user_id, bad_code)  # type: ignore[arg-type]
+
+
+class _SequenceCursor(_FakeCursor):
+    def __init__(self, rows: list[tuple[Any, ...] | None]) -> None:
+        super().__init__(None)
+        self._rows_seq = list(rows)
+
+    async def fetchone(self) -> tuple[Any, ...] | None:
+        return self._rows_seq.pop(0) if self._rows_seq else None
+
+
+class _SequenceConn(_FakeConn):
+    def __init__(self, rows: list[tuple[Any, ...] | None]) -> None:
+        super().__init__(None)
+        self.cursor_obj = _SequenceCursor(rows)
+
+
+async def test_record_used_off_foods_deduplicates_validates_and_checks_freshness() -> (
+    None
+):
+    fetched_at = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+    fresh_13_row = (
+        "0012345678905",
+        "0012345678905",
+        "Oat Milk",
+        "Oatly",
+        Decimal("46.00"),
+        Decimal("1.00"),
+        Decimal("6.50"),
+        Decimal("1.50"),
+        None,
+        fetched_at,
+        True,
+    )
+    stale_row = (
+        "3017620422003",
+        "3017620422003",
+        "Nutella",
+        "Ferrero",
+        Decimal("539.00"),
+        Decimal("6.30"),
+        Decimal("57.50"),
+        Decimal("30.90"),
+        None,
+        fetched_at - timedelta(days=31),
+        False,
+    )
+    # 4 valid distinct canonical barcodes queried:
+    # 1) 012345678905 -> matches fresh 0012345678905 (skipped)
+    # 2) 3017620422003 -> stale (queued)
+    # 3) 12345678 -> missing (queued)
+    # 4) 03017620422003 -> missing (queued)
+    # Note: 0012345678905 is NOT skipped when 012345678905 was fresh (it checks its own
+    # row), whereas a missing 12+13 pair is deduplicated once queued.
+    conn = _SequenceConn([fresh_13_row, stale_row, None, None])
+    user_id = uuid4()
+
+    queued = await record_used_off_foods(
+        conn,  # type: ignore[arg-type]
+        user_id,
+        [
+            " 012345678905 ",
+            "012345678905",  # duplicate off_code
+            "../x",  # path traversal -> personal_foods yes, library query/download no
+            "1234567",  # 7 digits (too short)
+            "123456789",  # 9 digits
+            "12345678901",  # 11 digits
+            "123456789012345",  # 15 digits (too long)
+            "not-a-barcode",
+            "3017620422003",  # stale 13-digit
+            "12345678",  # missing 8-digit
+            "03017620422003",  # missing 14-digit
+            "099999999999",  # missing 12-digit
+            "0099999999999",  # canonical twin of missing 12-digit -> deduplicated!
+        ],
+    )
+
+    assert queued == (
+        "3017620422003",
+        "12345678",
+        "03017620422003",
+        "099999999999",
+    )
+    personal_upserts = [
+        params[1]
+        for sql, params in conn.cursor_obj.executed
+        if sql.startswith("INSERT INTO app.personal_foods")
+    ]
+    assert personal_upserts == [
+        "012345678905",
+        "../x",
+        "1234567",
+        "123456789",
+        "12345678901",
+        "123456789012345",
+        "not-a-barcode",
+        "3017620422003",
+        "12345678",
+        "03017620422003",
+        "099999999999",
+        "0099999999999",
+    ]
+    library_queries = [
+        params
+        for sql, params in conn.cursor_obj.executed
+        if "FROM app.food_library" in sql
+    ]
+    assert library_queries == [
+        ("0012345678905", "012345678905"),
+        ("3017620422003", "3017620422003"),
+        ("12345678", "12345678"),
+        ("03017620422003", "03017620422003"),
+        ("0099999999999", "099999999999"),
+    ]
+
+
+async def test_refresh_library_foods_in_background_zero_db_on_http_and_ignores_errors() -> (
+    None
+):
+    from fastapi import BackgroundTasks
+
+    active_db = 0
+    upserted: list[tuple[Any, ...]] = []
+    active_during_http: list[int] = []
+    looked_up: list[str] = []
+
+    class _MiniCursor:
+        async def __aenter__(self) -> Self:
+            return self
+
+        async def __aexit__(self, *_exc: object) -> None:
+            return None
+
+        async def execute(self, sql: str, params: tuple[Any, ...] = ()) -> None:
+            if "upsert_food_library" in sql:
+                if params[0] == "12345678":
+                    raise psycopg.OperationalError("transient db blip")
+                upserted.append(params)
+
+    class _MiniConn:
+        @asynccontextmanager
+        async def transaction(self):
+            yield
+
+        async def execute(self, _sql: str, _params: tuple[Any, ...] = ()) -> None:
+            return None
+
+        def cursor(self) -> _MiniCursor:
+            return _MiniCursor()
+
+    class _MiniPool:
+        @asynccontextmanager
+        async def connection(self):
+            nonlocal active_db
+            active_db += 1
+            try:
+                yield _MiniConn()
+            finally:
+                active_db -= 1
+
+    class _MiniOffClient:
+        async def lookup_barcode(self, barcode: str) -> BarcodeLookupCacheEntry:
+            looked_up.append(barcode)
+            active_during_http.append(active_db)
+            if barcode == "8000000000001":
+                raise ExternalServiceUnavailableError()
+            if barcode == "8000000000002":
+                return BarcodeLookupCacheEntry(None, "Stub", None, 0.0)
+            return BarcodeLookupCacheEntry(
+                food=_sample_off_food(off_code=barcode, barcode=barcode),
+                prefill_name=None,
+                prefill_brand=None,
+                expires_at=0.0,
+            )
+
+    uid = uuid4()
+    user = AuthenticatedUser(
+        user_id=uid,
+        aud="authenticated",
+        role="authenticated",
+        raw_claims={"sub": str(uid), "aud": "authenticated", "role": "authenticated"},
+    )
+    request_no_client = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))
+    await refresh_library_foods_in_background(
+        request_no_client,  # type: ignore[arg-type]
+        user,
+        ("3017620422003",),
+    )
+    assert looked_up == []
+
+    request = SimpleNamespace(
+        app=SimpleNamespace(
+            state=SimpleNamespace(db_pool=_MiniPool(), off_client=_MiniOffClient())
+        )
+    )
+    tasks = BackgroundTasks()
+    schedule_library_refresh(tasks, request, user, ())  # type: ignore[arg-type]
+    assert tasks.tasks == []
+
+    barcodes = (
+        "../x",  # rejected by defense-in-depth validate_barcode before lookup_barcode
+        "8000000000001",  # OFF down -> ignored
+        "8000000000002",  # OFF not found / stub -> skipped
+        "12345678",  # DB error on upsert -> ignored
+        "3017620422003",  # succeeds!
+    )
+    schedule_library_refresh(tasks, request, user, barcodes)  # type: ignore[arg-type]
+    assert len(tasks.tasks) == 1
+    await tasks()
+
+    assert looked_up == [
+        "8000000000001",
+        "8000000000002",
+        "12345678",
+        "3017620422003",
+    ]
+    assert active_during_http == [0, 0, 0, 0]
+    assert [row[0] for row in upserted] == ["3017620422003"]
 
 
 # --------------------------------------------- local Supabase PostgreSQL (FORCE RLS)
