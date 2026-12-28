@@ -1,10 +1,10 @@
 # ADR-0005: Shared Read-Only Food Library, Owner-Isolated Personal Food List, Post-Commit Refresh, and Direct Open Food Facts Thumbnails
 
 - **ID:** `ADR-0005`
-- **Status:** `Proposed` <!-- Proposed | Accepted | Deprecated | Superseded by ADR-XXXX -->
+- **Status:** `Accepted` <!-- Proposed | Accepted | Deprecated | Superseded by ADR-XXXX -->
 - **Date:** `2026-12-28`
 - **Author / Proposer:** `Architecture / Design Author (with Alessandro Petrini)`
-- **Human Decision-Maker:** `Pending approval (Alessandro Petrini)`
+- **Human Decision-Maker:** `Alessandro Petrini (Approved 2026-12-28)`
 - **Related Documents:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Section 3.8), [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md), [US-0020](../../requirements/user-stories/US-0020-nutrition-core.md), [US-0020 technical design](../../designs/features/us-0020-nutrition-core.md), [ADR-0001](ADR-0001-auth-jwks-psycopg-rls.md), [ADR-0004](ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md)
 
 ## Context and Problem Statement
@@ -52,7 +52,7 @@ Under [ADR-0004](ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) a
 
 ## Decision
 
-Adopt **Option A**, amending [ADR-0004](ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) only where stated in Section 5 below. *(Remains `Proposed` until explicit human approval per [AGENTS.md](../../../AGENTS.md).)*
+Adopt **Option A**, amending [ADR-0004](ADR-0004-open-food-facts-proxy-in-process-cache-snapshots.md) only where stated in Section 5 below.
 
 ### 1. Database Schema, Grants & `FORCE ROW LEVEL SECURITY` (`supabase/`)
 
