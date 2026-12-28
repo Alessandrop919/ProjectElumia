@@ -1,5 +1,5 @@
-import type { CustomFoodResponse } from '@elumia/api-client';
-import { deleteCustomFood, listCustomFoods } from '@elumia/api-client';
+import type { LibraryFoodResponse } from '@elumia/api-client';
+import { deleteCustomFood, listLibraryFoods, removeLibraryFood } from '@elumia/api-client';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as ReactNative from 'react-native';
@@ -9,34 +9,53 @@ import { ThemeProvider } from '@/features/theme/ThemeProvider';
 
 jest.mock('@elumia/api-client', () => {
   const actual = jest.requireActual('@elumia/api-client');
-  return { ...actual, deleteCustomFood: jest.fn(), listCustomFoods: jest.fn() };
+  return {
+    ...actual,
+    deleteCustomFood: jest.fn(),
+    listLibraryFoods: jest.fn(),
+    removeLibraryFood: jest.fn(),
+  };
 });
 
-const listMock = listCustomFoods as jest.Mock;
+const listMock = listLibraryFoods as jest.Mock;
+const removeMock = removeLibraryFood as jest.Mock;
 const deleteMock = deleteCustomFood as jest.Mock;
 const push = jest.fn();
 
-const YOGURT: CustomFoodResponse = {
-  id: 'food-1',
-  name: 'Greek yogurt',
+const YOGURT: LibraryFoodResponse = {
+  source_type: 'custom',
+  custom_food_id: 'food-1',
+  off_code: null,
+  food_name: 'Greek yogurt',
   brand: 'Elumia',
   barcode: '12345678',
   calories_kcal_100g: 59,
   protein_g_100g: 10.3,
   carbs_g_100g: 3.6,
   fat_g_100g: 0.4,
-  created_at: '2026-12-20T08:00:00Z',
-  updated_at: '2026-12-20T08:00:00Z',
+  image_url: null,
+  last_used_at: '2026-12-20T08:00:00Z',
 };
-const OATS: CustomFoodResponse = {
+const OATS: LibraryFoodResponse = {
   ...YOGURT,
-  id: 'food-2',
-  name: 'Rolled oats',
+  custom_food_id: 'food-2',
+  food_name: 'Rolled oats',
   brand: null,
   barcode: null,
 };
+const PHOTO = 'https://images.openfoodfacts.org/images/products/spread.200.jpg';
+const SPREAD: LibraryFoodResponse = {
+  ...YOGURT,
+  source_type: 'open_food_facts',
+  custom_food_id: null,
+  off_code: '3017624010701',
+  food_name: 'Hazelnut spread',
+  brand: 'Ferrero',
+  barcode: '3017624010701',
+  image_url: PHOTO,
+};
 
-const page = (items: CustomFoodResponse[], hasMore = false, total = items.length) => ({
+const page = (items: LibraryFoodResponse[], hasMore = false, total = items.length) => ({
   data: { items, total, limit: 100, offset: 0, has_more: hasMore },
 });
 
@@ -82,6 +101,7 @@ describe('CustomFoodsView', () => {
     (useRouter as jest.Mock).mockReturnValue({ push });
     listMock.mockResolvedValue(page([YOGURT, OATS]));
     deleteMock.mockResolvedValue({ response: { ok: true, status: 204 } });
+    removeMock.mockResolvedValue({ response: { ok: true, status: 204 } });
   });
 
   afterEach(() => {
@@ -158,7 +178,7 @@ describe('CustomFoodsView', () => {
     listMock.mockResolvedValue(page([]));
     await renderView();
 
-    expect(screen.getByText('No custom foods yet')).toBeTruthy();
+    expect(screen.getByText('No foods yet')).toBeTruthy();
     expect(
       screen.getByTestId('custom-foods-empty-figure', { includeHiddenElements: true }),
     ).toBeTruthy();
@@ -167,7 +187,7 @@ describe('CustomFoodsView', () => {
 
     await type('zzz');
     await submit();
-    expect(screen.getByText('No matching custom foods')).toBeTruthy();
+    expect(screen.getByText('No matching foods')).toBeTruthy();
   });
 
   it('appends the next page from the loaded offset', async () => {
@@ -329,5 +349,91 @@ describe('CustomFoodsView', () => {
 
     expect(screen.queryByTestId('custom-foods-delete-error')).toBeNull();
     expect(screen.getByTestId('custom-food-card-food-1')).toBeTruthy();
+  });
+  it('lists library and custom foods together, in the order of the answer', async () => {
+    listMock.mockResolvedValue(page([SPREAD, YOGURT]));
+    await renderView();
+
+    expect(
+      screen.getAllByTestId(/^(custom|library)-food-card-/).map((card) => card.props.testID),
+    ).toEqual(['library-food-card-3017624010701', 'custom-food-card-food-1']);
+    expect(screen.queryByTestId('custom-food-edit-3017624010701')).toBeNull();
+    expect(screen.queryByTestId('custom-food-delete-3017624010701')).toBeNull();
+    expect(screen.queryByTestId('library-food-remove-food-1')).toBeNull();
+    expect(screen.getByTestId('custom-food-edit-food-1')).toBeTruthy();
+  });
+
+  it('shows the photo of a food, a drawing without one, and the credit once', async () => {
+    listMock.mockResolvedValue(
+      page([SPREAD, { ...SPREAD, off_code: '12345678', image_url: null }, YOGURT]),
+    );
+    await renderView();
+
+    const hidden = { includeHiddenElements: true };
+    expect(
+      screen.getByTestId('library-food-thumb-3017624010701-image', hidden).props.source,
+    ).toEqual({ uri: PHOTO });
+    expect(screen.getByTestId('library-food-thumb-12345678-drawing', hidden)).toBeTruthy();
+    expect(screen.getByTestId('custom-food-thumb-food-1-drawing', hidden)).toBeTruthy();
+    expect(screen.getAllByText(/Open Food Facts, CC BY-SA/)).toHaveLength(1);
+  });
+
+  it('shows no credit without library foods', async () => {
+    await renderView();
+    expect(screen.queryByTestId('custom-foods-photo-credit')).toBeNull();
+  });
+
+  it('removes a library food only after the dialog is confirmed', async () => {
+    listMock.mockResolvedValue(page([SPREAD, YOGURT]));
+    await renderView();
+
+    await press('library-food-remove-3017624010701');
+    expect(screen.getByText('Remove "Hazelnut spread"?')).toBeTruthy();
+    expect(screen.getByText(/Your diary and Saved Meals do not change\./)).toBeTruthy();
+    await press('library-food-remove-cancel');
+    expect(removeMock).not.toHaveBeenCalled();
+
+    await press('library-food-remove-3017624010701');
+    await press('library-food-remove-confirm');
+
+    expect(removeMock).toHaveBeenCalledWith(
+      expect.objectContaining({ path: { off_code: '3017624010701' } }),
+    );
+    expect(deleteMock).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('library-food-card-3017624010701')).toBeNull();
+    expect(screen.getByTestId('custom-foods-count').props.children).toBe('1 food');
+  });
+
+  it('keeps a library food when removal fails, and asks again on retry', async () => {
+    listMock.mockResolvedValue(page([SPREAD]));
+    removeMock.mockRejectedValueOnce({});
+    await renderView();
+
+    await press('library-food-remove-3017624010701');
+    await press('library-food-remove-confirm');
+    expect(
+      screen.getByText(
+        '"Hazelnut spread": Unable to remove food. Check your connection and try again.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByTestId('library-food-card-3017624010701')).toBeTruthy();
+
+    await press('custom-foods-delete-error-retry');
+    await press('library-food-remove-confirm');
+    expect(removeMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('library-food-card-3017624010701')).toBeNull();
+    expect(screen.getByTestId('custom-foods-empty')).toBeTruthy();
+  });
+
+  it('removes a library food that the API no longer finds', async () => {
+    listMock.mockResolvedValue(page([SPREAD]));
+    removeMock.mockResolvedValueOnce({ error: {}, response: { ok: false, status: 404 } });
+    await renderView();
+
+    await press('library-food-remove-3017624010701');
+    await press('library-food-remove-confirm');
+
+    expect(screen.queryByTestId('custom-foods-delete-error')).toBeNull();
+    expect(screen.queryByTestId('library-food-card-3017624010701')).toBeNull();
   });
 });

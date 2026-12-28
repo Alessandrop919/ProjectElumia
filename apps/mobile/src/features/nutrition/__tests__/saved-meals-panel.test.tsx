@@ -379,7 +379,7 @@ describe('SavedMealsView & Nutrition index tab wiring', () => {
       if (url.includes('/v1/nutrition/saved-meals')) {
         return makeJsonResponse(200, [makeSavedMeal()]);
       }
-      if (url.includes('/v1/nutrition/custom-foods')) {
+      if (url.includes('/v1/nutrition/custom-foods') || url.includes('/v1/nutrition/library')) {
         return makeJsonResponse(200, makeCustomFoodList());
       }
       return makeJsonResponse(404, {});

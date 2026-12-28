@@ -6,6 +6,7 @@ import type {
   ExerciseResponse,
   FoodCandidateResponse,
   LastSessionSummary,
+  LibraryFoodResponse,
   NutritionDailySummaryResponse,
   NutritionDiaryDayResponse,
   NutritionDiaryEntryResponse,
@@ -2066,11 +2067,43 @@ function FoodLookup() {
   );
 }
 
+// One library food and one custom food, without photos: the kit downloads none.
+const KIT_MY_FOODS: readonly LibraryFoodResponse[] = [
+  {
+    source_type: 'open_food_facts',
+    custom_food_id: null,
+    off_code: '3017624010701',
+    food_name: 'Hazelnut spread',
+    brand: 'Ferrero',
+    barcode: '3017624010701',
+    calories_kcal_100g: 539,
+    protein_g_100g: 6.3,
+    carbs_g_100g: 57.5,
+    fat_g_100g: 30.9,
+    image_url: null,
+    last_used_at: '2026-12-26T08:00:00Z',
+  },
+  ...KIT_CUSTOM_FOODS.map((food) => ({
+    source_type: 'custom' as const,
+    custom_food_id: food.id,
+    off_code: null,
+    food_name: food.name,
+    brand: food.brand,
+    barcode: food.barcode,
+    calories_kcal_100g: food.calories_kcal_100g,
+    protein_g_100g: food.protein_g_100g,
+    carbs_g_100g: food.carbs_g_100g,
+    fat_g_100g: food.fat_g_100g,
+    image_url: null,
+    last_used_at: food.updated_at,
+  })),
+];
+
 // The kit loads nothing over the network. Stable, so the view does not reload forever.
 const loadKitCustomFoodsPage = async () => ({
   data: {
-    items: [...KIT_CUSTOM_FOODS],
-    total: KIT_CUSTOM_FOODS.length,
+    items: [...KIT_MY_FOODS],
+    total: KIT_MY_FOODS.length,
     limit: 100,
     offset: 0,
     has_more: false,
@@ -2094,8 +2127,9 @@ function CustomFoods() {
         <View style={styles.fullWidth}>
           <CustomFoodsView
             loadFoods={loadKitCustomFoodsPage}
-            // The kit deletes nothing over the network.
+            // The kit deletes and removes nothing over the network.
             deleteFood={async () => ({ response: { ok: true, status: 204 } })}
+            removeFood={async () => ({ response: { ok: true, status: 204 } })}
             onNavigate={(href) => showToast({ message: `Opens ${String(href)}` })}
           />
         </View>
