@@ -53,6 +53,7 @@ from api.services.observatory_scoring import (
     score_week,
 )
 from api.services.timezones import resolve_valid_timezone
+from api.services.weeks import resolve_week_start
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,6 @@ router = APIRouter(
     },
 )
 
-_FIRST_WEEK_START = date(2000, 1, 3)
 _WEEK = timedelta(days=7)
 
 _SELECT_PROFILE_SQL = """
@@ -155,25 +155,6 @@ ORDER BY start_at ASC, record_id ASC
 def _utc_now() -> datetime:
     """Current UTC instant (module-level so tests can pin the clock)."""
     return datetime.now(UTC)
-
-
-def _resolve_week_start(week_start: date | None, today: date) -> date:
-    current = today - timedelta(days=today.weekday())
-    if week_start is None:
-        return current
-    if week_start.weekday() != 0 or not _FIRST_WEEK_START <= week_start <= current:
-        message = (
-            f"week_start must be a Monday from {_FIRST_WEEK_START} to the current week."
-        )
-        raise ApiError(
-            status_code=422,
-            code="validation_error",
-            message=message,
-            details=[
-                {"loc": ["query", "week_start"], "msg": message, "type": "value_error"}
-            ],
-        )
-    return week_start
 
 
 def _day_start_utc(day: date, zone: ZoneInfo) -> datetime:
@@ -308,7 +289,7 @@ async def get_weekly_observatory_briefing(
         tz = resolve_valid_timezone(raw_tz)
         zone = ZoneInfo(tz)
         today = _utc_now().astimezone(zone).date()
-        monday = _resolve_week_start(week_start, today)
+        monday = resolve_week_start(week_start, today)
         previous_monday = monday - _WEEK
 
         # Sessions dated after today are never read, so they count nowhere.

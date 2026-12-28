@@ -1,10 +1,11 @@
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
@@ -30,6 +31,7 @@ from api.schemas.workouts import (
     WorkoutSummaryResponse,
 )
 from api.services.timezones import resolve_valid_timezone
+from api.services.weeks import resolve_week_start
 
 router = APIRouter(
     prefix="/v1",
@@ -230,7 +232,7 @@ _SELECT_WEEKLY_SUMMARY_METRICS_SQL = """
 WITH bounds AS (
     SELECT
         %s::text AS tz,
-        date_trunc('week', now() AT TIME ZONE %s)::date AS week_start
+        %s::date AS week_start
 ),
 week_sessions AS (
     SELECT s.id
@@ -272,6 +274,7 @@ GROUP BY b.week_start
 _SELECT_ACTIVE_WEEK_STARTS_SQL = """
 SELECT DISTINCT date_trunc('week', s.performed_at AT TIME ZONE %s)::date AS wk
 FROM app.workout_sessions s
+WHERE (s.performed_at AT TIME ZONE %s)::date <= %s
 ORDER BY wk DESC
 LIMIT %s
 """
@@ -694,6 +697,11 @@ def _session_type_where_clause(session_type: SessionTypeFilter) -> str:
     return ""
 
 
+def _utc_now() -> datetime:
+    """Current UTC instant (module-level so tests can pin the clock)."""
+    return datetime.now(UTC)
+
+
 # Register /workouts/summary BEFORE /workouts/{session_id} so FastAPI does not
 # capture "summary" as a session_id UUID path parameter.
 @router.get(
@@ -704,13 +712,21 @@ def _session_type_where_clause(session_type: SessionTypeFilter) -> str:
 async def get_workout_summary(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
+    week_start: Annotated[
+        date | None,
+        Query(description="Monday of the week; defaults to the current ISO week."),
+    ] = None,
 ) -> WorkoutSummaryResponse:
     async with db.cursor() as cur:
         await cur.execute(_SELECT_PROFILE_TIMEZONE_SQL, (user.user_id,))
         tz_row = await cur.fetchone()
         tz = resolve_valid_timezone(tz_row[0] if tz_row is not None else None)
+        today = _utc_now().astimezone(ZoneInfo(tz)).date()
+        chosen_week_start = resolve_week_start(week_start, today)
 
-        await cur.execute(_SELECT_WEEKLY_SUMMARY_METRICS_SQL, (tz, tz))
+        await cur.execute(
+            _SELECT_WEEKLY_SUMMARY_METRICS_SQL, (tz, chosen_week_start)
+        )
         metrics_row = await cur.fetchone()
         if metrics_row is None:
             raise RuntimeError("Weekly summary query did not return a row.")
@@ -722,7 +738,8 @@ async def get_workout_summary(
         total_distance_km = float(metrics_row[4])
 
         await cur.execute(
-            _SELECT_ACTIVE_WEEK_STARTS_SQL, (tz, _MAX_STREAK_LOOKBACK_WEEKS)
+            _SELECT_ACTIVE_WEEK_STARTS_SQL,
+            (tz, tz, week_end_date, _MAX_STREAK_LOOKBACK_WEEKS),
         )
         active_weeks = {row[0] for row in await cur.fetchall()}
 

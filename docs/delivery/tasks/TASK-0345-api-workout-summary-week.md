@@ -3,7 +3,7 @@
 - **ID:** `TASK-0345`
 - **Tracking Issue:** `#494`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~90 lines`
@@ -44,4 +44,4 @@ Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1; `Must fix`: none, `Should fix`: none, `Nice to have`: 1 — document `services/weeks.py` in `apps/api/src/api/README.md`)
