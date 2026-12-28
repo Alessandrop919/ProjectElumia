@@ -144,7 +144,7 @@ Samsung Health offers no cloud API to third parties: Galaxy Watch data reaches o
 - **Saved Meals (`Meal Templates`):** Users create, edit, and delete private reusable lists of foods with predefined gram amounts (`g`), from scratch or from an already-logged meal slot. Applying a Saved Meal to a day and slot inserts an **independent, editable copy**; editing or deleting a Saved Meal never alters past diary logs (following the independent-copy principle of `US-0005`).
 - **`Nutrition` section & `Home` daily summary:**
   - Reached from the `Nutrition` section of the dock, with `Diary`, `Meals`, and `Foods` views rebuilt in First Light (`US-0032`).
-  - `Home` shows today's (`profiles.timezone`) calories and macros against manual targets with direct navigation into `Nutrition` (`US-0030`).
+  - `Home` shows the calories and macros of the shown day, today by default (`profiles.timezone`), against manual targets with direct navigation into `Nutrition` (`US-0030`).
 - **Approved dependencies:** `expo-camera` in `apps/mobile/` (`US-0020`, gated to story execution after technical design approval; `apps/api/` reuses existing `httpx` unless an approved design/ADR specifies otherwise).
 
 ### 3.9 Workout Insights (Planned — `US-0024`, `US-0025`, `US-0026`, `US-0027`)
@@ -179,7 +179,7 @@ A unified, deterministic cross-domain weekly synthesis computed on request in Fa
 ### 3.12 Exercise Trend (Delivered — `US-0008`, limited scope)
 
 - **One exercise across sessions:** A chart shows the best set of one exercise in its latest 8 sessions, oldest to newest. It draws one measure, the one most of those sessions have (weight or repetitions, distance or duration), says how many sessions are left out, and marks the drawn sessions that set a personal record by the `US-0004` rule.
-- **Placement:** The trend is on the Exercise Insights page (`US-0024`) and on `Home`, for the exercise found in the most of the latest 20 sessions.
+- **Placement:** The trend is on the Exercise Insights page (`US-0024`) and on `Home`, for the exercise found in the most of the latest 20 sessions. It is also in the session report, up to the date of that session (`US-0043`).
 - **Existing data only:** Values come from the existing exercise history endpoint (`US-0024`), use only Elumia sessions, and are displayed according to `profiles.unit_system`. No endpoint, table, column, or dependency is added.
 
 ### 3.13 Everyday Use Refinements (Planned — `US-0038`–`US-0045`)
