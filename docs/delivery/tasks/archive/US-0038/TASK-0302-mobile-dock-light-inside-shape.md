@@ -3,7 +3,7 @@
 - **ID:** `TASK-0302`
 - **Tracking Issue:** `#451`
 - **Parent User Story:** `US-0038` (`#442`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0301`
 - **Size estimate:** `1 files / ~40 lines`
@@ -13,7 +13,7 @@
 
 The dock light stays inside the outline on every section and in both layouts, also when the window changes layout (AC-1, AC-2).
 
-Story: [US-0038](../../requirements/user-stories/US-0038-clear-dock-buttons.md).
+Story: [US-0038](../../../../requirements/user-stories/US-0038-clear-dock-buttons.md).
 
 ## File Scope
 
