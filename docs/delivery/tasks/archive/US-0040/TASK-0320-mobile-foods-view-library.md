@@ -3,7 +3,7 @@
 - **ID:** `TASK-0320`
 - **Tracking Issue:** `#469`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0315`, `TASK-0316`, `TASK-0319`
 - **Size estimate:** `2 files / ~220 lines`
@@ -13,7 +13,7 @@
 
 `Foods` lists library and custom foods together with their photo (AC-1, AC-2, AC-7, AC-8, AC-9).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
