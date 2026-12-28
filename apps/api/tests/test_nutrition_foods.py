@@ -251,7 +251,9 @@ class _FakePool:
             self.active -= 1
 
 
-def _off_food(code: str = "3017620422003") -> NormalizedOffFood:
+def _off_food(
+    code: str = "3017620422003", image_url: str | None = None
+) -> NormalizedOffFood:
     return NormalizedOffFood(
         off_code=code,
         barcode=code,
@@ -261,6 +263,7 @@ def _off_food(code: str = "3017620422003") -> NormalizedOffFood:
         protein_g_per_100g=Decimal("6.30"),
         carbs_g_per_100g=Decimal("57.50"),
         fat_g_per_100g=Decimal("30.90"),
+        image_url=image_url,
     )
 
 
@@ -520,6 +523,8 @@ def test_custom_food_validation_fails_before_any_query(
 def test_search_uses_off_client_without_db_checkout(
     client: TestClient, pool: _FakePool, off_client: _FakeOffClient
 ) -> None:
+    photo = "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.633.200.jpg"
+    off_client.search_result = (_off_food(image_url=photo), _off_food(code="40000000"))
     resp = client.get(
         "/v1/nutrition/foods/search", params={"q": "  nutella ", "limit": 5}
     )
@@ -537,7 +542,21 @@ def test_search_uses_off_client_without_db_checkout(
                 "protein_g_100g": 6.3,
                 "carbs_g_100g": 57.5,
                 "fat_g_100g": 30.9,
-            }
+                "image_url": photo,
+            },
+            {
+                "source_type": "open_food_facts",
+                "custom_food_id": None,
+                "off_code": "40000000",
+                "food_name": "Nutella",
+                "brand": "Ferrero",
+                "barcode": "40000000",
+                "calories_kcal_100g": 539.0,
+                "protein_g_100g": 6.3,
+                "carbs_g_100g": 57.5,
+                "fat_g_100g": 30.9,
+                "image_url": None,
+            },
         ]
     }
     assert off_client.calls == [("search", "nutella", 5)]
@@ -617,6 +636,7 @@ def test_barcode_lookup_short_circuits_on_custom_food_during_off_outage(
         assert body["food"]["custom_food_id"] == created["id"]
         assert body["food"]["barcode"] == "012345678905"
         assert body["food"]["off_code"] is None
+        assert body["food"]["image_url"] is None
         sql, params = pool.last_conn.cursor_statements[-1]  # type: ignore[union-attr]
         assert params == ("0012345678905",)
         assert "CHAR_LENGTH(BARCODE) = 12 THEN '0' || BARCODE" in sql
@@ -626,14 +646,19 @@ def test_barcode_lookup_short_circuits_on_custom_food_during_off_outage(
 def test_barcode_lookup_closes_db_before_off_and_maps_results(
     client: TestClient, pool: _FakePool, off_client: _FakeOffClient
 ) -> None:
+    photo = "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.633.200.jpg"
     off_client.lookup_result = BarcodeLookupCacheEntry(
-        food=_off_food(), prefill_name=None, prefill_brand=None, expires_at=1.0
+        food=_off_food(image_url=photo),
+        prefill_name=None,
+        prefill_brand=None,
+        expires_at=1.0,
     )
     found = client.get("/v1/nutrition/foods/barcode/3017620422003")
     assert found.status_code == 200
     assert found.json()["found"] is True
     assert found.json()["food"]["source_type"] == "open_food_facts"
     assert found.json()["food"]["calories_kcal_100g"] == 539.0
+    assert found.json()["food"]["image_url"] == photo
     assert off_client.calls == [("barcode", "3017620422003")]
     assert off_client.active_connections_at_call == [0]
     assert pool.checkout_count == 1

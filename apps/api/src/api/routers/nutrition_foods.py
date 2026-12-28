@@ -175,6 +175,7 @@ def _custom_food_candidate(food: CustomFoodResponse) -> FoodCandidateResponse:
         protein_g_100g=food.protein_g_100g,
         carbs_g_100g=food.carbs_g_100g,
         fat_g_100g=food.fat_g_100g,
+        image_url=None,
     )
 
 
@@ -190,6 +191,7 @@ def _off_candidate(food: NormalizedOffFood) -> FoodCandidateResponse:
         protein_g_100g=_to_float(food.protein_g_per_100g),
         carbs_g_100g=_to_float(food.carbs_g_per_100g),
         fat_g_100g=_to_float(food.fat_g_per_100g),
+        image_url=food.image_url,
     )
 
 

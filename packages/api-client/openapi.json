@@ -1841,6 +1841,17 @@
             "title": "Food Name",
             "type": "string"
           },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
           "off_code": {
             "anyOf": [
               {

@@ -963,6 +963,10 @@ export type FoodCandidateResponse = {
      */
     food_name: string;
     /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
      * Off Code
      */
     off_code: string | null;

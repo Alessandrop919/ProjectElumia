@@ -309,6 +309,7 @@ class FoodCandidateResponse(BaseModel):
     protein_g_100g: float
     carbs_g_100g: float
     fat_g_100g: float
+    image_url: str | None = None
 
 
 class FoodSearchResponse(BaseModel):
