@@ -165,7 +165,7 @@ One family: **Geologica** (SIL Open Font License), loaded as static files in fou
 | Kind | Rule | Used for |
 | :--- | :--- | :--- |
 | How much | Spring: stiffness `100`, damping `18`, mass `1` | Planet, moons, counters, phases |
-| Which one | `700ms`, `cubic-bezier(.32, .72, 0, 1)` | Dock light, selections, sheets, a star lighting up |
+| Which one | `700ms`, `cubic-bezier(.32, .72, 0, 1)` | Dock light, selections, sheets, a star lighting up, exercises that change place |
 | Touch | `260ms`, same curve | Pressed and selected fills |
 
 - **No loop at rest.** Skeletons do not shimmer. The only repeating motion is the button spinner while a request is running.
@@ -180,7 +180,7 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 
 | Primitive | Form | Behavior |
 | :--- | :--- | :--- |
-| **Button** | Pill. `primary` uses `cta`, `secondary` uses `fill`, `ghost` has no background, `danger` uses `danger` | While loading it keeps its width, ignores presses, and is announced as busy |
+| **Button** | Pill. `primary` uses `cta`, `secondary` uses `fill`, `ghost` has no background and a `1px` `controlBorder` edge, `danger` uses `danger`. An optional icon goes before the label and is decorative | While loading it keeps its width, ignores presses, and is announced as busy |
 | **Text field** | Label above, `14` radius, `controlBorder` edge | Optional clear button. The error message replaces the hint, uses `dangerText`, and is linked to the field |
 | **Select field** | Label above, a trigger with the shape of a text field and a chevron | One value from a long list. Opens a bottom sheet with a text filter that ignores case and accents. Options are a radio group, and the current one has a mark as well as its color. Closing without a choice keeps the value |
 | **Stepper** | Pill with minus, editable number and unit, plus | One tap moves one step. Holding for `420ms` repeats every `90ms`. The number can be typed, accepts a comma or a point, and is limited to its range on blur |
@@ -248,7 +248,7 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 ### 9.1 Dock
 
 - Four sections and one action in the center: `Today`, `Workouts`, quick log, `Nutrition`, `Profile`. The `Today` section is the existing `home` route.
-- Pill `68` high, up to `440` wide, above the safe area. A short light on the top edge moves to the active section.
+- Pill `68` high, up to `440` wide, above the safe area. A short light on the top edge moves to the active section. The light is shorter than its slot and follows the edge only where it is straight, so it never leaves the shape of the dock, at the ends or when the layout changes.
 - The center action opens a sheet to log food or start a workout. Food opens on the meal that fits the hour in `profiles.timezone`: breakfast `05–10`, lunch `11–15`, dinner `18–22`, snacks at any other hour. The user can change it. The food view offers search, barcode scan, one-tap Saved Meals, and copying yesterday's same meal when present.
 - From `960px` the dock is a vertical bar on the left, and the light runs along its left edge.
 - **Reserved space:** the dock never covers content. It reserves its height at the bottom, or its width on the left from `960px`, on every screen. The reserved area shows the screen background.

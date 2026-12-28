@@ -3,7 +3,7 @@
 - **ID:** `TASK-0302`
 - **Tracking Issue:** `#451`
 - **Parent User Story:** `US-0038` (`#442`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0301`
 - **Size estimate:** `1 files / ~40 lines`
@@ -45,4 +45,7 @@ Story: [US-0038](../../requirements/user-stories/US-0038-clear-dock-buttons.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (one `Should fix` resolved: `shortcut:` marker on the light length)
+
+Deviations to assess:
+- The light is a fixed `14px`. On a bottom pill narrower than about `338px`, or a left bar shorter than about `418px`, an end light starts slightly past the point where the edge begins to curve.

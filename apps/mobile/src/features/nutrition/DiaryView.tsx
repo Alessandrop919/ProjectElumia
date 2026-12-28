@@ -543,6 +543,7 @@ export function DiaryView({
                   testID={`diary-slot-${id}-save-meal`}
                   variant="ghost"
                   size="sm"
+                  icon="food"
                   label="Save as meal"
                   accessibilityLabel={`Save as meal from ${meal}`}
                   onPress={() =>
