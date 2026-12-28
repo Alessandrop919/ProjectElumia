@@ -7,6 +7,7 @@ import {
   moveBlock,
   nextLocalId,
   removeSet,
+  summarizeBlock,
   validateWorkout,
   type WorkoutFormValues,
 } from '@/features/workouts/workout-form';
@@ -394,5 +395,82 @@ describe('block operations', () => {
     expect(next[0].sets).toEqual([first, { ...second, weightInput: '60' }]);
     expect(next[1]).toBe(blocks[1]);
     expect(second.weightInput).toBe('');
+  });
+});
+
+describe('summarizeBlock', () => {
+  const lifts = (...sets: Partial<EditableSetRow>[]) =>
+    makeBlock(
+      'strength',
+      sets.map((values) => makeRow({ repsInput: '8', weightInput: '80', ...values })),
+    );
+  const runs = (...sets: Partial<EditableSetRow>[]) =>
+    makeBlock(
+      'cardio',
+      sets.map((values) => makeRow({ durationInput: '25:00', distanceInput: '5', ...values })),
+    );
+
+  it.each([
+    ['metric', 'kg'],
+    ['imperial', 'lb'],
+  ] as const)('sums up equal sets in %s units', (unitSystem, unit) => {
+    expect(summarizeBlock(lifts({}, {}, {}, {}), unitSystem)).toBe(`4 × 8 · 80 ${unit}`);
+  });
+
+  it.each([
+    ['metric', 'km'],
+    ['imperial', 'mi'],
+  ] as const)('sums up cardio in %s units', (unitSystem, unit) => {
+    expect(summarizeBlock(runs({}), unitSystem)).toBe(`25:00 · 5 ${unit}`);
+  });
+
+  it('shows ranges from the lowest to the highest value', () => {
+    const block = lifts({ repsInput: '10', weightInput: '70' }, { repsInput: '6' }, {});
+    expect(summarizeBlock(block, 'metric')).toBe('3 × 6-10 · 70-80 kg');
+    const cardioBlock = runs({ durationInput: '1:00:00', distanceInput: '10' }, {});
+    expect(summarizeBlock(cardioBlock, 'metric')).toBe('25:00-1:00:00 · 5-10 km');
+  });
+
+  it('compares values as numbers, with a comma or a point', () => {
+    const block = lifts({ weightInput: '82,5' }, { weightInput: '82.50' });
+    expect(summarizeBlock(block, 'metric')).toBe('2 × 8 · 82.5 kg');
+    expect(summarizeBlock(runs({ durationInput: '24:60' }, {}), 'metric')).toBe('25:00 · 5 km');
+  });
+
+  it.each([
+    [{ weightInput: '' }, '1 × 8'],
+    [{ weightInput: '0' }, '1 × 8'],
+    [{ weightInput: '-0.1' }, '1 × 8'],
+    [{ weightInput: 'x' }, '1 × 8'],
+    [{ weightInput: '0.1' }, '1 × 8 · 0.1 kg'],
+    [{ repsInput: '' }, '80 kg'],
+    [{ repsInput: '0' }, '80 kg'],
+    [{ repsInput: '1' }, '1 × 1 · 80 kg'],
+  ])('leaves out empty strength values: %j', (values, summary) => {
+    expect(summarizeBlock(lifts(values), 'metric')).toBe(summary);
+  });
+
+  it.each([
+    [{ distanceInput: '' }, '25:00'],
+    [{ distanceInput: '0' }, '25:00'],
+    [{ distanceInput: '0.1' }, '25:00 · 0.1 km'],
+    [{ durationInput: '' }, '5 km'],
+    [{ durationInput: '0:00' }, '5 km'],
+    [{ durationInput: '0:01' }, '00:01 · 5 km'],
+    [{ durationInput: '24:00:00' }, '24:00:00 · 5 km'],
+    [{ durationInput: '24:00:01' }, '5 km'],
+  ])('leaves out empty cardio values: %j', (values, summary) => {
+    expect(summarizeBlock(runs(values), 'metric')).toBe(summary);
+  });
+
+  it('leaves the empty sets out of the range, not out of the count', () => {
+    expect(summarizeBlock(lifts({}, { repsInput: '', weightInput: '' }), 'metric')).toBe(
+      '2 × 8 · 80 kg',
+    );
+  });
+
+  it('is empty when no set has a value', () => {
+    expect(summarizeBlock(lifts({ repsInput: '', weightInput: '' }), 'metric')).toBe('');
+    expect(summarizeBlock(runs({ durationInput: '', distanceInput: '' }), 'metric')).toBe('');
   });
 });

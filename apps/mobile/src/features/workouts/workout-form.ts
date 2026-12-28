@@ -304,6 +304,48 @@ export function isWeightMissing(weightInput: string): boolean {
   const trimmed = weightInput.trim();
   return trimmed.length === 0 || parseDecimalInput(trimmed) === 0;
 }
+
+/** `8`, or `6-8` when the values differ. Empty, unreadable, and zero values are left out. */
+function summarizeRange(
+  values: readonly (number | null)[],
+  format: (value: number) => string = String,
+): string {
+  const filled = values.filter((value): value is number => value !== null && value > 0);
+  if (filled.length === 0) {
+    return '';
+  }
+  const min = format(Math.min(...filled));
+  const max = format(Math.max(...filled));
+  return min === max ? min : `${min}-${max}`;
+}
+
+/**
+ * One line for a collapsed exercise, such as `4 × 8 · 80 kg` or `25:00 · 5 km`; empty when no set
+ * has a value. The inputs are already in the user's units.
+ */
+export function summarizeBlock(
+  { modality, sets }: Pick<EditableExerciseBlock, 'modality' | 'sets'>,
+  unitSystem: UnitSystem,
+): string {
+  let parts: string[];
+  if (modality === 'strength') {
+    const reps = summarizeRange(sets.map((set) => parseDecimalInput(set.repsInput)));
+    const weight = summarizeRange(sets.map((set) => parseDecimalInput(set.weightInput)));
+    parts = [
+      reps && `${sets.length} × ${reps}`,
+      weight && `${weight} ${getWeightUnitLabel(unitSystem)}`,
+    ];
+  } else {
+    const duration = summarizeRange(
+      sets.map((set) => parseDurationInput(set.durationInput)),
+      formatDuration,
+    );
+    const distance = summarizeRange(sets.map((set) => parseDecimalInput(set.distanceInput)));
+    parts = [duration, distance && `${distance} ${getDistanceUnitLabel(unitSystem)}`];
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
 export interface WorkoutFormValues {
   title: string;
   dateInput: string;

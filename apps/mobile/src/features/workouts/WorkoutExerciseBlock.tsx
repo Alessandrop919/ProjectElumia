@@ -23,7 +23,12 @@ import { MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
 import { getDistanceUnitLabel, getWeightUnitLabel, type UnitSystem } from './units';
-import { type EditableExerciseBlock, type EditableSetRow, isWeightMissing } from './workout-form';
+import {
+  type EditableExerciseBlock,
+  type EditableSetRow,
+  isWeightMissing,
+  summarizeBlock,
+} from './workout-form';
 
 export type WorkoutSetField =
   | 'repsInput'
@@ -54,6 +59,10 @@ export interface WorkoutExerciseBlockProps {
   /** For a workout started from a template: flags weighted sets left without a weight. */
   warnMissingWeight?: boolean;
   checkOff?: SetCheckOff;
+  /** `false` leaves only the header, with a summary of the sets. */
+  expanded?: boolean;
+  /** Makes the header the control that collapses and expands the exercise. */
+  onToggle?: () => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
   onToggleRpe: () => void;
@@ -140,6 +149,8 @@ export function WorkoutExerciseBlock({
   setErrors = {},
   warnMissingWeight = false,
   checkOff,
+  expanded = true,
+  onToggle,
   onMove,
   onRemove,
   onToggleRpe,
@@ -149,6 +160,8 @@ export function WorkoutExerciseBlock({
 }: WorkoutExerciseBlockProps) {
   const { palette, derived, spectrum } = useTheme().firstLight;
   const { fontScale } = useWindowDimensions();
+  const { focusVisible, focusProps } = useFocusVisible();
+  const summary = expanded ? '' : summarizeBlock(block, unitSystem);
   // Large text does not fit in columns: each input takes its own line, under its own name.
   const stacked = fontScale > MAX_CAPPED_FONT_SCALE;
   const columns = columnsFor(block, unitSystem);
@@ -163,32 +176,64 @@ export function WorkoutExerciseBlock({
   };
   const headerStyle = [TYPE_ROLES.micro, { color: palette.inkSecondary }];
   const errorStyle = [TYPE_ROLES.caption, { color: spectrum.dangerText }];
+  const identityStyle = [styles.identity, { flexBasis: 180 * fontScale }];
+  const identity = (
+    <>
+      <ExerciseArtwork
+        testID={`block-${index}-thumb`}
+        slug={block.exerciseSlug}
+        muscleGroup={block.muscleGroup}
+        equipment={block.equipment}
+      />
+      <View style={styles.title}>
+        <Text
+          accessibilityRole="header"
+          testID={`block-${index}-exercise-name`}
+          style={[TYPE_ROLES.heading, { color: palette.ink }]}
+        >
+          {block.exerciseName}
+        </Text>
+        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+          {`${block.modality === 'strength' ? 'Strength' : 'Cardio'} · ${block.sets.length} ${
+            block.sets.length === 1 ? 'set' : 'sets'
+          }`}
+        </Text>
+        {summary ? (
+          <Text
+            testID={`block-${index}-summary`}
+            style={[TYPE_ROLES.caption, { color: palette.ink }]}
+          >
+            {summary}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
 
   return (
     <View testID={`workout-block-${index}`} style={[styles.block, { borderColor: derived.line }]}>
       <View style={styles.header}>
-        <View style={[styles.identity, { flexBasis: 180 * fontScale }]}>
-          <ExerciseArtwork
-            testID={`block-${index}-thumb`}
-            slug={block.exerciseSlug}
-            muscleGroup={block.muscleGroup}
-            equipment={block.equipment}
-          />
-          <View style={styles.title}>
-            <Text
-              accessibilityRole="header"
-              testID={`block-${index}-exercise-name`}
-              style={[TYPE_ROLES.heading, { color: palette.ink }]}
-            >
-              {block.exerciseName}
-            </Text>
-            <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
-              {`${block.modality === 'strength' ? 'Strength' : 'Cardio'} · ${block.sets.length} ${
-                block.sets.length === 1 ? 'set' : 'sets'
-              }`}
-            </Text>
-          </View>
-        </View>
+        {onToggle ? (
+          // Collapsing changes no value, so it stays available while the rest is locked.
+          <Pressable
+            testID={`block-${index}-toggle`}
+            accessibilityRole="button"
+            aria-expanded={expanded}
+            onPress={onToggle}
+            {...focusProps}
+            style={({ pressed }) => [
+              identityStyle,
+              styles.toggleHeader,
+              pressed && { backgroundColor: derived.pressed },
+              focusVisible && focusRing(palette.ink),
+            ]}
+          >
+            {identity}
+            <Icon name={expanded ? 'down' : 'next'} size={20} color={palette.ink} />
+          </Pressable>
+        ) : (
+          <View style={identityStyle}>{identity}</View>
+        )}
 
         <View style={styles.actions}>
           {/* There is no "up" icon: the round button is turned half a circle. */}
@@ -218,132 +263,146 @@ export function WorkoutExerciseBlock({
         </View>
       </View>
 
-      {stacked ? null : (
-        // Each input says its own name, so the column titles are for the eye only.
-        <View style={styles.row} aria-hidden>
-          <Text style={[headerStyle, styles.centered, setNumberWidth]}>Set</Text>
-          <View style={styles.cells}>
-            {columns.map((column) => (
-              <Text key={column.id} style={[headerStyle, styles.centered, styles.column]}>
-                {column.header}
-              </Text>
-            ))}
-          </View>
-          <View style={styles.removeSpace} />
-        </View>
-      )}
+      {/* Collapsed, the warning of any set stays in sight under the header (US-0005 AC-13). */}
+      {!expanded && needsWeight && block.sets.some((set) => isWeightMissing(set.weightInput)) ? (
+        <WeightWarning testID={`block-${index}-weight-warning`} />
+      ) : null}
 
-      {block.sets.map((set, setIndex) => {
-        const setError = setErrors[set.localId];
-        const prefix = `block-${index}-set-${setIndex}`;
-        const errorId = `${set.localId}-error`;
-
-        return (
-          <View key={set.localId} style={styles.set}>
-            <View style={styles.row}>
-              {checkOff ? (
-                <View style={[styles.checkCell, setNumberWidth]}>
-                  <SetCheck
-                    testID={`${prefix}-check`}
-                    name={`${block.exerciseName} set ${setIndex + 1}`}
-                    number={setIndex + 1}
-                    checked={checkOff.completedSetIds.includes(set.localId)}
-                    current={checkOff.currentSetId === set.localId}
-                    disabled={disabled}
-                    onPress={() => checkOff.onToggle(set.localId)}
-                  />
-                </View>
-              ) : (
-                <Text
-                  style={[
-                    TYPE_ROLES.value,
-                    styles.centered,
-                    setNumberWidth,
-                    { color: palette.inkSecondary },
-                  ]}
-                >
-                  {setIndex + 1}
-                </Text>
-              )}
-              <View style={[styles.cells, stacked && styles.stacked]}>
+      {expanded ? (
+        <>
+          {stacked ? null : (
+            // Each input says its own name, so the column titles are for the eye only.
+            <View style={styles.row} aria-hidden>
+              <Text style={[headerStyle, styles.centered, setNumberWidth]}>Set</Text>
+              <View style={styles.cells}>
                 {columns.map((column) => (
-                  <View key={column.id} style={!stacked && styles.column}>
-                    {stacked ? (
-                      <Text style={headerStyle} aria-hidden>
-                        {column.header}
-                      </Text>
-                    ) : null}
-                    <SetInput
-                      testID={`${prefix}-${column.id}`}
-                      accessibilityLabel={accessibleName(block, set, setIndex, column)}
-                      value={set[column.field]}
-                      onChangeText={(text) => onChangeSet(set.localId, column.field, text)}
-                      keyboardType={column.keyboardType}
-                      placeholder={
-                        column.field === 'repsInput'
-                          ? (set.repsHint ?? column.placeholder)
-                          : column.placeholder
-                      }
-                      editable={!disabled}
-                      error={setError}
-                      errorId={errorId}
-                    />
-                  </View>
+                  <Text key={column.id} style={[headerStyle, styles.centered, styles.column]}>
+                    {column.header}
+                  </Text>
                 ))}
               </View>
-              <IconButton
-                testID={`${prefix}-remove`}
-                icon="close"
-                label={`Remove set ${setIndex + 1} from ${block.exerciseName}`}
-                disabled={disabled || block.sets.length === 1}
-                onPress={() => onRemoveSet(set.localId)}
-              />
+              <View style={styles.removeSpace} />
             </View>
-            {needsWeight && isWeightMissing(set.weightInput) ? (
-              // Warnings have no color of their own: ink with an icon.
-              <View style={styles.warning}>
-                <Icon name="lift" size={16} color={palette.ink} />
-                <Text
-                  testID={`${prefix}-weight-warning`}
-                  style={[TYPE_ROLES.caption, styles.warningText, { color: palette.ink }]}
-                >
-                  Weight not entered
-                </Text>
-              </View>
-            ) : null}
-            {setError ? (
-              <Text
-                id={errorId}
-                accessibilityRole="alert"
-                testID={`${prefix}-error`}
-                style={errorStyle}
-              >
-                {setError}
-              </Text>
-            ) : null}
-            {checkOff?.renderBelowSet?.(set.localId)}
-          </View>
-        );
-      })}
+          )}
 
-      <View style={styles.footer}>
-        <Button
-          testID={`block-${index}-add-set`}
-          label="+ Add set"
-          accessibilityLabel={`Add set to ${block.exerciseName}`}
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          onPress={onAddSet}
-        />
-        <RpeToggle
-          testID={`block-${index}-rpe-toggle`}
-          accessibilityLabel={`Toggle RPE for ${block.exerciseName}`}
-          checked={block.showRpe}
-          disabled={disabled}
-          onPress={onToggleRpe}
-        />
-      </View>
+          {block.sets.map((set, setIndex) => {
+            const setError = setErrors[set.localId];
+            const prefix = `block-${index}-set-${setIndex}`;
+            const errorId = `${set.localId}-error`;
+
+            return (
+              <View key={set.localId} style={styles.set}>
+                <View style={styles.row}>
+                  {checkOff ? (
+                    <View style={[styles.checkCell, setNumberWidth]}>
+                      <SetCheck
+                        testID={`${prefix}-check`}
+                        name={`${block.exerciseName} set ${setIndex + 1}`}
+                        number={setIndex + 1}
+                        checked={checkOff.completedSetIds.includes(set.localId)}
+                        current={checkOff.currentSetId === set.localId}
+                        disabled={disabled}
+                        onPress={() => checkOff.onToggle(set.localId)}
+                      />
+                    </View>
+                  ) : (
+                    <Text
+                      style={[
+                        TYPE_ROLES.value,
+                        styles.centered,
+                        setNumberWidth,
+                        { color: palette.inkSecondary },
+                      ]}
+                    >
+                      {setIndex + 1}
+                    </Text>
+                  )}
+                  <View style={[styles.cells, stacked && styles.stacked]}>
+                    {columns.map((column) => (
+                      <View key={column.id} style={!stacked && styles.column}>
+                        {stacked ? (
+                          <Text style={headerStyle} aria-hidden>
+                            {column.header}
+                          </Text>
+                        ) : null}
+                        <SetInput
+                          testID={`${prefix}-${column.id}`}
+                          accessibilityLabel={accessibleName(block, set, setIndex, column)}
+                          value={set[column.field]}
+                          onChangeText={(text) => onChangeSet(set.localId, column.field, text)}
+                          keyboardType={column.keyboardType}
+                          placeholder={
+                            column.field === 'repsInput'
+                              ? (set.repsHint ?? column.placeholder)
+                              : column.placeholder
+                          }
+                          editable={!disabled}
+                          error={setError}
+                          errorId={errorId}
+                        />
+                      </View>
+                    ))}
+                  </View>
+                  <IconButton
+                    testID={`${prefix}-remove`}
+                    icon="close"
+                    label={`Remove set ${setIndex + 1} from ${block.exerciseName}`}
+                    disabled={disabled || block.sets.length === 1}
+                    onPress={() => onRemoveSet(set.localId)}
+                  />
+                </View>
+                {needsWeight && isWeightMissing(set.weightInput) ? (
+                  <WeightWarning testID={`${prefix}-weight-warning`} />
+                ) : null}
+                {setError ? (
+                  <Text
+                    id={errorId}
+                    accessibilityRole="alert"
+                    testID={`${prefix}-error`}
+                    style={errorStyle}
+                  >
+                    {setError}
+                  </Text>
+                ) : null}
+                {checkOff?.renderBelowSet?.(set.localId)}
+              </View>
+            );
+          })}
+
+          <View style={styles.footer}>
+            <Button
+              testID={`block-${index}-add-set`}
+              label="+ Add set"
+              accessibilityLabel={`Add set to ${block.exerciseName}`}
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              onPress={onAddSet}
+            />
+            <RpeToggle
+              testID={`block-${index}-rpe-toggle`}
+              accessibilityLabel={`Toggle RPE for ${block.exerciseName}`}
+              checked={block.showRpe}
+              disabled={disabled}
+              onPress={onToggleRpe}
+            />
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** Warnings have no color of their own: ink with an icon. */
+function WeightWarning({ testID }: { testID: string }) {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.warning}>
+      <Icon name="lift" size={16} color={palette.ink} />
+      <Text testID={testID} style={[TYPE_ROLES.caption, styles.warningText, { color: palette.ink }]}>
+        Weight not entered
+      </Text>
     </View>
   );
 }
@@ -540,6 +599,11 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  toggleHeader: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: RADIUS.control,
+    ...NO_OUTLINE,
   },
   actions: {
     flexDirection: 'row',
