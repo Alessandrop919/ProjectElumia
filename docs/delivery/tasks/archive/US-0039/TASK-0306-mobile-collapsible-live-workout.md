@@ -3,7 +3,7 @@
 - **ID:** `TASK-0306`
 - **Tracking Issue:** `#455`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0304`
 - **Size estimate:** `1 files / ~90 lines`
@@ -13,7 +13,7 @@
 
 `LiveWorkoutView` expands the exercise of the current set and follows it, and expands every exercise with an error (AC-4 to AC-6).
 
-Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
+Story: [US-0039](../../../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
 
 ## File Scope
 
