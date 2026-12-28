@@ -1,6 +1,6 @@
-"""Unit tests for GET /v1/nutrition/library with a fake RLS database (US-0040).
+"""Unit tests for /v1/nutrition/library with a fake RLS database (US-0040).
 
-Merge, ordering, search and isolation run against PostgreSQL in
+Merge, ordering, search, removal and isolation run against PostgreSQL in
 test_rls_integration_nutrition.py.
 """
 
@@ -58,6 +58,7 @@ class _FakeDb:
         self.statements: list[tuple[str, tuple[Any, ...]]] = []
         self.checkout_count = 0
         self.role_set = False
+        self.deleted_row: tuple[Any, ...] | None = ("3017620422003",)
 
     @asynccontextmanager
     async def connection(self) -> AsyncIterator[Self]:
@@ -80,7 +81,9 @@ class _FakeDb:
             assert self.role_set, "SET LOCAL ROLE authenticated must execute first."
             self.statements.append((" ".join(query.split()), params))
 
-    async def fetchone(self) -> tuple[Any, ...]:
+    async def fetchone(self) -> tuple[Any, ...] | None:
+        if self.statements[-1][0].startswith("DELETE "):
+            return self.deleted_row
         return (self.total,)
 
     async def fetchall(self) -> list[tuple[Any, ...]]:
@@ -249,4 +252,59 @@ def test_library_requires_authentication_before_the_database(
     del client.headers["Authorization"]
 
     assert client.get(_PATH).status_code == 401
+    assert db.checkout_count == 0
+
+
+@pytest.mark.parametrize(
+    ("segment", "off_code"),
+    [
+        ("7", "7"),
+        ("x" * 64, "x" * 64),
+        (f"%20{'x' * 64}%20", "x" * 64),
+        ("a%7Eb", "a~b"),
+    ],
+)
+def test_remove_library_food_deletes_only_the_personal_row(
+    client: TestClient, db: _FakeDb, segment: str, off_code: str
+) -> None:
+    response = client.delete(f"{_PATH}/{segment}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert db.statements == [
+        (
+            "DELETE FROM app.personal_foods WHERE off_code = %s RETURNING off_code",
+            (off_code,),
+        )
+    ]
+
+
+def test_remove_library_food_that_is_not_listed_is_404(
+    client: TestClient, db: _FakeDb
+) -> None:
+    db.deleted_row = None
+
+    response = client.delete(f"{_PATH}/3017620422003")
+
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize("segment", ["%20%20", "x" * 65, "a%00b", "a%1Fb", "a%7Fb"])
+def test_remove_library_food_rejects_invalid_codes(
+    client: TestClient, db: _FakeDb, segment: str
+) -> None:
+    response = client.delete(f"{_PATH}/{segment}")
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
+    assert db.statements == []
+
+
+def test_remove_library_food_requires_authentication_before_the_database(
+    client: TestClient, db: _FakeDb
+) -> None:
+    del client.headers["Authorization"]
+
+    assert client.delete(f"{_PATH}/3017620422003").status_code == 401
     assert db.checkout_count == 0

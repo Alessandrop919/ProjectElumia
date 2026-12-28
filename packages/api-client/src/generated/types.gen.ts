@@ -4039,6 +4039,52 @@ export type ListLibraryFoodsResponses = {
 
 export type ListLibraryFoodsResponse = ListLibraryFoodsResponses[keyof ListLibraryFoodsResponses];
 
+export type RemoveLibraryFoodData = {
+    body?: never;
+    path: {
+        /**
+         * Off Code
+         */
+        off_code: string;
+    };
+    query?: never;
+    url: '/v1/nutrition/library/{off_code}';
+};
+
+export type RemoveLibraryFoodErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type RemoveLibraryFoodError = RemoveLibraryFoodErrors[keyof RemoveLibraryFoodErrors];
+
+export type RemoveLibraryFoodResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type RemoveLibraryFoodResponse = RemoveLibraryFoodResponses[keyof RemoveLibraryFoodResponses];
+
 export type ListSavedMealsData = {
     body?: never;
     path?: never;

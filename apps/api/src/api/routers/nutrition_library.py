@@ -2,18 +2,23 @@
 
 ADR-0005: app.personal_foods (with app.food_library, or else the caller's latest
 diary / Saved Meal snapshot) merged with app.custom_foods, read through RLS.
+Removing a library food deletes only the caller's app.personal_foods row.
 """
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
 from api.db.session import AuthenticatedDb
 from api.routers.nutrition_foods import ListSearchParam
-from api.schemas.errors import ErrorResponse
-from api.schemas.nutrition import LibraryFoodListResponse, LibraryFoodResponse
+from api.schemas.errors import ErrorResponse, NotFoundError
+from api.schemas.nutrition import (
+    LibraryFoodListResponse,
+    LibraryFoodResponse,
+    OffCode,
+)
 
 router = APIRouter(
     prefix="/v1/nutrition",
@@ -86,6 +91,13 @@ foods AS (
 """
 
 
+_DELETE_PERSONAL_FOOD_SQL = """
+DELETE FROM app.personal_foods
+WHERE off_code = %s
+RETURNING off_code
+"""
+
+
 def _row_to_library_item(row: tuple[Any, ...]) -> LibraryFoodResponse:
     return LibraryFoodResponse(
         source_type=row[0],
@@ -151,3 +163,23 @@ async def list_library_foods(
         offset=offset,
         has_more=offset + len(items) < total,
     )
+
+
+@router.delete(
+    "/library/{off_code}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="removeLibraryFood",
+    responses={404: {"model": ErrorResponse}},
+)
+async def remove_library_food(
+    off_code: OffCode,
+    _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    db: AuthenticatedDb,
+) -> Response:
+    async with db.cursor() as cur:
+        await cur.execute(_DELETE_PERSONAL_FOOD_SQL, (off_code,))
+        deleted_row = await cur.fetchone()
+
+    if deleted_row is None:
+        raise NotFoundError("Library food not found.")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

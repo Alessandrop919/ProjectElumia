@@ -2155,3 +2155,64 @@ async def test_library_is_empty_and_isolated_between_users(
         ]
     finally:
         await _delete_library_rows(admin_conn, [shared])
+
+
+async def test_library_removal_keeps_library_history_and_others_until_logged_again(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    admin_conn = api.admin_conn
+    headers_a, headers_b = api.headers
+    # Not digit-only, so logging it never schedules an Open Food Facts download.
+    code = f"lib-remove-{uuid4().hex[:10]}"
+    path = f"{_LIBRARY_PATH}/{code}"
+    diary_body = _off_diary_body()
+    diary_body["item"]["off_code"] = code
+
+    async def kept_rows() -> list[list[tuple[Any, ...]]]:
+        rows = []
+        for table in ("food_library", "nutrition_diary_entries", "saved_meal_items"):
+            cur = await admin_conn.execute(
+                f"SELECT * FROM app.{table} WHERE off_code = %s ORDER BY 1", (code,)
+            )
+            rows.append(await cur.fetchall())
+        return rows
+
+    try:
+        await _seed_library_row(admin_conn, code, "Removable oats")
+        for headers in api.headers:
+            logged = await api.client.post(
+                "/v1/nutrition/diary/entries", headers=headers, json=diary_body
+            )
+            assert logged.status_code == 201, logged.text
+        meal = await api.client.post(
+            "/v1/nutrition/saved-meals",
+            headers=headers_a,
+            json={"name": "Keeps the food", "items": [diary_body["item"]]},
+        )
+        assert meal.status_code == 201, meal.text
+        before = await kept_rows()
+        assert [len(rows) for rows in before] == [1, 2, 1]
+        list_b = await _list_library(api, 1)
+        assert _names(list_b) == ["Removable oats"]
+
+        removed = await api.client.delete(path, headers=headers_a)
+        assert removed.status_code == 204, removed.text
+        assert (await _list_library(api))["total"] == 0
+        assert await kept_rows() == before
+        assert await _list_library(api, 1) == list_b
+
+        # Now only the other user lists the code: a 404 that leaves their list alone.
+        again = await api.client.delete(path, headers=headers_a)
+        assert again.status_code == 404
+        assert await _list_library(api, 1) == list_b
+
+        relogged = await api.client.post(
+            "/v1/nutrition/diary/entries", headers=headers_a, json=diary_body
+        )
+        assert relogged.status_code == 201, relogged.text
+        assert _names(await _list_library(api)) == ["Removable oats"]
+        assert (await api.client.delete(path, headers=headers_b)).status_code == 204
+        assert _names(await _list_library(api)) == ["Removable oats"]
+    finally:
+        await _delete_library_rows(admin_conn, [code])
