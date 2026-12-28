@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -72,14 +73,28 @@ def _canonical(barcode: str) -> str:
 
 
 @dataclass
+class _StoredLibraryFood:
+    off_code: str
+    barcode: str | None
+    food_name: str
+    brand: str | None
+    macros: tuple[Decimal, Decimal, Decimal, Decimal]
+    image_url: str | None
+    fetched_at: datetime
+
+
+@dataclass
 class _FakeStore:
     foods: dict[UUID, _StoredFood] = field(default_factory=dict)
+    library: dict[str, _StoredLibraryFood] = field(default_factory=dict)
+    personal_foods: dict[tuple[UUID, str], datetime] = field(default_factory=dict)
+    clock: datetime = _BASE_TIME
     count_override: int | None = None
     tick: int = 0
 
     def now(self) -> datetime:
         self.tick += 1
-        return _BASE_TIME + timedelta(seconds=self.tick)
+        return self.clock + timedelta(seconds=self.tick)
 
     def owned(self, user_id: UUID | None) -> list[_StoredFood]:
         return [f for f in self.foods.values() if f.user_id == user_id]
@@ -174,7 +189,7 @@ class _FakeCursor:
             if food is not None:
                 del store.foods[food.id]
                 self._row = (food.id,)
-        elif "CHAR_LENGTH(BARCODE) = 12" in normalized:
+        elif "FROM APP.CUSTOM_FOODS" in normalized and "CHAR_LENGTH(BARCODE) = 12" in normalized:
             assert "BARCODE IS NOT NULL" in normalized
             self._row = next(
                 (
@@ -184,6 +199,64 @@ class _FakeCursor:
                 ),
                 None,
             )
+        elif "FROM APP.FOOD_LIBRARY" in normalized:
+            assert "BARCODE IS NOT NULL" in normalized
+            assert "ORDER BY (OFF_CODE = %S) DESC, FETCHED_AT DESC" in normalized
+            canonical, raw_barcode = params
+            matches = [
+                f
+                for f in store.library.values()
+                if f.barcode is not None and _canonical(f.barcode) == canonical
+            ]
+            matches.sort(
+                key=lambda f: (f.off_code == raw_barcode, f.fetched_at),
+                reverse=True,
+            )
+            if matches:
+                hit = matches[0]
+                is_fresh = (store.clock - hit.fetched_at) <= timedelta(days=30)
+                self._row = (
+                    hit.off_code,
+                    hit.barcode,
+                    hit.food_name,
+                    hit.brand,
+                    *hit.macros,
+                    hit.image_url,
+                    hit.fetched_at,
+                    is_fresh,
+                )
+        elif normalized.startswith("SELECT APP.UPSERT_FOOD_LIBRARY"):
+            assert conn.current_user_id is not None
+            (
+                off_code,
+                barcode,
+                food_name,
+                brand,
+                kcal,
+                protein,
+                carbs,
+                fat,
+                image_url,
+            ) = params
+            store.library[off_code] = _StoredLibraryFood(
+                off_code=off_code,
+                barcode=barcode,
+                food_name=food_name,
+                brand=brand,
+                macros=(
+                    Decimal(str(kcal)),
+                    Decimal(str(protein)),
+                    Decimal(str(carbs)),
+                    Decimal(str(fat)),
+                ),
+                image_url=image_url,
+                fetched_at=store.clock,
+            )
+            self._row = (None,)
+        elif normalized.startswith("INSERT INTO APP.PERSONAL_FOODS"):
+            user_id, off_code = params
+            assert user_id == conn.current_user_id
+            store.personal_foods[(user_id, off_code)] = store.clock
         elif normalized.startswith("SELECT"):
             assert "ORDER BY UPDATED_AT DESC, ID DESC" in normalized
             *filter_params, limit, offset = params
@@ -275,6 +348,7 @@ class _FakeOffClient:
         self.calls: list[tuple[Any, ...]] = []
         self.active_connections_at_call: list[int] = []
         self.fail = False
+        self.lookup_hook: Callable[[str], Any] | None = None
         self.search_result: tuple[NormalizedOffFood, ...] = (_off_food(),)
         self.lookup_result = BarcodeLookupCacheEntry(
             food=None, prefill_name=None, prefill_brand=None, expires_at=0.0
@@ -293,6 +367,10 @@ class _FakeOffClient:
 
     async def lookup_barcode(self, barcode: str) -> BarcodeLookupCacheEntry:
         self._record("barcode", barcode)
+        if self.lookup_hook is not None:
+            result = self.lookup_hook(barcode)
+            if asyncio.iscoroutine(result):
+                return await result
         return self.lookup_result
 
 
@@ -644,7 +722,11 @@ def test_barcode_lookup_short_circuits_on_custom_food_during_off_outage(
 
 
 def test_barcode_lookup_closes_db_before_off_and_maps_results(
-    client: TestClient, pool: _FakePool, off_client: _FakeOffClient
+    client: TestClient,
+    store: _FakeStore,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
 ) -> None:
     photo = "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.633.200.jpg"
     off_client.lookup_result = BarcodeLookupCacheEntry(
@@ -661,8 +743,11 @@ def test_barcode_lookup_closes_db_before_off_and_maps_results(
     assert found.json()["food"]["image_url"] == photo
     assert off_client.calls == [("barcode", "3017620422003")]
     assert off_client.active_connections_at_call == [0]
-    assert pool.checkout_count == 1
+    assert pool.checkout_count == 2
+    assert pool.active == 0
     assert pool.last_conn is not None and pool.last_conn.role_set
+    assert "3017620422003" in store.library
+    assert (user_id, "3017620422003") in store.personal_foods
 
     off_client.lookup_result = BarcodeLookupCacheEntry(
         food=None, prefill_name="Mystery Snack", prefill_brand="Acme", expires_at=1.0
@@ -676,12 +761,251 @@ def test_barcode_lookup_closes_db_before_off_and_maps_results(
         "prefill_brand": "Acme",
     }
     assert off_client.active_connections_at_call == [0, 0]
+    assert "40000000" not in store.library
+    assert (user_id, "40000000") not in store.personal_foods
 
     off_client.fail = True
     outage = client.get("/v1/nutrition/foods/barcode/40000000")
     assert outage.status_code == 503
     assert outage.json()["error"]["code"] == "external_service_unavailable"
     assert off_client.active_connections_at_call == [0, 0, 0]
+
+
+def test_barcode_lookup_fresh_library_skips_off_at_exact_30_days(
+    client: TestClient,
+    store: _FakeStore,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+) -> None:
+    photo = "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.633.200.jpg"
+    store.library["3017620422003"] = _StoredLibraryFood(
+        off_code="3017620422003",
+        barcode="3017620422003",
+        food_name="Stored Nutella",
+        brand="Ferrero",
+        macros=(Decimal("539.00"), Decimal("6.30"), Decimal("57.50"), Decimal("30.90")),
+        image_url=photo,
+        fetched_at=store.clock - timedelta(days=30),
+    )
+    off_client.fail = True
+
+    resp = client.get("/v1/nutrition/foods/barcode/3017620422003")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["found"] is True
+    assert body["food"]["food_name"] == "Stored Nutella"
+    assert body["food"]["image_url"] == photo
+    assert off_client.calls == []
+    assert pool.checkout_count == 1
+    assert store.personal_foods[(user_id, "3017620422003")] == store.clock
+
+
+def test_barcode_lookup_stale_library_refreshes_just_over_30_days(
+    client: TestClient,
+    store: _FakeStore,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+) -> None:
+    stale_time = store.clock - timedelta(days=30, seconds=1)
+    store.library["3017620422003"] = _StoredLibraryFood(
+        off_code="3017620422003",
+        barcode="3017620422003",
+        food_name="Old Nutella",
+        brand="Old Ferrero",
+        macros=(Decimal("500.00"), Decimal("5.00"), Decimal("50.00"), Decimal("25.00")),
+        image_url=None,
+        fetched_at=stale_time,
+    )
+    new_photo = "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.999.200.jpg"
+    off_client.lookup_result = BarcodeLookupCacheEntry(
+        food=_off_food(image_url=new_photo),
+        prefill_name=None,
+        prefill_brand=None,
+        expires_at=1.0,
+    )
+
+    resp = client.get("/v1/nutrition/foods/barcode/3017620422003")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["found"] is True
+    assert body["food"]["food_name"] == "Nutella"
+    assert body["food"]["calories_kcal_100g"] == 539.0
+    assert body["food"]["image_url"] == new_photo
+    assert off_client.calls == [("barcode", "3017620422003")]
+    assert off_client.active_connections_at_call == [0]
+    assert pool.checkout_count == 2
+    assert store.library["3017620422003"].food_name == "Nutella"
+    assert store.library["3017620422003"].fetched_at == store.clock
+    assert store.personal_foods[(user_id, "3017620422003")] == store.clock
+
+
+@pytest.mark.parametrize("off_down", [True, False])
+def test_barcode_lookup_stale_library_falls_back_on_off_failure_or_miss(
+    client: TestClient,
+    store: _FakeStore,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+    off_down: bool,
+) -> None:
+    stale_time = store.clock - timedelta(days=31)
+    store.library["3017620422003"] = _StoredLibraryFood(
+        off_code="3017620422003",
+        barcode="3017620422003",
+        food_name="Stored Stale Oats",
+        brand="Mill",
+        macros=(Decimal("370.00"), Decimal("13.00"), Decimal("60.00"), Decimal("7.00")),
+        image_url=None,
+        fetched_at=stale_time,
+    )
+    off_client.fail = off_down
+    off_client.lookup_result = BarcodeLookupCacheEntry(
+        food=None,
+        prefill_name=None,
+        prefill_brand=None,
+        expires_at=1.0,
+    )
+
+    resp = client.get("/v1/nutrition/foods/barcode/3017620422003")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["found"] is True
+    assert body["food"]["off_code"] == "3017620422003"
+    assert body["food"]["food_name"] == "Stored Stale Oats"
+    assert body["food"]["calories_kcal_100g"] == 370.0
+    assert off_client.calls == [("barcode", "3017620422003")]
+    assert off_client.active_connections_at_call == [0]
+    assert pool.checkout_count == 2
+    assert store.library["3017620422003"].fetched_at == stale_time
+    assert store.personal_foods[(user_id, "3017620422003")] == store.clock
+
+
+def test_barcode_lookup_custom_food_wins_over_library_without_personal_food_write(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+) -> None:
+    created = client.post(
+        "/v1/nutrition/custom-foods",
+        json=_food_body(name="My Custom Oats", brand="Home", barcode="012345678905"),
+    ).json()
+    store.library["0012345678905"] = _StoredLibraryFood(
+        off_code="0012345678905",
+        barcode="0012345678905",
+        food_name="Library Oats",
+        brand="Other",
+        macros=(Decimal("350.00"), Decimal("10.00"), Decimal("60.00"), Decimal("5.00")),
+        image_url=None,
+        fetched_at=store.clock,
+    )
+    off_client.fail = True
+
+    resp = client.get("/v1/nutrition/foods/barcode/0012345678905")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["food"]["source_type"] == "custom"
+    assert body["food"]["custom_food_id"] == created["id"]
+    assert off_client.calls == []
+    assert (user_id, "0012345678905") not in store.personal_foods
+
+
+def test_barcode_lookup_canonical_12_and_13_digit_library_matching(
+    client: TestClient,
+    store: _FakeStore,
+    off_client: _FakeOffClient,
+    user_id: UUID,
+) -> None:
+    store.library["012345678905"] = _StoredLibraryFood(
+        off_code="012345678905",
+        barcode="012345678905",
+        food_name="UPC-A Stored",
+        brand="Acme",
+        macros=(Decimal("100.00"), Decimal("4.00"), Decimal("18.00"), Decimal("1.50")),
+        image_url=None,
+        fetched_at=store.clock,
+    )
+    store.library["0098765432109"] = _StoredLibraryFood(
+        off_code="0098765432109",
+        barcode="0098765432109",
+        food_name="EAN-13 Stored",
+        brand="Beta",
+        macros=(Decimal("200.00"), Decimal("8.00"), Decimal("20.00"), Decimal("9.00")),
+        image_url=None,
+        fetched_at=store.clock,
+    )
+    off_client.fail = True
+
+    hit_13 = client.get("/v1/nutrition/foods/barcode/0012345678905")
+    assert hit_13.status_code == 200
+    assert hit_13.json()["barcode"] == "0012345678905"
+    assert hit_13.json()["food"]["off_code"] == "012345678905"
+    assert hit_13.json()["food"]["food_name"] == "UPC-A Stored"
+    assert (user_id, "012345678905") in store.personal_foods
+
+    hit_12 = client.get("/v1/nutrition/foods/barcode/098765432109")
+    assert hit_12.status_code == 200
+    assert hit_12.json()["barcode"] == "098765432109"
+    assert hit_12.json()["food"]["off_code"] == "0098765432109"
+    assert hit_12.json()["food"]["food_name"] == "EAN-13 Stored"
+    assert (user_id, "0098765432109") in store.personal_foods
+
+
+async def test_barcode_lookup_concurrent_scans_do_not_hold_db_or_fail(
+    jwks_client: Any,
+    store: _FakeStore,
+    pool: _FakePool,
+    off_client: _FakeOffClient,
+    es256_keypair: ES256KeyPair,
+) -> None:
+    user_a = uuid4()
+    user_b = uuid4()
+    arrivals = 0
+    both_in_http = asyncio.Event()
+
+    async def slow_lookup(barcode: str) -> BarcodeLookupCacheEntry:
+        nonlocal arrivals
+        assert pool.active == 0
+        arrivals += 1
+        if arrivals == 2:
+            both_in_http.set()
+        await asyncio.wait_for(both_in_http.wait(), timeout=2.0)
+        return BarcodeLookupCacheEntry(
+            food=_off_food(code=barcode),
+            prefill_name=None,
+            prefill_brand=None,
+            expires_at=1.0,
+        )
+
+    off_client.lookup_hook = slow_lookup
+    test_app = _build_app(jwks_client, pool, off_client)
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=test_app),
+        base_url="http://testserver",
+    ) as api:
+        resp_a, resp_b = await asyncio.gather(
+            api.get(
+                "/v1/nutrition/foods/barcode/3017620422003",
+                headers=_auth_headers(es256_keypair, user_a),
+            ),
+            api.get(
+                "/v1/nutrition/foods/barcode/3017620422003",
+                headers=_auth_headers(es256_keypair, user_b),
+            ),
+        )
+
+    assert resp_a.status_code == 200
+    assert resp_b.status_code == 200
+    assert resp_a.json()["food"]["off_code"] == "3017620422003"
+    assert resp_b.json()["food"]["off_code"] == "3017620422003"
+    assert off_client.active_connections_at_call == [0, 0]
+    assert pool.active == 0
+    assert len(store.library) == 1
+    assert (user_a, "3017620422003") in store.personal_foods
+    assert (user_b, "3017620422003") in store.personal_foods
 
 
 @pytest.mark.parametrize("barcode", ["1234567", "123456789", "abcdefgh", "1" * 15])
@@ -853,5 +1177,143 @@ async def test_custom_foods_against_local_postgres_rls(
                 assert (await api.get(url, headers=headers_a)).json()["total"] == 0
         finally:
             await db_pool.close()
+            for uid in users:
+                await delete_auth_user(admin_conn, uid)
+
+
+@_requires_local_db
+async def test_barcode_library_persistence_against_local_postgres_rls(
+    jwks_client: Any, es256_keypair: ES256KeyPair
+) -> None:
+    db_pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=4,
+        timeout=5.0,
+        kwargs={"prepare_threshold": None, "options": "-c statement_timeout=5000"},
+    )
+    off = _FakeOffClient()
+    test_app = _build_app(jwks_client, db_pool, off)
+    users = (uuid4(), uuid4())
+    headers_a, headers_b = (_auth_headers(es256_keypair, uid) for uid in users)
+    barcode_12 = "018888777766"
+    barcode_13 = "0018888777766"
+    concurrent_code = "018888777755"
+    photo = "https://images.openfoodfacts.org/images/products/test-barcode.jpg"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        try:
+            await db_pool.open()
+            for uid in users:
+                await seed_auth_user(admin_conn, user_id=uid)
+
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as api:
+                # 1. New food scan writes app.food_library and user A's personal_foods.
+                off.lookup_result = BarcodeLookupCacheEntry(
+                    food=_off_food(code=barcode_12, image_url=photo),
+                    prefill_name=None,
+                    prefill_brand=None,
+                    expires_at=1.0,
+                )
+                first = await api.get(
+                    f"/v1/nutrition/foods/barcode/{barcode_12}", headers=headers_a
+                )
+                assert first.status_code == 200, first.text
+                assert first.json()["found"] is True
+                assert first.json()["food"]["off_code"] == barcode_12
+                assert first.json()["food"]["image_url"] == photo
+                assert off.calls == [("barcode", barcode_12)]
+
+                # 2. User B scans 13-digit equivalent while OFF is down -> fresh library hit.
+                off.fail = True
+                second = await api.get(
+                    f"/v1/nutrition/foods/barcode/{barcode_13}", headers=headers_b
+                )
+                assert second.status_code == 200, second.text
+                assert second.json()["food"]["off_code"] == barcode_12
+                assert off.calls == [("barcode", barcode_12)]
+
+                # 3. Age the library row past 30 days: OFF down -> stale fallback (200 OK).
+                await admin_conn.execute(
+                    "UPDATE app.food_library "
+                    "SET fetched_at = now() - interval '30 days 1 minute' "
+                    "WHERE off_code = %s",
+                    (barcode_12,),
+                )
+                stale_down = await api.get(
+                    f"/v1/nutrition/foods/barcode/{barcode_12}", headers=headers_a
+                )
+                assert stale_down.status_code == 200
+                assert stale_down.json()["food"]["food_name"] == "Nutella"
+                assert off.calls == [
+                    ("barcode", barcode_12),
+                    ("barcode", barcode_12),
+                ]
+
+                # 4. Stale row with OFF healthy -> refreshes library row.
+                off.fail = False
+                off.lookup_result = BarcodeLookupCacheEntry(
+                    food=NormalizedOffFood(
+                        off_code=barcode_12,
+                        barcode=barcode_12,
+                        name="Nutella Refreshed",
+                        brand="Ferrero",
+                        kcal_per_100g=Decimal("540.00"),
+                        protein_g_per_100g=Decimal("6.50"),
+                        carbs_g_per_100g=Decimal("57.00"),
+                        fat_g_per_100g=Decimal("31.00"),
+                        image_url=photo,
+                    ),
+                    prefill_name=None,
+                    prefill_brand=None,
+                    expires_at=1.0,
+                )
+                refreshed = await api.get(
+                    f"/v1/nutrition/foods/barcode/{barcode_12}", headers=headers_a
+                )
+                assert refreshed.status_code == 200
+                assert refreshed.json()["food"]["food_name"] == "Nutella Refreshed"
+
+                # 5. Concurrent scans for same user on uncached barcode against Postgres.
+                off.lookup_result = BarcodeLookupCacheEntry(
+                    food=_off_food(code=concurrent_code, image_url=None),
+                    prefill_name=None,
+                    prefill_brand=None,
+                    expires_at=1.0,
+                )
+                c1, c2 = await asyncio.gather(
+                    api.get(
+                        f"/v1/nutrition/foods/barcode/{concurrent_code}",
+                        headers=headers_a,
+                    ),
+                    api.get(
+                        f"/v1/nutrition/foods/barcode/{concurrent_code}",
+                        headers=headers_a,
+                    ),
+                )
+                assert c1.status_code == 200
+                assert c2.status_code == 200
+
+            pf_cur = await admin_conn.execute(
+                "SELECT user_id, off_code FROM app.personal_foods "
+                "WHERE user_id = ANY(%s) ORDER BY user_id, off_code",
+                (list(users),),
+            )
+            pf_rows = await pf_cur.fetchall()
+            assert (users[0], barcode_12) in pf_rows
+            assert (users[0], concurrent_code) in pf_rows
+            assert (users[1], barcode_12) in pf_rows
+        finally:
+            await db_pool.close()
+            await admin_conn.execute(
+                "DELETE FROM app.food_library WHERE off_code = ANY(%s)",
+                ([barcode_12, concurrent_code],),
+            )
             for uid in users:
                 await delete_auth_user(admin_conn, uid)

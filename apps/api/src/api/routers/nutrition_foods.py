@@ -31,7 +31,14 @@ from api.schemas.nutrition import (
     FoodSearchResponse,
     validate_search_query,
 )
+from api.services.food_catalog import (
+    LibraryFood,
+    find_library_food_by_barcode,
+    upsert_food_library,
+    upsert_personal_food,
+)
 from api.services.open_food_facts import (
+    BarcodeLookupCacheEntry,
     NormalizedOffFood,
     OpenFoodFactsClient,
     canonical_barcode_key,
@@ -370,33 +377,78 @@ async def lookup_food_by_barcode(
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
 ) -> BarcodeLookupResponse:
     normalized = validate_barcode(barcode)
+    canonical = canonical_barcode_key(normalized)
+
+    custom_row: tuple[Any, ...] | None = None
+    library_row: LibraryFood | None = None
 
     # Scope the RLS transaction to this block so the pooled connection is returned
-    # before any outbound Open Food Facts request (ADR-0004).
-    async with (
-        asynccontextmanager(get_authenticated_db)(request, user) as conn,
-        conn.cursor() as cur,
-    ):
-        await cur.execute(
-            _SELECT_CUSTOM_FOOD_BY_CANONICAL_BARCODE_SQL,
-            (canonical_barcode_key(normalized),),
-        )
-        row = await cur.fetchone()
+    # before any outbound Open Food Facts request (ADR-0004, ADR-0005).
+    async with asynccontextmanager(get_authenticated_db)(request, user) as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(
+                _SELECT_CUSTOM_FOOD_BY_CANONICAL_BARCODE_SQL,
+                (canonical,),
+            )
+            custom_row = await cur.fetchone()
+        if custom_row is None:
+            library_row = await find_library_food_by_barcode(conn, normalized)
+            if library_row is not None and library_row.is_fresh:
+                await upsert_personal_food(conn, user.user_id, library_row.off_code)
 
-    if row is not None:
+    if custom_row is not None:
         return BarcodeLookupResponse(
             barcode=normalized,
             found=True,
-            food=_custom_food_candidate(_row_to_custom_food(row)),
+            food=_custom_food_candidate(_row_to_custom_food(custom_row)),
             prefill_name=None,
             prefill_brand=None,
         )
 
-    entry = await get_off_client(request).lookup_barcode(normalized)
+    if library_row is not None and library_row.is_fresh:
+        return BarcodeLookupResponse(
+            barcode=normalized,
+            found=True,
+            food=library_row.to_candidate(),
+            prefill_name=None,
+            prefill_brand=None,
+        )
+
+    entry: BarcodeLookupCacheEntry | None = None
+    try:
+        entry = await get_off_client(request).lookup_barcode(normalized)
+    except ExternalServiceUnavailableError:
+        if library_row is None:
+            raise
+
+    if entry is not None and entry.food is not None:
+        async with asynccontextmanager(get_authenticated_db)(request, user) as conn:
+            await upsert_food_library(conn, entry.food)
+            await upsert_personal_food(conn, user.user_id, entry.food.off_code)
+        return BarcodeLookupResponse(
+            barcode=normalized,
+            found=True,
+            food=_off_candidate(entry.food),
+            prefill_name=None,
+            prefill_brand=None,
+        )
+
+    if library_row is not None:
+        async with asynccontextmanager(get_authenticated_db)(request, user) as conn:
+            await upsert_personal_food(conn, user.user_id, library_row.off_code)
+        return BarcodeLookupResponse(
+            barcode=normalized,
+            found=True,
+            food=library_row.to_candidate(),
+            prefill_name=None,
+            prefill_brand=None,
+        )
+
+    assert entry is not None
     return BarcodeLookupResponse(
         barcode=normalized,
-        found=entry.food is not None,
-        food=_off_candidate(entry.food) if entry.food is not None else None,
+        found=False,
+        food=None,
         prefill_name=entry.prefill_name,
         prefill_brand=entry.prefill_brand,
     )
