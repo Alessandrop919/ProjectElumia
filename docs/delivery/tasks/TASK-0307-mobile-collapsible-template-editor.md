@@ -3,7 +3,7 @@
 - **ID:** `TASK-0307`
 - **Tracking Issue:** `#456`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0304`
 - **Size estimate:** `2 files / ~170 lines`
@@ -44,4 +44,6 @@ Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-ed
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+**Deviations to assess:** `__tests__/templates-flow.test.tsx` is outside the File Scope; two block toggle presses were added because collapsed exercises do not render their sets.
+
+- [x] Independent review verdict: `PASS` (deviation accepted).

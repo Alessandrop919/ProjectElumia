@@ -260,6 +260,62 @@ describe('TemplateExerciseBlock', () => {
     expect(payload).toHaveBeenLastCalledWith(null);
   });
 
+  const collapsed = (item: EditableExerciseBlock, unitSystem: UnitSystem = 'metric') => (
+    <ThemeProvider>
+      <TemplateExerciseBlock
+        block={item}
+        index={0}
+        blockCount={1}
+        unitSystem={unitSystem}
+        expanded={false}
+        onToggle={jest.fn()}
+        onMove={jest.fn()}
+        onRemove={jest.fn()}
+        onAddSet={jest.fn()}
+        onRemoveSet={jest.fn()}
+        onChangeSet={jest.fn()}
+        error="An exercise cannot exceed 100 sets."
+      />
+    </ThemeProvider>
+  );
+
+  it.each([
+    ['equal fixed targets', [{ repsMinInput: '8' }, { repsMinInput: '8' }], '2 × 8'],
+    ['equal ends', [{ repsMinInput: '8', repsMaxInput: '8' }], '1 × 8'],
+    ['one repetition range', [{ repsMinInput: '8', repsMaxInput: '12' }], '1 × 8-12'],
+    ['different sets', [{ repsMinInput: '10', repsMaxInput: '12' }, { repsMinInput: '6' }], '2 × 6-12'],
+    ['an empty set', [{ repsMinInput: '8' }, {}], '2 × 8'],
+    ['a zero', [{ repsMinInput: '0', repsMaxInput: '8' }], '1 × 8'],
+  ])('sums up %s when collapsed', async (_label, sets, summary) => {
+    await render(collapsed(bench(sets.map(row))));
+
+    expect(screen.getByTestId('block-0-summary')).toHaveTextContent(summary);
+  });
+
+  it.each([
+    ['metric', '20:00-25:00 · 5 km'],
+    ['imperial', '20:00-25:00 · 5 mi'],
+  ] as const)('sums up cardio targets with %s distance', async (unitSystem, summary) => {
+    const sets = [row({ durationInput: '25:00', distanceInput: '5' }), row({ durationInput: '20:00' })];
+    await render(collapsed(run(sets), unitSystem));
+
+    expect(screen.getByTestId('block-0-summary')).toHaveTextContent(summary);
+  });
+
+  it('leaves only the header and the exercise error when collapsed without targets', async () => {
+    await render(collapsed(bench([row()])));
+
+    expect(screen.getByTestId('block-0-toggle')).toBeCollapsed();
+    expect(screen.getByRole('button', { name: /Bench press.*1 set/, expanded: false })).toBeTruthy();
+    expect(screen.queryByTestId('block-0-summary')).toBeNull();
+    expect(screen.queryByTestId('block-0-set-0-reps')).toBeNull();
+    expect(screen.queryByTestId('block-0-add-set')).toBeNull();
+    expect(screen.queryByText('Reps', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('block-0-error')).toHaveTextContent(
+      'An exercise cannot exceed 100 sets.',
+    );
+  });
+
   it('accepts 100 sets and shows the exercise error at 101', async () => {
     const sets = Array.from({ length: 100 }, () => row({ repsMinInput: '8' }));
     await render(<Harness initial={[bench(sets)]} />);

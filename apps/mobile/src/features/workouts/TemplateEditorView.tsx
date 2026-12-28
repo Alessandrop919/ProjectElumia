@@ -140,6 +140,10 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
 
   const [name, setName] = useState(draft.name);
   const [blocks, setBlocks] = useState(() => hydrateBlocks(draft, unitSystem));
+  // By `localId`, so the state stays with its exercise when the order changes.
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
+    () => new Set(blocks.slice(0, 1).map((block) => block.localId)),
+  );
   const [pickerVisible, setPickerVisible] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<EditableExerciseBlock | null>(null);
 
@@ -189,19 +193,18 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
 
   const addExercise = (exercise: ExerciseResponse) => {
     setBlocksError(null);
-    setBlocks((prev) => [
-      ...prev,
-      {
-        localId: nextLocalId(),
-        exerciseId: exercise.id,
-        exerciseSlug: exercise.slug,
-        exerciseName: exercise.name,
-        modality: exercise.modality,
-        muscleGroup: exercise.muscle_group,
-        equipment: exercise.equipment,
-        sets: [emptySetRow()],
-      },
-    ]);
+    const added: EditableExerciseBlock = {
+      localId: nextLocalId(),
+      exerciseId: exercise.id,
+      exerciseSlug: exercise.slug,
+      exerciseName: exercise.name,
+      modality: exercise.modality,
+      muscleGroup: exercise.muscle_group,
+      equipment: exercise.equipment,
+      sets: [emptySetRow()],
+    };
+    setBlocks((prev) => [...prev, added]);
+    setExpandedIds((prev) => new Set(prev).add(added.localId));
   };
 
   const moveBlock = (index: number, direction: -1 | 1) =>
@@ -215,7 +218,21 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
   const removeBlock = (blockId: string) => {
     clearLimitErrors();
     setBlocks((prev) => prev.filter((block) => block.localId !== blockId));
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(blockId);
+      return next;
+    });
   };
+
+  const toggleBlock = (blockId: string) =>
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(blockId)) {
+        next.add(blockId);
+      }
+      return next;
+    });
 
   const requestRemoveBlock = (block: EditableExerciseBlock) => {
     const hasValues = block.sets.some((row) =>
@@ -239,6 +256,15 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
     setBlocksError(result.blocksError);
     setBlockErrors(result.blockErrors);
     setSetErrors(result.setErrors);
+    // An error must be in view, also in an exercise that was collapsed again.
+    const failedIds = blocks
+      .filter(
+        (block) =>
+          result.blockErrors[block.localId] ||
+          block.sets.some((row) => result.setErrors[row.localId]),
+      )
+      .map((block) => block.localId);
+    setExpandedIds((prev) => new Set([...prev, ...failedIds]));
     if (!result.payload) {
       onDismissSaveError?.();
       setFormError('Fix the highlighted fields before saving.');
@@ -351,6 +377,8 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
                 disabled={submitting}
                 setErrors={setErrors}
                 error={blockErrors[block.localId]}
+                expanded={expandedIds.has(block.localId)}
+                onToggle={() => toggleBlock(block.localId)}
                 onMove={(direction) => moveBlock(index, direction)}
                 onRemove={() => requestRemoveBlock(block)}
                 onAddSet={() => {

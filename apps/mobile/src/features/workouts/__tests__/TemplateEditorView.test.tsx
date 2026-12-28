@@ -206,6 +206,7 @@ describe('TemplateEditorView', () => {
     await press('template-save-button');
     expect(onSave).toHaveBeenCalledTimes(1);
 
+    await press('block-1-toggle');
     await press('block-1-add-set');
     await press('template-save-button');
     expect(screen.getByTestId('template-blocks-error')).toHaveTextContent(
@@ -288,6 +289,67 @@ describe('TemplateEditorView', () => {
     expect(
       ReactNative.StyleSheet.flatten(screen.getByTestId('editor-screen-main').props.style).flex,
     ).toBe(flex);
+  });
+
+  const expectExpanded = (...states: boolean[]) =>
+    states.forEach((expanded, index) => {
+      const toggle = screen.getByTestId(`block-${index}-toggle`);
+      if (expanded) expect(toggle).toBeExpanded();
+      else expect(toggle).toBeCollapsed();
+    });
+
+  it('opens the first exercise and an added one, and keeps the state through a move', async () => {
+    await render(view({ draft: draft([exercise('Bench press'), exercise('Row')]) }));
+    expectExpanded(true, false);
+    expect(screen.getByTestId('block-1-summary')).toHaveTextContent('1 × 8');
+
+    await press('template-add-exercise-button');
+    await waitFor(() => expect(screen.getByTestId('exercise-picker-item-squat')).toBeTruthy());
+    await press('exercise-picker-item-squat');
+    expectExpanded(true, false, true);
+
+    await type('block-0-set-0-reps', '6');
+    await press('block-0-move-down');
+    expectExpanded(false, true);
+    expect(value('block-1-set-0-reps')).toBe('6');
+
+    await press('block-1-toggle');
+    expect(screen.queryByTestId('block-1-set-0-reps')).toBeNull();
+    await press('block-1-toggle');
+    expect(value('block-1-set-0-reps')).toBe('6');
+  });
+
+  it('expands a collapsed exercise with a set error on every failed save', async () => {
+    await render(
+      view({
+        draft: draft([exercise('Bench press'), exercise('Row', [set({ target_reps_min: 1001 })])]),
+      }),
+    );
+    expectExpanded(true, false);
+
+    await press('template-save-button');
+    expect(screen.getByTestId('block-1-set-0-error')).toBeTruthy();
+
+    await press('block-1-toggle');
+    expect(screen.queryByTestId('block-1-set-0-error')).toBeNull();
+    await press('template-save-button');
+    expect(screen.getByTestId('block-1-set-0-error')).toBeTruthy();
+    expectExpanded(true, true);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('expands an exercise over its set limit, whose error stays when collapsed', async () => {
+    await render(
+      view({ draft: draft([exercise('Bench press'), exercise('Row', manySets(101))]) }),
+    );
+
+    await press('template-save-button');
+    expectExpanded(true, true);
+
+    await press('block-1-toggle');
+    expect(screen.getByTestId('block-1-error')).toHaveTextContent(
+      'An exercise cannot exceed 100 sets.',
+    );
   });
 
   it('saves the new order of moved exercises, which counts as a change', async () => {
