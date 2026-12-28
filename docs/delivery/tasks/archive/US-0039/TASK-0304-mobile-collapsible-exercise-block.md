@@ -3,7 +3,7 @@
 - **ID:** `TASK-0304`
 - **Tracking Issue:** `#453`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~160 lines`
@@ -13,7 +13,7 @@
 
 `WorkoutExerciseBlock` can be collapsed to a one-line summary computed by a pure helper in `workout-form.ts` (AC-1, AC-2, AC-6). Without the new props it stays expanded, as today.
 
-Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
+Story: [US-0039](../../../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
 
 ## File Scope
 

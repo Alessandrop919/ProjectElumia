@@ -3,7 +3,7 @@
 - **ID:** `TASK-0308`
 - **Tracking Issue:** `#457`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0301`, `TASK-0305`, `TASK-0306`, `TASK-0307`
 - **Size estimate:** `4 files / ~150 lines`
@@ -13,7 +13,7 @@
 
 A shared wrapper makes two exercises slide to each other's place and highlights the moved one (AC-7), in the three editors.
 
-Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
+Story: [US-0039](../../../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
 
 ## File Scope
 

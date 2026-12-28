@@ -3,7 +3,7 @@
 - **ID:** `TASK-0307`
 - **Tracking Issue:** `#456`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0304`
 - **Size estimate:** `2 files / ~170 lines`
@@ -13,7 +13,7 @@
 
 Bring the same collapse, summary, start, and error rules to templates (AC-1 to AC-3, AC-5, AC-6).
 
-Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
+Story: [US-0039](../../../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
 
 ## File Scope
 

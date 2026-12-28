@@ -3,7 +3,7 @@
 - **ID:** `TASK-0305`
 - **Tracking Issue:** `#454`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0304`
 - **Size estimate:** `1 files / ~80 lines`
@@ -13,7 +13,7 @@
 
 `WorkoutEditorView` keeps which exercises are expanded and applies the start and error rules (AC-3, AC-5, AC-6).
 
-Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
+Story: [US-0039](../../../../requirements/user-stories/US-0039-collapsible-exercise-editing.md).
 
 ## File Scope
 
