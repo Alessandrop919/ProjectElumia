@@ -44,9 +44,9 @@ Two defects reported by the user on 2026-12-28:
 
 All tasks ship in one PR.
 
-- [ ] [`TASK-0301`](../../delivery/tasks/TASK-0301-docs-dock-light-buttons-motion-rules.md) (`#450`)
-- [ ] [`TASK-0302`](../../delivery/tasks/TASK-0302-mobile-dock-light-inside-shape.md) (`#451`)
-- [ ] [`TASK-0303`](../../delivery/tasks/TASK-0303-mobile-ghost-button-border-icon.md) (`#452`)
+- [ ] [`TASK-0301`](../../delivery/tasks/archive/US-0038/TASK-0301-docs-dock-light-buttons-motion-rules.md) (`#450`)
+- [ ] [`TASK-0302`](../../delivery/tasks/archive/US-0038/TASK-0302-mobile-dock-light-inside-shape.md) (`#451`)
+- [ ] [`TASK-0303`](../../delivery/tasks/archive/US-0038/TASK-0303-mobile-ghost-button-border-icon.md) (`#452`)
 
 ## Definition of Ready Checklist
 

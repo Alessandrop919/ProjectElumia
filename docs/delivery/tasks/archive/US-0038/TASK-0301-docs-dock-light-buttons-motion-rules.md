@@ -3,7 +3,7 @@
 - **ID:** `TASK-0301`
 - **Tracking Issue:** `#450`
 - **Parent User Story:** `US-0038` (`#442`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `1 files / ~25 lines`
@@ -13,7 +13,7 @@
 
 Add to `DESIGN_SYSTEM.md` the rules that `TASK-0302`, `TASK-0303`, and `TASK-0308` apply, with the exact texts below.
 
-Story: [US-0038](../../requirements/user-stories/US-0038-clear-dock-buttons.md).
+Story: [US-0038](../../../../requirements/user-stories/US-0038-clear-dock-buttons.md).
 
 ## File Scope
 

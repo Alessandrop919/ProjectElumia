@@ -3,7 +3,7 @@
 - **ID:** `TASK-0303`
 - **Tracking Issue:** `#452`
 - **Parent User Story:** `US-0038` (`#442`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0301`
 - **Size estimate:** `2 files / ~50 lines`
@@ -13,7 +13,7 @@
 
 Give the `ghost` button a visible border, let `Button` show an optional icon, and use it on `Save as meal` (AC-3, AC-4).
 
-Story: [US-0038](../../requirements/user-stories/US-0038-clear-dock-buttons.md).
+Story: [US-0038](../../../../requirements/user-stories/US-0038-clear-dock-buttons.md).
 
 ## File Scope
 
