@@ -348,6 +348,29 @@ describe('WorkoutEditorView', () => {
     expectExpanded(true, false);
   });
 
+  it('lights and announces the moved exercise, and no other on a removal', async () => {
+    await render(view({ initialSession: session }));
+
+    await press('block-1-move-up');
+    expect(screen.getByTestId('reorder-announcement')).toHaveTextContent(
+      'Run moved to position 1 of 2',
+    );
+    const items = screen.getAllByTestId(/^reorder-item-/);
+    expect(items.map((item) => item.props.layout !== undefined)).toEqual([true, true]);
+    expect(
+      items.map(
+        (item) => ReactNative.StyleSheet.flatten(item.props.style).backgroundColor !== undefined,
+      ),
+    ).toEqual([true, false]);
+
+    // The exercise that stays changes its index, but it was not moved.
+    await press('block-0-remove');
+    await press('workout-remove-exercise-confirm');
+    const [left] = screen.getAllByTestId(/^reorder-item-/);
+    expect(left.props.layout).toBeUndefined();
+    expect(ReactNative.StyleSheet.flatten(left.props.style).backgroundColor).toBeUndefined();
+  });
+
   it('keeps the others as they are when an exercise is removed', async () => {
     await render(view({ initialSession: session }));
     await press('block-0-remove');

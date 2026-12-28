@@ -28,6 +28,7 @@ import {
   type TemplateDraft,
   validateTemplate,
 } from './template-form';
+import { ReorderAnnouncement, ReorderItem, useReorder } from './ReorderItem';
 import { TemplateExerciseBlock } from './TemplateExerciseBlock';
 import type { UnitSystem } from './units';
 
@@ -144,6 +145,7 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
     () => new Set(blocks.slice(0, 1).map((block) => block.localId)),
   );
+  const reorder = useReorder(expandedIds);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<EditableExerciseBlock | null>(null);
 
@@ -368,40 +370,47 @@ function TemplateForm(props: TemplateEditorViewProps & { draft: TemplateDraft })
         ) : (
           <View>
             {blocks.map((block, index) => (
-              <TemplateExerciseBlock
-                key={block.localId}
-                block={block}
-                index={index}
-                blockCount={blocks.length}
-                unitSystem={unitSystem}
-                disabled={submitting}
-                setErrors={setErrors}
-                error={blockErrors[block.localId]}
-                expanded={expandedIds.has(block.localId)}
-                onToggle={() => toggleBlock(block.localId)}
-                onMove={(direction) => moveBlock(index, direction)}
-                onRemove={() => requestRemoveBlock(block)}
-                onAddSet={() => {
-                  clearLimitErrors();
-                  // A new set starts from the target of the last one.
-                  updateSets(block.localId, (sets) => [
-                    ...sets,
-                    { ...sets[sets.length - 1], localId: nextLocalId() },
-                  ]);
-                }}
-                onRemoveSet={(setId) => {
-                  clearLimitErrors();
-                  clearSetError(setId);
-                  updateSets(block.localId, (sets) => sets.filter((row) => row.localId !== setId));
-                }}
-                onChangeSet={(setId: string, field: SetInputField, value: string) => {
-                  clearSetError(setId);
-                  updateSets(block.localId, (sets) =>
-                    sets.map((row) => (row.localId === setId ? { ...row, [field]: value } : row)),
-                  );
-                }}
-              />
+              <ReorderItem key={block.localId} id={block.localId} reorder={reorder}>
+                <TemplateExerciseBlock
+                  block={block}
+                  index={index}
+                  blockCount={blocks.length}
+                  unitSystem={unitSystem}
+                  disabled={submitting}
+                  setErrors={setErrors}
+                  error={blockErrors[block.localId]}
+                  expanded={expandedIds.has(block.localId)}
+                  onToggle={() => toggleBlock(block.localId)}
+                  onMove={(direction) => {
+                    reorder.recordMove(blocks, index, direction);
+                    moveBlock(index, direction);
+                  }}
+                  onRemove={() => requestRemoveBlock(block)}
+                  onAddSet={() => {
+                    clearLimitErrors();
+                    // A new set starts from the target of the last one.
+                    updateSets(block.localId, (sets) => [
+                      ...sets,
+                      { ...sets[sets.length - 1], localId: nextLocalId() },
+                    ]);
+                  }}
+                  onRemoveSet={(setId) => {
+                    clearLimitErrors();
+                    clearSetError(setId);
+                    updateSets(block.localId, (sets) =>
+                      sets.filter((row) => row.localId !== setId),
+                    );
+                  }}
+                  onChangeSet={(setId: string, field: SetInputField, value: string) => {
+                    clearSetError(setId);
+                    updateSets(block.localId, (sets) =>
+                      sets.map((row) => (row.localId === setId ? { ...row, [field]: value } : row)),
+                    );
+                  }}
+                />
+              </ReorderItem>
             ))}
+            <ReorderAnnouncement reorder={reorder} />
           </View>
         )}
       </View>

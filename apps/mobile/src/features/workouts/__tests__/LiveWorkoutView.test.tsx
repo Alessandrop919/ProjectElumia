@@ -556,6 +556,22 @@ describe('LiveWorkoutView collapsible exercises', () => {
     expect(screen.getByTestId('block-1-set-0-error')).toBeOnTheScreen();
   });
 
+  it('announces and slides the exercise of the current set when it is moved', async () => {
+    await show(twoExercises());
+    const { currentSetId } = latest;
+
+    await press('block-0-move-down');
+
+    expect(latest.currentSetId).toBe(currentSetId);
+    expect(latest.blocks[1].sets[0].localId).toBe(currentSetId);
+    expect(screen.getByTestId('reorder-announcement')).toHaveTextContent(
+      'Bench press moved to position 2 of 2',
+    );
+    expect(screen.getAllByTestId(/^reorder-item-/).map((item) => Boolean(item.props.layout))).toEqual(
+      [true, true],
+    );
+  });
+
   it('keeps the rest running and in reach while its exercise is collapsed', async () => {
     await show();
     await press('block-0-set-0-check');

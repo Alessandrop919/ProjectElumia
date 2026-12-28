@@ -1,7 +1,7 @@
 // First Light live workout: US-0007 Layout, AC-2 to AC-4, AC-8, AC-10, AC-13, AC-14.
 // The workout itself, saving, and discarding belong to the screen that renders it.
 import type { ExerciseResponse, WorkoutSessionCreateRequest } from '@elumia/api-client';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -30,6 +30,7 @@ import {
   undoSet,
   updateLiveBlocks,
 } from './live-workout';
+import { ReorderAnnouncement, ReorderItem, useReorder } from './ReorderItem';
 import { RestTimer } from './RestTimer';
 import { formatDuration, parseDecimalInput } from './units';
 import {
@@ -98,6 +99,7 @@ export function LiveWorkoutView({
   // By `localId`, and of the view only: it is not part of the stored workout.
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [followedSetId, setFollowedSetId] = useState<string | null>(null);
+  const reorder = useReorder(expandedIds);
 
   const { blocks, completedSetIds, currentSetId } = workout;
 
@@ -331,7 +333,7 @@ export function LiveWorkoutView({
         {blocks.map((block, index) => {
           const expanded = expandedIds.has(block.localId);
           return (
-            <Fragment key={block.localId}>
+            <ReorderItem key={block.localId} id={block.localId} reorder={reorder}>
               <WorkoutExerciseBlock
                 block={block}
                 index={index}
@@ -351,7 +353,10 @@ export function LiveWorkoutView({
                       <Rest workout={workout} onChange={onChange} />
                     ) : null,
                 }}
-                onMove={(direction) => editBlocks((prev) => moveBlock(prev, index, direction))}
+                onMove={(direction) => {
+                  reorder.recordMove(blocks, index, direction);
+                  editBlocks((prev) => moveBlock(prev, index, direction));
+                }}
                 onRemove={() => requestRemoveBlock(block)}
                 onToggleRpe={() =>
                   editBlocks((prev) =>
@@ -369,11 +374,15 @@ export function LiveWorkoutView({
               />
               {/* A collapsed exercise draws no sets, so its running rest goes under it. */}
               {!expanded && block.sets.some((row) => row.localId === workout.rest?.setId) ? (
-                <Rest workout={workout} onChange={onChange} />
+                // The space the block has above it, so it does not end on the next divider.
+                <View style={styles.collapsedRest}>
+                  <Rest workout={workout} onChange={onChange} />
+                </View>
               ) : null}
-            </Fragment>
+            </ReorderItem>
           );
         })}
+        <ReorderAnnouncement reorder={reorder} />
       </View>
 
       <WorkoutNotesField
@@ -485,6 +494,9 @@ const styles = StyleSheet.create({
   fill: {
     flexGrow: 1,
     flexShrink: 1,
+  },
+  collapsedRest: {
+    paddingBottom: SPACING.lg,
   },
   actions: {
     flexDirection: 'row',

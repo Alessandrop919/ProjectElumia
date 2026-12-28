@@ -29,6 +29,7 @@ import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExercisePickerSheet, type ExercisePickerSheetProps } from './ExercisePickerSheet';
+import { ReorderAnnouncement, ReorderItem, useReorder } from './ReorderItem';
 import { secondsToMinutesInput, type UnitSystem } from './units';
 import {
   addExerciseBlock,
@@ -118,6 +119,7 @@ export function WorkoutEditorView({
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
     () => new Set(blocks.slice(0, 1).map((block) => block.localId)),
   );
+  const reorder = useReorder(expandedIds);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<EditableExerciseBlock | null>(null);
 
@@ -433,37 +435,42 @@ export function WorkoutEditorView({
         ) : (
           <View>
             {blocks.map((block, index) => (
-              <WorkoutExerciseBlock
-                key={block.localId}
-                block={block}
-                index={index}
-                blockCount={blocks.length}
-                unitSystem={unitSystem}
-                disabled={submitting}
-                setErrors={setErrors}
-                expanded={expandedIds.has(block.localId)}
-                onToggle={() => toggleBlock(block.localId)}
-                onMove={(direction) => setBlocks((prev) => moveBlock(prev, index, direction))}
-                onRemove={() => requestRemoveBlock(block)}
-                onToggleRpe={() =>
-                  setBlocks((prev) =>
-                    updateBlock(prev, block.localId, (item) => ({
-                      ...item,
-                      showRpe: !item.showRpe,
-                    })),
-                  )
-                }
-                onAddSet={() => setBlocks((prev) => addSet(prev, block.localId))}
-                onRemoveSet={(setId) => {
-                  clearSetError(setId);
-                  setBlocks((prev) => removeSet(prev, block.localId, setId));
-                }}
-                onChangeSet={(setId, field, value) => {
-                  clearSetError(setId);
-                  setBlocks((prev) => changeSet(prev, block.localId, setId, field, value));
-                }}
-              />
+              <ReorderItem key={block.localId} id={block.localId} reorder={reorder}>
+                <WorkoutExerciseBlock
+                  block={block}
+                  index={index}
+                  blockCount={blocks.length}
+                  unitSystem={unitSystem}
+                  disabled={submitting}
+                  setErrors={setErrors}
+                  expanded={expandedIds.has(block.localId)}
+                  onToggle={() => toggleBlock(block.localId)}
+                  onMove={(direction) => {
+                    reorder.recordMove(blocks, index, direction);
+                    setBlocks((prev) => moveBlock(prev, index, direction));
+                  }}
+                  onRemove={() => requestRemoveBlock(block)}
+                  onToggleRpe={() =>
+                    setBlocks((prev) =>
+                      updateBlock(prev, block.localId, (item) => ({
+                        ...item,
+                        showRpe: !item.showRpe,
+                      })),
+                    )
+                  }
+                  onAddSet={() => setBlocks((prev) => addSet(prev, block.localId))}
+                  onRemoveSet={(setId) => {
+                    clearSetError(setId);
+                    setBlocks((prev) => removeSet(prev, block.localId, setId));
+                  }}
+                  onChangeSet={(setId, field, value) => {
+                    clearSetError(setId);
+                    setBlocks((prev) => changeSet(prev, block.localId, setId, field, value));
+                  }}
+                />
+              </ReorderItem>
             ))}
+            <ReorderAnnouncement reorder={reorder} />
           </View>
         )}
       </View>

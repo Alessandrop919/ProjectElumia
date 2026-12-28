@@ -365,6 +365,19 @@ describe('TemplateEditorView', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
 
+  it('announces and slides a moved exercise', async () => {
+    await render(view({ draft: draft([exercise('Bench press'), exercise('Row')]) }));
+
+    await press('block-1-move-up');
+
+    expect(screen.getByTestId('reorder-announcement')).toHaveTextContent(
+      'Row moved to position 1 of 2',
+    );
+    expect(screen.getAllByTestId(/^reorder-item-/).map((item) => Boolean(item.props.layout))).toEqual(
+      [true, true],
+    );
+  });
+
   it.each([
     ['ios', 1],
     ['android', 0],
