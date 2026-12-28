@@ -1,7 +1,8 @@
-import type { CustomFoodResponse, FoodCandidateResponse } from '@elumia/api-client';
-import { listCustomFoods, searchOpenFoodFacts } from '@elumia/api-client';
+import type { FoodCandidateResponse, LibraryFoodResponse } from '@elumia/api-client';
+import { listLibraryFoods, searchOpenFoodFacts } from '@elumia/api-client';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { SavedMealEditorView } from '@/features/nutrition/SavedMealEditorView';
 import { SavedMealFoodPickerSheet } from '@/features/nutrition/SavedMealFoodPickerSheet';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 
@@ -9,27 +10,44 @@ jest.mock('@elumia/api-client', () => {
   const actual = jest.requireActual('@elumia/api-client');
   return {
     ...actual,
-    listCustomFoods: jest.fn(),
+    listLibraryFoods: jest.fn(),
     searchOpenFoodFacts: jest.fn(),
   };
 });
 
-const listFoods = listCustomFoods as jest.Mock;
+const listFoods = listLibraryFoods as jest.Mock;
 const searchOff = searchOpenFoodFacts as jest.Mock;
 const onClose = jest.fn();
 const onSelectFood = jest.fn();
 
-const OATS: CustomFoodResponse = {
-  id: 'cf-1',
-  name: 'Rolled Oats',
+const OATS: LibraryFoodResponse = {
+  source_type: 'custom',
+  custom_food_id: 'cf-1',
+  off_code: null,
+  food_name: 'Rolled Oats',
   brand: 'Elumia Pantry',
   barcode: null,
   calories_kcal_100g: 380,
   protein_g_100g: 13.5,
   carbs_g_100g: 67.2,
   fat_g_100g: 6.5,
-  created_at: '2026-12-25T08:00:00Z',
-  updated_at: '2026-12-25T08:00:00Z',
+  image_url: null,
+  last_used_at: '2026-12-25T08:00:00Z',
+};
+
+const SPREAD: LibraryFoodResponse = {
+  source_type: 'open_food_facts',
+  custom_food_id: null,
+  off_code: '3017624010701',
+  food_name: 'Hazelnut spread',
+  brand: 'Ferrero',
+  barcode: '3017624010701',
+  calories_kcal_100g: 539,
+  protein_g_100g: 6.3,
+  carbs_g_100g: 57.5,
+  fat_g_100g: 30.9,
+  image_url: 'https://images.openfoodfacts.org/images/products/spread.jpg',
+  last_used_at: '2026-12-26T08:00:00Z',
 };
 
 const BANANA: FoodCandidateResponse = {
@@ -101,7 +119,7 @@ describe('SavedMealFoodPickerSheet', () => {
     expect(searchOff).not.toHaveBeenCalled();
   });
 
-  it('shows a skeleton, then the custom foods, asking for the first 100', async () => {
+  it('shows a skeleton, then the foods, asking for the first 100', async () => {
     const first = deferred<unknown>();
     listFoods.mockReturnValue(first.promise);
     await render(sheet());
@@ -208,14 +226,14 @@ describe('SavedMealFoodPickerSheet', () => {
     await advance(0);
 
     expect(screen.getByTestId('saved-meal-picker-custom-empty')).toHaveTextContent(
-      /No custom foods yet/,
+      /No foods yet/,
     );
 
     await type('zz');
     await advance(300);
 
     expect(screen.getByTestId('saved-meal-picker-custom-empty')).toHaveTextContent(
-      /No matching custom foods/,
+      /No matching foods/,
     );
     expect(screen.getByTestId('saved-meal-picker-off-empty')).toBeOnTheScreen();
   });
@@ -233,7 +251,7 @@ describe('SavedMealFoodPickerSheet', () => {
     await advance(300);
 
     await act(async () => {
-      oldCustom.resolve(ok([{ ...OATS, id: 'cf-old' }]));
+      oldCustom.resolve(ok([{ ...OATS, custom_food_id: 'cf-old' }]));
       oldOff.resolve(ok([{ ...BANANA, off_code: 'off-old' }]));
     });
 
@@ -275,6 +293,105 @@ describe('SavedMealFoodPickerSheet', () => {
       expect.objectContaining({ source_type: source, custom_food_id: customId }),
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists library and custom foods with a photo or a drawing, and the licence', async () => {
+    listFoods.mockResolvedValue(ok([SPREAD, OATS]));
+    await render(sheet());
+    await advance(0);
+
+    const hidden = { includeHiddenElements: true };
+    const library = 'saved-meal-picker-library-item-3017624010701';
+    expect(screen.getByTestId(`${library}-thumb-image`, hidden)).toBeTruthy();
+    expect(
+      screen.getByTestId('saved-meal-picker-custom-item-cf-1-thumb-drawing', hidden),
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestId('saved-meal-picker-custom-item-cf-1-thumb-image', hidden),
+    ).toBeNull();
+    expect(screen.getByTestId(library)).toHaveTextContent(/Open Food Facts.*CC BY-SA/);
+    expect(screen.getByTestId('saved-meal-picker-custom-item-cf-1')).not.toHaveTextContent(
+      /CC BY-SA/,
+    );
+  });
+
+  it.each([
+    ['only the listed food', [], true],
+    ['the listed food and another', [BANANA], false],
+  ])('does not repeat a listed food when search returns %s', async (_name, others, empty) => {
+    const spread: FoodCandidateResponse = {
+      ...BANANA,
+      off_code: SPREAD.off_code,
+      food_name: SPREAD.food_name,
+    };
+    listFoods.mockResolvedValue(ok([SPREAD, OATS]));
+    searchOff.mockResolvedValue(ok([spread, ...others]));
+    await render(sheet());
+
+    await type('spread');
+    await advance(300);
+
+    expect(
+      screen.getByTestId('saved-meal-picker-library-item-3017624010701'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByTestId('saved-meal-picker-off-item-3017624010701')).toBeNull();
+    expect(screen.queryByTestId('saved-meal-picker-off-item-off-banana') === null).toBe(empty);
+    if (empty) {
+      expect(screen.getByTestId('saved-meal-picker-off-empty')).toHaveTextContent(
+        /No other Open Food Facts matches for "spread"\./,
+      );
+    } else {
+      expect(screen.queryByTestId('saved-meal-picker-off-empty')).toBeNull();
+    }
+  });
+
+  it.each([
+    [
+      'a library food',
+      'saved-meal-picker-library-item-3017624010701',
+      {
+        source_type: 'open_food_facts',
+        off_code: '3017624010701',
+        quantity_g: 100,
+        snapshot: {
+          food_name: 'Hazelnut spread',
+          brand: 'Ferrero',
+          barcode: '3017624010701',
+          calories_kcal_100g: 539,
+          protein_g_100g: 6.3,
+          carbs_g_100g: 57.5,
+          fat_g_100g: 30.9,
+        },
+      },
+    ],
+    [
+      'a custom food',
+      'saved-meal-picker-custom-item-cf-1',
+      { source_type: 'custom', custom_food_id: 'cf-1', quantity_g: 100 },
+    ],
+  ])('saves %s added from the list', async (_name, testID, item) => {
+    listFoods.mockResolvedValue(ok([SPREAD, OATS]));
+    const onSubmit = jest.fn().mockResolvedValue({});
+    await render(
+      <ThemeProvider>
+        <SavedMealEditorView
+          initialName="Snack"
+          initialItems={[]}
+          submitLabel="Create Meal"
+          saveErrorFallback="Unable to create saved meal."
+          onSubmit={onSubmit}
+          onCancel={jest.fn()}
+          onSuccess={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    await fireEvent.press(screen.getByTestId('saved-meal-add-food-button'));
+    await advance(0);
+    await fireEvent.press(screen.getByTestId(testID));
+    await fireEvent.press(screen.getByTestId('saved-meal-save-button'));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ items: [item] }));
   });
 
   it('closes from the close button without selecting', async () => {

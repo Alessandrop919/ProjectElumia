@@ -1,5 +1,5 @@
 import type {
-  CustomFoodResponse,
+  LibraryFoodResponse,
   NutritionDiaryEntryResponse,
   SavedMealDetailResponse,
   SavedMealItemResponse,
@@ -54,17 +54,18 @@ const STORED_SNAPSHOT = {
   fat_g_100g: 6.5,
 };
 
-const LIVE_FOOD: CustomFoodResponse = {
-  id: 'cf-live',
-  name: 'Whey Isolate',
+const LIVE_FOOD: LibraryFoodResponse = {
+  source_type: 'custom',
+  custom_food_id: 'cf-live',
+  off_code: null,
+  food_name: 'Whey Isolate',
   brand: null,
   barcode: null,
   calories_kcal_100g: 370,
   protein_g_100g: 85,
   carbs_g_100g: 3,
   fat_g_100g: 1.5,
-  created_at: '2026-12-25T08:00:00Z',
-  updated_at: '2026-12-25T08:00:00Z',
+  last_used_at: '2026-12-25T08:00:00Z',
 };
 
 const SAVED = { id: 'meal-1' } as SavedMealDetailResponse;

@@ -1892,7 +1892,6 @@ const KIT_CUSTOM_FOODS: readonly CustomFoodResponse[] = [
 ];
 
 // The kit searches nothing over the network.
-const loadKitCustomFoods = async () => ({ data: { items: [...KIT_CUSTOM_FOODS] } });
 const searchKitFoods = async () => ({ data: { items: [KIT_LOG_FOOD] } });
 
 function SavedMealFoodPicker() {
@@ -1911,7 +1910,7 @@ function SavedMealFoodPicker() {
         visible={open}
         onClose={() => setOpen(false)}
         onSelectFood={(food) => showToast({ message: `${food.food_name} added` })}
-        loadCustom={loadKitCustomFoods}
+        loadCustom={loadKitCustomFoodsPage}
         searchOff={searchKitFoods}
       />
     </View>
@@ -1982,7 +1981,7 @@ function SavedMealEditorPreview() {
       })}
       onCancel={() => showToast({ message: 'Cancel pressed' })}
       onSuccess={(meal) => showToast({ message: `${meal.name} saved` })}
-      loadCustom={loadKitCustomFoods}
+      loadCustom={loadKitCustomFoodsPage}
       searchOff={searchKitFoods}
     />
   );

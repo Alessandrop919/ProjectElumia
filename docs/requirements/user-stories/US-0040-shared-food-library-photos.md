@@ -2,7 +2,7 @@
 
 - **ID:** `US-0040`
 - **Tracking Issue:** `#444`
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.8 (Shared food library, Personal food list, Food photos); user feedback of 2026-12-28
