@@ -3,7 +3,7 @@
 - **ID:** `TASK-0311`
 - **Tracking Issue:** `#460`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0310`
 - **Size estimate:** `2 files / ~130 lines`
@@ -44,4 +44,4 @@ Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-pho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1; zero findings)

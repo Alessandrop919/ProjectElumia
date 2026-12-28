@@ -1,6 +1,8 @@
 import asyncio
 from collections.abc import Callable
+from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -1373,3 +1375,489 @@ async def test_food_library_canonical_barcode_index_lookup() -> None:
                 (created_codes,),
             )
             await delete_auth_user(admin_conn, user_id)
+
+
+# --- US-0040 Personal Food List (TASK-0311 / ADR-0005) -------------------------------------
+
+_PERSONAL_FOODS_MIGRATION_PATH = (
+    Path(__file__).resolve().parents[3]
+    / "supabase"
+    / "migrations"
+    / "20261228000002_create_personal_food_list.sql"
+)
+_INSERT_PERSONAL_FOOD_SQL = (
+    "INSERT INTO app.personal_foods (user_id, off_code, last_used_at) "
+    "VALUES (%s, %s, %s)"
+)
+_SELECT_PERSONAL_FOODS_SQL = (
+    "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+    "ORDER BY last_used_at DESC, off_code ASC"
+)
+
+
+def _extract_personal_foods_backfill_sql() -> str:
+    migration_sql = _PERSONAL_FOODS_MIGRATION_PATH.read_text(encoding="utf-8")
+    marker = "INSERT INTO app.personal_foods"
+    return migration_sql[migration_sql.index(marker) :].strip()
+
+
+async def test_personal_foods_owner_rls_isolation_and_no_library_fk() -> None:
+    """Each user reads/writes only their own rows; off_code needs no app.food_library row."""
+    user_a = uuid4()
+    user_b = uuid4()
+    unlisted_code = f"off-unlisted-{uuid4().hex[:10]}"
+    second_code = f"off-second-{uuid4().hex[:10]}"
+    t_old = datetime(2026, 12, 10, 8, 0, tzinfo=UTC)
+    t_mid = datetime(2026, 12, 12, 9, 30, tzinfo=UTC)
+    t_new = datetime(2026, 12, 15, 18, 45, tzinfo=UTC)
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        col_cur = await admin_conn.execute(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_schema = 'app' AND table_name = 'personal_foods' "
+            "ORDER BY ordinal_position"
+        )
+        assert [row[0] for row in await col_cur.fetchall()] == [
+            "user_id",
+            "off_code",
+            "last_used_at",
+        ]
+
+        # Confirm single FK to auth.users (ON DELETE CASCADE) and NO FK to app.food_library.
+        fk_cur = await admin_conn.execute(
+            "SELECT rn.nspname, rc.relname, c.confdeltype "
+            "FROM pg_catalog.pg_constraint c "
+            "JOIN pg_catalog.pg_class t ON t.oid = c.conrelid "
+            "JOIN pg_catalog.pg_namespace tn ON tn.oid = t.relnamespace "
+            "JOIN pg_catalog.pg_class rc ON rc.oid = c.confrelid "
+            "JOIN pg_catalog.pg_namespace rn ON rn.oid = rc.relnamespace "
+            "WHERE tn.nspname = 'app' AND t.relname = 'personal_foods' "
+            "AND c.contype = 'f'"
+        )
+        assert await fk_cur.fetchall() == [("auth", "users", "c")]
+
+        idx_cur = await admin_conn.execute(
+            "SELECT 1 FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'app' AND c.relname = 'personal_foods_user_last_used_idx'"
+        )
+        assert await idx_cur.fetchone() == (1,)
+
+        lib_cur = await admin_conn.execute(
+            "SELECT count(*) FROM app.food_library WHERE off_code = ANY(%s)",
+            ([unlisted_code, second_code],),
+        )
+        assert await lib_cur.fetchone() == (0,)
+
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # User A inserts two codes without any matching app.food_library row,
+                # updates one timestamp, and reads them ordered by last_used_at DESC.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_a, unlisted_code, t_old)
+                    )
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_a, second_code, t_mid)
+                    )
+                    cur_a = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a.fetchall() == [
+                        (user_a, second_code, t_mid),
+                        (user_a, unlisted_code, t_old),
+                    ]
+
+                    updated_a = await conn.execute(
+                        "UPDATE app.personal_foods SET last_used_at = %s "
+                        "WHERE off_code = %s",
+                        (t_new, unlisted_code),
+                    )
+                    assert updated_a.rowcount == 1
+                    cur_a_after = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a_after.fetchall() == [
+                        (user_a, unlisted_code, t_new),
+                        (user_a, second_code, t_mid),
+                    ]
+
+                # User B sees 0 of User A's rows, can store the same off_code under
+                # User B's own user_id, and cannot read, insert, update, or delete User A's rows.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    cur_b_empty = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_b_empty.fetchall() == []
+
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_b, unlisted_code, t_old)
+                    )
+                    cur_b = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_b.fetchall() == [
+                        (user_b, unlisted_code, t_old)
+                    ]
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_PERSONAL_FOOD_SQL,
+                                (user_a, f"forged-{uuid4().hex[:6]}", t_new),
+                            )
+
+                    tamper_update = await conn.execute(
+                        "UPDATE app.personal_foods SET last_used_at = %s "
+                        "WHERE user_id = %s",
+                        (t_old, user_a),
+                    )
+                    assert tamper_update.rowcount == 0
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                "UPDATE app.personal_foods SET user_id = %s "
+                                "WHERE user_id = %s",
+                                (user_a, user_b),
+                            )
+
+                    tamper_delete = await conn.execute(
+                        "DELETE FROM app.personal_foods WHERE user_id = %s",
+                        (user_a,),
+                    )
+                    assert tamper_delete.rowcount == 0
+
+                # User A's rows are untouched and User A can delete their own row.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    cur_a_intact = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a_intact.fetchall() == [
+                        (user_a, unlisted_code, t_new),
+                        (user_a, second_code, t_mid),
+                    ]
+                    deleted_a = await conn.execute(
+                        "DELETE FROM app.personal_foods WHERE off_code = %s",
+                        (second_code,),
+                    )
+                    assert deleted_a.rowcount == 1
+                    cur_a_remaining = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await cur_a_remaining.fetchall() == [
+                        (user_a, unlisted_code, t_new)
+                    ]
+        finally:
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)
+
+
+async def test_personal_foods_privileges_and_fail_closed_roles() -> None:
+    """authenticated without JWT claims, anon, and raw elumia_api all fail closed."""
+    user_id = uuid4()
+    off_code = f"off-pf-priv-{uuid4().hex[:8]}"
+    used_at = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_id)
+                    await conn.execute(
+                        _INSERT_PERSONAL_FOOD_SQL, (user_id, off_code, used_at)
+                    )
+
+                # authenticated without JWT claims (auth.uid() IS NULL) fails closed.
+                async with conn.transaction():
+                    await conn.execute(
+                        "SELECT pg_catalog.set_config('request.jwt.claims', '', true), "
+                        "pg_catalog.set_config('request.jwt.claim.sub', '', true)"
+                    )
+                    await conn.execute("SET LOCAL ROLE authenticated")
+                    uid_cur = await conn.execute("SELECT auth.uid()")
+                    assert await uid_cur.fetchone() == (None,)
+
+                    select_cur = await conn.execute(_SELECT_PERSONAL_FOODS_SQL)
+                    assert await select_cur.fetchall() == []
+
+                    with pytest.raises(
+                        pg_errors.InsufficientPrivilege,
+                        match="row-level security policy",
+                    ):
+                        async with conn.transaction():
+                            await conn.execute(
+                                _INSERT_PERSONAL_FOOD_SQL,
+                                (user_id, "forged-code", used_at),
+                            )
+
+                    updated = await conn.execute(
+                        "UPDATE app.personal_foods SET last_used_at = now()"
+                    )
+                    assert updated.rowcount == 0
+                    deleted = await conn.execute("DELETE FROM app.personal_foods")
+                    assert deleted.rowcount == 0
+
+                # Raw elumia_api (without SET LOCAL ROLE) fails closed on every operation.
+                raw_statements: tuple[tuple[str, tuple[object, ...]], ...] = (
+                    (_SELECT_PERSONAL_FOODS_SQL, ()),
+                    (
+                        _INSERT_PERSONAL_FOOD_SQL,
+                        (user_id, "forged-raw", used_at),
+                    ),
+                    ("UPDATE app.personal_foods SET last_used_at = now()", ()),
+                    ("DELETE FROM app.personal_foods", ()),
+                )
+                for sql, params in raw_statements:
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        await conn.execute(sql, params)
+
+            # anon fails closed on every operation.
+            async with admin_conn.transaction():
+                await admin_conn.execute("SET LOCAL ROLE anon")
+                for sql, params in raw_statements:
+                    with pytest.raises(pg_errors.InsufficientPrivilege):
+                        async with admin_conn.transaction():
+                            await admin_conn.execute(sql, params)
+
+            cur = await admin_conn.execute(
+                "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+                "WHERE user_id = %s",
+                (user_id,),
+            )
+            assert await cur.fetchall() == [(user_id, off_code, used_at)]
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_personal_foods_off_code_check_constraint_boundaries() -> None:
+    """1-char and 64-char trimmed off_code succeed; empty, untrimmed, and 65-char fail."""
+    user_id = uuid4()
+    code_1 = "7"
+    code_64 = "k" * 64
+    assert len(code_64) == 64
+
+    invalid_codes = (
+        "",
+        " ",
+        " 123",
+        "123 ",
+        " 123 ",
+        "k" * 65,
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_id)
+        try:
+            async with (
+                await psycopg.AsyncConnection.connect(
+                    get_local_database_url(), autocommit=True
+                ) as conn,
+                conn.transaction(),
+            ):
+                await _set_rls_context(conn, user_id)
+                for valid_code in (code_1, code_64):
+                    await conn.execute(
+                        "INSERT INTO app.personal_foods (user_id, off_code) "
+                        "VALUES (%s, %s)",
+                        (user_id, valid_code),
+                    )
+
+                for invalid_code in invalid_codes:
+                    with pytest.raises(pg_errors.CheckViolation) as exc_info:
+                        async with conn.transaction():
+                            await conn.execute(
+                                "INSERT INTO app.personal_foods (user_id, off_code) "
+                                "VALUES (%s, %s)",
+                                (user_id, invalid_code),
+                            )
+                    assert (
+                        exc_info.value.diag.constraint_name
+                        == "personal_foods_off_code_check"
+                    )
+
+                cur = await conn.execute(
+                    "SELECT off_code FROM app.personal_foods ORDER BY char_length(off_code)"
+                )
+                assert [row[0] for row in await cur.fetchall()] == [code_1, code_64]
+        finally:
+            await delete_auth_user(admin_conn, user_id)
+
+
+async def test_personal_foods_cascades_on_account_deletion() -> None:
+    """Deleting a user from auth.users cascades only that user's app.personal_foods rows."""
+    deleted_user = uuid4()
+    surviving_user = uuid4()
+    shared_code = f"off-cascade-{uuid4().hex[:8]}"
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=deleted_user)
+        await seed_auth_user(admin_conn, user_id=surviving_user)
+        try:
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                for uid in (deleted_user, surviving_user):
+                    async with conn.transaction():
+                        await _set_rls_context(conn, uid)
+                        await conn.execute(
+                            "INSERT INTO app.personal_foods (user_id, off_code) "
+                            "VALUES (%s, %s)",
+                            (uid, shared_code),
+                        )
+
+            await delete_auth_user(admin_conn, deleted_user)
+
+            counts_deleted = await _count_user_rows(
+                admin_conn, ("app.personal_foods",), deleted_user
+            )
+            counts_surviving = await _count_user_rows(
+                admin_conn, ("app.personal_foods",), surviving_user
+            )
+            assert counts_deleted == {"app.personal_foods": 0}
+            assert counts_surviving == {"app.personal_foods": 1}
+        finally:
+            await delete_auth_user(admin_conn, surviving_user)
+            await delete_auth_user(admin_conn, deleted_user)
+
+
+async def test_personal_foods_migration_backfill_deduplicates_max_ts_and_leaves_library_empty() -> (
+    None
+):
+    """Backfill SQL inserts 1 row per (user_id, btrim(off_code)) with MAX(ts) and 0 library rows."""
+    user_a = uuid4()
+    user_b = uuid4()
+    code_meal_wins = f"off-meal-wins-{uuid4().hex[:8]}"
+    code_diary_wins = f"off-diary-wins-{uuid4().hex[:8]}"
+    code_meal_only = f"off-meal-only-{uuid4().hex[:8]}"
+    t1 = datetime(2026, 12, 10, 8, 0, tzinfo=UTC)
+    t2 = datetime(2026, 12, 12, 9, 30, tzinfo=UTC)
+    t3 = datetime(2026, 12, 15, 18, 45, tzinfo=UTC)
+    t4 = datetime(2026, 12, 20, 11, 15, tzinfo=UTC)
+    backfill_sql = _extract_personal_foods_backfill_sql()
+
+    insert_off_diary_sql = (
+        "INSERT INTO app.nutrition_diary_entries "
+        "(user_id, entry_date, meal_slot, source_type, off_code, food_name, "
+        "calories_kcal_100g, protein_g_100g, carbs_g_100g, fat_g_100g, quantity_g, "
+        "created_at, updated_at) "
+        "VALUES (%s, '2026-12-15', 'breakfast', 'open_food_facts', %s, 'OFF Diary Food', "
+        "350, 12, 58, 6, 100, %s, %s)"
+    )
+    insert_off_meal_item_sql = (
+        "INSERT INTO app.saved_meal_items "
+        "(saved_meal_id, user_id, item_order, source_type, off_code, food_name, "
+        "calories_kcal_100g, protein_g_100g, carbs_g_100g, fat_g_100g, quantity_g, "
+        "created_at) "
+        "VALUES (%s, %s, %s, 'open_food_facts', %s, 'OFF Meal Food', "
+        "350, 12, 58, 6, 80, %s)"
+    )
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        await seed_auth_user(admin_conn, user_id=user_a)
+        await seed_auth_user(admin_conn, user_id=user_b)
+        try:
+            lib_before_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.food_library"
+            )
+            assert await lib_before_cur.fetchone() == (0,)
+
+            async with await psycopg.AsyncConnection.connect(
+                get_local_database_url(), autocommit=True
+            ) as conn:
+                # User A: custom food + custom diary/meal rows (must be ignored) and
+                # duplicate open_food_facts codes across diary (including padded off_code)
+                # and saved meals with distinct timestamps.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_a)
+                    ids_a = await _seed_nutrition_rows(conn, user_a)
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_a, f"  {code_meal_wins}  ", t1, t1),
+                    )
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_a, code_meal_wins, t1, t2),
+                    )
+                    await conn.execute(
+                        insert_off_meal_item_sql,
+                        (ids_a["meal"], user_a, 1, code_meal_wins, t3),
+                    )
+                    await conn.execute(
+                        insert_off_meal_item_sql,
+                        (ids_a["meal"], user_a, 2, code_diary_wins, t1),
+                    )
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_a, code_diary_wins, t1, t4),
+                    )
+                    await conn.execute(
+                        insert_off_meal_item_sql,
+                        (ids_a["meal"], user_a, 3, f" {code_meal_only} ", t2),
+                    )
+
+                # User B: shares code_meal_wins with an earlier timestamp + custom rows.
+                async with conn.transaction():
+                    await _set_rls_context(conn, user_b)
+                    await _seed_nutrition_rows(conn, user_b)
+                    await conn.execute(
+                        insert_off_diary_sql,
+                        (user_b, code_meal_wins, t1, t1),
+                    )
+
+            pre_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.personal_foods WHERE user_id = ANY(%s)",
+                ([user_a, user_b],),
+            )
+            assert await pre_cur.fetchone() == (0,)
+
+            # Execute the exact migration backfill SQL and verify deduplicated MAX(ts).
+            await admin_conn.execute(backfill_sql)
+
+            expected_rows = [
+                (user_a, code_diary_wins, t4),
+                (user_a, code_meal_wins, t3),
+                (user_a, code_meal_only, t2),
+                (user_b, code_meal_wins, t1),
+            ]
+            rows_cur = await admin_conn.execute(
+                "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+                "WHERE user_id = ANY(%s) "
+                "ORDER BY user_id = %s DESC, last_used_at DESC, off_code ASC",
+                ([user_a, user_b], user_a),
+            )
+            assert await rows_cur.fetchall() == expected_rows
+
+            # Re-applying the migration backfill SQL is idempotent (ON CONFLICT DO NOTHING).
+            second_run = await admin_conn.execute(backfill_sql)
+            assert second_run.rowcount == 0
+            rows_after_cur = await admin_conn.execute(
+                "SELECT user_id, off_code, last_used_at FROM app.personal_foods "
+                "WHERE user_id = ANY(%s) "
+                "ORDER BY user_id = %s DESC, last_used_at DESC, off_code ASC",
+                ([user_a, user_b], user_a),
+            )
+            assert await rows_after_cur.fetchall() == expected_rows
+
+            # Zero rows were written to app.food_library.
+            lib_after_cur = await admin_conn.execute(
+                "SELECT count(*) FROM app.food_library"
+            )
+            assert await lib_after_cur.fetchone() == (0,)
+        finally:
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)
