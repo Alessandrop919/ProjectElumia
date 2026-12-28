@@ -3,7 +3,7 @@
 - **ID:** `TASK-0345`
 - **Tracking Issue:** `#494`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `3 files / ~90 lines`
@@ -13,7 +13,7 @@
 
 Add an optional `week_start` to the workout summary, with the same rules as the weekly briefing (AC-5).
 
-Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
+Story: [US-0044](../../../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## File Scope
 
