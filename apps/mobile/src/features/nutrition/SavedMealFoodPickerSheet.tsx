@@ -1,12 +1,11 @@
-// First Light sheet for adding a custom food or Open Food Facts item to a saved meal: US-0032 AC-8, AC-10, AC-11.
-import type { CustomFoodResponse, FoodCandidateResponse } from '@elumia/api-client';
-import { listCustomFoods, searchOpenFoodFacts } from '@elumia/api-client';
+// First Light sheet for adding a listed food or Open Food Facts item to a saved meal: US-0032 AC-8, AC-10, AC-11; US-0040 AC-7, AC-9.
+import type { FoodCandidateResponse, LibraryFoodResponse } from '@elumia/api-client';
+import { listLibraryFoods, searchOpenFoodFacts } from '@elumia/api-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
   CandidateRow,
-  customFoodToCandidate,
   ListSkeleton,
   OFF_MIN_QUERY_LENGTH,
 } from '@/features/nutrition/FoodLookupSections';
@@ -21,14 +20,14 @@ import { TextField } from '@/ui/primitives/TextField';
 import { LINE_WIDTH, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
-// shortcut: only the first 100 custom foods are listed; add paging if search stops being enough.
+// shortcut: only the first 100 foods of the user's list are shown; add paging if search stops being enough.
 const CUSTOM_PAGE_LIMIT = 100;
 const OFF_SEARCH_LIMIT = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 
-const CUSTOM_LOAD_ERROR = 'Unable to load custom foods. Check your connection and try again.';
+const CUSTOM_LOAD_ERROR = 'Unable to load foods. Check your connection and try again.';
 const OFF_SEARCH_ERROR =
-  'Open Food Facts is temporarily unavailable. Your Custom Foods remain available above.';
+  'Open Food Facts is temporarily unavailable. Your foods remain available above.';
 
 interface PickerResult<Item> {
   data?: { items: Item[] };
@@ -41,13 +40,13 @@ export interface SavedMealFoodPickerSheetProps {
   onClose: () => void;
   onSelectFood: (candidate: FoodCandidateResponse) => void;
   /** Optional loader override so KitScreen can preview without network calls. Keep it stable. */
-  loadCustom?: (query: string) => Promise<PickerResult<CustomFoodResponse>>;
+  loadCustom?: (query: string) => Promise<PickerResult<LibraryFoodResponse>>;
   /** Optional search override so KitScreen can preview without network calls. Keep it stable. */
   searchOff?: (query: string) => Promise<PickerResult<FoodCandidateResponse>>;
 }
 
-const defaultLoadCustom = (query: string): Promise<PickerResult<CustomFoodResponse>> =>
-  listCustomFoods({
+const defaultLoadCustom = (query: string): Promise<PickerResult<LibraryFoodResponse>> =>
+  listLibraryFoods({
     client: apiClient,
     query: { search: query || undefined, limit: CUSTOM_PAGE_LIMIT, offset: 0 },
   });
@@ -55,7 +54,7 @@ const defaultLoadCustom = (query: string): Promise<PickerResult<CustomFoodRespon
 const defaultSearchOff = (query: string): Promise<PickerResult<FoodCandidateResponse>> =>
   searchOpenFoodFacts({ client: apiClient, query: { q: query, limit: OFF_SEARCH_LIMIT } });
 
-/** Bottom sheet that searches Custom Foods and Open Food Facts independently and picks one item. */
+/** Bottom sheet that searches the user's foods and Open Food Facts independently and picks one item. */
 export function SavedMealFoodPickerSheet({
   visible,
   onClose,
@@ -68,7 +67,7 @@ export function SavedMealFoodPickerSheet({
   const [searchInput, setSearchInput] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
 
-  const [customItems, setCustomItems] = useState<CustomFoodResponse[]>([]);
+  const [customItems, setCustomItems] = useState<LibraryFoodResponse[]>([]);
   const [customLoading, setCustomLoading] = useState(true);
   const [customError, setCustomError] = useState<string | null>(null);
 
@@ -172,7 +171,7 @@ export function SavedMealFoodPickerSheet({
   const handleSubmitSearch = () => {
     const trimmed = searchInput.trim();
     if (trimmed !== appliedQuery) {
-      // The effect above reloads Custom Foods for the new query.
+      // The effect above reloads the user's foods for the new query.
       setAppliedQuery(trimmed);
     } else {
       void loadCustomFoods(trimmed);
@@ -186,6 +185,9 @@ export function SavedMealFoodPickerSheet({
   };
 
   const offReady = appliedQuery.length >= OFF_MIN_QUERY_LENGTH;
+  // Search returns library matches first: a food listed above is not repeated (US-0040 AC-5).
+  const listedCodes = new Set(customItems.map((food) => food.off_code).filter(Boolean));
+  const otherOffItems = offItems.filter((item) => !listedCodes.has(item.off_code));
 
   return (
     <BottomSheet
@@ -212,7 +214,7 @@ export function SavedMealFoodPickerSheet({
       <TextField
         testID="saved-meal-picker-search-input"
         label="Search foods"
-        placeholder="Search custom foods or Open Food Facts..."
+        placeholder="Search your foods or Open Food Facts..."
         value={searchInput}
         onChangeText={setSearchInput}
         clearable
@@ -222,7 +224,7 @@ export function SavedMealFoodPickerSheet({
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
-          Custom foods
+          Your foods
         </Text>
         <LoadError
           testID="saved-meal-picker-custom-error"
@@ -230,29 +232,34 @@ export function SavedMealFoodPickerSheet({
           onRetry={() => void loadCustomFoods(appliedQuery)}
         />
         {customLoading && customItems.length === 0 ? (
-          <ListSkeleton testID="saved-meal-picker-custom-loading" label="Loading custom foods" />
+          <ListSkeleton testID="saved-meal-picker-custom-loading" label="Loading foods" />
         ) : customItems.length > 0 ? (
           <View style={[styles.list, { borderColor: derived.line }]}>
-            {customItems.map((food, index) => (
-              <CandidateRow
-                key={food.id}
-                candidate={customFoodToCandidate(food)}
-                index={index}
-                verb="Add"
-                testID={`saved-meal-picker-custom-item-${food.id}`}
-                badgeTestID={`saved-meal-picker-custom-badge-${food.id}`}
-                onPress={() => handleSelect(customFoodToCandidate(food))}
-              />
-            ))}
+            {customItems.map((food, index) => {
+              // The API sets the custom food ID for custom foods and the code for library foods.
+              const kind = food.source_type === 'custom' ? 'custom' : 'library';
+              const id = food.custom_food_id ?? food.off_code;
+              return (
+                <CandidateRow
+                  key={id}
+                  candidate={food}
+                  index={index}
+                  verb="Add"
+                  testID={`saved-meal-picker-${kind}-item-${id}`}
+                  badgeTestID={`saved-meal-picker-${kind}-badge-${id}`}
+                  onPress={() => handleSelect(food)}
+                />
+              );
+            })}
           </View>
         ) : !customError ? (
           <EmptyState
             testID="saved-meal-picker-custom-empty"
-            title={appliedQuery ? 'No matching custom foods' : 'No custom foods yet'}
+            title={appliedQuery ? 'No matching foods' : 'No foods yet'}
             description={
               appliedQuery
-                ? `No custom foods matching "${appliedQuery}".`
-                : 'Custom foods you create appear here.'
+                ? `No foods matching "${appliedQuery}".`
+                : 'Foods you scan, log, or create appear here.'
             }
           />
         ) : null}
@@ -273,9 +280,9 @@ export function SavedMealFoodPickerSheet({
           </Text>
         ) : offLoading ? (
           <ListSkeleton testID="saved-meal-picker-off-loading" label="Searching Open Food Facts" />
-        ) : offItems.length > 0 ? (
+        ) : otherOffItems.length > 0 ? (
           <View style={[styles.list, { borderColor: derived.line }]}>
-            {offItems.map((item, index) => (
+            {otherOffItems.map((item, index) => (
               <CandidateRow
                 key={item.off_code ?? index}
                 candidate={item}
@@ -290,8 +297,12 @@ export function SavedMealFoodPickerSheet({
         ) : !offError ? (
           <EmptyState
             testID="saved-meal-picker-off-empty"
-            title="No Open Food Facts matches"
-            description={`No Open Food Facts matches for "${appliedQuery}".`}
+            title={offItems.length > 0 ? 'No other matches' : 'No Open Food Facts matches'}
+            description={
+              offItems.length > 0
+                ? `No other Open Food Facts matches for "${appliedQuery}".`
+                : `No Open Food Facts matches for "${appliedQuery}".`
+            }
           />
         ) : null}
       </View>

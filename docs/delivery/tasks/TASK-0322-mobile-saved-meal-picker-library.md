@@ -3,7 +3,7 @@
 - **ID:** `TASK-0322`
 - **Tracking Issue:** `#471`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0315`, `TASK-0319`, `TASK-0320`
 - **Size estimate:** `2 files / ~100 lines`
@@ -44,4 +44,5 @@ Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-pho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 2; one Should fix resolved: search results already in the picker list are no longer listed twice)
+- Deviations to assess: two tests outside File Scope got mock updates (`SavedMealEditorView.test.tsx`, `saved-meal-editor.test.tsx`); no mapping function was added for plan step 2; `CandidateRow` already draws the thumbnail of plan step 3; a food listed in the picker list can also appear in its search results (no filter by `off_code`); the list shows its first 100 foods.

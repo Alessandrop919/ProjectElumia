@@ -1,5 +1,4 @@
 import type {
-  CustomFoodListResponse,
   CustomFoodResponse,
   FoodSearchResponse,
   NutritionDiaryDayResponse,
@@ -63,10 +62,11 @@ function makeCustomFood(overrides: Partial<CustomFoodResponse> = {}): CustomFood
   };
 }
 
-function makeCustomFoodList(items: CustomFoodResponse[] = []): CustomFoodListResponse {
+// The food picker reads the user's food list.
+function makeLibraryList({ id, name, ...food }: CustomFoodResponse) {
   return {
-    items,
-    total: items.length,
+    items: [{ ...food, source_type: 'custom', custom_food_id: id, off_code: null, food_name: name }],
+    total: 1,
     limit: 100,
     offset: 0,
     has_more: false,
@@ -395,8 +395,8 @@ describe('saved-meals screens', () => {
   it('keeps Custom Foods pickable in the food picker when Open Food Facts returns 503', async () => {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
-      if (url.includes('/v1/nutrition/custom-foods')) {
-        return makeJsonResponse(200, makeCustomFoodList([makeCustomFood()]));
+      if (url.includes('/v1/nutrition/library')) {
+        return makeJsonResponse(200, makeLibraryList(makeCustomFood()));
       }
       if (url.includes('/v1/nutrition/foods/search')) {
         return makeJsonResponse(503, {
@@ -512,8 +512,8 @@ describe('saved-meals screens', () => {
 
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
-      if (url.includes('/v1/nutrition/custom-foods')) {
-        return makeJsonResponse(200, makeCustomFoodList([makeCustomFood()]));
+      if (url.includes('/v1/nutrition/library')) {
+        return makeJsonResponse(200, makeLibraryList(makeCustomFood()));
       }
       if (url.includes('/v1/nutrition/foods/search')) {
         return makeJsonResponse(200, offResponse);

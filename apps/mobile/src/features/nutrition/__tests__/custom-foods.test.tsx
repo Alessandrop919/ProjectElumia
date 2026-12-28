@@ -1,4 +1,8 @@
-import type { CustomFoodListResponse, CustomFoodResponse } from '@elumia/api-client';
+import type {
+  CustomFoodListResponse,
+  CustomFoodResponse,
+  LibraryFoodListResponse,
+} from '@elumia/api-client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -64,6 +68,33 @@ function makeFoodListResponse(
     offset: 0,
     has_more: false,
     ...overrides,
+  };
+}
+
+function makeLibraryResponse(
+  items: CustomFoodResponse[],
+  overrides: Partial<LibraryFoodListResponse> = {},
+): LibraryFoodListResponse {
+  return {
+    total: items.length,
+    limit: 100,
+    offset: 0,
+    has_more: false,
+    ...overrides,
+    items: items.map((food) => ({
+      source_type: 'custom',
+      custom_food_id: food.id,
+      off_code: null,
+      food_name: food.name,
+      brand: food.brand,
+      barcode: food.barcode,
+      calories_kcal_100g: food.calories_kcal_100g,
+      protein_g_100g: food.protein_g_100g,
+      carbs_g_100g: food.carbs_g_100g,
+      fat_g_100g: food.fat_g_100g,
+      image_url: null,
+      last_used_at: food.updated_at,
+    })),
   };
 }
 
@@ -609,8 +640,8 @@ describe('CustomFoodsView and custom-foods create/edit screens', () => {
       });
 
       mockFetch
-        .mockResolvedValueOnce(makeJsonResponse(200, makeFoodListResponse([yogurt, oats])))
-        .mockResolvedValueOnce(makeJsonResponse(200, makeFoodListResponse([yogurt])))
+        .mockResolvedValueOnce(makeJsonResponse(200, makeLibraryResponse([yogurt, oats])))
+        .mockResolvedValueOnce(makeJsonResponse(200, makeLibraryResponse([yogurt])))
         .mockResolvedValueOnce(makeJsonResponse(204, undefined));
 
       await render(
@@ -637,6 +668,7 @@ describe('CustomFoodsView and custom-foods create/edit screens', () => {
       await waitFor(() => {
         expect(captured).toHaveLength(2);
       });
+      expect(captured[1].url).toContain('/v1/nutrition/library?');
       expect(captured[1].url).toContain('search=Yogurt');
 
       await waitFor(() => {
@@ -647,7 +679,7 @@ describe('CustomFoodsView and custom-foods create/edit screens', () => {
       expect(screen.getByTestId('custom-food-delete-surface')).toBeTruthy();
       expect(
         screen.getByText(
-          'This removes the food from your Custom Foods list. Past diary entries and Saved Meals keep their recorded values.',
+          'This removes the food from your Foods list. Past diary entries and Saved Meals keep their recorded values.',
         ),
       ).toBeTruthy();
 
@@ -683,7 +715,7 @@ describe('CustomFoodsView and custom-foods create/edit screens', () => {
         .mockResolvedValueOnce(
           makeJsonResponse(
             200,
-            makeFoodListResponse([item1], {
+            makeLibraryResponse([item1], {
               total: 2,
               limit: 1,
               offset: 0,
@@ -694,7 +726,7 @@ describe('CustomFoodsView and custom-foods create/edit screens', () => {
         .mockResolvedValueOnce(
           makeJsonResponse(
             200,
-            makeFoodListResponse([item2], {
+            makeLibraryResponse([item2], {
               total: 2,
               limit: 1,
               offset: 1,
