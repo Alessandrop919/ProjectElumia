@@ -62,10 +62,10 @@ Four PRs: 1/4 `docs` and `supabase` (`0309`–`0311`), 2/4 and 3/4 `apps/api` (`
 - [ ] [`TASK-0316`](../../delivery/tasks/archive/US-0040/TASK-0316-api-remove-personal-food.md) (`#465`)
 - [ ] [`TASK-0317`](../../delivery/tasks/archive/US-0040/TASK-0317-api-search-library-first.md) (`#466`)
 - [ ] [`TASK-0318`](../../delivery/tasks/archive/US-0040/TASK-0318-api-diary-entry-photos.md) (`#467`)
-- [ ] [`TASK-0319`](../../delivery/tasks/TASK-0319-mobile-food-thumbnail.md) (`#468`)
-- [ ] [`TASK-0320`](../../delivery/tasks/TASK-0320-mobile-foods-view-library.md) (`#469`)
-- [ ] [`TASK-0321`](../../delivery/tasks/TASK-0321-mobile-food-photos-lookup-log.md) (`#470`)
-- [ ] [`TASK-0322`](../../delivery/tasks/TASK-0322-mobile-saved-meal-picker-library.md) (`#471`)
+- [ ] [`TASK-0319`](../../delivery/tasks/archive/US-0040/TASK-0319-mobile-food-thumbnail.md) (`#468`)
+- [ ] [`TASK-0320`](../../delivery/tasks/archive/US-0040/TASK-0320-mobile-foods-view-library.md) (`#469`)
+- [ ] [`TASK-0321`](../../delivery/tasks/archive/US-0040/TASK-0321-mobile-food-photos-lookup-log.md) (`#470`)
+- [ ] [`TASK-0322`](../../delivery/tasks/archive/US-0040/TASK-0322-mobile-saved-meal-picker-library.md) (`#471`)
 
 ## Definition of Ready Checklist
 

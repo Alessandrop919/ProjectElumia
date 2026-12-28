@@ -3,7 +3,7 @@
 - **ID:** `TASK-0322`
 - **Tracking Issue:** `#471`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0315`, `TASK-0319`, `TASK-0320`
 - **Size estimate:** `2 files / ~100 lines`
@@ -13,7 +13,7 @@
 
 The food picker of Saved Meals offers the user's whole food list, with photos (AC-7, AC-9).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
