@@ -11,8 +11,10 @@
  * - Default (warning/log mode): ALWAYS emits `{"decision": "allow"}` (with a
  *   warning `reason` when `Model` is omitted) and ALWAYS exits with code 0.
  * - Opt-in blocking mode (`--enforce`): emits `{"decision": "deny", "reason": "..."}`
- *   with exit code 0 when `toolCall.args.Model` is omitted/empty. Still fails
- *   open (`allow`, exit 0) on unexpected script errors.
+ *   with exit code 0 when `toolCall.args.Model` is omitted/empty, or when any
+ *   subagent requests a Carbon model (or `inherit` while the parent session
+ *   runs on Carbon). Still fails open (`allow`, exit 0) on unexpected script
+ *   errors.
  *
  * Guarantees:
  * - Zero external dependencies (Node built-ins only).
@@ -29,6 +31,61 @@ import { fileURLToPath } from "node:url";
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..", "..");
 const AUDIT_LOG_PATH = path.join(REPO_ROOT, ".dev", "logs", "pre-invoke-subagent.jsonl");
+
+const CARBON_MODEL_REGEX = /\bcarbon\b/i;
+
+export function isCarbonModel(requestedModel, parentModelName) {
+  if (!requestedModel) return false;
+  if (CARBON_MODEL_REGEX.test(requestedModel)) return true;
+  if (requestedModel.toLowerCase() === "inherit" && CARBON_MODEL_REGEX.test(parentModelName)) {
+    return true;
+  }
+  return false;
+}
+
+export function evaluateSubagentCall(payload, enforce = false) {
+  const toolCall = payload?.toolCall && typeof payload.toolCall === "object" ? payload.toolCall : {};
+  const args = toolCall?.args && typeof toolCall.args === "object" ? toolCall.args : {};
+
+  const requestedModel =
+    typeof args.Model === "string" && args.Model.trim() !== "" ? args.Model.trim() : null;
+  const typeName = typeof args.TypeName === "string" ? args.TypeName.trim() : "";
+  const role = typeof args.Role === "string" ? args.Role.trim() : "";
+  const parentModelName = typeof payload?.modelName === "string" ? payload.modelName : "";
+
+  const missingModel = requestedModel === null;
+  const carbonBlocked = !missingModel && isCarbonModel(requestedModel, parentModelName);
+
+  let decision = "allow";
+  let reason;
+
+  if (missingModel) {
+    decision = enforce ? "deny" : "allow";
+    reason = enforce
+      ? "Blocked by pre-invoke-subagent hook: explicit Model parameter is required per docs/operations/MODEL_ROUTING.md."
+      : "Warning: invoke_subagent called without explicit Model parameter (implicit inherit).";
+  } else if (carbonBlocked) {
+    decision = enforce ? "deny" : "allow";
+    reason = enforce
+      ? 'Blocked by pre-invoke-subagent hook: Carbon models are prohibited for subagents (implementers and reviewers) per docs/operations/harness/antigravity.md; use at most Gemini Neon (e.g., "Gemini Neon (High)" or "Gemini Neon (Medium)").'
+      : "Warning: subagent requested Carbon (or inherited Carbon from parent); cap subagents at Gemini Neon per docs/operations/harness/antigravity.md.";
+  }
+
+  return {
+    decision,
+    reason,
+    meta: {
+      conversationId: typeof payload?.conversationId === "string" ? payload.conversationId : "",
+      parentModelName,
+      toolName: typeof toolCall.name === "string" ? toolCall.name : "",
+      subagentType: typeName,
+      role,
+      requestedModel: requestedModel ?? "omitted",
+      mode: enforce ? "enforce" : "warning",
+      decision,
+    },
+  };
+}
 
 function emitDecision(decision, reason) {
   const out = reason ? { decision, reason } : { decision };
@@ -54,33 +111,12 @@ function main() {
   try {
     const raw = readStdinUtf8().trim();
     const payload = raw ? JSON.parse(raw) : {};
-    const toolCall = payload?.toolCall && typeof payload.toolCall === "object" ? payload.toolCall : {};
-    const args = toolCall?.args && typeof toolCall.args === "object" ? toolCall.args : {};
-
-    const requestedModel =
-      typeof args.Model === "string" && args.Model.trim() !== "" ? args.Model.trim() : null;
-    const typeName = typeof args.TypeName === "string" ? args.TypeName.trim() : "";
-    const role = typeof args.Role === "string" ? args.Role.trim() : "";
-
-    const missingModel = requestedModel === null;
-    const decision = enforce && missingModel ? "deny" : "allow";
-    const reason = missingModel
-      ? enforce
-        ? "Blocked by pre-invoke-subagent hook: explicit Model parameter is required per docs/operations/MODEL_ROUTING.md."
-        : "Warning: invoke_subagent called without explicit Model parameter (implicit inherit)."
-      : undefined;
+    const { decision, reason, meta } = evaluateSubagentCall(payload, enforce);
 
     try {
       appendAuditLine({
         timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-        conversationId: typeof payload.conversationId === "string" ? payload.conversationId : "",
-        parentModelName: typeof payload.modelName === "string" ? payload.modelName : "",
-        toolName: typeof toolCall.name === "string" ? toolCall.name : "",
-        subagentType: typeName,
-        role,
-        requestedModel: requestedModel ?? "omitted",
-        mode: enforce ? "enforce" : "warning",
-        decision,
+        ...meta,
       });
     } catch (logErr) {
       process.stderr.write(
@@ -95,5 +131,10 @@ function main() {
   }
 }
 
-main();
-process.exit(0);
+const isMainModule =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isMainModule) {
+  main();
+  process.exit(0);
+}
