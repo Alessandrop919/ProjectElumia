@@ -52,9 +52,9 @@ The diary request carries nutrition values sent by the client. They are safe ins
 
 Four PRs: 1/4 `docs` and `supabase` (`0309`–`0311`), 2/4 and 3/4 `apps/api` (`0312`–`0316`, `0317`–`0318`), 4/4 `apps/mobile` (`0319`–`0322`).
 
-- [ ] [`TASK-0309`](../../delivery/tasks/TASK-0309-docs-adr-shared-food-library-photos.md) (`#458`)
-- [ ] [`TASK-0310`](../../delivery/tasks/TASK-0310-supabase-shared-food-library.md) (`#459`)
-- [ ] [`TASK-0311`](../../delivery/tasks/TASK-0311-supabase-personal-food-list.md) (`#460`)
+- [ ] [`TASK-0309`](../../delivery/tasks/archive/US-0040/TASK-0309-docs-adr-shared-food-library-photos.md) (`#458`)
+- [ ] [`TASK-0310`](../../delivery/tasks/archive/US-0040/TASK-0310-supabase-shared-food-library.md) (`#459`)
+- [ ] [`TASK-0311`](../../delivery/tasks/archive/US-0040/TASK-0311-supabase-personal-food-list.md) (`#460`)
 - [ ] [`TASK-0312`](../../delivery/tasks/TASK-0312-api-open-food-facts-photos.md) (`#461`)
 - [ ] [`TASK-0313`](../../delivery/tasks/TASK-0313-api-library-on-barcode-scan.md) (`#462`)
 - [ ] [`TASK-0314`](../../delivery/tasks/TASK-0314-api-library-on-food-use.md) (`#463`)

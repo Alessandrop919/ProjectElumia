@@ -3,7 +3,7 @@
 - **ID:** `TASK-0310`
 - **Tracking Issue:** `#459`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0309`
 - **Size estimate:** `2 files / ~150 lines`
@@ -13,7 +13,7 @@
 
 Create the shared library table and its protected write path exactly as `ADR-0005` states (AC-3, AC-4).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 

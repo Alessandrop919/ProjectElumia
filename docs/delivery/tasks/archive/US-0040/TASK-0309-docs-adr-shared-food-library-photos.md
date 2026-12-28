@@ -3,7 +3,7 @@
 - **ID:** `TASK-0309`
 - **Tracking Issue:** `#458`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `5 files / ~200 lines`
@@ -13,7 +13,7 @@
 
 Write `ADR-0005` as `Proposed`: shared library, personal list, who may write, refresh, and photo loading. It amends the parts of `ADR-0004` that exclude shared tables and direct contact with Open Food Facts.
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
