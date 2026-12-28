@@ -3,7 +3,7 @@
 - **ID:** `TASK-0316`
 - **Tracking Issue:** `#465`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0315`
 - **Size estimate:** `2 files / ~60 lines`
@@ -13,7 +13,7 @@
 
 Add `DELETE /v1/nutrition/library/{off_code}`, which removes a library food from the user's list only (AC-7).
 
-Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-photos.md).
+Story: [US-0040](../../../../requirements/user-stories/US-0040-shared-food-library-photos.md).
 
 ## File Scope
 
