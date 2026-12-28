@@ -1209,6 +1209,7 @@ function Meals() {
         loading={loading}
         error={error}
         retry={() => setSample('logged')}
+        onOpenMeal={(meal) => showToast({ message: `Opens ${meal}` })}
         onLogFood={(meal) => showToast({ message: `Opens food search for ${meal}` })}
         onOpenDiary={() => showToast({ message: 'Opens the diary' })}
       />
