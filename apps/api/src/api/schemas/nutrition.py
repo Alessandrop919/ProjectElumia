@@ -312,6 +312,20 @@ class FoodCandidateResponse(BaseModel):
     image_url: str | None = None
 
 
+class LibraryFoodResponse(FoodCandidateResponse):
+    """A food in the user's own list, with the time it was last used."""
+
+    last_used_at: datetime
+
+
+class LibraryFoodListResponse(BaseModel):
+    items: list[LibraryFoodResponse]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
 class FoodSearchResponse(BaseModel):
     items: list[FoodCandidateResponse]
 

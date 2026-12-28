@@ -1261,6 +1261,88 @@ export type LastSessionSummary = {
 };
 
 /**
+ * LibraryFoodListResponse
+ */
+export type LibraryFoodListResponse = {
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Items
+     */
+    items: Array<LibraryFoodResponse>;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * LibraryFoodResponse
+ *
+ * A food in the user's own list, with the time it was last used.
+ */
+export type LibraryFoodResponse = {
+    /**
+     * Barcode
+     */
+    barcode: string | null;
+    /**
+     * Brand
+     */
+    brand: string | null;
+    /**
+     * Calories Kcal 100G
+     */
+    calories_kcal_100g: number;
+    /**
+     * Carbs G 100G
+     */
+    carbs_g_100g: number;
+    /**
+     * Custom Food Id
+     */
+    custom_food_id: string | null;
+    /**
+     * Fat G 100G
+     */
+    fat_g_100g: number;
+    /**
+     * Food Name
+     */
+    food_name: string;
+    /**
+     * Image Url
+     */
+    image_url?: string | null;
+    /**
+     * Last Used At
+     */
+    last_used_at: string;
+    /**
+     * Off Code
+     */
+    off_code: string | null;
+    /**
+     * Protein G 100G
+     */
+    protein_g_100g: number;
+    /**
+     * Source Type
+     */
+    source_type: 'open_food_facts' | 'custom';
+};
+
+/**
  * MeResponse
  *
  * Authenticated user identity and onboarding projection returned by /v1/me.
@@ -3906,6 +3988,56 @@ export type SearchOpenFoodFactsResponses = {
 };
 
 export type SearchOpenFoodFactsResponse = SearchOpenFoodFactsResponses[keyof SearchOpenFoodFactsResponses];
+
+export type ListLibraryFoodsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Search
+         */
+        search?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v1/nutrition/library';
+};
+
+export type ListLibraryFoodsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type ListLibraryFoodsError = ListLibraryFoodsErrors[keyof ListLibraryFoodsErrors];
+
+export type ListLibraryFoodsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryFoodListResponse;
+};
+
+export type ListLibraryFoodsResponse = ListLibraryFoodsResponses[keyof ListLibraryFoodsResponses];
 
 export type ListSavedMealsData = {
     body?: never;

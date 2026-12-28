@@ -21,6 +21,7 @@ from api.routers.health import router as health_router
 from api.routers.me import router as me_router
 from api.routers.nutrition_diary import router as nutrition_diary_router
 from api.routers.nutrition_foods import router as nutrition_foods_router
+from api.routers.nutrition_library import router as nutrition_library_router
 from api.routers.observatory import router as observatory_router
 from api.routers.saved_meals import router as saved_meals_router
 from api.routers.workout_templates import router as workout_templates_router
@@ -160,6 +161,7 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     application.include_router(health_router)
     application.include_router(activity_history_router)
     application.include_router(nutrition_foods_router)
+    application.include_router(nutrition_library_router)
     application.include_router(nutrition_diary_router)
     application.include_router(saved_meals_router)
     application.include_router(observatory_router)
