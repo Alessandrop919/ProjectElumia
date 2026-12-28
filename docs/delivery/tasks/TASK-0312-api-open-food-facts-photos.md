@@ -3,7 +3,7 @@
 - **ID:** `TASK-0312`
 - **Tracking Issue:** `#461`
 - **Parent User Story:** `US-0040` (`#444`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0309`
 - **Size estimate:** `3 files / ~90 lines`
@@ -44,4 +44,4 @@ Story: [US-0040](../../requirements/user-stories/US-0040-shared-food-library-pho
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1, zero findings)

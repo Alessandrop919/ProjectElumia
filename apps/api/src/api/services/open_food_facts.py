@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Self
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -22,7 +23,10 @@ from api.schemas.errors import ApiError, ExternalServiceUnavailableError
 
 BARCODE_RE = re.compile(r"^([0-9]{8}|[0-9]{12,14})$")
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
-_FIELDS = "code,product_name,brands,nutriments"
+_FIELDS = "code,product_name,brands,nutriments,image_front_small_url"
+_IMAGE_URL_MAX_LENGTH = 500
+_IMAGE_URL_HOST = "images.openfoodfacts.org"
+_IMAGE_URL_PATH_RE = re.compile(r"^/[A-Za-z0-9/._~%!$&'()*+,;=:@-]+$")
 
 MAX_RESPONSE_BYTES = 524_288
 BARCODE_CACHE_MAX = 1024
@@ -83,6 +87,7 @@ class NormalizedOffFood:
     protein_g_per_100g: Decimal
     carbs_g_per_100g: Decimal
     fat_g_per_100g: Decimal
+    image_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -134,6 +139,38 @@ def _extract_brand(value: Any) -> str | None:
         if cleaned:
             return cleaned
     return None
+
+
+def _validate_image_url(value: Any) -> str | None:
+    """Allow only strict https://images.openfoodfacts.org/<path> URLs up to 500 chars."""
+    if not isinstance(value, str):
+        return None
+    if (
+        not value
+        or len(value) > _IMAGE_URL_MAX_LENGTH
+        or _CONTROL_RE.search(value)
+        or any(ch.isspace() for ch in value)
+        or not value.startswith("https://")
+        or "?" in value
+        or "#" in value
+    ):
+        return None
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return None
+    if (
+        parts.scheme != "https"
+        or parts.netloc != _IMAGE_URL_HOST
+        or parts.hostname != _IMAGE_URL_HOST
+        or parts.username is not None
+        or parts.password is not None
+        or parts.query
+        or parts.fragment
+        or not _IMAGE_URL_PATH_RE.fullmatch(parts.path)
+    ):
+        return None
+    return value
 
 
 def _parse_off_code(raw_code: Any) -> str | None:
@@ -204,6 +241,7 @@ def normalize_off_product(
         protein_g_per_100g=protein,
         carbs_g_per_100g=carbs,
         fat_g_per_100g=fat,
+        image_url=_validate_image_url(product.get("image_front_small_url")),
     )
 
 

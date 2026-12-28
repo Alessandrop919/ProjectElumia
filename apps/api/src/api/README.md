@@ -7,7 +7,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 ## Interface
 
 - `[__init__.py]` — Package marker (`auth/`, `db/`, `routers/`, `health/`, `services/`, `schemas/` too).
-- `[main.py:app]` (`create_app`, `lifespan`) — CORS, `ErrorResponse` handlers, `/health`, routers (including `nutrition_foods_router`, `nutrition_diary_router`, `saved_meals_router`, `observatory_router`), lazy lifespan (`app.state.off_client` too), `openapi_with_archive_chunk_models`.
+- `[main.py:app]` (`create_app`, `lifespan`) — CORS, `ErrorResponse` handlers, `/health`, routers (including `nutrition_foods_router`, `nutrition_library_router`, `nutrition_diary_router`, `saved_meals_router`, `observatory_router`), lazy lifespan (`app.state.off_client` too), `openapi_with_archive_chunk_models`.
 - `[config.py:Settings]` (`CorsSettings`, `OffSettings`, `validate_off_origin`) — `pydantic-settings`: startup CORS; standalone OFF settings with safe defaults; runtime DB/JWKS/pool (`jwks_url`).
 - `[auth/jwks.py:JWKSClient]` (`AuthenticatedUser`) — `ES256` verifier (`httpx`, `PyJWKSet`, singleflight, TTL/`kid` cooldown, `leeway=30`).
 - `[auth/dependencies.py:get_current_user]` — Bearer JWT dependency before DB checkout.
@@ -20,6 +20,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[routers/health.py:router]` — `/v1/health`: status, `/consent` (requires `{"version": 2}`), `text/csv` `exercise-imports`, `archive-imports` (`start`/`chunks`/`complete`), `DELETE /data`.
 - `[routers/activity_history.py:router]` — `/v1/external-activities/{record_id}`, `/v1/activity-history` merged feed.
 - `[routers/nutrition_foods.py:router]` (`get_off_client`) — `/v1/nutrition/custom-foods*` CRUD (500-cap, escaped search, canonical barcode + name/brand `409`), `/v1/nutrition/foods/search`, `/v1/nutrition/foods/barcode/{barcode}`.
+- `[routers/nutrition_library.py:router]` — `GET /v1/nutrition/library` (`listLibraryFoods`): personal and Custom Foods in one list (escaped search, `limit` `1..100`, `offset` up to `MAX_LIBRARY_OFFSET`); `DELETE /v1/nutrition/library/{off_code}` (`removeLibraryFood`): `204`, or `404` when the caller does not list the code.
 - `[routers/nutrition_diary.py:router]` — `/v1/nutrition/targets`, `/v1/nutrition/summary`, `/v1/nutrition/diary`, `/v1/nutrition/diary/entries*` (`profiles.timezone` today, 100/day cap, inline snapshots).
 - `[routers/saved_meals.py:router]` — `/v1/nutrition/saved-meals*`, `/from-slot`, `/{meal_id}/apply` (100-cap, 30-item cap, `FOR KEY SHARE` provenance degradation, independent diary copies).
 - `[routers/observatory.py:router]` — `GET /v1/observatory/weekly-briefing` (`getWeeklyObservatoryBriefing`): one RLS transaction reads the requested and previous ISO weeks (reuses `hydrate_session_summaries` and the nutrition diary helpers).
@@ -34,7 +35,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[schemas/workouts.py:WorkoutSessionCreateRequest]` — Workout models.
 - `[schemas/workout_templates.py:WorkoutTemplateWriteRequest]` — Template models.
 - `[schemas/health.py:ActivityHistoryListResponse]` — Health/history models.
-- `[schemas/nutrition.py:NutritionDiaryDayResponse]` (`CustomFoodWriteRequest`, `CreateNutritionDiaryEntryRequest`, `SavedMealWriteRequest`, `compute_entry_totals`, `sum_nutrition_totals`) — Nutrition DTOs, CHECK-aligned validators, exact `Decimal` math.
+- `[schemas/nutrition.py:NutritionDiaryDayResponse]` (`CustomFoodWriteRequest`, `CreateNutritionDiaryEntryRequest`, `SavedMealWriteRequest`, `LibraryFoodListResponse`, `compute_entry_totals`, `sum_nutrition_totals`) — Nutrition DTOs, CHECK-aligned validators, exact `Decimal` math.
 - `[schemas/observatory.py:WeeklyObservatoryBriefingResponse]` — Weekly score, Training/Nutrition/Recovery pillars, and seven days (Monday to Sunday).
 
 ## Invariants
@@ -51,6 +52,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - **History & log redaction:** `list_activity_history` snapshot-pages both kinds (External Activities for `session_type=all` only; ignored by summary/streaks/PRs). Unhandled exceptions scrub `authorization`, `cookie`, `proxy-authorization` headers, omitting traces/secrets.
 - **Open Food Facts proxy (`ADR-0004`):** `OffSettings` restricts `off_base_url` to HTTPS `world.openfoodfacts.org`/`.net`; `OpenFoodFactsClient` disables redirects, caps responses at 512 KiB, caches barcodes (`1024` LRU, 24h positive / 15m negative) and searches (`512` LRU, 15m) with singleflight and 90/min product & 9/min search guards, raising `ExternalServiceUnavailableError` (`503` `external_service_unavailable`) on unsafe failures. `/foods/search` checks out zero DB connections; `/foods/barcode/{barcode}` closes its RLS transaction before calling OFF.
 - **Nutrition snapshots, caps & math:** Diary entries and Saved Meals store immutable per-100g snapshots inline (`compute_entry_totals` unrounded `Decimal`, `sum_nutrition_totals` rounded once via `ROUND_HALF_UP` to 1 dec); `"today"` resolves in `app.profiles.timezone` (`"UTC"` fallback). Advisory locks guard per-user caps (500 custom foods, 100 diary entries/day, 100 saved meals, 30 items/meal); deleted `custom_food_id` provenance degrades to `NULL` without failing writes or mutating snapshots.
+- **Food library list (`ADR-0005`):** `app.personal_foods` take values from `app.food_library`, else from the caller's latest diary (`updated_at`) or Saved Meal (`created_at`) snapshot, else are left out of items and `total`; Custom Foods use `updated_at`. Order: newest use, then source, `off_code`, `custom_food_id`. Removal (`off_code` trimmed, 1..64, no control characters) deletes only the caller's `app.personal_foods` row; library, diary and Saved Meals stay, and logging the food again restores it.
 
 - **Weekly briefing:** Read-only; `week_start` is a Monday from `2000-01-03` to the current week (`422`), sessions dated after today are ignored, and a missing profile row means `UTC` with default targets. `app.health_records` reads filter on owner, `samsung_health`/`export`, and data type; malformed fields give no value, and database errors there log SQLSTATE only -> generic `500`. External Activities are day badges and never score (formulas: [US-0028 design](../../../../docs/designs/features/us-0028-weekly-observatory-briefing.md)).
 

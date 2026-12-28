@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from psycopg import AsyncCursor
 from psycopg import errors as pg_errors
 
@@ -43,6 +43,7 @@ from api.schemas.nutrition import (
     compute_entry_totals,
     sum_nutrition_totals,
 )
+from api.services.food_catalog import record_used_off_foods, schedule_library_refresh
 
 router = APIRouter(
     prefix="/v1/nutrition",
@@ -363,6 +364,14 @@ def _degrade_missing_provenance(
     ]
 
 
+def _off_codes_from_items(values: list[_ItemValues]) -> list[str]:
+    return [
+        v[2]
+        for v in values
+        if v[0] == "open_food_facts" and isinstance(v[2], str)
+    ]
+
+
 async def _resolve_item_inputs(
     cur: AsyncCursor[Any], items: list[SavedMealItemInput]
 ) -> list[_ItemValues]:
@@ -496,6 +505,8 @@ async def list_saved_meals(
 )
 async def create_saved_meal(
     payload: SavedMealWriteRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> SavedMealDetailResponse:
@@ -503,7 +514,13 @@ async def create_saved_meal(
         await _enforce_meal_cap(cur, user.user_id)
         values = await _resolve_item_inputs(cur, payload.items)
         meal_id = await _insert_new_meal(cur, user.user_id, payload.name, values)
-        return await _build_meal_detail(cur, meal_id)
+        detail = await _build_meal_detail(cur, meal_id)
+
+    barcodes_to_refresh = await record_used_off_foods(
+        db, user.user_id, _off_codes_from_items(values)
+    )
+    schedule_library_refresh(background_tasks, request, user, barcodes_to_refresh)
+    return detail
 
 
 @router.post(
@@ -515,6 +532,8 @@ async def create_saved_meal(
 )
 async def create_saved_meal_from_slot(
     payload: CreateSavedMealFromSlotRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> SavedMealDetailResponse:
@@ -533,7 +552,13 @@ async def create_saved_meal_from_slot(
         )
         values = _degrade_missing_provenance(values, existing)
         meal_id = await _insert_new_meal(cur, user.user_id, payload.name, values)
-        return await _build_meal_detail(cur, meal_id)
+        detail = await _build_meal_detail(cur, meal_id)
+
+    barcodes_to_refresh = await record_used_off_foods(
+        db, user.user_id, _off_codes_from_items(values)
+    )
+    schedule_library_refresh(background_tasks, request, user, barcodes_to_refresh)
+    return detail
 
 
 @router.get(
@@ -560,6 +585,8 @@ async def get_saved_meal(
 async def update_saved_meal(
     meal_id: UUID,
     payload: SavedMealWriteRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> SavedMealDetailResponse:
@@ -575,7 +602,13 @@ async def update_saved_meal(
             raise _duplicate_name_error() from exc
         await cur.execute(_DELETE_MEAL_ITEMS_SQL, (meal_id,))
         await _insert_meal_items(cur, meal_id, user.user_id, values)
-        return await _build_meal_detail(cur, meal_id)
+        detail = await _build_meal_detail(cur, meal_id)
+
+    barcodes_to_refresh = await record_used_off_foods(
+        db, user.user_id, _off_codes_from_items(values)
+    )
+    schedule_library_refresh(background_tasks, request, user, barcodes_to_refresh)
+    return detail
 
 
 @router.delete(
@@ -608,6 +641,8 @@ async def delete_saved_meal(
 async def apply_saved_meal(
     meal_id: UUID,
     payload: ApplySavedMealRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> NutritionDiaryDayResponse:
@@ -648,9 +683,13 @@ async def apply_saved_meal(
                 ),
             )
 
+    barcodes_to_refresh = await record_used_off_foods(
+        db, user.user_id, _off_codes_from_items(values)
+    )
     tz, today = await _resolve_today(db, user.user_id)
     targets = await _fetch_targets(db, user.user_id)
     rows = await _fetch_day_rows(db, payload.entry_date)
+    schedule_library_refresh(background_tasks, request, user, barcodes_to_refresh)
     return NutritionDiaryDayResponse(
         timezone=tz,
         today_date=today,

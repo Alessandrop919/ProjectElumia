@@ -1861,3 +1861,358 @@ async def test_personal_foods_migration_backfill_deduplicates_max_ts_and_leaves_
         finally:
             await delete_auth_user(admin_conn, user_b)
             await delete_auth_user(admin_conn, user_a)
+
+
+# --- US-0040 Food library list (TASK-0315 / ADR-0005) --------------------------------------
+
+_LIBRARY_PATH = "/v1/nutrition/library"
+
+
+def _used_at(day: int) -> datetime:
+    return datetime(2026, 12, day, 12, 0, tzinfo=UTC)
+
+
+async def _seed_personal_food(
+    admin_conn: psycopg.AsyncConnection[Any],
+    user_id: UUID,
+    off_code: str,
+    used_at: datetime,
+) -> None:
+    await admin_conn.execute(_INSERT_PERSONAL_FOOD_SQL, (user_id, off_code, used_at))
+
+
+async def _seed_library_row(
+    admin_conn: psycopg.AsyncConnection[Any],
+    off_code: str,
+    food_name: str,
+    brand: str | None = None,
+) -> None:
+    await admin_conn.execute(
+        "INSERT INTO app.food_library (off_code, barcode, food_name, brand, "
+        "calories_kcal_100g, protein_g_100g, carbs_g_100g, fat_g_100g, image_url) "
+        "VALUES (%s, NULL, %s, %s, 370, 13, 60, 7, %s)",
+        (off_code, food_name, brand, _VALID_OFF_IMAGE_URL),
+    )
+
+
+async def _seed_library_custom_food(
+    admin_conn: psycopg.AsyncConnection[Any],
+    user_id: UUID,
+    name: str,
+    used_at: datetime,
+    brand: str | None = None,
+) -> UUID:
+    food_id = uuid4()
+    await admin_conn.execute(
+        "INSERT INTO app.custom_foods (id, user_id, name, brand, calories_kcal_100g, "
+        "protein_g_100g, carbs_g_100g, fat_g_100g, updated_at) "
+        "VALUES (%s, %s, %s, %s, 120, 10, 15, 2.5, %s)",
+        (food_id, user_id, name, brand, used_at),
+    )
+    return food_id
+
+
+async def _seed_diary_snapshot(
+    admin_conn: psycopg.AsyncConnection[Any],
+    user_id: UUID,
+    off_code: str,
+    food_name: str,
+    used_at: datetime,
+    brand: str | None = None,
+) -> None:
+    # created_at is deliberately the oldest: diary recency is updated_at.
+    await admin_conn.execute(
+        "INSERT INTO app.nutrition_diary_entries (user_id, entry_date, meal_slot, "
+        "source_type, off_code, food_name, brand, calories_kcal_100g, "
+        "protein_g_100g, carbs_g_100g, fat_g_100g, quantity_g, created_at, updated_at) "
+        "VALUES (%s, '2026-12-15', 'lunch', 'open_food_facts', %s, %s, %s, "
+        "200, 8, 20, 4, 100, %s, %s)",
+        (user_id, off_code, food_name, brand, _used_at(1), used_at),
+    )
+
+
+async def _seed_meal_snapshot(
+    admin_conn: psycopg.AsyncConnection[Any],
+    user_id: UUID,
+    off_code: str,
+    food_name: str,
+    used_at: datetime,
+) -> None:
+    meal_id = uuid4()
+    await admin_conn.execute(_INSERT_SAVED_MEAL, (meal_id, user_id, f"M {meal_id}"))
+    await admin_conn.execute(
+        "INSERT INTO app.saved_meal_items (saved_meal_id, user_id, item_order, "
+        "source_type, off_code, food_name, calories_kcal_100g, protein_g_100g, "
+        "carbs_g_100g, fat_g_100g, quantity_g, created_at) "
+        "VALUES (%s, %s, 0, 'open_food_facts', %s, %s, 300, 9, 30, 5, 100, %s)",
+        (meal_id, user_id, off_code, food_name, used_at),
+    )
+
+
+async def _list_library(
+    api: _TemplatesApi, user_index: int = 0, **params: Any
+) -> dict[str, Any]:
+    response = await api.client.get(
+        _LIBRARY_PATH, headers=api.headers[user_index], params=params
+    )
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def _names(page: dict[str, Any]) -> list[str]:
+    return [item["food_name"] for item in page["items"]]
+
+
+async def _delete_library_rows(
+    admin_conn: psycopg.AsyncConnection[Any], codes: list[str]
+) -> None:
+    await admin_conn.execute(
+        "DELETE FROM app.food_library WHERE off_code = ANY(%s)", (codes,)
+    )
+
+
+async def test_library_merges_both_sources_with_order_search_and_pages(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    admin_conn, user_id = api.admin_conn, api.users[0]
+    tag = uuid4().hex[:10]
+    code_a, code_b, code_c = (f"lib-{tag}-{letter}" for letter in "abc")
+
+    try:
+        await _seed_library_row(admin_conn, code_a, "Alpha 100% oats")
+        await _seed_library_row(admin_conn, code_b, "Beta_bar", "Mill")
+        await _seed_library_row(admin_conn, code_c, "Gamma milk", "Farm")
+        # A snapshot never overrides a library row, not even its NULL brand.
+        await _seed_diary_snapshot(
+            admin_conn, user_id, code_a, "Stale name", _used_at(20), "Stale brand"
+        )
+        await _seed_personal_food(admin_conn, user_id, code_a, _used_at(14))
+        await _seed_personal_food(admin_conn, user_id, code_c, _used_at(10))
+        await _seed_personal_food(admin_conn, user_id, code_b, _used_at(10))
+        newest = await _seed_library_custom_food(
+            admin_conn, user_id, "Delta soup", _used_at(16), "Home"
+        )
+        await _seed_library_custom_food(
+            admin_conn, user_id, "Epsilon 1000 oatsXbar", _used_at(12)
+        )
+        await _seed_library_custom_food(
+            admin_conn, user_id, "Zeta tie", _used_at(10)
+        )
+
+        # Newest first; on a tie custom foods come first, then off_code ascending.
+        ordered = [
+            "Delta soup",
+            "Alpha 100% oats",
+            "Epsilon 1000 oatsXbar",
+            "Zeta tie",
+            "Beta_bar",
+            "Gamma milk",
+        ]
+        everything = await _list_library(api)
+        assert _names(everything) == ordered
+        assert (everything["total"], everything["has_more"]) == (6, False)
+        custom, library = everything["items"][:2]
+        assert (custom["source_type"], custom["custom_food_id"]) == (
+            "custom",
+            str(newest),
+        )
+        assert (custom["off_code"], custom["image_url"]) == (None, None)
+        assert custom["calories_kcal_100g"] == 120
+        assert datetime.fromisoformat(custom["last_used_at"]) == _used_at(16)
+        assert (library["source_type"], library["off_code"]) == (
+            "open_food_facts",
+            code_a,
+        )
+        assert (library["brand"], library["image_url"]) == (None, _VALID_OFF_IMAGE_URL)
+        assert library["calories_kcal_100g"] == 370
+        assert datetime.fromisoformat(library["last_used_at"]) == _used_at(14)
+
+        # Search spans name and brand of both sources; % and _ are literals.
+        for search, expected in (
+            ("  oAtS ", ["Alpha 100% oats", "Epsilon 1000 oatsXbar"]),
+            ("m", ["Delta soup", "Beta_bar", "Gamma milk"]),
+            ("farm", ["Gamma milk"]),
+            ("home", ["Delta soup"]),
+            ("100%", ["Alpha 100% oats"]),
+            ("%", ["Alpha 100% oats"]),
+            ("_", ["Beta_bar"]),
+            ("Stale", []),
+        ):
+            found = await _list_library(api, search=search)
+            assert (_names(found), found["total"]) == (expected, len(expected)), search
+
+        first = await _list_library(api, limit=4)
+        assert (_names(first), first["total"], first["has_more"]) == (
+            ordered[:4],
+            6,
+            True,
+        )
+        last = await _list_library(api, limit=4, offset=4)
+        assert (_names(last), last["total"], last["has_more"]) == (
+            ordered[4:],
+            6,
+            False,
+        )
+        one = await _list_library(api, limit=1, offset=5)
+        assert (_names(one), one["has_more"]) == (ordered[5:], False)
+        for offset in (6, 7, 2_147_483_647):
+            past = await _list_library(api, offset=offset)
+            assert (past["items"], past["total"], past["has_more"]) == ([], 6, False)
+    finally:
+        await _delete_library_rows(admin_conn, [code_a, code_b, code_c])
+
+
+async def test_library_snapshot_fallback_latest_wins_and_omits_unknown_codes(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    admin_conn, user_id = api.admin_conn, api.users[0]
+    diary_wins, meal_wins, unknown = "snap-diary", "snap-meal", "snap-none"
+
+    await _seed_personal_food(admin_conn, user_id, diary_wins, _used_at(18))
+    await _seed_personal_food(admin_conn, user_id, meal_wins, _used_at(17))
+    await _seed_personal_food(admin_conn, user_id, unknown, _used_at(19))
+
+    await _seed_meal_snapshot(
+        admin_conn, user_id, diary_wins, "Old meal", _used_at(10)
+    )
+    await _seed_diary_snapshot(
+        admin_conn, user_id, diary_wins, "Older diary", _used_at(9)
+    )
+    await _seed_diary_snapshot(
+        admin_conn, user_id, f"  {diary_wins}  ", "New diary", _used_at(11), "Oaty"
+    )
+    await _seed_diary_snapshot(
+        admin_conn, user_id, meal_wins, "Old diary", _used_at(12)
+    )
+    await _seed_meal_snapshot(
+        admin_conn, user_id, f" {meal_wins} ", "New meal", _used_at(13)
+    )
+
+    page = await _list_library(api)
+    assert (_names(page), page["total"], page["has_more"]) == (
+        ["New diary", "New meal"],
+        2,
+        False,
+    )
+    from_diary, from_meal = page["items"]
+    assert from_diary == {
+        "source_type": "open_food_facts",
+        "custom_food_id": None,
+        "off_code": diary_wins,
+        "food_name": "New diary",
+        "brand": "Oaty",
+        "barcode": None,
+        "calories_kcal_100g": 200.0,
+        "protein_g_100g": 8.0,
+        "carbs_g_100g": 20.0,
+        "fat_g_100g": 4.0,
+        "image_url": None,
+        "last_used_at": from_diary["last_used_at"],
+    }
+    assert datetime.fromisoformat(from_diary["last_used_at"]) == _used_at(18)
+    assert (from_meal["calories_kcal_100g"], from_meal["image_url"]) == (300, None)
+
+    assert _names(await _list_library(api, search="oaty")) == ["New diary"]
+    assert (await _list_library(api, search="Old"))["total"] == 0
+
+
+async def test_library_is_empty_and_isolated_between_users(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    admin_conn = api.admin_conn
+    user_a, user_b = api.users
+    shared = f"lib-shared-{uuid4().hex[:10]}"
+    private = "snap-private"
+    empty = {"items": [], "total": 0, "limit": 50, "offset": 0, "has_more": False}
+
+    assert await _list_library(api) == empty
+
+    try:
+        await _seed_library_row(admin_conn, shared, "Shared oats")
+        await _seed_personal_food(admin_conn, user_a, shared, _used_at(10))
+        await _seed_personal_food(admin_conn, user_a, private, _used_at(11))
+        await _seed_diary_snapshot(
+            admin_conn, user_a, private, "Private snack", _used_at(11)
+        )
+        await _seed_library_custom_food(admin_conn, user_a, "Private soup", _used_at(9))
+
+        # Neither the shared library nor another user's rows fill B's list.
+        assert await _list_library(api, 1) == empty
+
+        # B's own code without a library row never borrows A's snapshot.
+        await _seed_personal_food(admin_conn, user_b, private, _used_at(12))
+        assert await _list_library(api, 1) == empty
+
+        await _seed_personal_food(admin_conn, user_b, shared, _used_at(12))
+        assert _names(await _list_library(api, 1)) == ["Shared oats"]
+        assert _names(await _list_library(api)) == [
+            "Private snack",
+            "Shared oats",
+            "Private soup",
+        ]
+    finally:
+        await _delete_library_rows(admin_conn, [shared])
+
+
+async def test_library_removal_keeps_library_history_and_others_until_logged_again(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    api = templates_api
+    admin_conn = api.admin_conn
+    headers_a, headers_b = api.headers
+    # Not digit-only, so logging it never schedules an Open Food Facts download.
+    code = f"lib-remove-{uuid4().hex[:10]}"
+    path = f"{_LIBRARY_PATH}/{code}"
+    diary_body = _off_diary_body()
+    diary_body["item"]["off_code"] = code
+
+    async def kept_rows() -> list[list[tuple[Any, ...]]]:
+        rows = []
+        for table in ("food_library", "nutrition_diary_entries", "saved_meal_items"):
+            cur = await admin_conn.execute(
+                f"SELECT * FROM app.{table} WHERE off_code = %s ORDER BY 1", (code,)
+            )
+            rows.append(await cur.fetchall())
+        return rows
+
+    try:
+        await _seed_library_row(admin_conn, code, "Removable oats")
+        for headers in api.headers:
+            logged = await api.client.post(
+                "/v1/nutrition/diary/entries", headers=headers, json=diary_body
+            )
+            assert logged.status_code == 201, logged.text
+        meal = await api.client.post(
+            "/v1/nutrition/saved-meals",
+            headers=headers_a,
+            json={"name": "Keeps the food", "items": [diary_body["item"]]},
+        )
+        assert meal.status_code == 201, meal.text
+        before = await kept_rows()
+        assert [len(rows) for rows in before] == [1, 2, 1]
+        list_b = await _list_library(api, 1)
+        assert _names(list_b) == ["Removable oats"]
+
+        removed = await api.client.delete(path, headers=headers_a)
+        assert removed.status_code == 204, removed.text
+        assert (await _list_library(api))["total"] == 0
+        assert await kept_rows() == before
+        assert await _list_library(api, 1) == list_b
+
+        # Now only the other user lists the code: a 404 that leaves their list alone.
+        again = await api.client.delete(path, headers=headers_a)
+        assert again.status_code == 404
+        assert await _list_library(api, 1) == list_b
+
+        relogged = await api.client.post(
+            "/v1/nutrition/diary/entries", headers=headers_a, json=diary_body
+        )
+        assert relogged.status_code == 201, relogged.text
+        assert _names(await _list_library(api)) == ["Removable oats"]
+        assert (await api.client.delete(path, headers=headers_b)).status_code == 204
+        assert _names(await _list_library(api)) == ["Removable oats"]
+    finally:
+        await _delete_library_rows(admin_conn, [code])

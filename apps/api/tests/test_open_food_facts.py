@@ -131,6 +131,64 @@ def test_normalize_complete_product():
     assert food.brand == "Acme"
     assert food.carbs_g_per_100g == Decimal("10.01")  # ROUND_HALF_UP
     assert food.fat_g_per_100g == Decimal("2.00")
+    assert food.image_url is None
+
+
+_VALID_IMAGE_URL = (
+    "https://images.openfoodfacts.org/images/products/301/762/042/2003/front_en.633.200.jpg"
+)
+_EXACT_500_IMAGE_URL = "https://images.openfoodfacts.org/" + "a" * (
+    500 - len("https://images.openfoodfacts.org/")
+)
+
+
+@pytest.mark.parametrize("url", [_VALID_IMAGE_URL, _EXACT_500_IMAGE_URL])
+def test_normalize_accepts_valid_image_url(url: str):
+    assert len(_EXACT_500_IMAGE_URL) == 500
+    food = normalize_off_product(product(image_front_small_url=url))
+    assert isinstance(food, NormalizedOffFood)
+    assert food.image_url == url
+
+
+@pytest.mark.parametrize(
+    "bad_url",
+    [
+        None,
+        "",
+        123,
+        True,
+        [_VALID_IMAGE_URL],
+        _EXACT_500_IMAGE_URL + "a",  # 501 chars
+        "http://images.openfoodfacts.org/a.jpg",
+        "HTTPS://images.openfoodfacts.org/a.jpg",
+        "https://world.openfoodfacts.org/a.jpg",
+        "https://static.images.openfoodfacts.org/a.jpg",
+        "https://images.openfoodfacts.org.evil.com/a.jpg",
+        "https://IMAGES.OPENFOODFACTS.ORG/a.jpg",
+        "https://images.openfoodfacts.org:443/a.jpg",
+        "https://images.openfoodfacts.org:8443/a.jpg",
+        "https://user@images.openfoodfacts.org/a.jpg",
+        "https://user:pass@images.openfoodfacts.org/a.jpg",
+        "https://images.openfoodfacts.org/a.jpg?foo=1",
+        "https://images.openfoodfacts.org/a.jpg?",
+        "https://images.openfoodfacts.org/a.jpg#frag",
+        "https://images.openfoodfacts.org/a.jpg#",
+        "https://images.openfoodfacts.org/",
+        "https://images.openfoodfacts.org",
+        " https://images.openfoodfacts.org/a.jpg",
+        "https://images.openfoodfacts.org/a.jpg ",
+        "https://images.openfoodfacts.org/a b.jpg",
+        "https://images.openfoodfacts.org/a\n.jpg",
+        "https://images.openfoodfacts.org/a\x00.jpg",
+        "https://images.openfoodfacts.org/a\\b.jpg",
+    ],
+)
+def test_normalize_drops_invalid_image_url_but_keeps_food(bad_url: Any):
+    food = normalize_off_product(product(image_front_small_url=bad_url))
+    assert isinstance(food, NormalizedOffFood)
+    assert food.name == "Oats"
+    assert food.kcal_per_100g == Decimal("100.00")
+    assert food.image_url is None
 
 
 def test_normalize_non_gtin_code_has_no_barcode():
@@ -219,7 +277,10 @@ async def test_barcode_request_shape_and_cache():
     req = calls[0]
     assert req.url.host == "world.openfoodfacts.org" and req.url.scheme == "https"
     assert req.url.path == "/api/v2/product/12345678"
-    assert req.url.params["fields"] == "code,product_name,brands,nutriments"
+    assert (
+        req.url.params["fields"]
+        == "code,product_name,brands,nutriments,image_front_small_url"
+    )
     assert req.headers["user-agent"] == UA
     await client.lookup_barcode("12345678")
     assert len(calls) == 1
@@ -383,7 +444,10 @@ async def test_search_request_filter_dedupe_limit_and_cache():
     q = calls[0].url.params
     assert calls[0].url.path == "/cgi/search.pl"
     assert q["search_terms"] == "oat milk" and q["page_size"] == "20"
-    assert q["json"] == "1" and q["fields"] == "code,product_name,brands,nutriments"
+    assert (
+        q["json"] == "1"
+        and q["fields"] == "code,product_name,brands,nutriments,image_front_small_url"
+    )
     assert (await client.search("oat milk", 2)) == foods
     assert len(calls) == 1
     await client.search("oat milk", 3)

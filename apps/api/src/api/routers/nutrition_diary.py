@@ -2,7 +2,7 @@
 
 "Today" always resolves in the user's validated `app.profiles.timezone` ("UTC" fallback),
 never in server-local time. Diary writes persist immutable per 100g snapshots inline
-(ADR-0004) and never call Open Food Facts.
+(ADR-0004) and refresh `app.food_library` post-commit via BackgroundTasks (ADR-0005).
 """
 
 from collections import defaultdict
@@ -12,7 +12,15 @@ from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from psycopg import AsyncConnection
 
 from api.auth.dependencies import get_current_user
@@ -36,6 +44,7 @@ from api.schemas.nutrition import (
     compute_entry_totals,
     sum_nutrition_totals,
 )
+from api.services.food_catalog import record_used_off_foods, schedule_library_refresh
 from api.services.timezones import resolve_valid_timezone
 
 router = APIRouter(
@@ -398,6 +407,8 @@ async def get_nutrition_diary_day(
 )
 async def create_nutrition_diary_entry(
     payload: CreateNutritionDiaryEntryRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> NutritionDiaryEntryResponse:
@@ -418,6 +429,7 @@ async def create_nutrition_diary_entry(
             food_row = await cur.fetchone()
             if food_row is None:
                 raise _missing_custom_food_error()
+            off_codes: tuple[str, ...] = ()
             source: tuple[Any, ...] = (
                 "custom",
                 item.custom_food_id,
@@ -426,6 +438,7 @@ async def create_nutrition_diary_entry(
             )
         else:
             snapshot = item.snapshot
+            off_codes = (item.off_code,)
             source = (
                 "open_food_facts",
                 None,
@@ -453,6 +466,9 @@ async def create_nutrition_diary_entry(
 
     if row is None:
         raise RuntimeError("Diary entry insert did not return a row.")
+
+    barcodes_to_refresh = await record_used_off_foods(db, user.user_id, off_codes)
+    schedule_library_refresh(background_tasks, request, user, barcodes_to_refresh)
     return _row_to_entry(row)
 
 
