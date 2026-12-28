@@ -409,6 +409,7 @@ describe('Workout template editor and detail', () => {
     await press('template-save-button');
     await waitFor(() => expect(writes).toHaveLength(1));
 
+    await press('block-1-toggle');
     await press('block-1-add-set');
     await press('template-save-button');
     expect(screen.getByTestId('template-blocks-error')).toHaveTextContent(
@@ -421,6 +422,7 @@ describe('Workout template editor and detail', () => {
     unitSystem = 'imperial';
     writeResponses = [conflict];
     await renderEdit();
+    await press('block-1-toggle');
     expect(value('block-1-set-0-distance')).toBe('3.18');
 
     await press('template-save-button');

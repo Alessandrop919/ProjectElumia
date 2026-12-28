@@ -563,6 +563,9 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       expect(screen.getByTestId('workout-editor')).toBeTruthy();
     });
 
+    // Only the first exercise starts expanded (US-0039 AC-3)
+    await fireEvent.press(screen.getByTestId('block-2-toggle'));
+
     // Block 0 had rpe != null so [+RPE] was auto-enabled; Block 2 had no RPE so hidden
     expect(screen.getByTestId('block-0-set-0-rpe').props.value).toBe('8.5');
     expect(screen.queryByTestId('block-2-set-0-rpe')).toBeNull();
@@ -776,6 +779,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     );
 
     await fireEvent.press(screen.getByTestId('block-0-add-set'));
+    await fireEvent.press(screen.getByTestId('block-1-toggle'));
     await fireEvent.press(screen.getByTestId('block-1-add-set'));
     await fireEvent.press(screen.getByTestId('workout-save-button'));
 

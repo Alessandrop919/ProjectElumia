@@ -58,13 +58,17 @@ function Harness({
   unitSystem = 'metric',
   disabled,
   warnMissingWeight,
+  collapsible,
 }: {
   initial: EditableExerciseBlock[];
+  /** Keeps which exercises are open, as the editor will. */
+  collapsible?: boolean;
   unitSystem?: UnitSystem;
   disabled?: boolean;
   warnMissingWeight?: boolean;
 }) {
   const [blocks, setBlocks] = useState(initial);
+  const [closed, setClosed] = useState<string[]>([]);
   const [setErrors, setSetErrors] = useState<Record<string, string>>({});
   const update = (id: string, change: (item: EditableExerciseBlock) => EditableExerciseBlock) =>
     setBlocks((prev) => prev.map((item) => (item.localId === id ? change(item) : item)));
@@ -81,6 +85,17 @@ function Harness({
           disabled={disabled}
           setErrors={setErrors}
           warnMissingWeight={warnMissingWeight}
+          expanded={!closed.includes(item.localId)}
+          onToggle={
+            collapsible
+              ? () =>
+                  setClosed((prev) =>
+                    prev.includes(item.localId)
+                      ? prev.filter((id) => id !== item.localId)
+                      : [...prev, item.localId],
+                  )
+              : undefined
+          }
           onMove={(direction) =>
             setBlocks((prev) => {
               const next = [...prev];
@@ -350,6 +365,100 @@ describe('WorkoutExerciseBlock', () => {
 
     expect(screen.getByTestId('block-0-set-0-error')).toHaveTextContent(message);
     expect(payload).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe('WorkoutExerciseBlock collapse', () => {
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  const toggle = (name: string, expanded: boolean) =>
+    screen.queryByRole('button', { name: new RegExp(`^${name}`), expanded });
+
+  it('stays expanded, with no control, without the new props', async () => {
+    await render(<Harness initial={[bench()]} />);
+
+    expect(screen.queryByTestId('block-0-toggle')).toBeNull();
+    expect(screen.queryByTestId('block-0-summary')).toBeNull();
+    expect(screen.getByTestId('block-0-set-0-reps')).toBeTruthy();
+  });
+
+  it('tells the exercise name and whether it is expanded, and keeps typed values', async () => {
+    await render(<Harness initial={[bench()]} collapsible />);
+    expect(toggle('Bench press', true)).toBeTruthy();
+    expect(screen.queryByTestId('block-0-summary')).toBeNull();
+    await type('block-0-set-0-reps', '5');
+
+    await press('block-0-toggle');
+
+    expect(toggle('Bench press', false)).toBeTruthy();
+    expect(screen.getByTestId('block-0-exercise-name')).toHaveTextContent('Bench press');
+    expect(screen.getByText('Strength · 1 set')).toBeTruthy();
+    expect(screen.getByTestId('block-0-summary')).toHaveTextContent('1 × 5 · 60 kg');
+    for (const id of ['set-0-reps', 'set-0-remove', 'add-set', 'rpe-toggle']) {
+      expect(screen.queryByTestId(`block-0-${id}`)).toBeNull();
+    }
+    expect(screen.queryByText('Set', { includeHiddenElements: true })).toBeNull();
+
+    await press('block-0-toggle');
+
+    expect(toggle('Bench press', true)).toBeTruthy();
+    expect(screen.getByTestId('block-0-set-0-reps')).toHaveProp('value', '5');
+    expect(screen.getByTestId('block-0-set-0-weight')).toHaveProp('value', '60');
+  });
+
+  it('opens each exercise on its own and keeps the arrows and remove available', async () => {
+    await render(<Harness initial={[bench(), run()]} collapsible />);
+    await press('block-0-toggle');
+    expect(toggle('Bench press', false)).toBeTruthy();
+    expect(toggle('Run', true)).toBeTruthy();
+
+    await press('block-0-move-down');
+    expect(names()).toEqual(['Run', 'Bench press']);
+    expect(toggle('Bench press', false)).toBeTruthy();
+    await press('block-1-remove');
+    expect(names()).toEqual(['Run']);
+  });
+
+  it.each(['', '0', '0.0'])('keeps the warning of weight %j in sight, once', async (weight) => {
+    const sets = [row({ weightInput: '60' }), row({ weightInput: weight })];
+    await render(<Harness initial={[bench(sets)]} collapsible warnMissingWeight />);
+    expect(screen.queryByTestId('block-0-weight-warning')).toBeNull();
+
+    await press('block-0-toggle');
+
+    expect(screen.getByTestId('block-0-weight-warning')).toHaveTextContent('Weight not entered');
+    expect(screen.getAllByText('Weight not entered')).toHaveLength(1);
+
+    await press('block-0-toggle');
+
+    expect(screen.queryByTestId('block-0-weight-warning')).toBeNull();
+    expect(screen.getByTestId('block-0-set-1-weight-warning')).toBeTruthy();
+    expect(screen.getAllByText('Weight not entered')).toHaveLength(1);
+  });
+
+  it.each([
+    ['all weights filled', bench([row({ weightInput: '0.1' }), row({ weightInput: '60' })]), true],
+    ['a bodyweight exercise', bench([row()], { equipment: 'bodyweight' }), true],
+    ['a workout without a template', bench([row()]), false],
+  ])('shows no collapsed warning for %s', async (_case, item, warnMissingWeight) => {
+    await render(
+      <Harness initial={[item]} collapsible warnMissingWeight={warnMissingWeight} />,
+    );
+
+    await press('block-0-toggle');
+
+    expect(screen.queryByText('Weight not entered')).toBeNull();
+  });
+
+  it('can still be collapsed while the other controls are locked', async () => {
+    await render(<Harness initial={[bench()]} collapsible disabled />);
+
+    await press('block-0-toggle');
+
+    expect(toggle('Bench press', false)).toBeTruthy();
+    expect(screen.getByTestId('block-0-remove')).toBeDisabled();
   });
 });
 

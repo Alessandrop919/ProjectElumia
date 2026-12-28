@@ -3,7 +3,7 @@
 - **ID:** `TASK-0304`
 - **Tracking Issue:** `#453`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~160 lines`
@@ -45,4 +45,4 @@ Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-ed
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` after one resolved finding (collapsed block now keeps the missing-weight warning).

@@ -287,6 +287,97 @@ describe('WorkoutEditorView', () => {
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
 
+  const expectExpanded = (...states: boolean[]) =>
+    states.forEach((expanded, index) => {
+      const toggle = screen.getByTestId(`block-${index}-toggle`);
+      if (expanded) expect(toggle).toBeExpanded();
+      else expect(toggle).toBeCollapsed();
+      expect(screen.queryByTestId(`block-${index}-set-0-remove`) !== null).toBe(expanded);
+    });
+
+  const addSquat = async () => {
+    await press('workout-add-exercise-button');
+    await waitFor(() => expect(screen.getByTestId('exercise-picker-item-squat')).toBeTruthy());
+    await press('exercise-picker-item-squat');
+  };
+
+  it('expands each added exercise of a new workout', async () => {
+    await render(view());
+    await addSquat();
+    expectExpanded(true);
+    await press('block-0-toggle');
+    await addSquat();
+    expectExpanded(false, true);
+    await addSquat();
+    expectExpanded(false, true, true);
+  });
+
+  it('opens a saved workout with only the first exercise expanded, keeping typed values', async () => {
+    await render(view({ initialSession: session }));
+    expectExpanded(true, false);
+    await press('block-1-toggle');
+    expectExpanded(true, true);
+    await type('block-0-set-0-reps', '12');
+    await press('block-0-toggle');
+    expectExpanded(false, true);
+    await press('block-0-toggle');
+    expect(value('block-0-set-0-reps')).toBe('12');
+  });
+
+  it('expands the exercise with an error on every failed save', async () => {
+    await render(view({ initialSession: session }));
+    await press('block-1-toggle');
+    await type('block-1-set-0-duration', 'x');
+    await press('block-1-toggle');
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await press('workout-save-button');
+      expectExpanded(true, true);
+      expect(screen.getByTestId('block-1-set-0-error')).toBeTruthy();
+      await press('block-1-toggle');
+      expectExpanded(true, false);
+    }
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('keeps each exercise open or closed when the order changes', async () => {
+    await render(view({ initialSession: session }));
+    await press('block-1-move-up');
+    expectExpanded(false, true);
+    await press('block-0-move-down');
+    expectExpanded(true, false);
+  });
+
+  it('lights and announces the moved exercise, and no other on a removal', async () => {
+    await render(view({ initialSession: session }));
+
+    await press('block-1-move-up');
+    expect(screen.getByTestId('reorder-announcement')).toHaveTextContent(
+      'Run moved to position 1 of 2',
+    );
+    const items = screen.getAllByTestId(/^reorder-item-/);
+    expect(items.map((item) => item.props.layout !== undefined)).toEqual([true, true]);
+    expect(
+      items.map(
+        (item) => ReactNative.StyleSheet.flatten(item.props.style).backgroundColor !== undefined,
+      ),
+    ).toEqual([true, false]);
+
+    // The exercise that stays changes its index, but it was not moved.
+    await press('block-0-remove');
+    await press('workout-remove-exercise-confirm');
+    const [left] = screen.getAllByTestId(/^reorder-item-/);
+    expect(left.props.layout).toBeUndefined();
+    expect(ReactNative.StyleSheet.flatten(left.props.style).backgroundColor).toBeUndefined();
+  });
+
+  it('keeps the others as they are when an exercise is removed', async () => {
+    await render(view({ initialSession: session }));
+    await press('block-0-remove');
+    await press('workout-remove-exercise-confirm');
+    expectExpanded(false);
+  });
+
   it('copies the last set into a new one and reports unsaved changes', async () => {
     await render(view({ initialSession: strengthSession() }));
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);

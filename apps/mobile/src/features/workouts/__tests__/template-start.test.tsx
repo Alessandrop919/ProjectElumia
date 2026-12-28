@@ -263,6 +263,7 @@ describe('Start a template as a live workout', () => {
 
   /** Completes every set of the five-set template, filling the repetitions it leaves open. */
   async function completeAll() {
+    await press('block-1-toggle');
     await type('block-0-set-0-reps', '8');
     await type('block-0-set-1-reps', '5');
     await type('block-0-set-2-reps', '5');
@@ -292,6 +293,7 @@ describe('Start a template as a live workout', () => {
     expect(reps.props.accessibilityLabel).toBe('Bench Press set 1 reps, target 8-12');
     expect(screen.getByTestId('block-0-set-1-reps').props.placeholder).toBe('5');
     expect(value('block-0-set-0-weight')).toBe('100');
+    await press('block-2-toggle');
     expect(value('block-2-set-0-duration')).toBe('25:00');
 
     // Nothing is lost by leaving, so there is nothing to confirm.
@@ -365,6 +367,7 @@ describe('Start a template as a live workout', () => {
 
   it('keeps a set open while its repetitions or duration are empty', async () => {
     await startTemplate();
+    await press('block-2-toggle');
     await type('block-2-set-0-duration', '');
 
     await press('block-0-set-0-check');
@@ -382,6 +385,7 @@ describe('Start a template as a live workout', () => {
     await startTemplate();
     // 100 kg is shown as 220.5 lb, which would convert back to 100.02 kg.
     expect(value('block-0-set-0-weight')).toBe('220.5');
+    await press('block-2-toggle');
     expect(value('block-2-set-0-distance')).toBe('3.18');
 
     await completeAll();
@@ -441,6 +445,8 @@ describe('Start a template as a live workout', () => {
     );
     // A zero suggestion counts as missing; bodyweight and cardio never warn.
     expect(screen.getByTestId('block-0-set-2-weight-warning')).toBeTruthy();
+    await press('block-1-toggle');
+    await press('block-2-toggle');
     expect(screen.queryByTestId('block-1-set-0-weight-warning')).toBeNull();
     expect(screen.queryByTestId('block-2-set-0-weight-warning')).toBeNull();
 

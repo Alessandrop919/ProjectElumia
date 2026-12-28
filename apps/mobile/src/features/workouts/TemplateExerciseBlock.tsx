@@ -1,6 +1,7 @@
 // First Light exercise block of the template editor: US-0033 AC-7, AC-12.
 import { useState } from 'react';
 import {
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -11,14 +12,16 @@ import {
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { Button } from '@/ui/primitives/Button';
+import { Icon } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
-import { DISABLED_OPACITY, focusRing, NO_OUTLINE } from '@/ui/primitives/states';
+import { DISABLED_OPACITY, focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { MAX_CAPPED_FONT_SCALE, TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
 import type { EditableExerciseBlock, SetInputField } from './template-form';
-import { getDistanceUnitLabel, type UnitSystem } from './units';
+import { getDistanceUnitLabel, parseDecimalInput, type UnitSystem } from './units';
+import { summarizeBlock } from './workout-form';
 
 export interface TemplateExerciseBlockProps {
   block: EditableExerciseBlock;
@@ -32,6 +35,10 @@ export interface TemplateExerciseBlockProps {
   setErrors?: Readonly<Record<string, string>>;
   /** Error of the whole exercise. */
   error?: string | null;
+  /** `false` leaves only the header, with a summary of the targets, and the exercise error. */
+  expanded?: boolean;
+  /** Makes the header the control that collapses and expands the exercise. */
+  onToggle?: () => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
   onAddSet: () => void;
@@ -89,6 +96,30 @@ function cardioColumns(unitSystem: UnitSystem): readonly Column[] {
   ];
 }
 
+/** `4 × 8`, `4 × 8-12`, or `25:00 · 5 km`; empty when no set has a target. */
+function summarizeTargets(
+  { modality, sets }: EditableExerciseBlock,
+  unitSystem: UnitSystem,
+): string {
+  if (modality === 'cardio') {
+    return summarizeBlock(
+      { modality, sets: sets.map((set) => ({ ...set, repsInput: '', weightInput: '', rpeInput: '' })) },
+      unitSystem,
+    );
+  }
+  // One range over both ends of every target. Empty, unreadable, and zero values are left out.
+  const reps = sets
+    .flatMap((set) => [set.repsMinInput, set.repsMaxInput])
+    .map((input) => parseDecimalInput(input) ?? 0)
+    .filter((value) => value > 0);
+  if (reps.length === 0) {
+    return '';
+  }
+  const min = Math.min(...reps);
+  const max = Math.max(...reps);
+  return `${sets.length} × ${min === max ? min : `${min}-${max}`}`;
+}
+
 export function TemplateExerciseBlock({
   block,
   index,
@@ -97,6 +128,8 @@ export function TemplateExerciseBlock({
   disabled = false,
   setErrors = {},
   error,
+  expanded = true,
+  onToggle,
   onMove,
   onRemove,
   onAddSet,
@@ -105,38 +138,72 @@ export function TemplateExerciseBlock({
 }: TemplateExerciseBlockProps) {
   const { palette, derived, spectrum } = useTheme().firstLight;
   const { fontScale } = useWindowDimensions();
+  const { focusVisible, focusProps } = useFocusVisible();
+  const summary = expanded ? '' : summarizeTargets(block, unitSystem);
   // Large text does not fit in columns: each input takes its own line, under its own name.
   const stacked = fontScale > MAX_CAPPED_FONT_SCALE;
   const columns = block.modality === 'strength' ? STRENGTH_COLUMNS : cardioColumns(unitSystem);
   const setNumberWidth = { width: SPACING.xxxl * fontScale };
   const headerStyle = [TYPE_ROLES.micro, { color: palette.inkSecondary }];
   const errorStyle = [TYPE_ROLES.caption, { color: spectrum.dangerText }];
+  const identityStyle = [styles.identity, { flexBasis: 180 * fontScale }];
+  const identity = (
+    <>
+      <ExerciseArtwork
+        testID={`block-${index}-thumb`}
+        slug={block.exerciseSlug}
+        muscleGroup={block.muscleGroup}
+        equipment={block.equipment}
+      />
+      <View style={styles.title}>
+        <Text
+          accessibilityRole="header"
+          testID={`block-${index}-exercise-name`}
+          style={[TYPE_ROLES.heading, { color: palette.ink }]}
+        >
+          {block.exerciseName}
+        </Text>
+        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+          {`${block.modality === 'strength' ? 'Strength' : 'Cardio'} · ${block.sets.length} ${
+            block.sets.length === 1 ? 'set' : 'sets'
+          }`}
+        </Text>
+        {summary ? (
+          <Text
+            testID={`block-${index}-summary`}
+            style={[TYPE_ROLES.caption, { color: palette.ink }]}
+          >
+            {summary}
+          </Text>
+        ) : null}
+      </View>
+    </>
+  );
 
   return (
     <View testID={`workout-block-${index}`} style={[styles.block, { borderColor: derived.line }]}>
       <View style={styles.header}>
-        <View style={[styles.identity, { flexBasis: 180 * fontScale }]}>
-          <ExerciseArtwork
-            testID={`block-${index}-thumb`}
-            slug={block.exerciseSlug}
-            muscleGroup={block.muscleGroup}
-            equipment={block.equipment}
-          />
-          <View style={styles.title}>
-            <Text
-              accessibilityRole="header"
-              testID={`block-${index}-exercise-name`}
-              style={[TYPE_ROLES.heading, { color: palette.ink }]}
-            >
-              {block.exerciseName}
-            </Text>
-            <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
-              {`${block.modality === 'strength' ? 'Strength' : 'Cardio'} · ${block.sets.length} ${
-                block.sets.length === 1 ? 'set' : 'sets'
-              }`}
-            </Text>
-          </View>
-        </View>
+        {onToggle ? (
+          // Collapsing changes no value, so it stays available while the rest is locked.
+          <Pressable
+            testID={`block-${index}-toggle`}
+            accessibilityRole="button"
+            aria-expanded={expanded}
+            onPress={onToggle}
+            {...focusProps}
+            style={({ pressed }) => [
+              identityStyle,
+              styles.toggleHeader,
+              pressed && { backgroundColor: derived.pressed },
+              focusVisible && focusRing(palette.ink),
+            ]}
+          >
+            {identity}
+            <Icon name={expanded ? 'down' : 'next'} size={20} color={palette.ink} />
+          </Pressable>
+        ) : (
+          <View style={identityStyle}>{identity}</View>
+        )}
 
         <View style={styles.actions}>
           {/* There is no "up" icon: the round button is turned half a circle. */}
@@ -166,7 +233,7 @@ export function TemplateExerciseBlock({
         </View>
       </View>
 
-      {stacked ? null : (
+      {!expanded || stacked ? null : (
         // Each input says its own name, so the column titles are for the eye only.
         <View style={styles.row} aria-hidden>
           <Text style={[headerStyle, styles.centered, setNumberWidth]}>Set</Text>
@@ -181,7 +248,7 @@ export function TemplateExerciseBlock({
         </View>
       )}
 
-      {block.sets.map((set, setIndex) => {
+      {(expanded ? block.sets : []).map((set, setIndex) => {
         const setError = setErrors[set.localId];
         const prefix = `block-${index}-set-${setIndex}`;
         const errorId = `${set.localId}-error`;
@@ -243,23 +310,26 @@ export function TemplateExerciseBlock({
         );
       })}
 
+      {/* Outside the collapsible part: the exercise error stays in sight. */}
       {error ? (
         <Text accessibilityRole="alert" testID={`block-${index}-error`} style={errorStyle}>
           {error}
         </Text>
       ) : null}
 
-      <View style={styles.addSet}>
-        <Button
-          testID={`block-${index}-add-set`}
-          label="+ Add set"
-          accessibilityLabel={`Add set to ${block.exerciseName}`}
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          onPress={onAddSet}
-        />
-      </View>
+      {expanded ? (
+        <View style={styles.addSet}>
+          <Button
+            testID={`block-${index}-add-set`}
+            label="+ Add set"
+            accessibilityLabel={`Add set to ${block.exerciseName}`}
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            onPress={onAddSet}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -331,6 +401,11 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  toggleHeader: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: RADIUS.control,
+    ...NO_OUTLINE,
   },
   actions: {
     flexDirection: 'row',

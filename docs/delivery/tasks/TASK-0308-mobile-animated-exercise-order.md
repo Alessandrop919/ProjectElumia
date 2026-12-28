@@ -3,7 +3,7 @@
 - **ID:** `TASK-0308`
 - **Tracking Issue:** `#457`
 - **Parent User Story:** `US-0039` (`#443`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0301`, `TASK-0305`, `TASK-0306`, `TASK-0307`
 - **Size estimate:** `4 files / ~150 lines`
@@ -45,4 +45,6 @@ Story: [US-0039](../../requirements/user-stories/US-0039-collapsible-exercise-ed
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` after resolved findings (move tests in two editors; repeat moves made a card jump on web; rest timer spacing).
+- Browser check (web): slide, highlight, keyboard focus and rest timer pass. Reduced motion, Android and iOS were not checked.
+- Beyond the File Scope: tests in `LiveWorkoutView.test.tsx` and `TemplateEditorView.test.tsx`.

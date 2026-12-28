@@ -451,3 +451,159 @@ describe('LiveWorkoutView', () => {
     }
   });
 });
+
+/** Two exercises of one set each, with reps typed. */
+function twoExercises(): LiveWorkout {
+  const value = workout({ setCount: 1 });
+  const [bench] = value.blocks;
+  return {
+    ...value,
+    blocks: [
+      bench,
+      {
+        ...bench,
+        localId: 'row-block',
+        exerciseId: 'row',
+        exerciseName: 'Barbell row',
+        sets: [{ ...bench.sets[0], localId: 'row-set' }],
+      },
+    ],
+  };
+}
+
+const isOpen = (index: number) =>
+  screen.queryByTestId(`block-${index}-set-0-check`) !== null;
+
+describe('LiveWorkoutView collapsible exercises', () => {
+  it('opens only the exercise of the current set, also after a restore', async () => {
+    await show(done(twoExercises()));
+
+    expect([isOpen(0), isOpen(1)]).toEqual([false, true]);
+    expect(screen.getByTestId('block-0-toggle')).toBeCollapsed();
+    expect(screen.getByTestId('block-1-toggle')).toBeExpanded();
+  });
+
+  it('opens the next exercise after the last set and keeps the finished one open', async () => {
+    await show(twoExercises());
+    expect([isOpen(0), isOpen(1)]).toEqual([true, false]);
+
+    await press('block-0-set-0-check');
+
+    expect([isOpen(0), isOpen(1)]).toEqual([true, true]);
+    expect(restTime()).toHaveTextContent('01:30 rest');
+  });
+
+  it('keeps an exercise the user opened when the current set moves', async () => {
+    await show(workout());
+    await press('workout-add-exercise-button');
+    await wait(1_000);
+    await fireEvent.press(screen.getByText('Squat'));
+    expect([isOpen(0), isOpen(1)]).toEqual([true, true]);
+
+    await press('block-1-toggle');
+    await press('block-1-toggle');
+    await press('block-0-set-0-check');
+
+    expect([isOpen(0), isOpen(1)]).toEqual([true, true]);
+  });
+
+  it('leaves the current exercise closed while the current set does not change', async () => {
+    await show(twoExercises());
+    await press('block-0-toggle');
+    await type('workout-title-input', 'Pull day');
+
+    expect(isOpen(0)).toBe(false);
+  });
+
+  it('keeps typed values and completed sets across collapse', async () => {
+    await show();
+    await type('block-0-set-1-reps', '6');
+    await press('block-0-set-0-check');
+    const before = latest;
+
+    await press('block-0-toggle');
+    await press('block-0-toggle');
+
+    expect(latest).toBe(before);
+    expect(screen.getByTestId('block-0-set-1-reps')).toHaveProp('value', '6');
+    expect(screen.getByTestId('block-0-set-0-check')).toBeChecked();
+  });
+
+  it('opens a collapsed exercise with an error after every failed Finish', async () => {
+    await show(twoExercises());
+    await press('block-0-set-0-check');
+    await type('block-0-set-0-reps', '1001');
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await press('block-0-toggle');
+      expect(isOpen(0)).toBe(false);
+      await press('live-workout-finish-button');
+      expect(screen.getByTestId('block-0-set-0-error')).toBeOnTheScreen();
+    }
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('opens a flagged exercise again when another set cannot be completed', async () => {
+    await show(twoExercises());
+    await type('block-0-set-0-reps', '0');
+    await press('block-0-set-0-check');
+    await press('block-0-toggle');
+    await press('block-1-toggle');
+    await type('block-1-set-0-reps', '0');
+    await press('block-1-set-0-check');
+
+    expect(screen.getByTestId('block-0-set-0-error')).toBeOnTheScreen();
+    expect(screen.getByTestId('block-1-set-0-error')).toBeOnTheScreen();
+  });
+
+  it('announces and slides the exercise of the current set when it is moved', async () => {
+    await show(twoExercises());
+    const { currentSetId } = latest;
+
+    await press('block-0-move-down');
+
+    expect(latest.currentSetId).toBe(currentSetId);
+    expect(latest.blocks[1].sets[0].localId).toBe(currentSetId);
+    expect(screen.getByTestId('reorder-announcement')).toHaveTextContent(
+      'Bench press moved to position 2 of 2',
+    );
+    expect(screen.getAllByTestId(/^reorder-item-/).map((item) => Boolean(item.props.layout))).toEqual(
+      [true, true],
+    );
+  });
+
+  it('keeps the rest running and in reach while its exercise is collapsed', async () => {
+    await show();
+    await press('block-0-set-0-check');
+    const { rest } = latest;
+    await wait(30_000);
+
+    await press('block-0-toggle');
+    expect(screen.getAllByTestId('live-workout-rest')).toHaveLength(1);
+    expect(restTime()).toHaveTextContent('01:00 rest');
+    expect(latest.rest).toBe(rest);
+
+    await press('live-workout-rest-extend');
+    expect(restTime()).toHaveTextContent('01:15 rest');
+    await wait(5_000);
+    await press('block-0-toggle');
+    expect(screen.getAllByTestId('live-workout-rest')).toHaveLength(1);
+    expect(restTime()).toHaveTextContent('01:10 rest');
+
+    await press('block-0-toggle');
+    await wait(69_000);
+    expect(restTime()).toHaveTextContent('00:01 rest');
+    await wait(1_000);
+    expect(screen.queryByTestId('live-workout-rest')).toBeNull();
+  });
+
+  it('skips the rest of a collapsed exercise', async () => {
+    await show();
+    await press('block-0-set-0-check');
+    await press('block-0-toggle');
+    await press('live-workout-rest-skip');
+
+    expect(screen.queryByTestId('live-workout-rest')).toBeNull();
+    expect(latest.rest).toBeNull();
+  });
+});
