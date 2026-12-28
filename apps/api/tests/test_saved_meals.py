@@ -74,6 +74,7 @@ class _Entry:
             *self.values,
             self.created_at,
             self.created_at,
+            None,  # image_url
         )
 
 

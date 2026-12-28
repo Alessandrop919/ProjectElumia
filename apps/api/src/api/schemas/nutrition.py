@@ -407,6 +407,7 @@ class NutritionDiaryEntryResponse(BaseModel):
     consumed: NutritionTotalsResponse
     created_at: datetime
     updated_at: datetime
+    image_url: str | None = None
 
 
 class NutritionMealSlotResponse(BaseModel):
