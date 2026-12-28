@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useSegments } from 'expo-router';
 import * as ReactNative from 'react-native';
 
@@ -142,6 +142,42 @@ describe('Dock', () => {
         screen.getByTestId(testID, { includeHiddenElements: true }).props.style,
       ),
     ).toMatchObject({ left, top: 0, width: '20%', height: 2 });
+  });
+
+  // Reanimated on web merges animated styles, so only a new light drops the other layout's offset.
+  it.each([
+    [959, 960, true],
+    [960, 959, true],
+    [958, 959, false],
+    [960, 961, false],
+  ])('from width %i to %i mounts a new light: %s', async (from, to, remounted) => {
+    const light = () =>
+      screen.getByTestId('tab-profile-active-indicator', { includeHiddenElements: true });
+    setWindowWidth(from);
+    await render(dock(3));
+    const before = light();
+
+    await act(() => setWindowWidth(to));
+
+    expect(light() !== before).toBe(remounted);
+  });
+
+  it.each<['bottom' | 'left', object]>([
+    ['bottom', { width: 14, height: 2 }],
+    ['left', { width: 2, height: 14 }],
+  ])('centers a short light in its slot in the %s layout', async (layout, size) => {
+    await render(dock(0, { layout }));
+
+    expect(
+      ReactNative.StyleSheet.flatten(
+        screen.getByTestId('tab-home-active-indicator', { includeHiddenElements: true }).props.style,
+      ),
+    ).toMatchObject({ alignItems: 'center', justifyContent: 'center' });
+    expect(
+      ReactNative.StyleSheet.flatten(
+        screen.getByTestId('precision-dock-light', { includeHiddenElements: true }).props.style,
+      ),
+    ).toEqual(size);
   });
 
   it('moves the light with the selection timing', async () => {

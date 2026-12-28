@@ -28,6 +28,9 @@ export const DOCK_SIZE = {
 const ACTION_SIZE = 50;
 const PRESSED_SCALE = 0.9;
 const LIGHT_THICKNESS = 2;
+// shortcut: on a pill under 338px or a left bar under 418px an end light starts on the curve, still
+// inside the outline; shorten it with the slot if those sizes must use the straight edge only.
+const LIGHT_LENGTH = 14;
 
 export function dockLayout(width: number): DockLayout {
   return width >= BREAKPOINTS.wide ? 'left' : 'bottom';
@@ -179,6 +182,8 @@ export function Dock({
         >
           <View style={[styles.track, !left && styles.row]}>
             <Light
+              // Web merges animated styles: a new light per layout drops the old `left` or `top`.
+              key={layout}
               testID={`${activeTestID}-active-indicator`}
               vertical={left}
               slot={activeSlot}
@@ -203,7 +208,7 @@ interface LightProps {
   slots: number;
 }
 
-/** A short light on the outer edge that moves to the active section. */
+/** A short light on the outer edge, centered in a slot-sized view that moves between sections. */
 function Light({ testID, vertical, slot, slots }: LightProps) {
   const { palette } = useTheme().firstLight;
   // Two docks on one page must not share a gradient id on web.
@@ -232,16 +237,31 @@ function Light({ testID, vertical, slot, slots }: LightProps) {
         moving,
       ]}
     >
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2={vertical ? '0' : '1'} y2={vertical ? '1' : '0'}>
-            <Stop offset={0} stopColor={palette.ink} stopOpacity={0} />
-            <Stop offset={0.5} stopColor={palette.ink} stopOpacity={1} />
-            <Stop offset={1} stopColor={palette.ink} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+      <View
+        testID="precision-dock-light"
+        style={
+          vertical
+            ? { width: LIGHT_THICKNESS, height: LIGHT_LENGTH }
+            : { width: LIGHT_LENGTH, height: LIGHT_THICKNESS }
+        }
+      >
+        <Svg width="100%" height="100%">
+          <Defs>
+            <LinearGradient
+              id={id}
+              x1="0"
+              y1="0"
+              x2={vertical ? '0' : '1'}
+              y2={vertical ? '1' : '0'}
+            >
+              <Stop offset={0} stopColor={palette.ink} stopOpacity={0} />
+              <Stop offset={0.5} stopColor={palette.ink} stopOpacity={1} />
+              <Stop offset={1} stopColor={palette.ink} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill={`url(#${id})`} />
+        </Svg>
+      </View>
     </Animated.View>
   );
 }
@@ -380,6 +400,8 @@ const styles = StyleSheet.create({
   },
   light: {
     position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
     pointerEvents: 'none',
   },
   slot: {
