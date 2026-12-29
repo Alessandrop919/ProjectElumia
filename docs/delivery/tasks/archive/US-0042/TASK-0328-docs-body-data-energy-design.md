@@ -3,7 +3,7 @@
 - **ID:** `TASK-0328`
 - **Tracking Issue:** `#477`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~180 lines`
@@ -13,11 +13,11 @@
 
 Write the technical design of body data, suggested targets, and estimated calories burned, with every formula, range, and limit.
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 
-- **Files to read before starting:** [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md); [US-0043](../../requirements/user-stories/US-0043-session-report.md) AC-5; `supabase/AGENTS.md` checklist; `docs/designs/features/us-0028-weekly-observatory-briefing.md` (format)
+- **Files to read before starting:** [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md); [US-0043](../../../../requirements/user-stories/US-0043-session-report.md) AC-5; `supabase/AGENTS.md` checklist; `docs/designs/features/us-0028-weekly-observatory-briefing.md` (format)
 - **Files to create / modify:** `docs/designs/features/us-0042-body-data.md` (new), `docs/INDEX.md`
 - **Files NOT to touch:** any code; any document not listed
 

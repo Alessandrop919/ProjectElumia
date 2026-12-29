@@ -3,7 +3,7 @@
 - **ID:** `TASK-0329`
 - **Tracking Issue:** `#478`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `supabase`
 - **Dependencies:** `TASK-0328`
 - **Size estimate:** `2 files / ~110 lines`
@@ -13,7 +13,7 @@
 
 Create the body data table, with at most one row per user, exactly as the design states (AC-1 to AC-4).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 
