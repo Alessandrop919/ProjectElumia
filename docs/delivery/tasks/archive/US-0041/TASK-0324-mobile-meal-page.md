@@ -3,7 +3,7 @@
 - **ID:** `TASK-0324`
 - **Tracking Issue:** `#473`
 - **Parent User Story:** `US-0041` (`#445`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0303`, `TASK-0323`
 - **Size estimate:** `3 files / ~290 lines`
@@ -13,7 +13,7 @@
 
 Add the page of one meal at `/nutrition/meal?date=<date>&slot=<slot>` with totals, foods, and actions (AC-2, AC-3, AC-6).
 
-Story: [US-0041](../../requirements/user-stories/US-0041-meal-pages.md).
+Story: [US-0041](../../../../requirements/user-stories/US-0041-meal-pages.md).
 
 ## File Scope
 
