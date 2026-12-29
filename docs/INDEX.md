@@ -68,6 +68,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0020 Nutrition Core & Saved Meals Design | [us-0020-nutrition-core.md](designs/features/us-0020-nutrition-core.md) | Technical design of Nutrition Core, Open Food Facts proxy, inline snapshots, barcode scan, and Saved Meals |
 | US-0024 Exercise Insights Design | [us-0024-exercise-insights.md](designs/features/us-0024-exercise-insights.md) | Technical design of per-exercise insights, record timeline, e1RM, entry points |
 | US-0028 Weekly Observatory Briefing Design | [us-0028-weekly-observatory-briefing.md](designs/features/us-0028-weekly-observatory-briefing.md) | Technical design (Approved) of the weekly Alignment Score: scoring rules, archive reads, API, `Home` hero card, briefing screen |
+| US-0042 Body Data & Energy Rules Design | [us-0042-body-data.md](designs/features/us-0042-body-data.md) | Technical design of private body data, suggested daily targets, and estimated workout calories burned |
 | Design System: First Light | [DESIGN_SYSTEM.md](designs/DESIGN_SYSTEM.md) | Visual identity, ten themes, data spectrum, typography, motion, components |
 | ADR-0001: Auth Boundary, JWKS & psycopg RLS | [ADR-0001-auth-jwks-psycopg-rls.md](architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) | Auth boundary, JWKS verification, RLS role |
 | ADR-0002: Session Storage, Web SPA & OpenAPI Client | [ADR-0002-session-persistence-web-client-contract.md](architecture/adr/ADR-0002-session-persistence-web-client-contract.md) | Web SPA mode, session storage, generated client |
