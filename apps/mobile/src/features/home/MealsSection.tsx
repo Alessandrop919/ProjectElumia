@@ -5,7 +5,7 @@ import type {
   NutritionDiaryEntryResponse,
   NutritionMealSlotResponse,
 } from '@elumia/api-client';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -13,7 +13,8 @@ import { Button } from '@/ui/primitives/Button';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
-import { LINE_WIDTH, SPACING } from '@/ui/tokens';
+import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
+import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const format = (calories: number) => Math.round(Math.max(0, calories)).toLocaleString('en-US');
@@ -35,8 +36,70 @@ export interface MealsSectionProps {
   error: string | null;
   retry: () => void;
   /** `date` is the diary's `today_date`. */
+  onOpenMeal: (meal: MealSlot, date: string) => void;
+  /** `date` is the diary's `today_date`. */
   onLogFood: (meal: MealSlot, date: string) => void;
   onOpenDiary: () => void;
+}
+
+function MealRow({
+  id,
+  label,
+  slot,
+  date,
+  onOpenMeal,
+  onLogFood,
+}: {
+  id: MealSlot;
+  label: string;
+  slot: MealsDay['slots'][number] | undefined;
+  date: string;
+  onOpenMeal: (meal: MealSlot, date: string) => void;
+  onLogFood: (meal: MealSlot, date: string) => void;
+}) {
+  const { palette, derived } = useTheme().firstLight;
+  const { focusVisible, focusProps } = useFocusVisible();
+  const secondary = { color: palette.inkSecondary };
+  const foods = slot?.entries.map(({ food_name }) => food_name).join(', ');
+  const kcal = slot && foods ? format(slot.subtotal.calories_kcal) : null;
+  const accessibilityLabel =
+    kcal !== null
+      ? `Open ${label}, ${foods}, ${kcal} kilocalories`
+      : `Open ${label}, nothing logged`;
+
+  return (
+    <View testID={`home-meal-${id}`} style={[styles.row, { borderTopColor: derived.line }]}>
+      <Pressable
+        testID={`home-meal-${id}-open`}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={() => onOpenMeal(id, date)}
+        {...focusProps}
+        style={({ pressed }) => [
+          styles.meal,
+          pressed && { backgroundColor: derived.pressed },
+          focusVisible && focusRing(palette.ink),
+        ]}
+      >
+        <View style={styles.names}>
+          <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
+          <Text style={[TYPE_ROLES.caption, secondary]}>{foods || 'Nothing logged'}</Text>
+        </View>
+        {kcal !== null ? (
+          <Text style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
+            {kcal}
+            <Text style={[TYPE_ROLES.micro, secondary]}> kcal</Text>
+          </Text>
+        ) : null}
+      </Pressable>
+      <IconButton
+        testID={`home-meals-add-${id}`}
+        icon="plus"
+        label={`Add to ${id}`}
+        onPress={() => onLogFood(id, date)}
+      />
+    </View>
+  );
 }
 
 export function MealsSection({
@@ -44,10 +107,11 @@ export function MealsSection({
   loading,
   error,
   retry,
+  onOpenMeal,
   onLogFood,
   onOpenDiary,
 }: MealsSectionProps) {
-  const { palette, derived } = useTheme().firstLight;
+  const { palette } = useTheme().firstLight;
   const secondary = { color: palette.inkSecondary };
 
   return (
@@ -65,38 +129,17 @@ export function MealsSection({
       <LoadError testID="home-meals-error" message={error} onRetry={retry} />
       {data ? (
         <View>
-          {MEAL_SLOTS.map(({ id, label }) => {
-            const slot = data.slots.find(({ meal_slot }) => meal_slot === id);
-            const foods = slot?.entries.map(({ food_name }) => food_name).join(', ');
-            return (
-              <View
-                key={id}
-                testID={`home-meal-${id}`}
-                style={[styles.row, { borderTopColor: derived.line }]}
-              >
-                <View style={styles.meal}>
-                  <View style={styles.names}>
-                    <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
-                    <Text style={[TYPE_ROLES.caption, secondary]}>
-                      {foods || 'Nothing logged'}
-                    </Text>
-                  </View>
-                  {slot && foods ? (
-                    <Text style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
-                      {format(slot.subtotal.calories_kcal)}
-                      <Text style={[TYPE_ROLES.micro, secondary]}> kcal</Text>
-                    </Text>
-                  ) : null}
-                </View>
-                <IconButton
-                  testID={`home-meals-add-${id}`}
-                  icon="plus"
-                  label={`Add to ${id}`}
-                  onPress={() => onLogFood(id, data.today_date)}
-                />
-              </View>
-            );
-          })}
+          {MEAL_SLOTS.map(({ id, label }) => (
+            <MealRow
+              key={id}
+              id={id}
+              label={label}
+              slot={data.slots.find(({ meal_slot }) => meal_slot === id)}
+              date={data.today_date}
+              onOpenMeal={onOpenMeal}
+              onLogFood={onLogFood}
+            />
+          ))}
         </View>
       ) : loading ? (
         <SkeletonGroup
@@ -151,6 +194,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     columnGap: SPACING.lg,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: RADIUS.control,
+    ...NO_OUTLINE,
   },
   names: {
     flexGrow: 1,

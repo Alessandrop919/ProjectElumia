@@ -118,6 +118,9 @@ export default function HomeScreen() {
             loading={diary.loading}
             error={diary.error}
             retry={diary.retry}
+            onOpenMeal={(meal, date) =>
+              open(`/(app)/nutrition/meal?date=${date}&slot=${meal}&from=home`)
+            }
             onLogFood={(meal, date) => open(`/(app)/nutrition/lookup?date=${date}&slot=${meal}`)}
             onOpenDiary={() => openNutritionDiary(router, navigation.getParent()?.getState())}
           />

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0324`
 - **Tracking Issue:** `#473`
 - **Parent User Story:** `US-0041` (`#445`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0303`, `TASK-0323`
 - **Size estimate:** `3 files / ~290 lines`
@@ -45,4 +45,4 @@ Story: [US-0041](../../requirements/user-stories/US-0041-meal-pages.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1 `BLOCKED` -> Round 2 `PASS`; resolved `onRestored={notifyDiaryChanged}` so Undo notifies `useDiaryChanges` subscribers even after `MealView` unmounts)

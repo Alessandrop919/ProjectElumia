@@ -1,10 +1,5 @@
 import type { NutritionDiaryDayResponse, NutritionDiaryEntryResponse } from '@elumia/api-client';
-import {
-  createNutritionDiaryEntry,
-  deleteNutritionDiaryEntry,
-  getNutritionDiaryDay,
-  updateNutritionDiaryEntry,
-} from '@elumia/api-client';
+import { getNutritionDiaryDay } from '@elumia/api-client';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as ReactNative from 'react-native';
@@ -13,26 +8,17 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DiaryView, type DiaryViewProps } from '@/features/nutrition/DiaryView';
 import { stepIsoDate } from '@/features/nutrition/formatting';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
-import { ICON_PATHS } from '@/ui/primitives/Icon';
-import { ToastProvider } from '@/ui/primitives/Toast';
 
 jest.mock('@elumia/api-client', () => {
   const actual = jest.requireActual('@elumia/api-client');
   return {
     ...actual,
-    createNutritionDiaryEntry: jest.fn(),
-    deleteNutritionDiaryEntry: jest.fn(),
     getNutritionDiaryDay: jest.fn(),
-    updateNutritionDiaryEntry: jest.fn(),
   };
 });
 
 const getMock = getNutritionDiaryDay as jest.Mock;
-const createMock = createNutritionDiaryEntry as jest.Mock;
-const deleteMock = deleteNutritionDiaryEntry as jest.Mock;
-const updateMock = updateNutritionDiaryEntry as jest.Mock;
 const push = jest.fn();
-const setParams = jest.fn();
 
 const TODAY = '2026-12-20';
 const ZERO = { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
@@ -103,9 +89,7 @@ function view(props: DiaryViewProps = {}) {
       }}
     >
       <ThemeProvider>
-        <ToastProvider>
-          <DiaryView {...props} />
-        </ToastProvider>
+        <DiaryView {...props} />
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -127,11 +111,8 @@ describe('DiaryView', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
-    (useRouter as jest.Mock).mockReturnValue({ push, setParams });
+    (useRouter as jest.Mock).mockReturnValue({ push });
     serveDays();
-    deleteMock.mockResolvedValue({ response: { ok: true, status: 204 } });
-    createMock.mockResolvedValue({ data: ENTRY });
-    updateMock.mockResolvedValue({ data: ENTRY });
   });
 
   afterEach(() => {
@@ -148,7 +129,7 @@ describe('DiaryView', () => {
     expect(screen.queryByTestId('diary-slots')).toBeNull();
   });
 
-  it('shows the planet, the calories left, the macros, and the four meals', async () => {
+  it('shows the planet, the calories left, the macros, and one summary row per meal', async () => {
     await renderView();
 
     expect(textOf('diary-date-label')).toBe('Today, 20 Dec');
@@ -163,23 +144,95 @@ describe('DiaryView', () => {
     expect(screen.queryByTestId('diary-configure-targets-button')).toBeNull();
 
     for (const slot of ['breakfast', 'lunch', 'dinner', 'snacks']) {
+      expect(screen.getByTestId(`diary-slot-${slot}-open`)).toBeTruthy();
       expect(screen.getByTestId(`diary-slot-${slot}-add-food`)).toBeTruthy();
-      expect(screen.getByTestId(`diary-slot-${slot}-apply-meal`)).toBeTruthy();
     }
     expect(textOf('diary-slot-breakfast-subtotal')).toBe('118 kcal');
-    expect(textOf('diary-entry-entry-1-source')).toBe('Open Food Facts');
-    expect(textOf('diary-entry-entry-1-quantity')).toBe('200g');
-    expect(textOf('diary-entry-entry-1-macros')).toBe('P 20.4g · C 7.2g · F 0.8g');
-    expect(screen.getByTestId('diary-slot-breakfast-save-meal')).toBeTruthy();
-    expect(screen.queryByTestId('diary-slot-lunch-save-meal')).toBeNull();
-    expect(screen.getByTestId('diary-slot-lunch-empty')).toBeTruthy();
+    expect(textOf('diary-slot-lunch-subtotal')).toBe('0 kcal');
+
+    expect(screen.queryByTestId('diary-entry-entry-1')).toBeNull();
+    expect(screen.queryByText('Greek yogurt')).toBeNull();
+    expect(screen.queryByText('Apply meal')).toBeNull();
+    expect(screen.queryByText('Save as meal')).toBeNull();
   });
 
-  it('draws the food icon on Save as meal without changing its name', async () => {
+  it('shows up to 3 food photos and +N overflow across 0, 1, 3, and 4 foods', async () => {
+    const photoA = 'https://images.openfoodfacts.org/a.jpg';
+    const photoB = 'https://images.openfoodfacts.org/b.jpg';
+    const photoC = 'https://images.openfoodfacts.org/c.jpg';
+    const hidden = { includeHiddenElements: true };
+    const makeItem = (id: string, image_url: string | null): NutritionDiaryEntryResponse => ({
+      ...ENTRY,
+      id,
+      image_url,
+    });
+
+    serveDays({
+      slots: [
+        {
+          meal_slot: 'breakfast',
+          entries: [makeItem('b1', photoA)],
+          subtotal: { calories_kcal: 118, protein_g: 20.4, carbs_g: 7.2, fat_g: 0.8 },
+        },
+        {
+          meal_slot: 'lunch',
+          entries: [],
+          subtotal: ZERO,
+        },
+        {
+          meal_slot: 'dinner',
+          entries: [makeItem('d1', photoA), makeItem('d2', null), makeItem('d3', photoB)],
+          subtotal: { calories_kcal: 354, protein_g: 61.2, carbs_g: 21.6, fat_g: 2.4 },
+        },
+        {
+          meal_slot: 'snacks',
+          entries: [
+            makeItem('s1', photoA),
+            makeItem('s2', photoB),
+            makeItem('s3', photoC),
+            makeItem('s4', null),
+          ],
+          subtotal: { calories_kcal: 472, protein_g: 81.6, carbs_g: 28.8, fat_g: 3.2 },
+        },
+      ],
+    });
     await renderView();
 
-    const save = screen.getByRole('button', { name: 'Save as meal from breakfast' });
-    expect(save.queryAll((node) => node.props.d === ICON_PATHS.food)).not.toHaveLength(0);
+    // 0 foods: no photos, no overflow.
+    expect(screen.queryByTestId('diary-slot-lunch-photos')).toBeNull();
+    expect(screen.queryByTestId('diary-slot-lunch-photo-0', hidden)).toBeNull();
+    expect(screen.queryByTestId('diary-slot-lunch-photos-overflow')).toBeNull();
+
+    // 1 food: 1 photo, no overflow.
+    expect(screen.getByTestId('diary-slot-breakfast-photo-0-image', hidden)).toHaveProp('source', {
+      uri: photoA,
+    });
+    expect(screen.queryByTestId('diary-slot-breakfast-photo-1', hidden)).toBeNull();
+    expect(screen.queryByTestId('diary-slot-breakfast-photos-overflow')).toBeNull();
+
+    // 3 foods: 3 photos (mixing photo and fallback drawing), no overflow badge.
+    expect(screen.getByTestId('diary-slot-dinner-photo-0-image', hidden)).toHaveProp('source', {
+      uri: photoA,
+    });
+    expect(screen.getByTestId('diary-slot-dinner-photo-1-drawing', hidden)).toBeTruthy();
+    expect(screen.getByTestId('diary-slot-dinner-photo-2-image', hidden)).toHaveProp('source', {
+      uri: photoB,
+    });
+    expect(screen.queryByTestId('diary-slot-dinner-photo-3', hidden)).toBeNull();
+    expect(screen.queryByTestId('diary-slot-dinner-photos-overflow')).toBeNull();
+
+    // 4 foods: 3 photos + "+1" overflow indicator.
+    expect(screen.getByTestId('diary-slot-snacks-photo-0-image', hidden)).toHaveProp('source', {
+      uri: photoA,
+    });
+    expect(screen.getByTestId('diary-slot-snacks-photo-1-image', hidden)).toHaveProp('source', {
+      uri: photoB,
+    });
+    expect(screen.getByTestId('diary-slot-snacks-photo-2-image', hidden)).toHaveProp('source', {
+      uri: photoC,
+    });
+    expect(screen.queryByTestId('diary-slot-snacks-photo-3', hidden)).toBeNull();
+    expect(screen.getByTestId('diary-slot-snacks-photos-overflow')).toHaveTextContent('+1');
   });
 
   it('makes a chosen macro the main number, and back', async () => {
@@ -218,30 +271,39 @@ describe('DiaryView', () => {
     expect(push).toHaveBeenCalledWith('/(app)/nutrition/targets');
   });
 
-  it('opens food search, capture, and apply for the slot on screen', async () => {
+  it('opens the meal page from the row and food lookup from + as separate controls', async () => {
     await renderView();
 
-    await press('diary-slot-lunch-add-food');
-    expect(push).toHaveBeenLastCalledWith(`/(app)/nutrition/lookup?date=${TODAY}&slot=lunch`);
-    await press('diary-slot-breakfast-save-meal');
-    expect(push).toHaveBeenLastCalledWith(
-      `/(app)/nutrition/saved-meals/new?from_date=${TODAY}&from_slot=breakfast`,
+    expect(screen.getByTestId('diary-slot-breakfast-open')).not.toContainElement(
+      screen.getByTestId('diary-slot-breakfast-add-food'),
     );
-    await press('diary-slot-dinner-apply-meal');
-    expect(setParams).toHaveBeenCalledWith({
-      view: 'meals',
-      apply_date: TODAY,
-      apply_slot: 'dinner',
-    });
+
+    await press('diary-slot-breakfast-open');
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenLastCalledWith(`/(app)/nutrition/meal?date=${TODAY}&slot=breakfast`);
+
+    await press('diary-slot-lunch-add-food');
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(push).toHaveBeenLastCalledWith(`/(app)/nutrition/lookup?date=${TODAY}&slot=lunch`);
+
+    await press('diary-prev-date-button');
+    await press('diary-slot-dinner-open');
+    expect(push).toHaveBeenCalledTimes(3);
+    expect(push).toHaveBeenLastCalledWith('/(app)/nutrition/meal?date=2026-12-19&slot=dinner');
   });
 
-  it('hands Apply meal to the parent when it asks for it', async () => {
-    const onApplyMeal = jest.fn();
-    await renderView({ onApplyMeal });
+  it('passes meal and lookup routes to onNavigate when provided', async () => {
+    const onNavigate = jest.fn();
+    await renderView({ onNavigate });
 
-    await press('diary-slot-snacks-apply-meal');
-    expect(onApplyMeal).toHaveBeenCalledWith(TODAY, 'snacks');
-    expect(setParams).not.toHaveBeenCalled();
+    await press('diary-slot-snacks-open');
+    expect(onNavigate).toHaveBeenLastCalledWith(`/(app)/nutrition/meal?date=${TODAY}&slot=snacks`);
+
+    await press('diary-slot-snacks-add-food');
+    expect(onNavigate).toHaveBeenLastCalledWith(
+      `/(app)/nutrition/lookup?date=${TODAY}&slot=snacks`,
+    );
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('steps by day, across a year, and jumps to today', async () => {
@@ -340,7 +402,7 @@ describe('DiaryView', () => {
     getMock.mockRejectedValueOnce(new Error('offline'));
     await refocus();
     expect(screen.getByTestId('diary-error')).toBeTruthy();
-    expect(screen.getByTestId('diary-entry-entry-1')).toBeTruthy();
+    expect(screen.getByTestId('diary-slot-breakfast-open')).toBeTruthy();
   });
 
   it('reloads the day when reloadKey changes, and not before', async () => {
@@ -350,32 +412,6 @@ describe('DiaryView', () => {
     await rendered.rerender(view({ reloadKey: 1 }));
     await act(async () => {});
     expect(getMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('reloads after a saved edit', async () => {
-    await renderView();
-    await press('diary-entry-entry-1');
-    await press('edit-entry-save-button');
-
-    expect(updateMock).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('edit-diary-entry-modal')).toBeNull();
-    expect(getMock).toHaveBeenCalledTimes(2);
-  });
-
-  it('reloads after a delete, and Undo reloads the date on screen by then', async () => {
-    await renderView();
-    await press('diary-entry-entry-1');
-    await press('edit-entry-delete-button');
-    expect(screen.queryByTestId('edit-diary-entry-modal')).toBeNull();
-    expect(getMock).toHaveBeenCalledTimes(2);
-
-    await press('diary-prev-date-button');
-    getMock.mockClear();
-    await press('toast-action');
-
-    expect(createMock).toHaveBeenCalledTimes(1);
-    expect(requestedDates()).toEqual(['2026-12-19']);
-    expect(textOf('diary-date-label')).toBe('19 Dec');
   });
 
   it('hands both columns to the render prop', async () => {

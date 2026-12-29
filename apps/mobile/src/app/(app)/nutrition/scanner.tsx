@@ -1,9 +1,11 @@
 // First Light barcode scanner screen: US-0032 AC-6, AC-10, AC-11.
 import type { BarcodeLookupResponse, FoodCandidateResponse } from '@elumia/api-client';
 import { lookupFoodByBarcode } from '@elumia/api-client';
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+
+import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 
 import {
   firstRouteParam,
@@ -57,6 +59,7 @@ function buildNewCustomFoodHref({
 
 export default function BarcodeScannerScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { palette, derived } = useTheme().firstLight;
   const params = useLocalSearchParams<{ date?: string | string[]; slot?: string | string[] }>();
 
@@ -66,6 +69,7 @@ export default function BarcodeScannerScreen() {
   const targetSlot: MealSlot = isMealSlot(rawSlot) ? rawSlot : 'breakfast';
   const lookupUrl = `/(app)/nutrition/lookup?date=${targetDate}&slot=${targetSlot}`;
   const diaryHref = `/(app)/nutrition?view=diary&date=${targetDate}` as Href;
+  const mealHref = `/(app)/nutrition/meal?date=${targetDate}&slot=${targetSlot}` as Href;
 
   const [lastBarcode, setLastBarcode] = useState<string | null>(null);
   const [barcodeLoading, setBarcodeLoading] = useState(false);
@@ -131,19 +135,69 @@ export default function BarcodeScannerScreen() {
     }
   };
 
+  const hasNutritionStackHistory = () => {
+    const stack = navigation.getState?.();
+    if (stack) {
+      return stack.index > 0;
+    }
+    return typeof router.canGoBack === 'function' ? router.canGoBack() : false;
+  };
+
   const goBack = () => {
-    if (typeof router.canGoBack === 'function' ? router.canGoBack() : false) {
+    if (hasNutritionStackHistory()) {
       router.back();
     } else {
       router.replace(lookupUrl as Href);
     }
   };
 
-  const goToDiary = () => {
+  const returnAfterLog = () => {
+    notifyDiaryChanged();
+    if (!hasNutritionStackHistory()) {
+      router.replace(mealHref);
+      return;
+    }
+
+    const stack = navigation.getState?.();
+    if (stack && stack.index > 0) {
+      for (let i = stack.index - 1; i >= 0; i -= 1) {
+        const route = stack.routes[i];
+        if (route?.name === 'meal') {
+          const distance = stack.index - i;
+          if (distance === 1) {
+            router.back();
+          } else if (typeof router.dismiss === 'function') {
+            router.dismiss(distance);
+          } else if (typeof router.dismissTo === 'function') {
+            const routeParams = route.params as { from?: string } | undefined;
+            const originMealHref =
+              routeParams?.from === 'home' ? `${mealHref}&from=home` : mealHref;
+            router.dismissTo(originMealHref as Href);
+          } else {
+            router.back();
+          }
+          return;
+        }
+        if (route?.name === 'index') {
+          const distance = stack.index - i;
+          if (typeof router.dismissTo === 'function') {
+            router.dismissTo(diaryHref);
+          } else if (distance > 1 && typeof router.dismiss === 'function') {
+            router.dismiss(distance);
+          } else {
+            router.back();
+          }
+          return;
+        }
+      }
+      router.replace(mealHref);
+      return;
+    }
+
     if (typeof router.dismissTo === 'function') {
       router.dismissTo(diaryHref);
     } else {
-      router.replace(diaryHref);
+      router.back();
     }
   };
 
@@ -309,7 +363,7 @@ export default function BarcodeScannerScreen() {
         onClose={() => setSelectedFood(null)}
         onLogged={() => {
           setSelectedFood(null);
-          goToDiary();
+          returnAfterLog();
         }}
       />
     </Screen>

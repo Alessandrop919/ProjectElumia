@@ -4,12 +4,13 @@ import type {
   SavedMealSummaryResponse,
 } from '@elumia/api-client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Appearance } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import NutritionScreen from '@/app/(app)/nutrition/index';
+import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
@@ -151,6 +152,9 @@ describe('SavedMealsView & Nutrition index tab wiring', () => {
   let mockFetch: jest.Mock;
   let captured: CapturedRequest[];
   let mockPush: jest.Mock;
+  let mockBack: jest.Mock;
+  let mockDismiss: jest.Mock;
+  let mockDismissTo: jest.Mock;
   let mockSetParams: jest.Mock;
 
   beforeEach(async () => {
@@ -166,12 +170,21 @@ describe('SavedMealsView & Nutrition index tab wiring', () => {
     }) as unknown as typeof fetch;
 
     mockPush = jest.fn();
+    mockBack = jest.fn();
+    mockDismiss = jest.fn();
+    mockDismissTo = jest.fn();
     mockSetParams = jest.fn();
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => undefined,
+      getParent: () => undefined,
+    });
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: jest.fn(),
       navigate: jest.fn(),
-      back: jest.fn(),
+      back: mockBack,
+      dismiss: mockDismiss,
+      dismissTo: mockDismissTo,
       setParams: mockSetParams,
     });
     (useLocalSearchParams as jest.Mock).mockReturnValue({});
@@ -572,5 +585,129 @@ describe('SavedMealsView & Nutrition index tab wiring', () => {
       expect(captured).toHaveLength(3);
     });
     expect(screen.queryByTestId('apply-meal-error')).toBeNull();
+  });
+
+  it('returns to the meal page via router.back and reloads subscribers when Apply meal was opened from MealView', async () => {
+    const onMealChanged = jest.fn();
+    function MealSubscriber() {
+      useDiaryChanges(onMealChanged);
+      return null;
+    }
+
+    const applied = makeDiaryDay('2026-12-16');
+    applied.slots[2].entries = ['e1', 'e2'].map((id) => ({
+      id,
+    })) as unknown as NutritionDiaryDayResponse['slots'][number]['entries'];
+
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/diary/entries/')) {
+        return makeJsonResponse(204, undefined);
+      }
+      if (url.includes('/v1/nutrition/diary')) {
+        return makeJsonResponse(200, makeDiaryDay('2026-12-16'));
+      }
+      if (url.endsWith('/apply')) {
+        return makeJsonResponse(201, applied);
+      }
+      return makeJsonResponse(200, [makeSavedMeal({ item_count: 2 })]);
+    });
+
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => ({
+        index: 2,
+        routes: [
+          { name: 'index' },
+          { name: 'meal', params: { date: '2026-12-16', slot: 'dinner', from: 'home' } },
+          {
+            name: 'index',
+            params: { view: 'meals', apply_date: '2026-12-16', apply_slot: 'dinner' },
+          },
+        ],
+      }),
+      getParent: () => undefined,
+    });
+    (useLocalSearchParams as jest.Mock).mockReturnValue({
+      view: 'meals',
+      apply_date: '2026-12-16',
+      apply_slot: 'dinner',
+    });
+
+    await render(
+      <TestProviders>
+        <MealSubscriber />
+        <NutritionScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-apply-meal-1')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByTestId('saved-meal-apply-meal-1'));
+    await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
+
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+    expect(mockSetParams).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(onMealChanged).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText('Undo'));
+    await waitFor(() => {
+      expect(onMealChanged).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('dismisses back to diary without duplicating index if target was cleared after opening from MealView', async () => {
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/diary')) {
+        return makeJsonResponse(200, makeDiaryDay('2026-12-16'));
+      }
+      if (url.endsWith('/apply')) {
+        return makeJsonResponse(201, makeDiaryDay('2026-12-16'));
+      }
+      return makeJsonResponse(200, [makeSavedMeal()]);
+    });
+
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => ({
+        index: 2,
+        routes: [
+          { name: 'index' },
+          { name: 'meal', params: { date: '2026-12-16', slot: 'dinner' } },
+          { name: 'index', params: { view: 'meals' } },
+        ],
+      }),
+      getParent: () => undefined,
+    });
+    (useLocalSearchParams as jest.Mock).mockReturnValue({
+      view: 'meals',
+      date: '2026-12-16',
+    });
+
+    await render(
+      <TestProviders>
+        <NutritionScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('saved-meal-apply-meal-1')).toBeTruthy();
+    });
+
+    await fireEvent.press(screen.getByTestId('saved-meal-apply-meal-1'));
+    await fireEvent.press(screen.getByTestId('apply-meal-confirm-button'));
+
+    await waitFor(() => {
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-16');
+    });
+    expect(mockDismiss).toHaveBeenCalledWith(1);
+    expect(mockDismiss.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDismissTo.mock.invocationCallOrder[0],
+    );
+    expect(mockSetParams).not.toHaveBeenCalled();
   });
 });

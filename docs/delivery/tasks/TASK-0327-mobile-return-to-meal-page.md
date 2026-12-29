@@ -3,7 +3,7 @@
 - **ID:** `TASK-0327`
 - **Tracking Issue:** `#476`
 - **Parent User Story:** `US-0041` (`#445`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0325`, `TASK-0326`
 - **Size estimate:** `5 files / ~120 lines`
@@ -45,4 +45,4 @@ Story: [US-0041](../../requirements/user-stories/US-0041-meal-pages.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 1 `BLOCKED` -> Round 2 `PASS`; resolved duplicate `index` pop on `dismissTo`, `hasNutritionStackHistory()` for `Tabs` direct links, and backward stack scan for multi-hop custom-food flows)

@@ -7,13 +7,14 @@ import type {
   NutritionDiaryEntryResponse,
 } from '@elumia/api-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import * as ReactNative from 'react-native';
 import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import FoodLookupScreen from '@/app/(app)/nutrition/lookup';
+import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
@@ -165,6 +166,7 @@ describe('FoodLookupScreen', () => {
   let mockReplace: jest.Mock;
   let mockBack: jest.Mock;
   let mockCanGoBack: jest.Mock;
+  let mockDismiss: jest.Mock;
   let mockDismissTo: jest.Mock;
 
   beforeEach(async () => {
@@ -184,12 +186,18 @@ describe('FoodLookupScreen', () => {
     mockReplace = jest.fn();
     mockBack = jest.fn();
     mockCanGoBack = jest.fn(() => true);
+    mockDismiss = jest.fn();
     mockDismissTo = jest.fn();
 
     (useSegments as jest.Mock).mockReturnValue(['(app)', 'nutrition', 'lookup']);
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => undefined,
+      getParent: () => undefined,
+    });
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: mockReplace,
+      dismiss: mockDismiss,
       dismissTo: mockDismissTo,
       navigate: jest.fn(),
       back: mockBack,
@@ -535,7 +543,7 @@ describe('FoodLookupScreen', () => {
       return makeJsonResponse(404, {});
     });
 
-    // Exercise router.replace fallback when dismissTo is unavailable
+    // Exercise router.back fallback when dismissTo is unavailable (never duplicates diary via replace)
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: mockReplace,
@@ -625,7 +633,7 @@ describe('FoodLookupScreen', () => {
     expect(screen.getByTestId('log-food-quantity-input-error')).toBeTruthy();
     expect(captured.some((req) => req.url.includes('/v1/nutrition/diary/entries'))).toBe(false);
 
-    // Valid quantity logs OFF entry with snapshot and falls back to router.replace
+    // Valid quantity logs OFF entry with snapshot and falls back to router.back (no duplicate entry)
     await fireEvent.changeText(screen.getByTestId('log-food-quantity-input'), '150');
     await fireEvent.press(screen.getByTestId('log-food-submit-button'));
 
@@ -651,7 +659,8 @@ describe('FoodLookupScreen', () => {
         },
       },
     });
-    expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('debounces search by 350ms and drops stale Custom Foods, OFF, and barcode responses', async () => {
@@ -839,5 +848,256 @@ describe('FoodLookupScreen', () => {
     });
     expect(screen.queryByTestId('lookup-barcode-error')).toBeNull();
     expect(screen.queryByTestId('lookup-barcode-not-found')).toBeNull();
+  });
+
+  it('returns via router.back and notifies subscribers when opened from a meal page', async () => {
+    const onDiaryChange = jest.fn();
+    function Subscriber() {
+      useDiaryChanges(onDiaryChange);
+      return null;
+    }
+
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => ({
+        index: 2,
+        routes: [
+          { name: 'index' },
+          { name: 'meal', params: { date: '2026-12-20', slot: 'lunch', from: 'home' } },
+          { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+        ],
+      }),
+      getParent: () => undefined,
+    });
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/custom-foods')) {
+        return makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'food-1' })]));
+      }
+      if (url.includes('/v1/nutrition/diary/entries')) {
+        return makeJsonResponse(201, makeDiaryEntry());
+      }
+      return makeJsonResponse(404, {});
+    });
+
+    await render(
+      <TestProviders>
+        <Subscriber />
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByTestId('lookup-custom-item-food-1'));
+    await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+
+    await waitFor(() => {
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
+    expect(mockDismissTo).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(onDiaryChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to diary without duplicate stack entry when opened from diary or Home +', async () => {
+    const onDiaryChange = jest.fn();
+    function Subscriber() {
+      useDiaryChanges(onDiaryChange);
+      return null;
+    }
+
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => ({
+        index: 1,
+        routes: [
+          { name: 'index' },
+          { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+        ],
+      }),
+      getParent: () => undefined,
+    });
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/custom-foods')) {
+        return makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'food-1' })]));
+      }
+      if (url.includes('/v1/nutrition/diary/entries')) {
+        return makeJsonResponse(201, makeDiaryEntry());
+      }
+      return makeJsonResponse(404, {});
+    });
+
+    await render(
+      <TestProviders>
+        <Subscriber />
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByTestId('lookup-custom-item-food-1'));
+    await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+
+    await waitFor(() => {
+      expect(mockDismissTo).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+    });
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(onDiaryChange).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['valid date and slot', { date: '2026-12-20', slot: 'dinner' }, '2026-12-20', 'dinner'],
+    ['invalid date falls back to today', { date: '2027-02-29', slot: 'snacks' }, null, 'snacks'],
+    ['invalid slot falls back to breakfast', { date: '2026-12-20', slot: 'brunch' }, '2026-12-20', 'breakfast'],
+  ])(
+    'opens logged meal page via router.replace when there is no history (%s)',
+    async (_label, routeParams, expectedDate, expectedSlot) => {
+      const onDiaryChange = jest.fn();
+      function Subscriber() {
+        useDiaryChanges(onDiaryChange);
+        return null;
+      }
+
+      mockCanGoBack.mockReturnValue(false);
+      (useLocalSearchParams as jest.Mock).mockReturnValue(routeParams);
+      mockFetch.mockImplementation(async (input: string | Request) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url.includes('/v1/nutrition/custom-foods')) {
+          return makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'food-1' })]));
+        }
+        if (url.includes('/v1/nutrition/diary/entries')) {
+          return makeJsonResponse(201, makeDiaryEntry());
+        }
+        return makeJsonResponse(404, {});
+      });
+
+      await render(
+        <TestProviders>
+          <Subscriber />
+          <FoodLookupScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+      });
+      await fireEvent.press(screen.getByTestId('lookup-custom-item-food-1'));
+      await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledTimes(1);
+      });
+      const replaced = String(mockReplace.mock.calls[0][0]);
+      if (expectedDate) {
+        expect(replaced).toBe(`/(app)/nutrition/meal?date=${expectedDate}&slot=${expectedSlot}`);
+      } else {
+        expect(replaced).toMatch(
+          new RegExp(`^/\\(app\\)/nutrition/meal\\?date=\\d{4}-\\d{2}-\\d{2}&slot=${expectedSlot}$`),
+        );
+      }
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      expect(onDiaryChange).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('treats nutrition stack index 0 as no history even when router.canGoBack() is true inside Tabs', async () => {
+    mockCanGoBack.mockReturnValue(true);
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => ({
+        index: 0,
+        routes: [{ name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } }],
+      }),
+      getParent: () => undefined,
+    });
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/custom-foods')) {
+        return makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'food-1' })]));
+      }
+      if (url.includes('/v1/nutrition/diary/entries')) {
+        return makeJsonResponse(201, makeDiaryEntry());
+      }
+      return makeJsonResponse(404, {});
+    });
+
+    await render(
+      <TestProviders>
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByTestId('lookup-back-button'));
+    expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+    expect(mockBack).not.toHaveBeenCalled();
+
+    mockReplace.mockClear();
+    await fireEvent.press(screen.getByTestId('lookup-custom-item-food-1'));
+    await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition/meal?date=2026-12-20&slot=lunch');
+    });
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockDismissTo).not.toHaveBeenCalled();
+  });
+
+  it('pops multi-hop lookup stack back to meal page via dismiss(2) after creating a custom food', async () => {
+    const onDiaryChange = jest.fn();
+    function Subscriber() {
+      useDiaryChanges(onDiaryChange);
+      return null;
+    }
+
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => ({
+        index: 3,
+        routes: [
+          { name: 'index' },
+          { name: 'meal', params: { date: '2026-12-20', slot: 'lunch', from: 'home' } },
+          { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+          { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+        ],
+      }),
+      getParent: () => undefined,
+    });
+    mockFetch.mockImplementation(async (input: string | Request) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url.includes('/v1/nutrition/custom-foods')) {
+        return makeJsonResponse(200, makeCustomFoodList([makeCustomFood({ id: 'food-1' })]));
+      }
+      if (url.includes('/v1/nutrition/diary/entries')) {
+        return makeJsonResponse(201, makeDiaryEntry());
+      }
+      return makeJsonResponse(404, {});
+    });
+
+    await render(
+      <TestProviders>
+        <Subscriber />
+        <FoodLookupScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('lookup-custom-item-food-1')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByTestId('lookup-custom-item-food-1'));
+    await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+
+    await waitFor(() => {
+      expect(mockDismiss).toHaveBeenCalledWith(2);
+    });
+    expect(mockDismissTo).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(onDiaryChange).toHaveBeenCalledTimes(1);
   });
 });
