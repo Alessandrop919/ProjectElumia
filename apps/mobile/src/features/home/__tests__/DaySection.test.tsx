@@ -207,4 +207,28 @@ describe('DaySection', () => {
     expect(screen.queryByTestId('home-nutrition-loading')).toBeNull();
     expect(screen.queryByTestId('home-day-number')).toBeNull();
   });
+
+  it('uses today copy by default and past-day copy when isPastDay is true', async () => {
+    const view = await show({ data: null, loading: true });
+    expect(screen.getByRole('header')).toHaveTextContent('Calories and macros today');
+    expect(screen.getByTestId('home-nutrition-loading')).toHaveProp(
+      'aria-label',
+      "Loading today's nutrition",
+    );
+
+    await view.rerender(tree({ data: null, loading: true, isPastDay: false }));
+    expect(screen.getByRole('header')).toHaveTextContent('Calories and macros today');
+    expect(screen.getByTestId('home-nutrition-loading')).toHaveProp(
+      'aria-label',
+      "Loading today's nutrition",
+    );
+
+    await view.rerender(tree({ data: null, loading: true, isPastDay: true }));
+    expect(screen.getByRole('header')).toHaveTextContent('Calories and macros');
+    expect(screen.getByRole('header')).not.toHaveTextContent(/today/i);
+    expect(screen.getByTestId('home-nutrition-loading')).toHaveProp(
+      'aria-label',
+      'Loading nutrition',
+    );
+  });
 });

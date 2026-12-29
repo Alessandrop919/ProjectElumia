@@ -1,4 +1,4 @@
-// Home week section (US-0030 AC-8, AC-9): the alignment by day, and the training totals.
+// Home week section (US-0030 AC-8, AC-9, US-0044 AC-5): the alignment by day, and the training totals.
 // The data of its two requests comes by props; the section asks for nothing.
 import type {
   BriefingDayResponse,
@@ -9,8 +9,9 @@ import type {
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { getLocalIsoDate, isValidIsoDate, stepIsoDate } from '@/features/nutrition/formatting';
 import { DayPicker } from '@/features/observatory/DayPicker';
-import { changeText, sleepText, weekdayOf } from '@/features/observatory/week-text';
+import { changeText, sleepText, weekdayOf, weekText } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
 import { Button } from '@/ui/primitives/Button';
@@ -19,6 +20,12 @@ import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { GEOLOGICA, TYPE_ROLES } from '@/ui/tokens/typography';
+
+/** Returns the ISO Monday (`YYYY-MM-DD`) of the Monday–Sunday week containing `isoDate`. */
+export function weekStartOf(isoDate: string): string {
+  const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+  return stepIsoDate(isoDate, -((day + 6) % 7));
+}
 
 /** The part of a briefing day that the section reads. */
 export type WeekDay = Pick<BriefingDayResponse, 'date' | 'status' | 'alignment_score'> & {
@@ -33,7 +40,13 @@ export type WeekDay = Pick<BriefingDayResponse, 'date' | 'status' | 'alignment_s
 export type WeekBriefing = Pick<
   WeeklyObservatoryBriefingResponse,
   'alignment_score' | 'delta_vs_previous_week'
-> & { days: WeekDay[] };
+> &
+  Partial<
+    Pick<
+      WeeklyObservatoryBriefingResponse,
+      'week_start_date' | 'week_end_date' | 'is_current_week'
+    >
+  > & { days: WeekDay[] };
 
 export type WeekSummary = Pick<
   WorkoutSummaryResponse,
@@ -62,6 +75,10 @@ export interface WeekSectionProps {
   unitSystem: UnitSystem;
   onOpenBriefing: () => void;
   onOpenSession: (sessionId: string) => void;
+  /** Chosen calendar date (`YYYY-MM-DD`), or `null` / omitted when showing today. */
+  selectedDate?: string | null;
+  /** Today's calendar date (`YYYY-MM-DD`) in `profiles.timezone`; defaults to local today. */
+  today?: string;
 }
 
 /** Score, workouts, calories, and sleep of a day; what is missing is left out. */
@@ -97,18 +114,49 @@ export function WeekSection({
   unitSystem,
   onOpenBriefing,
   onOpenSession,
+  selectedDate,
+  today: todayDate,
 }: WeekSectionProps) {
   const { palette, derived } = useTheme().firstLight;
   const ink = { color: palette.ink };
   const secondary = { color: palette.inkSecondary };
   const { focusVisible: lastFocused, focusProps: lastFocusProps } = useFocusVisible();
-  // `null` follows today.
+  // `null` follows the chosen day (or today when none is chosen).
   const [picked, setPicked] = useState<string | null>(null);
+  const [prevSelectedDate, setPrevSelectedDate] = useState<string | null | undefined>(selectedDate);
+  if (selectedDate !== prevSelectedDate) {
+    setPrevSelectedDate(selectedDate);
+    setPicked(null);
+  }
+
+  const safeToday = todayDate && isValidIsoDate(todayDate) ? todayDate : getLocalIsoDate();
+  const thisYear = Number(safeToday.slice(0, 4));
+  const currentWeekMonday = weekStartOf(safeToday);
+  const selectedWeekMonday =
+    selectedDate && isValidIsoDate(selectedDate) ? weekStartOf(selectedDate) : null;
 
   const week = briefing.data;
-  const today = week?.days.find(({ status }) => status === 'in_progress');
-  // A day picked in a week that is gone falls back to today.
-  const selected = week?.days.find(({ date }) => date === picked) ?? today ?? week?.days.at(-1);
+  const isPastWeek =
+    week?.is_current_week === false ||
+    (selectedWeekMonday !== null && selectedWeekMonday < currentWeekMonday);
+  const weekStart = week?.week_start_date ?? week?.days?.[0]?.date ?? selectedWeekMonday;
+  const weekEnd =
+    week?.week_end_date ??
+    week?.days?.at(-1)?.date ??
+    (weekStart ? stepIsoDate(weekStart, 6) : null);
+  const heading = isPastWeek
+    ? weekStart && weekEnd
+      ? weekText(weekStart, weekEnd, thisYear)
+      : 'Week'
+    : 'This week';
+
+  const todayDay = week?.days?.find(({ status }) => status === 'in_progress');
+  const defaultDay =
+    (selectedDate ? week?.days?.find(({ date }) => date === selectedDate) : undefined) ??
+    todayDay ??
+    week?.days?.at(-1);
+  // A day picked in a week that is gone falls back to the default day.
+  const selected = week?.days?.find(({ date }) => date === picked) ?? defaultDay;
 
   const totals = summary.data;
   const stats = totals
@@ -129,7 +177,7 @@ export function WeekSection({
     <View testID="home-week-section" style={styles.section}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={[TYPE_ROLES.heading, ink]}>
-          This week
+          {heading}
         </Text>
         {week && week.alignment_score !== null && (
           <Text testID="home-week-score" style={[TYPE_ROLES.heading, ink]}>
@@ -158,7 +206,7 @@ export function WeekSection({
               testIDPrefix="home-week-day"
               days={week.days}
               selectedDate={selected?.date}
-              onSelect={(date) => setPicked(date === today?.date ? null : date)}
+              onSelect={(date) => setPicked(date === defaultDay?.date ? null : date)}
             />
             {selected && (
               <Text
@@ -167,14 +215,16 @@ export function WeekSection({
                 style={[TYPE_ROLES.caption, secondary]}
               >
                 <Text style={[styles.selectedLetter, ink]}>
-                  {selected === today ? 'Today' : weekdayOf(selected.date)}
+                  {selected === todayDay ? 'Today' : weekdayOf(selected.date)}
                 </Text>
                 {` ${noteOf(selected)}`}
               </Text>
             )}
             {week.alignment_score === null && (
               <Text testID="home-alignment-empty" style={[TYPE_ROLES.caption, secondary]}>
-                No data for this week yet. Log a workout or a meal to start the score.
+                {isPastWeek
+                  ? 'No data for this week'
+                  : 'No data for this week yet. Log a workout or a meal to start the score.'}
               </Text>
             )}
           </>

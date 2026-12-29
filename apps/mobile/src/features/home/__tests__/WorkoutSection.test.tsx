@@ -1,4 +1,8 @@
-import type { LastSessionSummary, WorkoutTemplateSummaryResponse } from '@elumia/api-client';
+import type {
+  BriefingDayWorkoutResponse,
+  LastSessionSummary,
+  WorkoutTemplateSummaryResponse,
+} from '@elumia/api-client';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { WorkoutSection, type WorkoutSectionProps } from '@/features/home/WorkoutSection';
@@ -178,5 +182,95 @@ describe('WorkoutSection', () => {
 
     expect(screen.getByTestId('home-workout-error')).toBeOnTheScreen();
     expect(screen.getByTestId('home-workout-start-button')).toBeOnTheScreen();
+  });
+
+  describe('past day', () => {
+    const dayWorkout = (
+      extra: Partial<BriefingDayWorkoutResponse> = {},
+    ): BriefingDayWorkoutResponse => ({
+      id: 'w1',
+      title: 'Push day',
+      duration_seconds: 3600,
+      modalities: ['strength'],
+      pr_count: 1,
+      ...extra,
+    });
+
+    it('says there were no workouts when the past day has zero workouts', async () => {
+      await show({ isPastDay: true, templates: null, summary: null, dayWorkouts: [] });
+
+      expect(header()).toHaveTextContent('Workouts');
+      expect(screen.getByTestId('home-workout-empty')).toHaveTextContent('No workouts on this day');
+      expect(screen.queryByTestId('home-workout-start-button')).toBeNull();
+      expect(screen.queryByTestId('home-log-workout-button')).toBeNull();
+      expect(screen.queryByTestId('home-workout-open-button')).toBeNull();
+    });
+
+    it('shows one workout on a past day and opens its session detail', async () => {
+      await show({
+        isPastDay: true,
+        templates: null,
+        summary: null,
+        dayWorkouts: [dayWorkout({ id: 'w-only', title: 'Upper body', duration_seconds: 2700, pr_count: 0 })],
+      });
+
+      expect(header()).toHaveTextContent('Workouts');
+      expect(screen.getByText('Upper body')).toBeOnTheScreen();
+      expect(screen.getByText('45:00')).toBeOnTheScreen();
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Open session Upper body, 45:00' }),
+      );
+      expect(onOpenSession).toHaveBeenCalledWith('w-only');
+    });
+
+    it('shows two workouts on a past day with links to each session detail', async () => {
+      await show({
+        isPastDay: true,
+        templates: null,
+        summary: null,
+        dayWorkouts: [
+          dayWorkout({ id: 'w1', title: 'Push day', duration_seconds: 3600, pr_count: 2 }),
+          dayWorkout({ id: 'w2', title: 'Evening run', duration_seconds: null, pr_count: 0 }),
+        ],
+      });
+
+      expect(screen.getByText('Push day')).toBeOnTheScreen();
+      expect(screen.getByText('1:00:00, 2 records')).toBeOnTheScreen();
+      expect(screen.getByText('Evening run')).toBeOnTheScreen();
+
+      await fireEvent.press(screen.getByTestId('home-workout-session-w1'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Open session Evening run' }));
+
+      expect(onOpenSession).toHaveBeenNthCalledWith(1, 'w1');
+      expect(onOpenSession).toHaveBeenNthCalledWith(2, 'w2');
+    });
+
+    it('shows loading skeleton while past-day briefing loads, and keeps workouts under an error', async () => {
+      await show({ isPastDay: true, templates: null, summary: null, dayWorkouts: null, loading: true });
+      expect(screen.getByTestId('home-workout-loading')).toBeOnTheScreen();
+      expect(screen.queryByTestId('home-workout-empty')).toBeNull();
+
+      await screen.rerender(
+        <ThemeProvider>
+          <WorkoutSection
+            templates={null}
+            summary={null}
+            loading={false}
+            error="No connection."
+            retry={retry}
+            now={new Date('2026-12-25T12:00:00Z')}
+            timeZone="Europe/Rome"
+            unitSystem="metric"
+            isPastDay
+            dayWorkouts={[dayWorkout()]}
+            onStart={onStart}
+            onOpenSession={onOpenSession}
+            onLogWorkout={onLogWorkout}
+          />
+        </ThemeProvider>,
+      );
+      expect(screen.getByTestId('home-workout-error')).toBeOnTheScreen();
+      expect(screen.getByTestId('home-workout-session-w1')).toBeOnTheScreen();
+    });
   });
 });

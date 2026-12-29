@@ -1,5 +1,5 @@
-// Weekly Briefing (US-0031): header, week navigation, the sections of one week, and the targets
-// sheet. Each week loads through its own `WeekLoad`.
+// Weekly Briefing (US-0031, US-0044 AC-5): header, week navigation, the sections of one week,
+// and the targets sheet. Each week loads through its own `WeekLoad`.
 import type { WeeklyObservatoryBriefingResponse } from '@elumia/api-client';
 import { getWeeklyObservatoryBriefing } from '@elumia/api-client';
 import { type Href, useNavigation, useRouter } from 'expo-router';
@@ -8,7 +8,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useDiaryChanges } from '@/features/nutrition/diary-changes';
-import { stepIsoDate } from '@/features/nutrition/formatting';
+import { isValidIsoDate, stepIsoDate } from '@/features/nutrition/formatting';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
 import { BriefingTargetsSheet } from '@/features/observatory/BriefingTargetsSheet';
 import { DaysSection } from '@/features/observatory/DaysSection';
@@ -29,6 +29,30 @@ import { SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const BRIEFING_ERROR = 'Unable to load your weekly briefing. Check your connection and try again.';
+const FIRST_WEEK_START = '2000-01-03';
+
+function weekStartOf(isoDate: string): string {
+  const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+  return stepIsoDate(isoDate, -((day + 6) % 7));
+}
+
+function parseInitialWeekStart(raw: string | undefined, today: string): string | null {
+  if (!raw) {
+    return null;
+  }
+  const trimmed = raw.trim();
+  if (!isValidIsoDate(trimmed)) {
+    return null;
+  }
+  if (new Date(`${trimmed}T00:00:00Z`).getUTCDay() !== 1) {
+    return null;
+  }
+  const currentMonday = weekStartOf(today);
+  if (trimmed < FIRST_WEEK_START || trimmed > currentMonday) {
+    return null;
+  }
+  return trimmed;
+}
 
 interface WeekState {
   week: string | null;
@@ -72,14 +96,30 @@ function WeekLoad({
   return null;
 }
 
-export function WeeklyBriefingView({ onBack }: { onBack: () => void }) {
+export function WeeklyBriefingView({
+  onBack,
+  initialWeekStart,
+}: {
+  onBack: () => void;
+  /** Optional Monday (`YYYY-MM-DD`) to open on; invalid or missing opens today's week. */
+  initialWeekStart?: string;
+}) {
   const router = useRouter();
   const navigation = useNavigation();
   const { palette } = useTheme().firstLight;
   const { me } = useAuth();
   const unitSystem = me?.profile?.unit_system ?? 'metric';
+  const todayDate = quickLogMoment(new Date(), me?.profile?.timezone).date;
+  const todayWeek = weekStartOf(todayDate);
+  const parsedInitialWeek = parseInitialWeekStart(initialWeekStart, todayDate);
+
   // `null` is the current week: the server resolves it in the user's timezone.
-  const [week, setWeek] = useState<string | null>(null);
+  const [week, setWeek] = useState<string | null>(() => parsedInitialWeek);
+  const [prevInitialWeek, setPrevInitialWeek] = useState<string | null>(parsedInitialWeek);
+  if (parsedInitialWeek !== prevInitialWeek) {
+    setPrevInitialWeek(parsedInitialWeek);
+    setWeek(parsedInitialWeek);
+  }
   const [currentWeek, setCurrentWeek] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<WeekState | null>(null);
   const [editingTargets, setEditingTargets] = useState(false);
@@ -96,14 +136,19 @@ export function WeeklyBriefingView({ onBack }: { onBack: () => void }) {
   const data = state?.data ?? null;
   const loading = !state || (state.loading && !data);
   const weekStart = data?.week_start_date ?? week ?? currentWeek;
-  const thisYear = Number(quickLogMoment(new Date(), me?.profile?.timezone).date.slice(0, 4));
+  const thisYear = Number(todayDate.slice(0, 4));
+  const isCurrentWeek =
+    week === null ||
+    Boolean(data?.is_current_week) ||
+    (currentWeek !== null ? week >= currentWeek : week >= todayWeek);
 
   const changeWeek = (days: number) => {
     if (!weekStart) {
       return;
     }
     const next = stepIsoDate(weekStart, days);
-    setWeek(currentWeek && next >= currentWeek ? null : next);
+    const knownCurrent = currentWeek ?? todayWeek;
+    setWeek(next >= knownCurrent ? null : next);
   };
 
   // `withAnchor` puts the tab's first screen under the route, so Back and the tab stay usable.
@@ -173,7 +218,7 @@ export function WeeklyBriefingView({ onBack }: { onBack: () => void }) {
             onPress={() => changeWeek(-7)}
           />
           <View aria-live="polite" style={styles.grow}>
-            {week === null && (
+            {isCurrentWeek && (
               <Text style={[TYPE_ROLES.label, styles.centered, { color: palette.ink }]}>
                 This week
               </Text>
@@ -191,7 +236,7 @@ export function WeeklyBriefingView({ onBack }: { onBack: () => void }) {
             testID="weekly-briefing-next-button"
             icon="next"
             label="Next week"
-            disabled={week === null}
+            disabled={isCurrentWeek}
             onPress={() => changeWeek(7)}
           />
         </View>

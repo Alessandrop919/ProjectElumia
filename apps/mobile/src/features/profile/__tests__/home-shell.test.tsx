@@ -19,7 +19,7 @@ import {
   useSegments,
 } from 'expo-router';
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Appearance, Dimensions, Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -337,16 +337,17 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
   ) {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
-      if (url.endsWith('/v1/workouts/summary')) {
+      const { pathname } = new URL(url);
+      if (pathname === '/v1/workouts/summary') {
         return summary();
       }
-      if (url.endsWith('/v1/nutrition/diary')) {
+      if (pathname === '/v1/nutrition/diary') {
         return diary();
       }
       if (url.endsWith('/v1/workout-templates')) {
         return templates();
       }
-      if (url.endsWith('/v1/observatory/weekly-briefing')) {
+      if (pathname === '/v1/observatory/weekly-briefing') {
         return briefing();
       }
       if (url.endsWith('/v1/workouts?limit=20')) {
@@ -717,15 +718,33 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
 
     async function renderHome() {
       signIn();
-      await render(
+      return render(
         <HomeTestProviders>
           <HomeScreen />
         </HomeTestProviders>,
       );
     }
 
+    const activeFocusEffects = new Set<() => void | (() => void)>();
+
+    beforeEach(() => {
+      activeFocusEffects.clear();
+      jest.mocked(useFocusEffect).mockImplementation((effect) => {
+        useEffect(() => {
+          activeFocusEffects.add(effect);
+          const cleanup = effect();
+          return () => {
+            activeFocusEffects.delete(effect);
+            if (typeof cleanup === 'function') {
+              cleanup();
+            }
+          };
+        }, [effect]);
+      });
+    });
+
     async function refocus() {
-      const effects = new Set(jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect));
+      const effects = [...activeFocusEffects];
       await act(async () => {
         effects.forEach((effect) => effect());
       });
@@ -760,7 +779,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       }
     });
 
-    it('moves to the new day on focus', async () => {
+    it('moves to the new day on focus when no day is chosen', async () => {
       jest.useFakeTimers({ now: new Date('2026-12-24T23:59:00Z') });
       try {
         mockHomeApi(COMPLETED_ME, summaryOk());
@@ -771,6 +790,87 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         await refocus();
 
         expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('changes days with arrows, calendar, and Back to today logo in the profile timezone', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z') });
+      try {
+        // UTC+14: already 2026-12-25 there, so 2026-12-26 is the first future day.
+        mockHomeApi(
+          {
+            ...COMPLETED_ME,
+            profile: { ...COMPLETED_ME.profile!, timezone: 'Pacific/Kiritimati' },
+          },
+          summaryOk(),
+        );
+        await renderHome();
+        await waitFor(() => expect(screen.getByText('Friday, 25 December')).toBeTruthy());
+
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+
+        // Step back one day with Previous arrow -> logo becomes "Back to today" button.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByText('Thursday, 24 December')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Back to today' })).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Next day' })).toBeEnabled();
+
+        // Step back to today with Next arrow -> logo is no longer a button and Next is disabled.
+        await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+
+        // Open calendar from date button, block future day in profile timezone, pick a past day.
+        await fireEvent.press(screen.getByTestId('home-date-button'));
+        expect(screen.getByTestId('home-day-calendar-day-2026-12-26')).toBeDisabled();
+        await fireEvent.press(screen.getByTestId('home-day-calendar-day-2026-12-20'));
+        expect(screen.getByText('Sunday, 20 December')).toBeTruthy();
+
+        // Tap logo ("Back to today") to return to today.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('keeps a chosen past day across tab focus and midnight, and resets on restart', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T23:59:00Z') });
+      try {
+        mockHomeApi(COMPLETED_ME, summaryOk());
+        const view = await renderHome();
+        await waitFor(() => expect(screen.getByText('Thursday, 24 December')).toBeTruthy());
+
+        // Choose a past day and leave for another tab while midnight passes.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByText('Wednesday, 23 December')).toBeTruthy();
+
+        jest.setSystemTime(new Date('2026-12-25T00:01:00Z'));
+        await refocus();
+        expect(screen.getByText('Wednesday, 23 December')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Back to today' })).toBeOnTheScreen();
+
+        // Returning to today clears the choice so midnight rollover resumes.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+
+        jest.setSystemTime(new Date('2026-12-26T00:01:00Z'));
+        await refocus();
+        expect(screen.getByText('Saturday, 26 December')).toBeTruthy();
+
+        // Choose a past day again, then simulate an app restart (unmount + remount).
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+
+        await view.unmount();
+        await renderHome();
+        await waitFor(() => expect(screen.getByText('Saturday, 26 December')).toBeTruthy());
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
       } finally {
         jest.useRealTimers();
       }
@@ -863,8 +963,641 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/home/weekly-briefing');
 
       await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
-      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary');
+      expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
       expect(dismissAll).toHaveBeenCalledTimes(1);
+    });
+
+    it('loads the chosen day diary, resets to loading on day change, and uses the loaded date for meals and diary', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') });
+      try {
+        let resolvePast: ((res: Response) => void) | null = null;
+        mockFetch.mockImplementation(async (input: string | Request) => {
+          const url = typeof input === 'string' ? input : input.url;
+          if (url.endsWith('/v1/nutrition/diary')) {
+            return makeJsonResponse(
+              200,
+              makeDiary({
+                date: '2026-12-24',
+                today_date: '2026-12-24',
+                consumed: { calories_kcal: 800, protein_g: 50, carbs_g: 80, fat_g: 25 },
+                slots: [
+                  {
+                    meal_slot: 'breakfast',
+                    entries: [{ food_name: 'Today oats' }] as NutritionDiaryDayResponse['slots'][number]['entries'],
+                    subtotal: { calories_kcal: 800, protein_g: 50, carbs_g: 80, fat_g: 25 },
+                  },
+                ],
+              }),
+            );
+          }
+          if (url.endsWith('/v1/nutrition/diary?date=2026-12-23')) {
+            return new Promise<Response>((resolve) => {
+              resolvePast = resolve;
+            });
+          }
+          if (new URL(url).pathname === '/v1/workouts/summary') {
+            return makeJsonResponse(200, makeSummary());
+          }
+          if (url.endsWith('/v1/workout-templates')) {
+            return makeJsonResponse(200, []);
+          }
+          if (new URL(url).pathname === '/v1/observatory/weekly-briefing') {
+            return makeJsonResponse(200, BRIEFING);
+          }
+          if (url.endsWith('/v1/workouts?limit=20')) {
+            return sessionList([]);
+          }
+          return makeJsonResponse(200, COMPLETED_ME);
+        });
+
+        await renderHome();
+        await waitFor(() => expect(screen.getByText('Today oats')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-day-number')).toHaveTextContent('800');
+
+        await fireEvent.press(screen.getByTestId('home-meal-breakfast-open'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/nutrition/meal?date=2026-12-24&slot=breakfast&from=home',
+          ANCHOR,
+        );
+        await fireEvent.press(screen.getByTestId('home-meals-add-lunch'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/nutrition/lookup?date=2026-12-24&slot=lunch',
+          ANCHOR,
+        );
+        await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary&date=2026-12-24');
+
+        // Switching to a past day immediately replaces old day data with past-day loading skeletons.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.queryByText('Today oats')).toBeNull();
+        expect(screen.queryByTestId('home-day-number')).toBeNull();
+        expect(screen.getByTestId('home-nutrition-loading')).toHaveProp(
+          'aria-label',
+          'Loading nutrition',
+        );
+        expect(screen.getByTestId('home-meals-loading')).toHaveProp(
+          'aria-label',
+          'Loading meals',
+        );
+        expect(screen.getByTestId('home-daily-nutrition-card')).toHaveTextContent(
+          'Calories and macros',
+        );
+        expect(screen.queryByText('Calories and macros today')).toBeNull();
+
+        // Even while loading, Open diary targets the chosen past day.
+        await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary&date=2026-12-23');
+
+        await waitFor(() => expect(resolvePast).not.toBeNull());
+        await act(async () => {
+          resolvePast!(
+            makeJsonResponse(
+              200,
+              makeDiary({
+                date: '2026-12-23',
+                today_date: '2026-12-24',
+                consumed: { calories_kcal: 1450, protein_g: 90, carbs_g: 150, fat_g: 45 },
+                slots: [
+                  {
+                    meal_slot: 'dinner',
+                    entries: [{ food_name: 'Past salmon' }] as NutritionDiaryDayResponse['slots'][number]['entries'],
+                    subtotal: { calories_kcal: 1450, protein_g: 90, carbs_g: 150, fat_g: 45 },
+                  },
+                ],
+              }),
+            ),
+          );
+        });
+
+        await waitFor(() => expect(screen.getByText('Past salmon')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-day-number')).toHaveTextContent('1,450');
+
+        await fireEvent.press(screen.getByTestId('home-meal-dinner-open'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/nutrition/meal?date=2026-12-23&slot=dinner&from=home',
+          ANCHOR,
+        );
+        await fireEvent.press(screen.getByTestId('home-meals-add-snacks'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/nutrition/lookup?date=2026-12-23&slot=snacks',
+          ANCHOR,
+        );
+        await fireEvent.press(screen.getByTestId('home-nutrition-diary-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/nutrition?view=diary&date=2026-12-23');
+
+        // Returning to today omits ?date= from the diary request again.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        await waitFor(() => expect(screen.getByText('Today oats')).toBeOnTheScreen());
+        const diaryUrls = mockFetch.mock.calls
+          .map(([input]) => (typeof input === 'string' ? input : (input as Request).url))
+          .filter((url) => url.includes('/v1/nutrition/diary'));
+        expect(diaryUrls).toEqual([
+          expect.stringMatching(/\/v1\/nutrition\/diary$/),
+          expect.stringMatching(/\/v1\/nutrition\/diary\?date=2026-12-23$/),
+          expect.stringMatching(/\/v1\/nutrition\/diary$/),
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('ignores slow out-of-order diary responses when switching days quickly (AC-9)', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') });
+      try {
+        const pendingByDate: Record<string, ((res: Response) => void)[]> = {};
+        mockFetch.mockImplementation(async (input: string | Request) => {
+          const url = typeof input === 'string' ? input : input.url;
+          if (url.endsWith('/v1/nutrition/diary')) {
+            return makeJsonResponse(
+              200,
+              makeDiary({
+                date: '2026-12-24',
+                today_date: '2026-12-24',
+                consumed: { calories_kcal: 500, protein_g: 30, carbs_g: 50, fat_g: 15 },
+              }),
+            );
+          }
+          const match = url.match(/\/v1\/nutrition\/diary\?date=(\d{4}-\d{2}-\d{2})$/);
+          if (match) {
+            const d = match[1];
+            return new Promise<Response>((resolve) => {
+              pendingByDate[d] ??= [];
+              pendingByDate[d].push(resolve);
+            });
+          }
+          if (new URL(url).pathname === '/v1/workouts/summary') {
+            return makeJsonResponse(200, makeSummary());
+          }
+          if (url.endsWith('/v1/workout-templates')) {
+            return makeJsonResponse(200, []);
+          }
+          if (new URL(url).pathname === '/v1/observatory/weekly-briefing') {
+            return makeJsonResponse(200, BRIEFING);
+          }
+          if (url.endsWith('/v1/workouts?limit=20')) {
+            return sessionList([]);
+          }
+          return makeJsonResponse(200, COMPLETED_ME);
+        });
+
+        await renderHome();
+        await waitFor(() => expect(screen.getByTestId('home-day-number')).toHaveTextContent('500'));
+
+        // Step 23 -> 22 -> 23 rapidly.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(pendingByDate['2026-12-23']?.length).toBe(1));
+
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(pendingByDate['2026-12-22']?.length).toBe(1));
+
+        // Day 22 resolves first; slow Day 23 arrives after and must be ignored.
+        await act(async () => {
+          pendingByDate['2026-12-22'][0](
+            makeJsonResponse(
+              200,
+              makeDiary({
+                date: '2026-12-22',
+                today_date: '2026-12-24',
+                consumed: { calories_kcal: 1220, protein_g: 80, carbs_g: 120, fat_g: 40 },
+                slots: [
+                  {
+                    meal_slot: 'lunch',
+                    entries: [{ food_name: 'Day 22 bowl' }] as NutritionDiaryDayResponse['slots'][number]['entries'],
+                    subtotal: { calories_kcal: 1220, protein_g: 80, carbs_g: 120, fat_g: 40 },
+                  },
+                ],
+              }),
+            ),
+          );
+        });
+        await waitFor(() => expect(screen.getByText('Day 22 bowl')).toBeOnTheScreen());
+
+        await act(async () => {
+          pendingByDate['2026-12-23'][0](
+            makeJsonResponse(
+              200,
+              makeDiary({
+                date: '2026-12-23',
+                today_date: '2026-12-24',
+                consumed: { calories_kcal: 1999, protein_g: 100, carbs_g: 200, fat_g: 60 },
+                slots: [
+                  {
+                    meal_slot: 'lunch',
+                    entries: [{ food_name: 'Stale day 23' }] as NutritionDiaryDayResponse['slots'][number]['entries'],
+                    subtotal: { calories_kcal: 1999, protein_g: 100, carbs_g: 200, fat_g: 60 },
+                  },
+                ],
+              }),
+            ),
+          );
+        });
+
+        expect(screen.getByText('Day 22 bowl')).toBeOnTheScreen();
+        expect(screen.queryByText('Stale day 23')).toBeNull();
+        expect(screen.getByTestId('home-day-number')).toHaveTextContent('1,220');
+
+        // Switching back to Day 23 mounts a fresh loader whose response wins cleanly.
+        await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
+        await waitFor(() => expect(pendingByDate['2026-12-23']?.length).toBe(2));
+        await act(async () => {
+          pendingByDate['2026-12-23'][1](
+            makeJsonResponse(
+              200,
+              makeDiary({
+                date: '2026-12-23',
+                today_date: '2026-12-24',
+                consumed: { calories_kcal: 1600, protein_g: 95, carbs_g: 160, fat_g: 50 },
+                slots: [
+                  {
+                    meal_slot: 'lunch',
+                    entries: [{ food_name: 'Fresh day 23' }] as NutritionDiaryDayResponse['slots'][number]['entries'],
+                    subtotal: { calories_kcal: 1600, protein_g: 95, carbs_g: 160, fat_g: 50 },
+                  },
+                ],
+              }),
+            ),
+          );
+        });
+        await waitFor(() => expect(screen.getByText('Fresh day 23')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-day-number')).toHaveTextContent('1,600');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('shows past-day workouts and week in current week, hides trend/templates, and restores on today', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') });
+      try {
+        const makeBriefingDay = (
+          date: string,
+          status: 'completed' | 'in_progress' | 'future',
+          workouts: WeeklyObservatoryBriefingResponse['days'][number]['workouts'],
+        ): WeeklyObservatoryBriefingResponse['days'][number] => ({
+          date,
+          status,
+          alignment_score: status === 'future' ? null : 75,
+          training_score: null,
+          nutrition_score: null,
+          recovery_score: null,
+          workouts,
+          external_activities: [],
+          nutrition: {
+            entry_count: 0,
+            consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+          },
+          recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+        });
+        const currentWeekDays = [
+          makeBriefingDay('2026-12-21', 'completed', []),
+          makeBriefingDay('2026-12-22', 'completed', [
+            { id: 'w-tue-1', title: 'Leg day', duration_seconds: 3000, modalities: ['strength'], pr_count: 1 },
+          ]),
+          makeBriefingDay('2026-12-23', 'completed', [
+            { id: 'w-wed-1', title: 'Push day', duration_seconds: 3600, modalities: ['strength'], pr_count: 0 },
+            { id: 'w-wed-2', title: 'Evening run', duration_seconds: null, modalities: ['cardio'], pr_count: 0 },
+          ]),
+          makeBriefingDay('2026-12-24', 'in_progress', []),
+          makeBriefingDay('2026-12-25', 'future', []),
+          makeBriefingDay('2026-12-26', 'future', []),
+          makeBriefingDay('2026-12-27', 'future', []),
+        ];
+
+        mockFetch.mockImplementation(async (input: string | Request) => {
+          const url = typeof input === 'string' ? input : input.url;
+          if (new URL(url).pathname === '/v1/nutrition/diary') {
+            return makeJsonResponse(200, makeDiary({ today_date: '2026-12-24' }));
+          }
+          if (url.endsWith('/v1/workout-templates')) {
+            return makeJsonResponse(200, [TEMPLATE]);
+          }
+          if (url.endsWith('/v1/workouts?limit=20')) {
+            return sessionList([SESSION]);
+          }
+          if (url.endsWith('/v1/exercises/ex-bench/history?limit=8&offset=0')) {
+            return makeJsonResponse(200, HISTORY);
+          }
+          if (url.endsWith('/v1/observatory/weekly-briefing')) {
+            return makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2026-12-21',
+              week_end_date: '2026-12-27',
+              is_current_week: true,
+              alignment_score: 79,
+              days: currentWeekDays,
+            });
+          }
+          if (url.endsWith('/v1/observatory/weekly-briefing?week_start=2026-12-21')) {
+            return makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2026-12-21',
+              week_end_date: '2026-12-27',
+              is_current_week: true,
+              alignment_score: 79,
+              days: currentWeekDays,
+            });
+          }
+          if (url.endsWith('/v1/workouts/summary')) {
+            return makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2026-12-21', week_end_date: '2026-12-27', sessions_count: 3 }),
+            );
+          }
+          if (url.endsWith('/v1/workouts/summary?week_start=2026-12-21')) {
+            return makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2026-12-21', week_end_date: '2026-12-27', sessions_count: 3 }),
+            );
+          }
+          return makeJsonResponse(200, COMPLETED_ME);
+        });
+
+        await renderHome();
+        await screen.findByTestId('home-workout-start-button');
+        await screen.findByTestId('home-trend-chart');
+
+        const countUrls = (pattern: RegExp) =>
+          mockFetch.mock.calls
+            .map(([input]) => (typeof input === 'string' ? input : (input as Request).url))
+            .filter((url) => pattern.test(url)).length;
+
+        const templatesBefore = countUrls(/\/v1\/workout-templates$/);
+        const sessionsBefore = countUrls(/\/v1\/workouts\?limit=20$/);
+
+        // Step to 2026-12-23 (past day in current week): two workouts, trend hidden.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(screen.getByTestId('home-workout-session-w-wed-1')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-workout-session-w-wed-2')).toBeOnTheScreen();
+        expect(screen.queryByTestId('home-workout-start-button')).toBeNull();
+        expect(screen.queryByTestId('home-trend-section')).toBeNull();
+        expect(screen.getByTestId('home-week-day-2026-12-23')).toBeSelected();
+
+        await fireEvent.press(screen.getByTestId('home-workout-session-w-wed-2'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/w-wed-2', ANCHOR);
+
+        // Weekly briefing route includes week_start for the shown week.
+        await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/home/weekly-briefing?week_start=2026-12-21',
+        );
+
+        // Refocusing while on a past day does not load templates or sessions.
+        await refocus();
+        expect(countUrls(/\/v1\/workout-templates$/)).toBe(templatesBefore);
+        expect(countUrls(/\/v1\/workouts\?limit=20$/)).toBe(sessionsBefore);
+
+        // Step to 2026-12-22 (1 workout) and 2026-12-21 (0 workouts) within same week.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByTestId('home-workout-session-w-tue-1')).toBeOnTheScreen();
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByTestId('home-workout-empty')).toHaveTextContent('No workouts on this day');
+
+        // Returning to today reloads templates and restores TrendSection.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        await waitFor(() => expect(screen.getByTestId('home-trend-chart')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-workout-start-button')).toBeOnTheScreen();
+        expect(countUrls(/\/v1\/workout-templates$/)).toBeGreaterThan(templatesBefore);
+        expect(countUrls(/\/v1\/workouts\?limit=20$/)).toBeGreaterThan(sessionsBefore);
+
+        await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/home/weekly-briefing');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('requests the cross-year week and ignores stale week responses on rapid changes (AC-5, AC-9)', async () => {
+      jest.useFakeTimers({ now: new Date('2026-01-05T12:00:00Z') });
+      try {
+        const pendingByWeek: Record<
+          string,
+          { briefing: ((res: Response) => void)[]; summary: ((res: Response) => void)[] }
+        > = {};
+
+        mockFetch.mockImplementation(async (input: string | Request) => {
+          const url = typeof input === 'string' ? input : input.url;
+          const parsed = new URL(url);
+          if (parsed.pathname === '/v1/nutrition/diary') {
+            return makeJsonResponse(200, makeDiary({ date: '2026-01-05', today_date: '2026-01-05' }));
+          }
+          if (parsed.pathname === '/v1/workout-templates') {
+            return makeJsonResponse(200, [TEMPLATE]);
+          }
+          if (parsed.pathname === '/v1/workouts' && parsed.searchParams.get('limit') === '20') {
+            return sessionList([]);
+          }
+          if (parsed.pathname === '/v1/observatory/weekly-briefing') {
+            const ws = parsed.searchParams.get('week_start');
+            if (!ws) {
+              return makeJsonResponse(200, {
+                ...BRIEFING,
+                week_start_date: '2026-01-05',
+                week_end_date: '2026-01-11',
+                is_current_week: true,
+                alignment_score: 90,
+                days: [],
+              });
+            }
+            return new Promise<Response>((resolve) => {
+              pendingByWeek[ws] ??= { briefing: [], summary: [] };
+              pendingByWeek[ws].briefing.push(resolve);
+            });
+          }
+          if (parsed.pathname === '/v1/workouts/summary') {
+            const ws = parsed.searchParams.get('week_start');
+            if (!ws) {
+              return makeJsonResponse(
+                200,
+                makeSummary({ week_start_date: '2026-01-05', week_end_date: '2026-01-11', sessions_count: 1 }),
+              );
+            }
+            return new Promise<Response>((resolve) => {
+              pendingByWeek[ws] ??= { briefing: [], summary: [] };
+              pendingByWeek[ws].summary.push(resolve);
+            });
+          }
+          return makeJsonResponse(200, COMPLETED_ME);
+        });
+
+        await renderHome();
+        await waitFor(() => expect(screen.getByTestId('home-week-score')).toHaveTextContent('90 alignment'));
+
+        // Step back from Monday 2026-01-05 into Sunday 2026-01-04 (week_start=2025-12-29 across years).
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(pendingByWeek['2025-12-29']?.briefing.length).toBe(1));
+
+        // Immediately old week data is cleared and loading skeletons show.
+        expect(screen.queryByTestId('home-week-score')).toBeNull();
+        expect(screen.getByTestId('home-workout-loading')).toBeOnTheScreen();
+        expect(screen.getByTestId('home-alignment-loading')).toBeOnTheScreen();
+        expect(screen.getByTestId('home-weekly-loading')).toBeOnTheScreen();
+
+        // Rapidly open calendar and jump into an even earlier week (2025-12-24 -> week_start=2025-12-22).
+        await fireEvent.press(screen.getByTestId('home-date-button'));
+        await fireEvent.press(screen.getByTestId('home-day-calendar-prev-month'));
+        await fireEvent.press(screen.getByTestId('home-day-calendar-day-2025-12-24'));
+        await waitFor(() => expect(pendingByWeek['2025-12-22']?.briefing.length).toBe(1));
+
+        // Resolve the final week (2025-12-22) first, then let stale 2025-12-29 resolve afterwards.
+        await act(async () => {
+          pendingByWeek['2025-12-22'].briefing[0](
+            makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2025-12-22',
+              week_end_date: '2025-12-28',
+              is_current_week: false,
+              alignment_score: 62,
+              days: [
+                {
+                  date: '2025-12-24',
+                  status: 'completed',
+                  alignment_score: 62,
+                  training_score: null,
+                  nutrition_score: null,
+                  recovery_score: null,
+                  workouts: [
+                    { id: 'w-dec24', title: 'Holiday lift', duration_seconds: 1800, modalities: ['strength'], pr_count: 0 },
+                  ],
+                  external_activities: [],
+                  nutrition: { entry_count: 0, consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 } },
+                  recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+                },
+              ],
+            }),
+          );
+          pendingByWeek['2025-12-22'].summary[0](
+            makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2025-12-22', week_end_date: '2025-12-28', sessions_count: 4 }),
+            ),
+          );
+        });
+        await waitFor(() => expect(screen.getByTestId('home-workout-session-w-dec24')).toBeOnTheScreen());
+
+        await act(async () => {
+          pendingByWeek['2025-12-29'].briefing[0](
+            makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2025-12-29',
+              week_end_date: '2026-01-04',
+              is_current_week: false,
+              alignment_score: 11,
+              days: [
+                {
+                  date: '2026-01-04',
+                  status: 'completed',
+                  alignment_score: 11,
+                  training_score: null,
+                  nutrition_score: null,
+                  recovery_score: null,
+                  workouts: [
+                    { id: 'w-stale', title: 'Stale workout', duration_seconds: null, modalities: ['strength'], pr_count: 0 },
+                  ],
+                  external_activities: [],
+                  nutrition: { entry_count: 0, consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 } },
+                  recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+                },
+              ],
+            }),
+          );
+          pendingByWeek['2025-12-29'].summary[0](
+            makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2025-12-29', week_end_date: '2026-01-04', sessions_count: 9 }),
+            ),
+          );
+        });
+
+        expect(screen.getByTestId('home-workout-session-w-dec24')).toBeOnTheScreen();
+        expect(screen.queryByTestId('home-workout-session-w-stale')).toBeNull();
+        expect(screen.getByTestId('home-week-score')).toHaveTextContent('62 alignment');
+        expect(screen.getByTestId('home-weekly-sessions')).toHaveTextContent('4');
+
+        await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/home/weekly-briefing?week_start=2025-12-22',
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('keeps the central dock quick-log action logging on today while Home views a past day (AC-7)', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-20T20:00:00Z') });
+      const tabsMock = Tabs as unknown as jest.Mock;
+      const original = tabsMock.getMockImplementation()!;
+      const options = { title: 'Home', tabBarButtonTestID: 'tab-home', tabBarIcon: () => null };
+      const { props } = buildMockTabBarProps({ options }, { options });
+      tabsMock.mockImplementation((tabs: { tabBar: (p: BottomTabBarProps) => ReactNode }) => (
+        <>
+          <HomeScreen />
+          {tabs.tabBar(props)}
+        </>
+      ));
+      // UTC+14: today is 2026-12-21 there.
+      const kiritimatiMe = {
+        ...COMPLETED_ME,
+        profile: { ...COMPLETED_ME.profile!, timezone: 'Pacific/Kiritimati' },
+      };
+      mockFetch.mockImplementation(async (input: string | Request) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url.endsWith('/v1/nutrition/diary')) {
+          return makeJsonResponse(
+            200,
+            makeDiary({ date: '2026-12-21', today_date: '2026-12-21' }),
+          );
+        }
+        if (url.endsWith('/v1/nutrition/diary?date=2026-12-20')) {
+          return makeJsonResponse(
+            200,
+            makeDiary({ date: '2026-12-20', today_date: '2026-12-21' }),
+          );
+        }
+        if (new URL(url).pathname === '/v1/workouts/summary') {
+          return makeJsonResponse(200, makeSummary());
+        }
+        if (url.endsWith('/v1/workout-templates')) {
+          return makeJsonResponse(200, []);
+        }
+        if (new URL(url).pathname === '/v1/observatory/weekly-briefing') {
+          return makeJsonResponse(200, BRIEFING);
+        }
+        if (url.endsWith('/v1/workouts?limit=20')) {
+          return sessionList([]);
+        }
+        return makeJsonResponse(200, kiritimatiMe);
+      });
+      signIn();
+
+      try {
+        await render(
+          <HomeTestProviders>
+            <AppGroupLayout />
+          </HomeTestProviders>,
+        );
+
+        await waitFor(() => expect(screen.getByText('Monday, 21 December')).toBeTruthy());
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(screen.getByText('Sunday, 20 December')).toBeTruthy());
+        await screen.findByTestId('home-meals-add-breakfast');
+
+        // Meal + on Home logs on the chosen past day (2026-12-20).
+        await fireEvent.press(screen.getByTestId('home-meals-add-breakfast'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/nutrition/lookup?date=2026-12-20&slot=breakfast',
+          ANCHOR,
+        );
+
+        // Central dock quick log still logs on today (2026-12-21).
+        await fireEvent.press(screen.getByTestId('precision-dock-action'));
+        await fireEvent.press(screen.getByTestId('quick-log-food'));
+        expect(router.navigate).toHaveBeenLastCalledWith(
+          '/(app)/nutrition/lookup?date=2026-12-21&slot=breakfast',
+          ANCHOR,
+        );
+      } finally {
+        tabsMock.mockImplementation(original);
+        jest.useRealTimers();
+      }
     });
 
     it('offers the logger without templates and shows an empty week in imperial units', async () => {

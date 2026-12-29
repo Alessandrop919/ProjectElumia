@@ -26,7 +26,13 @@ const slot = (meal_slot: Slot['meal_slot'], foods: string[], calories_kcal = 0):
 
 const LONG_NAME = 'Wholegrain sourdough bread with pumpkin seeds, sliced, from the bakery downtown';
 
-const day = (slots: Slot[] = [], total = 0, today_date = '2026-12-25'): MealsDay => ({
+const day = (
+  slots: Slot[] = [],
+  total = 0,
+  date = '2026-12-25',
+  today_date = date,
+): MealsDay => ({
+  date,
   today_date,
   consumed: { calories_kcal: total },
   slots,
@@ -125,12 +131,68 @@ describe('MealsSection', () => {
     }
   });
 
-  it('opens the diary', async () => {
-    await show();
+  it('opens the diary with the loaded date or undefined before load', async () => {
+    const view = await show();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Open diary' }));
-
     expect(onOpenDiary).toHaveBeenCalledTimes(1);
+    expect(onOpenDiary).toHaveBeenLastCalledWith('2026-12-25');
+
+    await view.rerender(tree({ data: null, loading: true }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Open diary' }));
+    expect(onOpenDiary).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('uses data.date instead of today_date for meal pages, +, and Open diary, and falls back to today_date when date is omitted', async () => {
+    const view = await show({
+      data: day([slot('breakfast', ['Oats'], 300)], 300, '2026-12-20', '2026-12-25'),
+    });
+
+    await fireEvent.press(screen.getByTestId('home-meal-breakfast-open'));
+    expect(onOpenMeal).toHaveBeenLastCalledWith('breakfast', '2026-12-20');
+
+    await fireEvent.press(screen.getByTestId('home-meals-add-lunch'));
+    expect(onLogFood).toHaveBeenLastCalledWith('lunch', '2026-12-20');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Open diary' }));
+    expect(onOpenDiary).toHaveBeenLastCalledWith('2026-12-20');
+
+    await view.rerender(
+      tree({
+        data: {
+          today_date: '2026-12-25',
+          consumed: { calories_kcal: 300 },
+          slots: [slot('breakfast', ['Oats'], 300)],
+        },
+      }),
+    );
+
+    await fireEvent.press(screen.getByTestId('home-meal-breakfast-open'));
+    expect(onOpenMeal).toHaveBeenLastCalledWith('breakfast', '2026-12-25');
+    await fireEvent.press(screen.getByTestId('home-meals-add-lunch'));
+    expect(onLogFood).toHaveBeenLastCalledWith('lunch', '2026-12-25');
+    await fireEvent.press(screen.getByRole('button', { name: 'Open diary' }));
+    expect(onOpenDiary).toHaveBeenLastCalledWith('2026-12-25');
+  });
+
+  it('uses today loading copy by default and past-day loading copy when isPastDay is true', async () => {
+    const view = await show({ data: null, loading: true });
+    expect(screen.getByTestId('home-meals-loading')).toHaveProp(
+      'aria-label',
+      "Loading today's meals",
+    );
+
+    await view.rerender(tree({ data: null, loading: true, isPastDay: false }));
+    expect(screen.getByTestId('home-meals-loading')).toHaveProp(
+      'aria-label',
+      "Loading today's meals",
+    );
+
+    await view.rerender(tree({ data: null, loading: true, isPastDay: true }));
+    expect(screen.getByTestId('home-meals-loading')).toHaveProp(
+      'aria-label',
+      'Loading meals',
+    );
   });
 
   it('shows a busy skeleton while the first load runs', async () => {
