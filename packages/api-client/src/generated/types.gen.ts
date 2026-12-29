@@ -3574,6 +3574,43 @@ export type GetMeResponses = {
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
+export type GetMyBodyDataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/body';
+};
+
+export type GetMyBodyDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetMyBodyDataError = GetMyBodyDataErrors[keyof GetMyBodyDataErrors];
+
+export type GetMyBodyDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: BodyDataResponse;
+};
+
+export type GetMyBodyDataResponse = GetMyBodyDataResponses[keyof GetMyBodyDataResponses];
+
 export type UpsertMyBodyDataData = {
     body: BodyDataWriteRequest;
     path?: never;

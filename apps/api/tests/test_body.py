@@ -110,6 +110,21 @@ class _FakeCursor:
             user_id = params[0]
             self._conn.store.rows.pop(user_id, None)
             self._row = None
+        elif normalized.startswith("SELECT WEIGHT_KG") and "FROM APP.BODY_DATA" in normalized:
+            user_id = params[0]
+            stored = self._conn.store.rows.get(user_id)
+            if stored is None:
+                self._row = None
+            else:
+                self._row = (
+                    stored.weight_kg,
+                    stored.height_cm,
+                    stored.birth_year,
+                    stored.sex,
+                    stored.activity_level,
+                    stored.goal,
+                    stored.updated_at,
+                )
         elif normalized.startswith("INSERT INTO APP.BODY_DATA"):
             (
                 user_id,
@@ -266,6 +281,146 @@ def _assert_sanitized_422(resp: httpx.Response, *forbidden_substrings: str) -> N
         assert "url" not in item
     for forbidden in forbidden_substrings:
         assert forbidden not in resp.text
+
+
+def test_get_body_requires_auth_before_db(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    client, pool = _make_client(es256_keypair, fake_clock, jwks_transport_factory)
+    with client:
+        missing = client.get(_PATH)
+        assert missing.status_code == 401
+        assert missing.json()["error"]["code"] == "unauthorized"
+
+        bad = client.get(
+            _PATH,
+            headers={"Authorization": "Bearer not-a-jwt"},
+        )
+        assert bad.status_code == 401
+        assert bad.json()["error"]["code"] == "unauthorized"
+
+    assert pool.checkout_count == 0
+
+
+def test_get_body_returns_empty_snapshot_when_no_row(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    user_id = uuid4()
+    headers = _auth_headers(es256_keypair, user_id)
+    client, _ = _make_client(es256_keypair, fake_clock, jwks_transport_factory)
+
+    with client:
+        resp = client.get(_PATH, headers=headers)
+
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == {
+        "weight_kg": None,
+        "height_cm": None,
+        "birth_year": None,
+        "sex": None,
+        "activity_level": None,
+        "goal": None,
+        "updated_at": None,
+    }
+
+
+def test_get_body_returns_full_and_partial_rows_and_isolates_other_users(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    user_a = uuid4()
+    user_b = uuid4()
+    store = _FakeBodyStore()
+    headers_a = _auth_headers(es256_keypair, user_a)
+    headers_b = _auth_headers(es256_keypair, user_b)
+    client, _ = _make_client(
+        es256_keypair, fake_clock, jwks_transport_factory, store=store
+    )
+
+    with client:
+        assert client.put(_PATH, headers=headers_a, json=_VALID_BODY).status_code == 200
+        assert (
+            client.put(
+                _PATH,
+                headers=headers_b,
+                json={"weight_kg": 95.25, "sex": "male", "goal": "lose"},
+            ).status_code
+            == 200
+        )
+
+        # User A reads their full row; User B's values never appear.
+        resp_a_full = client.get(_PATH, headers=headers_a)
+        assert resp_a_full.status_code == 200, resp_a_full.text
+        data_a_full = resp_a_full.json()
+        assert data_a_full["weight_kg"] == 72.55
+        assert data_a_full["height_cm"] == 178.5
+        assert data_a_full["birth_year"] == 1994
+        assert data_a_full["sex"] == "female"
+        assert data_a_full["activity_level"] == "moderately_active"
+        assert data_a_full["goal"] == "maintain"
+        assert isinstance(data_a_full["updated_at"], str)
+
+        # User B reads their partial row; omitted fields are null.
+        resp_b_partial = client.get(_PATH, headers=headers_b)
+        assert resp_b_partial.status_code == 200, resp_b_partial.text
+        data_b_partial = resp_b_partial.json()
+        assert data_b_partial["weight_kg"] == 95.25
+        assert data_b_partial["height_cm"] is None
+        assert data_b_partial["birth_year"] is None
+        assert data_b_partial["sex"] == "male"
+        assert data_b_partial["activity_level"] is None
+        assert data_b_partial["goal"] == "lose"
+        assert isinstance(data_b_partial["updated_at"], str)
+
+
+def test_get_body_db_error_returns_generic_500_and_logs_only_sqlstate(
+    caplog: pytest.LogCaptureFixture,
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    user_id = uuid4()
+    headers = _auth_headers(es256_keypair, user_id)
+    leaky_err = _FakePsycopgError(
+        "Read failure leaking (88.75, 182.5, 1991, female, very_active, lose)",
+        sqlstate="42P01",
+    )
+    client, _ = _make_client(
+        es256_keypair,
+        fake_clock,
+        jwks_transport_factory,
+        raise_on_query=leaky_err,
+    )
+
+    with caplog.at_level(logging.ERROR), client:
+        resp = client.get(_PATH, headers=headers)
+
+    assert resp.status_code == 500
+    assert resp.json() == {
+        "error": {
+            "code": "internal_error",
+            "message": "An unexpected internal error occurred.",
+            "details": None,
+        }
+    }
+    combined_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "42P01" in combined_logs
+    for sensitive in ("88.75", "182.5", "1991", "female", "very_active", "lose"):
+        assert sensitive not in resp.text
+        assert sensitive not in combined_logs
 
 
 def test_put_body_requires_auth_before_db(
@@ -717,7 +872,7 @@ def test_put_body_commit_db_error_logs_only_sqlstate(
         assert sensitive not in combined_logs
 
 
-def test_only_put_is_registered_for_body_in_task_0330(
+def test_delete_is_not_registered_for_body_in_task_0331(
     es256_keypair: ES256KeyPair,
     fake_clock: FakeClock,
     jwks_transport_factory: Callable[
@@ -729,7 +884,6 @@ def test_only_put_is_registered_for_body_in_task_0330(
     client, _ = _make_client(es256_keypair, fake_clock, jwks_transport_factory)
 
     with client:
-        assert client.get(_PATH, headers=headers).status_code == 405
         assert client.delete(_PATH, headers=headers).status_code == 405
 
 
@@ -813,3 +967,70 @@ async def test_put_body_integration_upsert_clear_delete_and_targets_untouched(
     )
     assert targets_after_resp.status_code == 200
     assert targets_after_resp.json()["targets"] == targets_before
+
+
+@_requires_local_supabase
+async def test_get_body_integration_read_and_rls_isolation(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    """End-to-end against local PostgreSQL RLS: empty read, full/partial rows, and isolation."""
+    headers_a, headers_b = templates_api.headers
+
+    # No row yet -> 200 with all nulls + updated_at: null.
+    empty_a = await templates_api.client.get(_PATH, headers=headers_a)
+    assert empty_a.status_code == 200, empty_a.text
+    assert empty_a.json() == {
+        "weight_kg": None,
+        "height_cm": None,
+        "birth_year": None,
+        "sex": None,
+        "activity_level": None,
+        "goal": None,
+        "updated_at": None,
+    }
+
+    # User A saves full row; User B saves partial row.
+    assert (
+        await templates_api.client.put(_PATH, headers=headers_a, json=_VALID_BODY)
+    ).status_code == 200
+    assert (
+        await templates_api.client.put(
+            _PATH,
+            headers=headers_b,
+            json={"weight_kg": 91.5, "goal": "gain"},
+        )
+    ).status_code == 200
+
+    # User A reads full row; User B reads partial row; neither sees the other's data.
+    read_a = await templates_api.client.get(_PATH, headers=headers_a)
+    assert read_a.status_code == 200, read_a.text
+    assert read_a.json()["weight_kg"] == 72.55
+    assert read_a.json()["height_cm"] == 178.5
+    assert read_a.json()["birth_year"] == 1994
+    assert read_a.json()["sex"] == "female"
+    assert read_a.json()["activity_level"] == "moderately_active"
+    assert read_a.json()["goal"] == "maintain"
+    assert isinstance(read_a.json()["updated_at"], str)
+    assert "91.5" not in read_a.text
+
+    read_b = await templates_api.client.get(_PATH, headers=headers_b)
+    assert read_b.status_code == 200, read_b.text
+    assert read_b.json()["weight_kg"] == 91.5
+    assert read_b.json()["height_cm"] is None
+    assert read_b.json()["birth_year"] is None
+    assert read_b.json()["sex"] is None
+    assert read_b.json()["activity_level"] is None
+    assert read_b.json()["goal"] == "gain"
+    assert isinstance(read_b.json()["updated_at"], str)
+    assert "72.55" not in read_b.text
+
+    # After User A clears all data, GET returns empty while User B remains intact.
+    assert (
+        await templates_api.client.put(_PATH, headers=headers_a, json={})
+    ).status_code == 200
+    read_a_after = await templates_api.client.get(_PATH, headers=headers_a)
+    assert read_a_after.status_code == 200
+    assert read_a_after.json()["updated_at"] is None
+    read_b_after = await templates_api.client.get(_PATH, headers=headers_b)
+    assert read_b_after.status_code == 200
+    assert read_b_after.json()["weight_kg"] == 91.5

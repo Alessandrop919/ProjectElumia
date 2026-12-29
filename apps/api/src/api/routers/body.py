@@ -39,6 +39,19 @@ FROM app.profiles
 WHERE id = %s
 """
 
+_SELECT_BODY_DATA_SQL = """
+SELECT
+    weight_kg,
+    height_cm,
+    birth_year,
+    sex,
+    activity_level,
+    goal,
+    updated_at
+FROM app.body_data
+WHERE user_id = %s
+"""
+
 _UPSERT_BODY_DATA_SQL = """
 INSERT INTO app.body_data (
     user_id,
@@ -94,14 +107,36 @@ def _row_to_body_data(row: tuple[Any, ...]) -> BodyDataResponse:
     )
 
 
-def _internal_db_error(exc: psycopg.Error) -> ApiError:
+def _internal_db_error(exc: psycopg.Error, operation: str) -> ApiError:
     # Driver messages can quote failing row values; log only PostgreSQL SQLSTATE.
-    logger.error("Body data write failed (sqlstate=%s)", exc.sqlstate)
+    logger.error("Body data %s failed (sqlstate=%s)", operation, exc.sqlstate)
     return ApiError(
         status_code=500,
         code="internal_error",
         message="An unexpected internal error occurred.",
     )
+
+
+@router.get(
+    "/body",
+    response_model=BodyDataResponse,
+    operation_id="getMyBodyData",
+)
+async def get_my_body_data(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    db: AuthenticatedDb,
+) -> BodyDataResponse:
+    try:
+        async with db.cursor() as cur:
+            await cur.execute(_SELECT_BODY_DATA_SQL, (user.user_id,))
+            row = await cur.fetchone()
+    except psycopg.Error as exc:
+        raise _internal_db_error(exc, "read") from None
+
+    if row is None:
+        return EMPTY_BODY_DATA_RESPONSE
+
+    return _row_to_body_data(row)
 
 
 @router.put(
@@ -151,7 +186,7 @@ async def upsert_my_body_data(
             await cur.execute(_UPSERT_BODY_DATA_SQL, params)
             row = await cur.fetchone()
     except psycopg.Error as exc:
-        raise _internal_db_error(exc) from None
+        raise _internal_db_error(exc, "write") from None
 
     if row is None:
         raise RuntimeError("Body data upsert did not return a row.")
