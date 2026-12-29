@@ -1,4 +1,4 @@
-// Home meals section (US-0030 AC-5): the four meals of today and one way into the diary.
+// Home meals section (US-0030 AC-5, US-0044 AC-3): the four meals of the shown day and one way into the diary.
 // The data comes by props; the section asks for nothing.
 import type {
   NutritionDiaryDayResponse,
@@ -20,7 +20,10 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 const format = (calories: number) => Math.round(Math.max(0, calories)).toLocaleString('en-US');
 
 /** The part of the diary day that the list reads. */
-export type MealsDay = Pick<NutritionDiaryDayResponse, 'today_date'> & {
+export type MealsDay = (
+  | { date: string; today_date?: string }
+  | { date?: string; today_date: string }
+) & {
   consumed: Pick<NutritionDiaryDayResponse['consumed'], 'calories_kcal'>;
   slots: (Pick<NutritionMealSlotResponse, 'meal_slot'> & {
     entries: Pick<NutritionDiaryEntryResponse, 'food_name'>[];
@@ -29,17 +32,20 @@ export type MealsDay = Pick<NutritionDiaryDayResponse, 'today_date'> & {
 };
 
 export interface MealsSectionProps {
-  /** The diary of today, or `null` before the first load. */
+  /** The diary of the shown day, or `null` before the first load. */
   data: MealsDay | null;
   loading: boolean;
   /** Shown above the data when there is some. */
   error: string | null;
   retry: () => void;
-  /** `date` is the diary's `today_date`. */
+  /** `date` is the loaded diary's `date` (falling back to `today_date` when omitted). */
   onOpenMeal: (meal: MealSlot, date: string) => void;
-  /** `date` is the diary's `today_date`. */
+  /** `date` is the loaded diary's `date` (falling back to `today_date` when omitted). */
   onLogFood: (meal: MealSlot, date: string) => void;
-  onOpenDiary: () => void;
+  /** `date` is the loaded diary's `date` when loaded. */
+  onOpenDiary: (date?: string) => void;
+  /** True when showing a past day rather than today; inferred from `data` or defaults to `false`. */
+  isPastDay?: boolean;
 }
 
 function MealRow({
@@ -110,9 +116,13 @@ export function MealsSection({
   onOpenMeal,
   onLogFood,
   onOpenDiary,
+  isPastDay,
 }: MealsSectionProps) {
   const { palette } = useTheme().firstLight;
   const secondary = { color: palette.inkSecondary };
+  const mealDate = data ? (data.date ?? data.today_date) : undefined;
+  const pastDay =
+    isPastDay ?? Boolean(data?.date && data?.today_date && data.date !== data.today_date);
 
   return (
     <View testID="home-meals-section" style={styles.section}>
@@ -127,7 +137,7 @@ export function MealsSection({
         )}
       </View>
       <LoadError testID="home-meals-error" message={error} onRetry={retry} />
-      {data ? (
+      {data && mealDate !== undefined ? (
         <View>
           {MEAL_SLOTS.map(({ id, label }) => (
             <MealRow
@@ -135,7 +145,7 @@ export function MealsSection({
               id={id}
               label={label}
               slot={data.slots.find(({ meal_slot }) => meal_slot === id)}
-              date={data.today_date}
+              date={mealDate}
               onOpenMeal={onOpenMeal}
               onLogFood={onLogFood}
             />
@@ -144,7 +154,7 @@ export function MealsSection({
       ) : loading ? (
         <SkeletonGroup
           testID="home-meals-loading"
-          label="Loading today's meals"
+          label={pastDay ? 'Loading meals' : "Loading today's meals"}
           style={styles.skeleton}
         >
           {MEAL_SLOTS.map(({ id }) => (
@@ -157,7 +167,7 @@ export function MealsSection({
         testID="home-nutrition-diary-button"
         variant="secondary"
         label="Open diary"
-        onPress={onOpenDiary}
+        onPress={() => onOpenDiary(mealDate)}
         style={styles.diary}
       />
     </View>

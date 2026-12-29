@@ -114,16 +114,25 @@ export type DayData = Pick<
 >;
 
 export interface DaySectionProps {
-  /** The diary of today, or `null` before the first load. */
+  /** The diary of the shown day, or `null` before the first load. */
   data: DayData | null;
   loading: boolean;
   /** Shown above the data when there is some. */
   error: string | null;
   retry: () => void;
   onSetTargets: () => void;
+  /** True when showing a past day rather than today; defaults to `false`. */
+  isPastDay?: boolean;
 }
 
-export function DaySection({ data, loading, error, retry, onSetTargets }: DaySectionProps) {
+export function DaySection({
+  data,
+  loading,
+  error,
+  retry,
+  onSetTargets,
+  isPastDay = false,
+}: DaySectionProps) {
   const { palette, derived, spectrum } = useTheme().firstLight;
   const { width, fontScale } = useWindowDimensions();
   const [selected, setSelected] = useState<MacroKey | null>(null);
@@ -153,7 +162,7 @@ export function DaySection({ data, loading, error, retry, onSetTargets }: DaySec
     <View testID="home-daily-nutrition-card" style={styles.section}>
       {/* The layout shows no title; screen readers still get the heading. */}
       <Text accessibilityRole="header" style={styles.hidden}>
-        Calories and macros today
+        {isPastDay ? 'Calories and macros' : 'Calories and macros today'}
       </Text>
       <LoadError testID="home-nutrition-error" message={error} onRetry={retry} />
       {data ? (
@@ -220,7 +229,7 @@ export function DaySection({ data, loading, error, retry, onSetTargets }: DaySec
       ) : loading ? (
         <SkeletonGroup
           testID="home-nutrition-loading"
-          label="Loading today's nutrition"
+          label={isPastDay ? 'Loading nutrition' : "Loading today's nutrition"}
           style={styles.skeleton}
         >
           <Skeleton width={176} height={176} radius="pill" />
