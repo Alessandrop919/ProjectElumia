@@ -3,7 +3,7 @@
 - **ID:** `TASK-0327`
 - **Tracking Issue:** `#476`
 - **Parent User Story:** `US-0041` (`#445`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0325`, `TASK-0326`
 - **Size estimate:** `5 files / ~120 lines`
@@ -13,7 +13,7 @@
 
 Search, scanner, Saved Meals, and Back return to the page the user started from, with the same day and meal (AC-5, AC-7).
 
-Story: [US-0041](../../requirements/user-stories/US-0041-meal-pages.md).
+Story: [US-0041](../../../../requirements/user-stories/US-0041-meal-pages.md).
 
 ## File Scope
 

@@ -44,11 +44,11 @@ The diary shows every food of the four meals with its macros and actions on one 
 
 All tasks ship in one PR.
 
-- [ ] [`TASK-0323`](../../delivery/tasks/TASK-0323-mobile-meal-entry-row.md) (`#472`)
-- [ ] [`TASK-0324`](../../delivery/tasks/TASK-0324-mobile-meal-page.md) (`#473`)
-- [ ] [`TASK-0325`](../../delivery/tasks/TASK-0325-mobile-diary-meal-summary.md) (`#474`)
-- [ ] [`TASK-0326`](../../delivery/tasks/TASK-0326-mobile-home-opens-meal-page.md) (`#475`)
-- [ ] [`TASK-0327`](../../delivery/tasks/TASK-0327-mobile-return-to-meal-page.md) (`#476`)
+- [ ] [`TASK-0323`](../../delivery/tasks/archive/US-0041/TASK-0323-mobile-meal-entry-row.md) (`#472`)
+- [ ] [`TASK-0324`](../../delivery/tasks/archive/US-0041/TASK-0324-mobile-meal-page.md) (`#473`)
+- [ ] [`TASK-0325`](../../delivery/tasks/archive/US-0041/TASK-0325-mobile-diary-meal-summary.md) (`#474`)
+- [ ] [`TASK-0326`](../../delivery/tasks/archive/US-0041/TASK-0326-mobile-home-opens-meal-page.md) (`#475`)
+- [ ] [`TASK-0327`](../../delivery/tasks/archive/US-0041/TASK-0327-mobile-return-to-meal-page.md) (`#476`)
 
 ## Definition of Ready Checklist
 

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0325`
 - **Tracking Issue:** `#474`
 - **Parent User Story:** `US-0041` (`#445`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0324`
 - **Size estimate:** `2 files / ~200 lines`
@@ -13,7 +13,7 @@
 
 Replace the meal details in the diary with one summary row per meal that opens its page (AC-1).
 
-Story: [US-0041](../../requirements/user-stories/US-0041-meal-pages.md).
+Story: [US-0041](../../../../requirements/user-stories/US-0041-meal-pages.md).
 
 ## File Scope
 

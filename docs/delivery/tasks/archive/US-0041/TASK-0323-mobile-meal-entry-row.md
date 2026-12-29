@@ -3,7 +3,7 @@
 - **ID:** `TASK-0323`
 - **Tracking Issue:** `#472`
 - **Parent User Story:** `US-0041` (`#445`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0318`, `TASK-0319`
 - **Size estimate:** `2 files / ~130 lines`
@@ -13,7 +13,7 @@
 
 Move the entry row out of `DiaryView` into its own component and add the food photo, so the meal page can use it (AC-2).
 
-Story: [US-0041](../../requirements/user-stories/US-0041-meal-pages.md).
+Story: [US-0041](../../../../requirements/user-stories/US-0041-meal-pages.md).
 
 ## File Scope
 
