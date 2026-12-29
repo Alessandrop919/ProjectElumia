@@ -19,7 +19,7 @@ import {
   useSegments,
 } from 'expo-router';
 import { type BottomTabBarProps, Tabs } from 'expo-router/js-tabs';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Appearance, Dimensions, Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -337,16 +337,17 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
   ) {
     mockFetch.mockImplementation(async (input: string | Request) => {
       const url = typeof input === 'string' ? input : input.url;
-      if (url.endsWith('/v1/workouts/summary')) {
+      const { pathname } = new URL(url);
+      if (pathname === '/v1/workouts/summary') {
         return summary();
       }
-      if (new URL(url).pathname === '/v1/nutrition/diary') {
+      if (pathname === '/v1/nutrition/diary') {
         return diary();
       }
       if (url.endsWith('/v1/workout-templates')) {
         return templates();
       }
-      if (url.endsWith('/v1/observatory/weekly-briefing')) {
+      if (pathname === '/v1/observatory/weekly-briefing') {
         return briefing();
       }
       if (url.endsWith('/v1/workouts?limit=20')) {
@@ -724,8 +725,26 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       );
     }
 
+    const activeFocusEffects = new Set<() => void | (() => void)>();
+
+    beforeEach(() => {
+      activeFocusEffects.clear();
+      jest.mocked(useFocusEffect).mockImplementation((effect) => {
+        useEffect(() => {
+          activeFocusEffects.add(effect);
+          const cleanup = effect();
+          return () => {
+            activeFocusEffects.delete(effect);
+            if (typeof cleanup === 'function') {
+              cleanup();
+            }
+          };
+        }, [effect]);
+      });
+    });
+
     async function refocus() {
-      const effects = new Set(jest.mocked(useFocusEffect).mock.calls.map(([effect]) => effect));
+      const effects = [...activeFocusEffects];
       await act(async () => {
         effects.forEach((effect) => effect());
       });
@@ -976,13 +995,13 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
               resolvePast = resolve;
             });
           }
-          if (url.endsWith('/v1/workouts/summary')) {
+          if (new URL(url).pathname === '/v1/workouts/summary') {
             return makeJsonResponse(200, makeSummary());
           }
           if (url.endsWith('/v1/workout-templates')) {
             return makeJsonResponse(200, []);
           }
-          if (url.endsWith('/v1/observatory/weekly-briefing')) {
+          if (new URL(url).pathname === '/v1/observatory/weekly-briefing') {
             return makeJsonResponse(200, BRIEFING);
           }
           if (url.endsWith('/v1/workouts?limit=20')) {
@@ -1106,13 +1125,13 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
               pendingByDate[d].push(resolve);
             });
           }
-          if (url.endsWith('/v1/workouts/summary')) {
+          if (new URL(url).pathname === '/v1/workouts/summary') {
             return makeJsonResponse(200, makeSummary());
           }
           if (url.endsWith('/v1/workout-templates')) {
             return makeJsonResponse(200, []);
           }
-          if (url.endsWith('/v1/observatory/weekly-briefing')) {
+          if (new URL(url).pathname === '/v1/observatory/weekly-briefing') {
             return makeJsonResponse(200, BRIEFING);
           }
           if (url.endsWith('/v1/workouts?limit=20')) {
@@ -1206,6 +1225,302 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       }
     });
 
+    it('shows past-day workouts and week in current week, hides trend/templates, and restores on today', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T12:00:00Z') });
+      try {
+        const makeBriefingDay = (
+          date: string,
+          status: 'completed' | 'in_progress' | 'future',
+          workouts: WeeklyObservatoryBriefingResponse['days'][number]['workouts'],
+        ): WeeklyObservatoryBriefingResponse['days'][number] => ({
+          date,
+          status,
+          alignment_score: status === 'future' ? null : 75,
+          training_score: null,
+          nutrition_score: null,
+          recovery_score: null,
+          workouts,
+          external_activities: [],
+          nutrition: {
+            entry_count: 0,
+            consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+          },
+          recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+        });
+        const currentWeekDays = [
+          makeBriefingDay('2026-12-21', 'completed', []),
+          makeBriefingDay('2026-12-22', 'completed', [
+            { id: 'w-tue-1', title: 'Leg day', duration_seconds: 3000, modalities: ['strength'], pr_count: 1 },
+          ]),
+          makeBriefingDay('2026-12-23', 'completed', [
+            { id: 'w-wed-1', title: 'Push day', duration_seconds: 3600, modalities: ['strength'], pr_count: 0 },
+            { id: 'w-wed-2', title: 'Evening run', duration_seconds: null, modalities: ['cardio'], pr_count: 0 },
+          ]),
+          makeBriefingDay('2026-12-24', 'in_progress', []),
+          makeBriefingDay('2026-12-25', 'future', []),
+          makeBriefingDay('2026-12-26', 'future', []),
+          makeBriefingDay('2026-12-27', 'future', []),
+        ];
+
+        mockFetch.mockImplementation(async (input: string | Request) => {
+          const url = typeof input === 'string' ? input : input.url;
+          if (new URL(url).pathname === '/v1/nutrition/diary') {
+            return makeJsonResponse(200, makeDiary({ today_date: '2026-12-24' }));
+          }
+          if (url.endsWith('/v1/workout-templates')) {
+            return makeJsonResponse(200, [TEMPLATE]);
+          }
+          if (url.endsWith('/v1/workouts?limit=20')) {
+            return sessionList([SESSION]);
+          }
+          if (url.endsWith('/v1/exercises/ex-bench/history?limit=8&offset=0')) {
+            return makeJsonResponse(200, HISTORY);
+          }
+          if (url.endsWith('/v1/observatory/weekly-briefing')) {
+            return makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2026-12-21',
+              week_end_date: '2026-12-27',
+              is_current_week: true,
+              alignment_score: 79,
+              days: currentWeekDays,
+            });
+          }
+          if (url.endsWith('/v1/observatory/weekly-briefing?week_start=2026-12-21')) {
+            return makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2026-12-21',
+              week_end_date: '2026-12-27',
+              is_current_week: true,
+              alignment_score: 79,
+              days: currentWeekDays,
+            });
+          }
+          if (url.endsWith('/v1/workouts/summary')) {
+            return makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2026-12-21', week_end_date: '2026-12-27', sessions_count: 3 }),
+            );
+          }
+          if (url.endsWith('/v1/workouts/summary?week_start=2026-12-21')) {
+            return makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2026-12-21', week_end_date: '2026-12-27', sessions_count: 3 }),
+            );
+          }
+          return makeJsonResponse(200, COMPLETED_ME);
+        });
+
+        await renderHome();
+        await screen.findByTestId('home-workout-start-button');
+        await screen.findByTestId('home-trend-chart');
+
+        const countUrls = (pattern: RegExp) =>
+          mockFetch.mock.calls
+            .map(([input]) => (typeof input === 'string' ? input : (input as Request).url))
+            .filter((url) => pattern.test(url)).length;
+
+        const templatesBefore = countUrls(/\/v1\/workout-templates$/);
+        const sessionsBefore = countUrls(/\/v1\/workouts\?limit=20$/);
+
+        // Step to 2026-12-23 (past day in current week): two workouts, trend hidden.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(screen.getByTestId('home-workout-session-w-wed-1')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-workout-session-w-wed-2')).toBeOnTheScreen();
+        expect(screen.queryByTestId('home-workout-start-button')).toBeNull();
+        expect(screen.queryByTestId('home-trend-section')).toBeNull();
+        expect(screen.getByTestId('home-week-day-2026-12-23')).toBeSelected();
+
+        await fireEvent.press(screen.getByTestId('home-workout-session-w-wed-2'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/workouts/w-wed-2', ANCHOR);
+
+        // Weekly briefing route includes week_start for the shown week.
+        await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/home/weekly-briefing?week_start=2026-12-21',
+        );
+
+        // Refocusing while on a past day does not load templates or sessions.
+        await refocus();
+        expect(countUrls(/\/v1\/workout-templates$/)).toBe(templatesBefore);
+        expect(countUrls(/\/v1\/workouts\?limit=20$/)).toBe(sessionsBefore);
+
+        // Step to 2026-12-22 (1 workout) and 2026-12-21 (0 workouts) within same week.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByTestId('home-workout-session-w-tue-1')).toBeOnTheScreen();
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByTestId('home-workout-empty')).toHaveTextContent('No workouts on this day');
+
+        // Returning to today reloads templates and restores TrendSection.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        await waitFor(() => expect(screen.getByTestId('home-trend-chart')).toBeOnTheScreen());
+        expect(screen.getByTestId('home-workout-start-button')).toBeOnTheScreen();
+        expect(countUrls(/\/v1\/workout-templates$/)).toBeGreaterThan(templatesBefore);
+        expect(countUrls(/\/v1\/workouts\?limit=20$/)).toBeGreaterThan(sessionsBefore);
+
+        await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/(app)/home/weekly-briefing');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('requests the cross-year week and ignores stale week responses on rapid changes (AC-5, AC-9)', async () => {
+      jest.useFakeTimers({ now: new Date('2026-01-05T12:00:00Z') });
+      try {
+        const pendingByWeek: Record<
+          string,
+          { briefing: ((res: Response) => void)[]; summary: ((res: Response) => void)[] }
+        > = {};
+
+        mockFetch.mockImplementation(async (input: string | Request) => {
+          const url = typeof input === 'string' ? input : input.url;
+          const parsed = new URL(url);
+          if (parsed.pathname === '/v1/nutrition/diary') {
+            return makeJsonResponse(200, makeDiary({ date: '2026-01-05', today_date: '2026-01-05' }));
+          }
+          if (parsed.pathname === '/v1/workout-templates') {
+            return makeJsonResponse(200, [TEMPLATE]);
+          }
+          if (parsed.pathname === '/v1/workouts' && parsed.searchParams.get('limit') === '20') {
+            return sessionList([]);
+          }
+          if (parsed.pathname === '/v1/observatory/weekly-briefing') {
+            const ws = parsed.searchParams.get('week_start');
+            if (!ws) {
+              return makeJsonResponse(200, {
+                ...BRIEFING,
+                week_start_date: '2026-01-05',
+                week_end_date: '2026-01-11',
+                is_current_week: true,
+                alignment_score: 90,
+                days: [],
+              });
+            }
+            return new Promise<Response>((resolve) => {
+              pendingByWeek[ws] ??= { briefing: [], summary: [] };
+              pendingByWeek[ws].briefing.push(resolve);
+            });
+          }
+          if (parsed.pathname === '/v1/workouts/summary') {
+            const ws = parsed.searchParams.get('week_start');
+            if (!ws) {
+              return makeJsonResponse(
+                200,
+                makeSummary({ week_start_date: '2026-01-05', week_end_date: '2026-01-11', sessions_count: 1 }),
+              );
+            }
+            return new Promise<Response>((resolve) => {
+              pendingByWeek[ws] ??= { briefing: [], summary: [] };
+              pendingByWeek[ws].summary.push(resolve);
+            });
+          }
+          return makeJsonResponse(200, COMPLETED_ME);
+        });
+
+        await renderHome();
+        await waitFor(() => expect(screen.getByTestId('home-week-score')).toHaveTextContent('90 alignment'));
+
+        // Step back from Monday 2026-01-05 into Sunday 2026-01-04 (week_start=2025-12-29 across years).
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        await waitFor(() => expect(pendingByWeek['2025-12-29']?.briefing.length).toBe(1));
+
+        // Immediately old week data is cleared and loading skeletons show.
+        expect(screen.queryByTestId('home-week-score')).toBeNull();
+        expect(screen.getByTestId('home-workout-loading')).toBeOnTheScreen();
+        expect(screen.getByTestId('home-alignment-loading')).toBeOnTheScreen();
+        expect(screen.getByTestId('home-weekly-loading')).toBeOnTheScreen();
+
+        // Rapidly open calendar and jump into an even earlier week (2025-12-24 -> week_start=2025-12-22).
+        await fireEvent.press(screen.getByTestId('home-date-button'));
+        await fireEvent.press(screen.getByTestId('home-day-calendar-prev-month'));
+        await fireEvent.press(screen.getByTestId('home-day-calendar-day-2025-12-24'));
+        await waitFor(() => expect(pendingByWeek['2025-12-22']?.briefing.length).toBe(1));
+
+        // Resolve the final week (2025-12-22) first, then let stale 2025-12-29 resolve afterwards.
+        await act(async () => {
+          pendingByWeek['2025-12-22'].briefing[0](
+            makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2025-12-22',
+              week_end_date: '2025-12-28',
+              is_current_week: false,
+              alignment_score: 62,
+              days: [
+                {
+                  date: '2025-12-24',
+                  status: 'completed',
+                  alignment_score: 62,
+                  training_score: null,
+                  nutrition_score: null,
+                  recovery_score: null,
+                  workouts: [
+                    { id: 'w-dec24', title: 'Holiday lift', duration_seconds: 1800, modalities: ['strength'], pr_count: 0 },
+                  ],
+                  external_activities: [],
+                  nutrition: { entry_count: 0, consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 } },
+                  recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+                },
+              ],
+            }),
+          );
+          pendingByWeek['2025-12-22'].summary[0](
+            makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2025-12-22', week_end_date: '2025-12-28', sessions_count: 4 }),
+            ),
+          );
+        });
+        await waitFor(() => expect(screen.getByTestId('home-workout-session-w-dec24')).toBeOnTheScreen());
+
+        await act(async () => {
+          pendingByWeek['2025-12-29'].briefing[0](
+            makeJsonResponse(200, {
+              ...BRIEFING,
+              week_start_date: '2025-12-29',
+              week_end_date: '2026-01-04',
+              is_current_week: false,
+              alignment_score: 11,
+              days: [
+                {
+                  date: '2026-01-04',
+                  status: 'completed',
+                  alignment_score: 11,
+                  training_score: null,
+                  nutrition_score: null,
+                  recovery_score: null,
+                  workouts: [
+                    { id: 'w-stale', title: 'Stale workout', duration_seconds: null, modalities: ['strength'], pr_count: 0 },
+                  ],
+                  external_activities: [],
+                  nutrition: { entry_count: 0, consumed: { calories_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 } },
+                  recovery: { hrv_ms: null, sleep_minutes: null, steps: null, steps_counted: true },
+                },
+              ],
+            }),
+          );
+          pendingByWeek['2025-12-29'].summary[0](
+            makeJsonResponse(
+              200,
+              makeSummary({ week_start_date: '2025-12-29', week_end_date: '2026-01-04', sessions_count: 9 }),
+            ),
+          );
+        });
+
+        expect(screen.getByTestId('home-workout-session-w-dec24')).toBeOnTheScreen();
+        expect(screen.queryByTestId('home-workout-session-w-stale')).toBeNull();
+        expect(screen.getByTestId('home-week-score')).toHaveTextContent('62 alignment');
+        expect(screen.getByTestId('home-weekly-sessions')).toHaveTextContent('4');
+
+        await fireEvent.press(screen.getByTestId('home-alignment-open-button'));
+        expect(mockNavigate).toHaveBeenLastCalledWith(
+          '/(app)/home/weekly-briefing?week_start=2025-12-22',
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('keeps the central dock quick-log action logging on today while Home views a past day (AC-7)', async () => {
       jest.useFakeTimers({ now: new Date('2026-12-20T20:00:00Z') });
       const tabsMock = Tabs as unknown as jest.Mock;
@@ -1237,13 +1552,13 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
             makeDiary({ date: '2026-12-20', today_date: '2026-12-21' }),
           );
         }
-        if (url.endsWith('/v1/workouts/summary')) {
+        if (new URL(url).pathname === '/v1/workouts/summary') {
           return makeJsonResponse(200, makeSummary());
         }
         if (url.endsWith('/v1/workout-templates')) {
           return makeJsonResponse(200, []);
         }
-        if (url.endsWith('/v1/observatory/weekly-briefing')) {
+        if (new URL(url).pathname === '/v1/observatory/weekly-briefing') {
           return makeJsonResponse(200, BRIEFING);
         }
         if (url.endsWith('/v1/workouts?limit=20')) {

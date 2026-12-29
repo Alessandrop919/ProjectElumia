@@ -1,9 +1,11 @@
-import { type Href, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { firstRouteParam } from '@/features/nutrition/formatting';
 import { WeeklyBriefingView } from '@/features/observatory/WeeklyBriefingView';
 
 export default function WeeklyBriefingScreen() {
   const router = useRouter();
+  const { week_start } = useLocalSearchParams<{ week_start?: string | string[] }>();
 
   const goBack = () => {
     if (router.canGoBack?.()) {
@@ -13,5 +15,10 @@ export default function WeeklyBriefingScreen() {
     }
   };
 
-  return <WeeklyBriefingView onBack={goBack} />;
+  return (
+    <WeeklyBriefingView
+      initialWeekStart={firstRouteParam(week_start) || undefined}
+      onBack={goBack}
+    />
+  );
 }

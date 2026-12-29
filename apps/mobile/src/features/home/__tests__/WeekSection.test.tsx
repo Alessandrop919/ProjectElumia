@@ -319,4 +319,61 @@ describe('WeekSection', () => {
     expect(note()).toBeOnTheScreen();
     expect(text('home-weekly-sessions')).toBeOnTheScreen();
   });
+
+  it('selects a past day in the current week while keeping the "This week" heading', async () => {
+    await show({
+      selectedDate: '2026-12-23',
+      today: '2026-12-25',
+      briefing: briefing({ data: briefingData({ is_current_week: true }) }),
+    });
+
+    expect(screen.getByRole('header')).toHaveTextContent('This week');
+    expect(moon('2026-12-23')).toBeSelected();
+    expect(moon('2026-12-25')).not.toBeSelected();
+    expect(note()).toHaveTextContent('Wednesday No score');
+
+    await fireEvent.press(moon('2026-12-21'));
+    expect(moon('2026-12-21')).toBeSelected();
+
+    await screen.rerender(
+      section({
+        selectedDate: '2026-12-24',
+        today: '2026-12-25',
+        briefing: briefing({ data: briefingData({ is_current_week: true }) }),
+      }),
+    );
+    expect(moon('2026-12-24')).toBeSelected();
+    expect(note()).toHaveTextContent(/^Thursday/);
+  });
+
+  it('names a past week across years and omits "yet" when empty', async () => {
+    const crossYearDays: WeekDay[] = [
+      day('2025-12-29'),
+      day('2025-12-30'),
+      day('2025-12-31'),
+      day('2026-01-01'),
+      day('2026-01-02'),
+      day('2026-01-03'),
+      day('2026-01-04'),
+    ];
+    await show({
+      selectedDate: '2026-01-01',
+      today: '2026-01-10',
+      briefing: briefing({
+        data: briefingData({
+          is_current_week: false,
+          week_start_date: '2025-12-29',
+          week_end_date: '2026-01-04',
+          alignment_score: null,
+          delta_vs_previous_week: null,
+          days: crossYearDays,
+        }),
+      }),
+    });
+
+    expect(screen.getByRole('header')).toHaveTextContent('29 December to 4 January 2026');
+    expect(moon('2026-01-01')).toBeSelected();
+    expect(text('home-alignment-empty')).toHaveTextContent('No data for this week');
+    expect(screen.queryByText(/yet/)).toBeNull();
+  });
 });

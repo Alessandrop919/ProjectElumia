@@ -6,6 +6,10 @@ import {
   listWorkouts,
   listWorkoutTemplates,
   type NutritionDiaryDayResponse,
+  type WeeklyObservatoryBriefingResponse,
+  type WorkoutSessionSummaryResponse,
+  type WorkoutSummaryResponse,
+  type WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
 import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
@@ -15,7 +19,7 @@ import { DaySection } from '@/features/home/DaySection';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { MealsSection } from '@/features/home/MealsSection';
 import { TrendSection } from '@/features/home/TrendSection';
-import { WeekSection } from '@/features/home/WeekSection';
+import { WeekSection, weekStartOf } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { isValidIsoDate } from '@/features/nutrition/formatting';
@@ -26,44 +30,50 @@ import { useFocusLoad } from '@/lib/useFocusLoad';
 import { quickLogMoment } from '@/ui/shell/QuickLogSheet';
 import { Screen } from '@/ui/shell/Screen';
 
-const loadBriefing = () => getWeeklyObservatoryBriefing({ client: apiClient });
-const loadSummary = () => getWorkoutSummary({ client: apiClient });
 const loadTemplates = () => listWorkoutTemplates({ client: apiClient });
 const loadSessions = () =>
   listWorkouts({ client: apiClient, query: { limit: HOME_SESSIONS } });
 
 const DIARY_ERROR = 'Unable to load daily nutrition. Check your connection and try again.';
+const TEMPLATES_ERROR = 'Unable to load your templates. Check your connection and try again.';
+const BRIEFING_ERROR = 'Unable to load your weekly alignment. Check your connection and try again.';
+const SUMMARY_ERROR = 'Unable to load your weekly summary. Check your connection and try again.';
+const SESSIONS_ERROR = 'Unable to load your sessions. Check your connection and try again.';
 const NOOP = () => {};
 
-interface DiaryState {
-  date: string | null;
-  data: NutritionDiaryDayResponse | null;
+interface LoadState<TKey, TData> {
+  key: TKey;
+  data: TData | null;
   loading: boolean;
   error: string | null;
   retry: () => void;
 }
 
+interface RequestResult<T> {
+  data?: T;
+  error?: unknown;
+  response?: { status: number };
+}
+
 /**
- * Loads one day's diary via `useFocusLoad`, keyed by `date` so switching days resets to the
- * loading state immediately and ignores late answers from earlier days.
+ * Loads one resource via `useFocusLoad`, keyed by `loadKey` so switching days or weeks resets
+ * to the loading state immediately and ignores late answers from earlier choices.
  */
-function DiaryLoad({
-  date,
+function FocusQueryLoad<TKey, TData>({
+  loadKey,
+  request,
+  errorMessage,
+  reloadOnDiaryChange = false,
   onChange,
 }: {
-  date: string | null;
-  onChange: (state: DiaryState) => void;
+  loadKey: TKey;
+  request: () => Promise<RequestResult<TData>>;
+  errorMessage: string;
+  reloadOnDiaryChange?: boolean;
+  onChange: (state: LoadState<TKey, TData>) => void;
 }) {
-  const request = useCallback(
-    () =>
-      getNutritionDiaryDay({
-        client: apiClient,
-        query: date ? { date } : undefined,
-      }),
-    [date],
-  );
-  const { data, loading, error, retry, reload } = useFocusLoad(request, DIARY_ERROR);
-  useDiaryChanges(reload);
+  const { data, loading, error, retry, reload } = useFocusLoad(request, errorMessage);
+  useDiaryChanges(reloadOnDiaryChange ? reload : NOOP);
 
   const retryRef = useRef(retry);
   useLayoutEffect(() => {
@@ -71,15 +81,28 @@ function DiaryLoad({
   });
   useLayoutEffect(() => {
     onChange({
-      date,
+      key: loadKey,
       data,
       loading,
       error,
       retry: () => retryRef.current(),
     });
-  }, [date, data, loading, error, onChange]);
+  }, [loadKey, data, loading, error, onChange]);
 
   return null;
+}
+
+function readLoadState<TKey, TData>(
+  loaded: LoadState<TKey, TData> | null,
+  activeKey: TKey,
+): Omit<LoadState<TKey, TData>, 'key'> {
+  const current = loaded?.key === activeKey ? loaded : null;
+  return {
+    data: current?.data ?? null,
+    loading: current ? current.loading : true,
+    error: current?.error ?? null,
+    retry: current?.retry ?? NOOP,
+  };
 }
 
 export default function HomeScreen() {
@@ -98,6 +121,7 @@ export default function HomeScreen() {
   const [chosenDate, setChosenDate] = useState<string | null>(null);
   const activeChosenDate = chosenDate !== null && chosenDate < today ? chosenDate : null;
   const isPastDay = activeChosenDate !== null;
+  const weekStart = activeChosenDate ? weekStartOf(activeChosenDate) : null;
   const selectDate = useCallback(
     (next: string | null) => {
       setChosenDate(next === null || !isValidIsoDate(next) || next >= today ? null : next);
@@ -105,35 +129,55 @@ export default function HomeScreen() {
     [today],
   );
 
-  const [loadedDiary, setLoadedDiary] = useState<DiaryState | null>(null);
-  // What was reported for another day is never shown under the current choice.
-  const diaryState = loadedDiary?.date === activeChosenDate ? loadedDiary : null;
-  const diary = {
-    data: diaryState?.data ?? null,
-    loading: diaryState ? diaryState.loading : true,
-    error: diaryState?.error ?? null,
-    retry: diaryState?.retry ?? NOOP,
-  };
-  const templates = useFocusLoad(
-    loadTemplates,
-    'Unable to load your templates. Check your connection and try again.',
+  const diaryRequest = useCallback(
+    () =>
+      getNutritionDiaryDay({
+        client: apiClient,
+        query: activeChosenDate ? { date: activeChosenDate } : undefined,
+      }),
+    [activeChosenDate],
   );
-  const briefing = useFocusLoad(
-    loadBriefing,
-    'Unable to load your weekly alignment. Check your connection and try again.',
+  const briefingRequest = useCallback(
+    () =>
+      getWeeklyObservatoryBriefing({
+        client: apiClient,
+        query: weekStart ? { week_start: weekStart } : undefined,
+      }),
+    [weekStart],
   );
-  const summary = useFocusLoad(
-    loadSummary,
-    'Unable to load your weekly summary. Check your connection and try again.',
-  );
-
-  const sessions = useFocusLoad(
-    loadSessions,
-    'Unable to load your sessions. Check your connection and try again.',
+  const summaryRequest = useCallback(
+    () =>
+      getWorkoutSummary({
+        client: apiClient,
+        query: weekStart ? { week_start: weekStart } : undefined,
+      }),
+    [weekStart],
   );
 
-  // The quick log sheet adds and undoes entries without taking focus from this screen.
-  useDiaryChanges(briefing.reload);
+  const [loadedDiary, setLoadedDiary] = useState<LoadState<string | null, NutritionDiaryDayResponse> | null>(null);
+  const [loadedBriefing, setLoadedBriefing] =
+    useState<LoadState<string | null, WeeklyObservatoryBriefingResponse> | null>(null);
+  const [loadedSummary, setLoadedSummary] =
+    useState<LoadState<string | null, WorkoutSummaryResponse> | null>(null);
+  const [loadedTemplates, setLoadedTemplates] =
+    useState<LoadState<boolean, WorkoutTemplateSummaryResponse[]> | null>(null);
+  const [loadedSessions, setLoadedSessions] =
+    useState<LoadState<boolean, { items: WorkoutSessionSummaryResponse[] }> | null>(null);
+
+  const diary = readLoadState(loadedDiary, activeChosenDate);
+  const briefing = readLoadState(loadedBriefing, weekStart);
+  const summary = readLoadState(loadedSummary, weekStart);
+  const templates = readLoadState(loadedTemplates, isPastDay);
+  const sessions = readLoadState(loadedSessions, isPastDay);
+
+  const dayBriefing = activeChosenDate
+    ? briefing.data?.days?.find(({ date }) => date === activeChosenDate)
+    : undefined;
+  const dayWorkouts = activeChosenDate
+    ? briefing.data
+      ? (dayBriefing?.workouts ?? [])
+      : null
+    : undefined;
 
   // `withAnchor` puts the tab's first screen under the route, so Back and the tab stay usable.
   const open = (href: string) => router.navigate(href as Href, { withAnchor: true });
@@ -141,11 +185,47 @@ export default function HomeScreen() {
 
   return (
     <>
-      <DiaryLoad
-        key={activeChosenDate ?? 'today'}
-        date={activeChosenDate}
+      <FocusQueryLoad
+        key={`diary:${activeChosenDate ?? 'today'}`}
+        loadKey={activeChosenDate}
+        request={diaryRequest}
+        errorMessage={DIARY_ERROR}
+        reloadOnDiaryChange
         onChange={setLoadedDiary}
       />
+      <FocusQueryLoad
+        key={`briefing:${weekStart ?? 'current'}`}
+        loadKey={weekStart}
+        request={briefingRequest}
+        errorMessage={BRIEFING_ERROR}
+        reloadOnDiaryChange
+        onChange={setLoadedBriefing}
+      />
+      <FocusQueryLoad
+        key={`summary:${weekStart ?? 'current'}`}
+        loadKey={weekStart}
+        request={summaryRequest}
+        errorMessage={SUMMARY_ERROR}
+        onChange={setLoadedSummary}
+      />
+      {!isPastDay && (
+        <>
+          <FocusQueryLoad
+            key="templates:today"
+            loadKey={false}
+            request={loadTemplates}
+            errorMessage={TEMPLATES_ERROR}
+            onChange={setLoadedTemplates}
+          />
+          <FocusQueryLoad
+            key="sessions:today"
+            loadKey={false}
+            request={loadSessions}
+            errorMessage={SESSIONS_ERROR}
+            onChange={setLoadedSessions}
+          />
+        </>
+      )}
       <Screen
         testID="home-screen"
         side={
@@ -153,13 +233,15 @@ export default function HomeScreen() {
             <WorkoutSection
               templates={templates.data}
               summary={summary.data}
-              loading={templates.loading || summary.loading}
-              // The summary reports its own error in the week section.
-              error={templates.error}
-              retry={templates.retry}
+              loading={isPastDay ? briefing.loading : templates.loading || summary.loading}
+              // On today, the summary reports its own error in the week section.
+              error={isPastDay ? briefing.error : templates.error}
+              retry={isPastDay ? briefing.retry : templates.retry}
               now={now}
               timeZone={profile?.timezone}
               unitSystem={unitSystem}
+              isPastDay={isPastDay}
+              dayWorkouts={dayWorkouts}
               onStart={(templateId) => open(`/(app)/workouts/templates/${templateId}/start`)}
               onOpenSession={openSession}
               onLogWorkout={() => open('/(app)/workouts/new')}
@@ -168,7 +250,15 @@ export default function HomeScreen() {
               briefing={briefing}
               summary={summary}
               unitSystem={unitSystem}
-              onOpenBriefing={() => router.navigate('/(app)/home/weekly-briefing' as Href)}
+              selectedDate={activeChosenDate}
+              today={today}
+              onOpenBriefing={() =>
+                router.navigate(
+                  (weekStart
+                    ? `/(app)/home/weekly-briefing?week_start=${weekStart}`
+                    : '/(app)/home/weekly-briefing') as Href,
+                )
+              }
               onOpenSession={openSession}
             />
             <MealsSection
@@ -189,14 +279,16 @@ export default function HomeScreen() {
                 )
               }
             />
-            <TrendSection
-              sessions={sessions.data?.items ?? null}
-              loading={sessions.loading}
-              error={sessions.error}
-              retry={sessions.retry}
-              unitSystem={unitSystem}
-              onOpen={(exerciseId) => open(`/(app)/workouts/insights/${exerciseId}`)}
-            />
+            {!isPastDay && (
+              <TrendSection
+                sessions={sessions.data?.items ?? null}
+                loading={sessions.loading}
+                error={sessions.error}
+                retry={sessions.retry}
+                unitSystem={unitSystem}
+                onOpen={(exerciseId) => open(`/(app)/workouts/insights/${exerciseId}`)}
+              />
+            )}
           </>
         }
       >

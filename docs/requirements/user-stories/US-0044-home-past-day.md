@@ -2,7 +2,7 @@
 
 - **ID:** `US-0044`
 - **Tracking Issue:** `#448`
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.4 (Authenticated `Home` screen); user feedback of 2026-12-28

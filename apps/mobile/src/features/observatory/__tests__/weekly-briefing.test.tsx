@@ -1,6 +1,6 @@
 import type { WeeklyObservatoryBriefingResponse } from '@elumia/api-client';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WeeklyBriefingScreen from '@/app/(app)/home/weekly-briefing';
@@ -178,6 +178,7 @@ describe('Weekly Briefing', () => {
       canGoBack: () => canGoBack,
     });
     (useNavigation as jest.Mock).mockReturnValue({ getParent: () => undefined });
+    (useLocalSearchParams as jest.Mock).mockReturnValue({});
     (useAuth as jest.Mock).mockReturnValue({ me: { profile: { unit_system: 'metric' } } });
   });
 
@@ -607,6 +608,48 @@ describe('Weekly Briefing', () => {
 
       expect(screen.queryByTestId('briefing-targets-modal')).toBeNull();
       expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('week_start route param', () => {
+    it('opens on the requested past week when week_start is a valid past Monday', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ week_start: '2026-12-14' });
+      await renderView(makeBriefing(PAST), makeBriefing());
+
+      expect(requestedUrl(0)).toContain('week_start=2026-12-14');
+      expect(text('weekly-briefing-dates')).toBe('14 to 20 December');
+      expect(screen.queryByText('This week')).toBeNull();
+      expect(screen.getByTestId('weekly-briefing-next-button')).toBeEnabled();
+
+      await press('weekly-briefing-next-button');
+      await loaded();
+      expect(requestedUrl(1)).not.toContain('week_start');
+      expect(screen.getByText('This week')).toBeTruthy();
+      expect(screen.getByTestId('weekly-briefing-next-button')).toBeDisabled();
+    });
+
+    it('treats current-week week_start as This week with Next disabled', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ week_start: '2026-12-21' });
+      await renderView(makeBriefing());
+
+      expect(requestedUrl(0)).toContain('week_start=2026-12-21');
+      expect(screen.getByText('This week')).toBeTruthy();
+      expect(screen.getByTestId('weekly-briefing-next-button')).toBeDisabled();
+    });
+
+    it.each([
+      'not-a-date',
+      '2026-02-30',
+      '2026-12-22', // Tuesday, not Monday
+      '1999-12-27', // before first allowed week
+      '2026-12-28', // future Monday relative to 2026-12-25
+    ])('falls back to today when week_start is invalid (%s)', async (invalidWeek) => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({ week_start: invalidWeek });
+      await renderView(makeBriefing());
+
+      expect(requestedUrl(0)).not.toContain('week_start');
+      expect(screen.getByText('This week')).toBeTruthy();
+      expect(screen.getByTestId('weekly-briefing-next-button')).toBeDisabled();
     });
   });
 });

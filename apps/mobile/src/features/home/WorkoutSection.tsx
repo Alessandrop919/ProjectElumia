@@ -1,16 +1,28 @@
-// Home workout section (US-0030 AC-6, AC-7): the next template, or the session done today.
+// Home workout section (US-0030 AC-6, AC-7, US-0044 AC-4): on today, the next template or the
+// session done today; on a past day, the workouts of that day from the weekly briefing.
 // The data comes by props; the section asks for nothing.
-import type { LastSessionSummary, WorkoutTemplateSummaryResponse } from '@elumia/api-client';
-import { StyleSheet, Text, View } from 'react-native';
+import type {
+  BriefingDayWorkoutResponse,
+  LastSessionSummary,
+  WorkoutTemplateSummaryResponse,
+} from '@elumia/api-client';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isToday, lastDoneText, pickNextTemplate } from '@/features/home/next-template';
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
+import {
+  formatDistance,
+  formatDuration,
+  formatVolume,
+  type UnitSystem,
+} from '@/features/workouts/units';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { Button } from '@/ui/primitives/Button';
+import { Icon } from '@/ui/primitives/Icon';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
-import { LINE_WIDTH, RADIUS, SPACING } from '@/ui/tokens';
+import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
+import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const counted = (count: number, word: string) =>
@@ -35,7 +47,7 @@ export interface WorkoutSectionProps {
   templates: WorkoutTemplateSummaryResponse[] | null;
   /** The weekly summary, or `null` before its first load. Only its last session is read. */
   summary: { last_session: LastSessionSummary | null } | null;
-  /** A first load of the templates or of the summary is still running. */
+  /** A first load of the templates, summary, or past-day briefing is still running. */
   loading: boolean;
   /** Shown above the data when there is some. */
   error: string | null;
@@ -47,6 +59,54 @@ export interface WorkoutSectionProps {
   onStart: (templateId: string) => void;
   onOpenSession: (sessionId: string) => void;
   onLogWorkout: () => void;
+  /** True when viewing a past day rather than today; defaults to `false`. */
+  isPastDay?: boolean;
+  /** Workouts from the briefing for the chosen past day, or `null` before the briefing loads. */
+  dayWorkouts?: BriefingDayWorkoutResponse[] | null;
+}
+
+function PastWorkoutRow({
+  workout,
+  first,
+  onPress,
+}: {
+  workout: BriefingDayWorkoutResponse;
+  first: boolean;
+  onPress: () => void;
+}) {
+  const { palette, derived } = useTheme().firstLight;
+  const { focusVisible, focusProps } = useFocusVisible();
+  const details = [
+    workout.duration_seconds !== null && formatDuration(workout.duration_seconds),
+    workout.pr_count > 0 && counted(workout.pr_count, 'record'),
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  return (
+    <Pressable
+      testID={`home-workout-session-${workout.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={`Open session ${workout.title}${details ? `, ${details}` : ''}`}
+      onPress={onPress}
+      {...focusProps}
+      style={({ pressed }) => [
+        styles.pastRow,
+        { borderTopColor: derived.line },
+        first && styles.firstPastRow,
+        pressed && { backgroundColor: derived.pressed },
+        focusVisible && focusRing(palette.ink),
+      ]}
+    >
+      <View style={styles.pastInfo}>
+        <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{workout.title}</Text>
+        {details !== '' && (
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{details}</Text>
+        )}
+      </View>
+      <Icon name="next" size={18} color={palette.inkSecondary} />
+    </Pressable>
+  );
 }
 
 export function WorkoutSection({
@@ -61,19 +121,30 @@ export function WorkoutSection({
   onStart,
   onOpenSession,
   onLogWorkout,
+  isPastDay = false,
+  dayWorkouts,
 }: WorkoutSectionProps) {
   const { palette, derived } = useTheme().firstLight;
   const ink = { color: palette.ink };
   const secondary = { color: palette.inkSecondary };
 
-  const last = summary?.last_session;
+  const pastWorkouts = isPastDay ? (dayWorkouts ?? null) : null;
+  const last = isPastDay ? null : summary?.last_session;
   const done = last && isToday(last.performed_at, now, timeZone) ? last : null;
   // A proposal waits for the summary, so it does not turn into "Done today" under the thumb.
   // A summary that failed does not hold it back.
-  const waiting = !done && loading && (templates === null || summary === null);
-  const ready = !done && !waiting && templates !== null;
+  const waiting = isPastDay
+    ? loading && pastWorkouts === null
+    : !done && loading && (templates === null || summary === null);
+  const ready = !isPastDay && !done && !waiting && templates !== null;
   const next = ready ? pickNextTemplate(templates) : null;
-  const title = done ? 'Done today' : next ? 'Next in your rotation' : 'Workout';
+  const title = isPastDay
+    ? 'Workouts'
+    : done
+      ? 'Done today'
+      : next
+        ? 'Next in your rotation'
+        : 'Workout';
 
   return (
     <View
@@ -84,7 +155,35 @@ export function WorkoutSection({
         {title}
       </Text>
       <LoadError testID="home-workout-error" message={error} onRetry={retry} />
-      {done ? (
+      {isPastDay ? (
+        pastWorkouts ? (
+          pastWorkouts.length > 0 ? (
+            <View>
+              {pastWorkouts.map((workout, index) => (
+                <PastWorkoutRow
+                  key={workout.id}
+                  workout={workout}
+                  first={index === 0}
+                  onPress={() => onOpenSession(workout.id)}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text testID="home-workout-empty" style={[TYPE_ROLES.caption, secondary]}>
+              No workouts on this day
+            </Text>
+          )
+        ) : waiting ? (
+          <SkeletonGroup
+            testID="home-workout-loading"
+            label="Loading workouts"
+            style={styles.skeleton}
+          >
+            <Skeleton width="60%" height={24} />
+            <Skeleton height={44} />
+          </SkeletonGroup>
+        ) : null
+      ) : done ? (
         <>
           <Text style={[TYPE_ROLES.title, ink]}>{done.title}</Text>
           <Text testID="home-workout-totals" style={[TYPE_ROLES.caption, secondary]}>
@@ -147,5 +246,23 @@ const styles = StyleSheet.create({
   },
   skeleton: {
     gap: SPACING.md,
+  },
+  pastRow: {
+    minHeight: MIN_TOUCH_TARGET,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderTopWidth: LINE_WIDTH,
+    borderRadius: RADIUS.control,
+    ...NO_OUTLINE,
+  },
+  firstPastRow: {
+    borderTopWidth: 0,
+  },
+  pastInfo: {
+    flexGrow: 1,
+    flexShrink: 1,
+    gap: SPACING.xs,
   },
 });
