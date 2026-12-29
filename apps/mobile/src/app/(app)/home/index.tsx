@@ -8,28 +8,22 @@ import {
 } from '@elumia/api-client';
 import { type Href, useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { DaySection } from '@/features/home/DaySection';
+import { HomeHeader } from '@/features/home/HomeHeader';
 import { MealsSection } from '@/features/home/MealsSection';
 import { TrendSection } from '@/features/home/TrendSection';
 import { WeekSection } from '@/features/home/WeekSection';
 import { WorkoutSection } from '@/features/home/WorkoutSection';
 import { useDiaryChanges } from '@/features/nutrition/diary-changes';
+import { isValidIsoDate } from '@/features/nutrition/formatting';
 import { openNutritionDiary } from '@/features/nutrition/open-nutrition-diary';
-import { monthDayText, weekdayOf } from '@/features/observatory/week-text';
-import { useTheme } from '@/features/theme/ThemeProvider';
 import { HOME_SESSIONS } from '@/features/workouts/exercise-trend';
 import { apiClient } from '@/lib/api';
 import { useFocusLoad } from '@/lib/useFocusLoad';
-import { Avatar } from '@/ui/primitives/Avatar';
-import { Logo } from '@/ui/primitives/Logo';
-import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { quickLogMoment } from '@/ui/shell/QuickLogSheet';
 import { Screen } from '@/ui/shell/Screen';
-import { RADIUS, SPACING } from '@/ui/tokens';
-import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const loadDiary = () => getNutritionDiaryDay({ client: apiClient });
 const loadBriefing = () => getWeeklyObservatoryBriefing({ client: apiClient });
@@ -38,24 +32,26 @@ const loadTemplates = () => listWorkoutTemplates({ client: apiClient });
 const loadSessions = () =>
   listWorkouts({ client: apiClient, query: { limit: HOME_SESSIONS } });
 
-/** Today in `timeZone`, such as "Friday, 25 December". */
-function dateText(now: Date, timeZone: string | null | undefined) {
-  const { date } = quickLogMoment(now, timeZone);
-  return `${weekdayOf(date)}, ${monthDayText(date)}`;
-}
-
 export default function HomeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const { me } = useAuth();
-  const { palette } = useTheme().firstLight;
-  const { focusVisible, focusProps } = useFocusVisible();
   const profile = me?.profile ?? null;
   const unitSystem = profile?.unit_system ?? 'metric';
 
   // Read again on every focus, so a screen left open over midnight moves to the new day.
   const [now, setNow] = useState(() => new Date());
   useFocusEffect(useCallback(() => setNow(new Date()), []));
+  const today = quickLogMoment(now, profile?.timezone).date;
+
+  // `null` follows today; a chosen past day stays across tab switches until returning to today or restarting.
+  const [chosenDate, setChosenDate] = useState<string | null>(null);
+  const selectDate = useCallback(
+    (next: string | null) => {
+      setChosenDate(next === null || !isValidIsoDate(next) || next >= today ? null : next);
+    },
+    [today],
+  );
 
   const diary = useFocusLoad(
     loadDiary,
@@ -135,45 +131,15 @@ export default function HomeScreen() {
         </>
       }
     >
-      <View style={styles.header}>
-        <Logo testID="home-logo" showWordmark={false} />
-        <Text
-          accessibilityRole="header"
-          style={[TYPE_ROLES.label, styles.date, { color: palette.ink }]}
-        >
-          {dateText(now, profile?.timezone)}
-        </Text>
-        <Pressable
-          testID="home-open-profile-button"
-          accessibilityRole="button"
-          accessibilityLabel="Open profile"
-          onPress={() => router.navigate('/(app)/profile')}
-          {...focusProps}
-          style={[styles.avatar, focusVisible && focusRing(palette.ink)]}
-        >
-          <Avatar
-            testID="home-avatar"
-            uri={profile?.avatar_url}
-            name={profile?.display_name ?? ''}
-          />
-        </Pressable>
-      </View>
+      <HomeHeader
+        selectedDate={chosenDate}
+        today={today}
+        onSelectDate={selectDate}
+        avatarUri={profile?.avatar_url}
+        displayName={profile?.display_name ?? ''}
+        onOpenProfile={() => router.navigate('/(app)/profile')}
+      />
       <DaySection {...diary} onSetTargets={() => open('/(app)/nutrition/targets')} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  date: {
-    flex: 1,
-  },
-  avatar: {
-    borderRadius: RADIUS.pill,
-    ...NO_OUTLINE,
-  },
-});

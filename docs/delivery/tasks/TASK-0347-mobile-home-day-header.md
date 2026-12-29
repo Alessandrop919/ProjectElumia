@@ -3,7 +3,7 @@
 - **ID:** `TASK-0347`
 - **Tracking Issue:** `#496`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0326`, `TASK-0346`
 - **Size estimate:** `2 files / ~160 lines`
@@ -45,4 +45,4 @@ Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS`

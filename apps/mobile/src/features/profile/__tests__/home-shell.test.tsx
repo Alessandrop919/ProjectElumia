@@ -717,7 +717,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
 
     async function renderHome() {
       signIn();
-      await render(
+      return render(
         <HomeTestProviders>
           <HomeScreen />
         </HomeTestProviders>,
@@ -760,7 +760,7 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
       }
     });
 
-    it('moves to the new day on focus', async () => {
+    it('moves to the new day on focus when no day is chosen', async () => {
       jest.useFakeTimers({ now: new Date('2026-12-24T23:59:00Z') });
       try {
         mockHomeApi(COMPLETED_ME, summaryOk());
@@ -771,6 +771,87 @@ describe('Unified (app) dock, Root Guard, and HomeScreen', () => {
         await refocus();
 
         expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('changes days with arrows, calendar, and Back to today logo in the profile timezone', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T20:00:00Z') });
+      try {
+        // UTC+14: already 2026-12-25 there, so 2026-12-26 is the first future day.
+        mockHomeApi(
+          {
+            ...COMPLETED_ME,
+            profile: { ...COMPLETED_ME.profile!, timezone: 'Pacific/Kiritimati' },
+          },
+          summaryOk(),
+        );
+        await renderHome();
+        await waitFor(() => expect(screen.getByText('Friday, 25 December')).toBeTruthy());
+
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+
+        // Step back one day with Previous arrow -> logo becomes "Back to today" button.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByText('Thursday, 24 December')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Back to today' })).toBeOnTheScreen();
+        expect(screen.getByRole('button', { name: 'Next day' })).toBeEnabled();
+
+        // Step back to today with Next arrow -> logo is no longer a button and Next is disabled.
+        await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+
+        // Open calendar from date button, block future day in profile timezone, pick a past day.
+        await fireEvent.press(screen.getByTestId('home-date-button'));
+        expect(screen.getByTestId('home-day-calendar-day-2026-12-26')).toBeDisabled();
+        await fireEvent.press(screen.getByTestId('home-day-calendar-day-2026-12-20'));
+        expect(screen.getByText('Sunday, 20 December')).toBeTruthy();
+
+        // Tap logo ("Back to today") to return to today.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('keeps a chosen past day across tab focus and midnight, and resets on restart', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-24T23:59:00Z') });
+      try {
+        mockHomeApi(COMPLETED_ME, summaryOk());
+        const view = await renderHome();
+        await waitFor(() => expect(screen.getByText('Thursday, 24 December')).toBeTruthy());
+
+        // Choose a past day and leave for another tab while midnight passes.
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByText('Wednesday, 23 December')).toBeTruthy();
+
+        jest.setSystemTime(new Date('2026-12-25T00:01:00Z'));
+        await refocus();
+        expect(screen.getByText('Wednesday, 23 December')).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Back to today' })).toBeOnTheScreen();
+
+        // Returning to today clears the choice so midnight rollover resumes.
+        await fireEvent.press(screen.getByRole('button', { name: 'Back to today' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+
+        jest.setSystemTime(new Date('2026-12-26T00:01:00Z'));
+        await refocus();
+        expect(screen.getByText('Saturday, 26 December')).toBeTruthy();
+
+        // Choose a past day again, then simulate an app restart (unmount + remount).
+        await fireEvent.press(screen.getByRole('button', { name: 'Previous day' }));
+        expect(screen.getByText('Friday, 25 December')).toBeTruthy();
+
+        await view.unmount();
+        await renderHome();
+        await waitFor(() => expect(screen.getByText('Saturday, 26 December')).toBeTruthy());
+        expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull();
       } finally {
         jest.useRealTimers();
       }
