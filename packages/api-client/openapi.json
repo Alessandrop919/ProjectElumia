@@ -3064,6 +3064,51 @@
         "title": "NutritionTargetsResponse",
         "type": "object"
       },
+      "NutritionTargetsSuggestionResponse": {
+        "description": "Read-only daily nutrition target suggestion or eligibility status.",
+        "properties": {
+          "missing_fields": {
+            "items": {
+              "enum": [
+                "weight_kg",
+                "height_cm",
+                "birth_year",
+                "activity_level",
+                "goal"
+              ],
+              "type": "string"
+            },
+            "title": "Missing Fields",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "missing_data",
+              "under_18"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuggestedNutritionTargets"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "missing_fields",
+          "suggestion"
+        ],
+        "title": "NutritionTargetsSuggestionResponse",
+        "type": "object"
+      },
       "NutritionTargetsWriteRequest": {
         "additionalProperties": false,
         "description": "Manual fixed daily calorie and macro targets.",
@@ -3811,6 +3856,107 @@
           "best_e1rm_kg"
         ],
         "title": "StrengthInsights",
+        "type": "object"
+      },
+      "SuggestedNutritionTargets": {
+        "description": "Server-computed daily calorie and macro suggestion derived from body data.",
+        "properties": {
+          "activity_level": {
+            "enum": [
+              "sedentary",
+              "lightly_active",
+              "moderately_active",
+              "very_active",
+              "extra_active"
+            ],
+            "title": "Activity Level",
+            "type": "string"
+          },
+          "activity_multiplier": {
+            "title": "Activity Multiplier",
+            "type": "number"
+          },
+          "bmr_kcal": {
+            "title": "Bmr Kcal",
+            "type": "integer"
+          },
+          "calorie_floor_applied": {
+            "title": "Calorie Floor Applied",
+            "type": "boolean"
+          },
+          "calorie_floor_kcal": {
+            "title": "Calorie Floor Kcal",
+            "type": "integer"
+          },
+          "calories_kcal": {
+            "title": "Calories Kcal",
+            "type": "integer"
+          },
+          "carbs_g": {
+            "title": "Carbs G",
+            "type": "number"
+          },
+          "carbs_pct": {
+            "title": "Carbs Pct",
+            "type": "integer"
+          },
+          "fat_g": {
+            "title": "Fat G",
+            "type": "number"
+          },
+          "fat_pct": {
+            "title": "Fat Pct",
+            "type": "integer"
+          },
+          "goal": {
+            "enum": [
+              "lose",
+              "maintain",
+              "gain"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "goal_delta_kcal": {
+            "title": "Goal Delta Kcal",
+            "type": "integer"
+          },
+          "protein_g": {
+            "title": "Protein G",
+            "type": "number"
+          },
+          "protein_pct": {
+            "title": "Protein Pct",
+            "type": "integer"
+          },
+          "sex_averaged": {
+            "title": "Sex Averaged",
+            "type": "boolean"
+          },
+          "tdee_kcal": {
+            "title": "Tdee Kcal",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "calories_kcal",
+          "protein_g",
+          "carbs_g",
+          "fat_g",
+          "bmr_kcal",
+          "tdee_kcal",
+          "activity_level",
+          "activity_multiplier",
+          "goal",
+          "goal_delta_kcal",
+          "protein_pct",
+          "carbs_pct",
+          "fat_pct",
+          "sex_averaged",
+          "calorie_floor_applied",
+          "calorie_floor_kcal"
+        ],
+        "title": "SuggestedNutritionTargets",
         "type": "object"
       },
       "UpdateNutritionDiaryEntryRequest": {
@@ -8843,6 +8989,67 @@
           }
         },
         "summary": "Upsert Nutrition Targets",
+        "tags": [
+          "nutrition-diary"
+        ]
+      }
+    },
+    "/v1/nutrition/targets/suggestion": {
+      "get": {
+        "operationId": "getNutritionTargetsSuggestion",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NutritionTargetsSuggestionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get Nutrition Targets Suggestion",
         "tags": [
           "nutrition-diary"
         ]

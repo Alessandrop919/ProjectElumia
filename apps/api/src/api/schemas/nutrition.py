@@ -22,10 +22,19 @@ from pydantic import (
     model_validator,
 )
 
+from api.schemas.body import ActivityLevel, BodyGoal
 from api.services.open_food_facts import BARCODE_RE
 
 MealSlot = Literal["breakfast", "lunch", "dinner", "snacks"]
 FoodSourceType = Literal["open_food_facts", "custom"]
+SuggestionStatus = Literal["available", "missing_data", "under_18"]
+RequiredBodyDataField = Literal[
+    "weight_kg",
+    "height_cm",
+    "birth_year",
+    "activity_level",
+    "goal",
+]
 
 MEAL_SLOTS: tuple[MealSlot, ...] = ("breakfast", "lunch", "dinner", "snacks")
 
@@ -230,6 +239,35 @@ class NutritionTargetsEnvelopeResponse(BaseModel):
 
     configured: bool
     targets: NutritionTargetsResponse | None
+
+
+class SuggestedNutritionTargets(BaseModel):
+    """Server-computed daily calorie and macro suggestion derived from body data."""
+
+    calories_kcal: int
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    bmr_kcal: int
+    tdee_kcal: int
+    activity_level: ActivityLevel
+    activity_multiplier: float
+    goal: BodyGoal
+    goal_delta_kcal: int
+    protein_pct: int
+    carbs_pct: int
+    fat_pct: int
+    sex_averaged: bool
+    calorie_floor_applied: bool
+    calorie_floor_kcal: int
+
+
+class NutritionTargetsSuggestionResponse(BaseModel):
+    """Read-only daily nutrition target suggestion or eligibility status."""
+
+    status: SuggestionStatus
+    missing_fields: list[RequiredBodyDataField]
+    suggestion: SuggestedNutritionTargets | None
 
 
 class NutritionTotalsResponse(BaseModel):

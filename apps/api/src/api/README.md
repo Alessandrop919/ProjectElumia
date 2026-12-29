@@ -22,9 +22,10 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[routers/activity_history.py:router]` — `/v1/external-activities/{record_id}`, `/v1/activity-history` merged feed.
 - `[routers/nutrition_foods.py:router]` (`get_off_client`) — `/v1/nutrition/custom-foods*` CRUD (500-cap, escaped search, canonical barcode + name/brand `409`), `/v1/nutrition/foods/search`, `/v1/nutrition/foods/barcode/{barcode}`.
 - `[routers/nutrition_library.py:router]` — `GET /v1/nutrition/library` (`listLibraryFoods`): personal and Custom Foods in one list (escaped search, `limit` `1..100`, `offset` up to `MAX_LIBRARY_OFFSET`); `DELETE /v1/nutrition/library/{off_code}` (`removeLibraryFood`): `204`, or `404` when the caller does not list the code.
-- `[routers/nutrition_diary.py:router]` — `/v1/nutrition/targets`, `/v1/nutrition/summary`, `/v1/nutrition/diary`, `/v1/nutrition/diary/entries*` (`profiles.timezone` today, 100/day cap, inline snapshots).
+- `[routers/nutrition_diary.py:router]` — `/v1/nutrition/targets`, `/v1/nutrition/targets/suggestion` (`getNutritionTargetsSuggestion`, read-only), `/v1/nutrition/summary`, `/v1/nutrition/diary`, `/v1/nutrition/diary/entries*` (`profiles.timezone` today, 100/day cap, inline snapshots).
 - `[routers/saved_meals.py:router]` — `/v1/nutrition/saved-meals*`, `/from-slot`, `/{meal_id}/apply` (100-cap, 30-item cap, `FOR KEY SHARE` provenance degradation, independent diary copies).
 - `[routers/observatory.py:router]` — `GET /v1/observatory/weekly-briefing` (`getWeeklyObservatoryBriefing`): one RLS transaction reads the requested and previous ISO weeks (reuses `hydrate_session_summaries` and the nutrition diary helpers).
+- `[services/energy.py:suggest_daily_targets]` (`SuggestedTargets`, `TargetSuggestionResult`) — Pure `Decimal` (`ROUND_HALF_UP`) Mifflin-St Jeor daily calorie and macro target suggestion math with under-18 gate, missing-field list, and clinical floors; no I/O.
 - `[services/observatory_scoring.py:score_week]` (`WeekInput`, `WeekScores`, `combine_scores`, `merge_sleep_minutes`, `daily_steps`, `score_change`) — Pure daily and weekly Alignment Score math, no I/O.
 - `[services/timezones.py:resolve_valid_timezone]` — Valid IANA `profiles.timezone`, else `UTC`.
 - `[services/open_food_facts.py:OpenFoodFactsClient]` (`NormalizedOffFood`, `BarcodeLookupCacheEntry`, `validate_barcode`, `canonical_barcode_key`, `normalize_off_product`) — Bounded async OFF proxy client (512 KiB cap, LRU/TTL caches, singleflight, 90/9 rate guards, kJ->kcal, stub prefill).
@@ -37,7 +38,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[schemas/workouts.py:WorkoutSessionCreateRequest]` — Workout models.
 - `[schemas/workout_templates.py:WorkoutTemplateWriteRequest]` — Template models.
 - `[schemas/health.py:ActivityHistoryListResponse]` — Health/history models.
-- `[schemas/nutrition.py:NutritionDiaryDayResponse]` (`CustomFoodWriteRequest`, `CreateNutritionDiaryEntryRequest`, `SavedMealWriteRequest`, `LibraryFoodListResponse`, `compute_entry_totals`, `sum_nutrition_totals`) — Nutrition DTOs, CHECK-aligned validators, exact `Decimal` math.
+- `[schemas/nutrition.py:NutritionDiaryDayResponse]` (`CustomFoodWriteRequest`, `CreateNutritionDiaryEntryRequest`, `SavedMealWriteRequest`, `LibraryFoodListResponse`, `NutritionTargetsSuggestionResponse`, `SuggestedNutritionTargets`, `compute_entry_totals`, `sum_nutrition_totals`) — Nutrition DTOs, CHECK-aligned validators, exact `Decimal` math.
 - `[schemas/observatory.py:WeeklyObservatoryBriefingResponse]` — Weekly score, Training/Nutrition/Recovery pillars, and seven days (Monday to Sunday).
 
 ## Invariants
@@ -58,6 +59,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 
 - **Weekly briefing:** Read-only; `week_start` is a Monday from `2000-01-03` to the current week (`422`), sessions dated after today are ignored, and a missing profile row means `UTC` with default targets. `app.health_records` reads filter on owner, `samsung_health`/`export`, and data type; malformed fields give no value, and database errors there log SQLSTATE only -> generic `500`. External Activities are day badges and never score (formulas: [US-0028 design](../../../../docs/designs/features/us-0028-weekly-observatory-briefing.md)).
 - **Private body data (`US-0042`):** `/v1/me/body` strips `input`/`ctx`/`url` from `422` validation details (returning only `loc`, `type`, `msg`) and logs only PostgreSQL `SQLSTATE` on DB failures -> generic `500`, keeping raw health values out of logs and error responses. `GET /v1/me/body` returns `EMPTY_BODY_DATA_RESPONSE` (`200`, all `null`) when the caller has no row; `PUT /v1/me/body` replaces all six nullable columns, deletes the row when all six are `null`, and checks `birth_year <= current_year` in `profiles.timezone` (`UTC` fallback); `DELETE /v1/me/body` idempotently removes the caller's row (`204 No Content`). Neither write nor delete touches `app.nutrition_targets`.
+- **Suggested nutrition targets (`US-0042`):** `GET /v1/nutrition/targets/suggestion` reads `app.profiles.timezone` (`UTC` fallback) and `app.body_data` inside `AuthenticatedDb`, checks `age_years < 18` before missing fields (`weight_kg`, `height_cm`, `birth_year`, `activity_level`, `goal`), averages male/female BMR when `sex` is `null` or `prefer_not_to_say`, clamps to clinical floors (`1200`/`1350`/`1500 kcal`), logs only PostgreSQL `SQLSTATE` on DB failures -> generic `500`, returns zero raw body-data values, and never writes `app.nutrition_targets`.
 
 ## Side Effects
 
