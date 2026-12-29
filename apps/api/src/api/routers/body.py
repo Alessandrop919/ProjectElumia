@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 import psycopg
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response, status
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
@@ -192,3 +192,22 @@ async def upsert_my_body_data(
         raise RuntimeError("Body data upsert did not return a row.")
 
     return _row_to_body_data(row)
+
+
+@router.delete(
+    "/body",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    operation_id="deleteMyBodyData",
+)
+async def delete_my_body_data(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    db: AuthenticatedDb,
+) -> Response:
+    try:
+        async with db.cursor() as cur:
+            await cur.execute(_DELETE_BODY_DATA_SQL, (user.user_id,))
+    except psycopg.Error as exc:
+        raise _internal_db_error(exc, "delete") from None
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

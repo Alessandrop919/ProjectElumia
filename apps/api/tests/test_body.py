@@ -872,7 +872,96 @@ def test_put_body_commit_db_error_logs_only_sqlstate(
         assert sensitive not in combined_logs
 
 
-def test_delete_is_not_registered_for_body_in_task_0331(
+def test_delete_body_requires_auth_before_db(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    client, pool = _make_client(es256_keypair, fake_clock, jwks_transport_factory)
+    with client:
+        missing = client.delete(_PATH)
+        assert missing.status_code == 401
+        assert missing.json()["error"]["code"] == "unauthorized"
+
+        bad = client.delete(
+            _PATH,
+            headers={"Authorization": "Bearer not-a-jwt"},
+        )
+        assert bad.status_code == 401
+        assert bad.json()["error"]["code"] == "unauthorized"
+
+    assert pool.checkout_count == 0
+
+
+def test_delete_body_removes_row_is_idempotent_and_never_touches_nutrition_targets(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    user_a = uuid4()
+    user_b = uuid4()
+    store = _FakeBodyStore()
+    headers_a = _auth_headers(es256_keypair, user_a)
+    headers_b = _auth_headers(es256_keypair, user_b)
+    client, _ = _make_client(
+        es256_keypair, fake_clock, jwks_transport_factory, store=store
+    )
+
+    with client:
+        # Deleting before any row exists succeeds with empty 204.
+        initial_delete = client.delete(_PATH, headers=headers_a)
+        assert initial_delete.status_code == 204
+        assert initial_delete.content == b""
+
+        # Save rows for both User A and User B.
+        assert client.put(_PATH, headers=headers_a, json=_VALID_BODY).status_code == 200
+        assert (
+            client.put(
+                _PATH,
+                headers=headers_b,
+                json={"weight_kg": 92.5, "goal": "gain"},
+            ).status_code
+            == 200
+        )
+
+        # Delete User A's row -> 204 No Content, subsequent GET returns all nulls.
+        first_delete = client.delete(_PATH, headers=headers_a)
+        assert first_delete.status_code == 204
+        assert first_delete.content == b""
+        assert user_a not in store.rows
+
+        after_delete = client.get(_PATH, headers=headers_a)
+        assert after_delete.status_code == 200
+        assert after_delete.json() == {
+            "weight_kg": None,
+            "height_cm": None,
+            "birth_year": None,
+            "sex": None,
+            "activity_level": None,
+            "goal": None,
+            "updated_at": None,
+        }
+
+        # Second delete when no row exists is idempotent -> 204 No Content.
+        second_delete = client.delete(_PATH, headers=headers_a)
+        assert second_delete.status_code == 204
+        assert second_delete.content == b""
+
+        # User B's row remains untouched.
+        read_b = client.get(_PATH, headers=headers_b)
+        assert read_b.status_code == 200
+        assert read_b.json()["weight_kg"] == 92.5
+        assert read_b.json()["goal"] == "gain"
+
+    assert all("nutrition_targets" not in q.lower() for q in store.executed_queries)
+
+
+def test_delete_body_db_error_returns_generic_500_and_logs_only_sqlstate(
+    caplog: pytest.LogCaptureFixture,
     es256_keypair: ES256KeyPair,
     fake_clock: FakeClock,
     jwks_transport_factory: Callable[
@@ -881,10 +970,66 @@ def test_delete_is_not_registered_for_body_in_task_0331(
 ) -> None:
     user_id = uuid4()
     headers = _auth_headers(es256_keypair, user_id)
-    client, _ = _make_client(es256_keypair, fake_clock, jwks_transport_factory)
+    leaky_err = _FakePsycopgError(
+        "Delete failure leaking (88.75, 182.5, 1991, female, very_active, lose)",
+        sqlstate="42P01",
+    )
+    client, _ = _make_client(
+        es256_keypair,
+        fake_clock,
+        jwks_transport_factory,
+        raise_on_query=leaky_err,
+    )
 
-    with client:
-        assert client.delete(_PATH, headers=headers).status_code == 405
+    with caplog.at_level(logging.ERROR), client:
+        resp = client.delete(_PATH, headers=headers)
+
+    assert resp.status_code == 500
+    assert resp.json() == {
+        "error": {
+            "code": "internal_error",
+            "message": "An unexpected internal error occurred.",
+            "details": None,
+        }
+    }
+    combined_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "42P01" in combined_logs
+    for sensitive in ("88.75", "182.5", "1991", "female", "very_active", "lose"):
+        assert sensitive not in resp.text
+        assert sensitive not in combined_logs
+
+
+def test_delete_body_commit_db_error_logs_only_sqlstate(
+    caplog: pytest.LogCaptureFixture,
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    user_id = uuid4()
+    headers = _auth_headers(es256_keypair, user_id)
+    leaky_err = _FakePsycopgError(
+        "Commit failure with (88.75, 182.5, 1991)",
+        sqlstate="40001",
+    )
+    client, _ = _make_client(
+        es256_keypair,
+        fake_clock,
+        jwks_transport_factory,
+        raise_on_commit=leaky_err,
+    )
+
+    with caplog.at_level(logging.ERROR), client:
+        resp = client.delete(_PATH, headers=headers)
+
+    assert resp.status_code == 500
+    assert resp.json()["error"]["code"] == "internal_error"
+    combined_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "40001" in combined_logs
+    for sensitive in ("88.75", "182.5", "1991"):
+        assert sensitive not in resp.text
+        assert sensitive not in combined_logs
 
 
 @_requires_local_supabase
@@ -1034,3 +1179,78 @@ async def test_get_body_integration_read_and_rls_isolation(
     read_b_after = await templates_api.client.get(_PATH, headers=headers_b)
     assert read_b_after.status_code == 200
     assert read_b_after.json()["weight_kg"] == 91.5
+
+
+@_requires_local_supabase
+async def test_delete_body_integration_idempotent_rls_and_targets_untouched(
+    templates_api: _TemplatesApi,  # noqa: F811
+) -> None:
+    """End-to-end against local PostgreSQL RLS: delete, idempotent retry, other user & targets intact."""
+    headers_a, headers_b = templates_api.headers
+    user_a, user_b = templates_api.users
+
+    # Seed nutrition targets for User A and snapshot exact stored values + updated_at.
+    target_resp = await templates_api.client.put(
+        "/v1/nutrition/targets",
+        headers=headers_a,
+        json={"calories_kcal": 2150, "protein_g": 160.0, "carbs_g": 220.0, "fat_g": 70.0},
+    )
+    assert target_resp.status_code == 200, target_resp.text
+    targets_before = target_resp.json()
+
+    # Save body data for both User A and User B.
+    assert (
+        await templates_api.client.put(_PATH, headers=headers_a, json=_VALID_BODY)
+    ).status_code == 200
+    assert (
+        await templates_api.client.put(
+            _PATH,
+            headers=headers_b,
+            json={"weight_kg": 87.25, "sex": "male", "goal": "lose"},
+        )
+    ).status_code == 200
+
+    # First DELETE removes User A's row with empty 204.
+    first_del = await templates_api.client.delete(_PATH, headers=headers_a)
+    assert first_del.status_code == 204, first_del.text
+    assert first_del.content == b""
+
+    # Subsequent GET returns all nulls; DB confirms User A's row is gone.
+    read_a = await templates_api.client.get(_PATH, headers=headers_a)
+    assert read_a.status_code == 200, read_a.text
+    assert read_a.json() == {
+        "weight_kg": None,
+        "height_cm": None,
+        "birth_year": None,
+        "sex": None,
+        "activity_level": None,
+        "goal": None,
+        "updated_at": None,
+    }
+    cur_a = await templates_api.admin_conn.execute(
+        "SELECT count(*) FROM app.body_data WHERE user_id = %s", (user_a,)
+    )
+    assert await cur_a.fetchone() == (0,)
+
+    # Second DELETE when no row exists still returns empty 204.
+    second_del = await templates_api.client.delete(_PATH, headers=headers_a)
+    assert second_del.status_code == 204, second_del.text
+    assert second_del.content == b""
+
+    # User B's row remains untouched (API + DB).
+    read_b = await templates_api.client.get(_PATH, headers=headers_b)
+    assert read_b.status_code == 200, read_b.text
+    assert read_b.json()["weight_kg"] == 87.25
+    assert read_b.json()["sex"] == "male"
+    assert read_b.json()["goal"] == "lose"
+    cur_b = await templates_api.admin_conn.execute(
+        "SELECT weight_kg, sex, goal FROM app.body_data WHERE user_id = %s", (user_b,)
+    )
+    assert await cur_b.fetchone() == (Decimal("87.25"), "male", "lose")
+
+    # User A's nutrition targets remain completely unchanged.
+    targets_after_resp = await templates_api.client.get(
+        "/v1/nutrition/targets", headers=headers_a
+    )
+    assert targets_after_resp.status_code == 200, targets_after_resp.text
+    assert targets_after_resp.json()["targets"] == targets_before

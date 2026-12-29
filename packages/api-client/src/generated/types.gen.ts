@@ -3574,6 +3574,43 @@ export type GetMeResponses = {
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
+export type DeleteMyBodyDataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/body';
+};
+
+export type DeleteMyBodyDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteMyBodyDataError = DeleteMyBodyDataErrors[keyof DeleteMyBodyDataErrors];
+
+export type DeleteMyBodyDataResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyBodyDataResponse = DeleteMyBodyDataResponses[keyof DeleteMyBodyDataResponses];
+
 export type GetMyBodyDataData = {
     body?: never;
     path?: never;
