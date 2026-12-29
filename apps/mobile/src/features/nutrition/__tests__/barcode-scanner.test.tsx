@@ -4,12 +4,13 @@ import type {
   NutritionDiaryEntryResponse,
 } from '@elumia/api-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { createElement as mockCreateElement, type ReactNode } from 'react';
 import { Appearance, Platform, View as mockView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import BarcodeScannerScreen from '@/app/(app)/nutrition/scanner';
+import { useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { ScannerView as WebScannerView } from '@/features/nutrition/ScannerView.web';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
@@ -20,6 +21,7 @@ const mockUseCameraPermissions = jest.fn();
 
 jest.mock('expo-router', () => ({
   useIsFocused: () => mockUseIsFocused(),
+  useNavigation: jest.fn(() => ({ getState: () => undefined, getParent: () => undefined })),
   useRouter: jest.fn(),
   useLocalSearchParams: jest.fn(() => ({})),
   useSegments: jest.fn(() => ['(app)', 'nutrition', 'scanner']),
@@ -147,6 +149,7 @@ describe('BarcodeScannerScreen & platform views', () => {
   let mockPush: jest.Mock;
   let mockReplace: jest.Mock;
   let mockBack: jest.Mock;
+  let mockDismiss: jest.Mock;
   let mockDismissTo: jest.Mock;
   let mockCanGoBack: jest.Mock;
   let mockRequestPermission: jest.Mock;
@@ -167,6 +170,7 @@ describe('BarcodeScannerScreen & platform views', () => {
     mockPush = jest.fn();
     mockReplace = jest.fn();
     mockBack = jest.fn();
+    mockDismiss = jest.fn();
     mockDismissTo = jest.fn();
     mockCanGoBack = jest.fn(() => true);
     mockRequestPermission = jest.fn(async () => ({
@@ -181,11 +185,16 @@ describe('BarcodeScannerScreen & platform views', () => {
       mockRequestPermission,
     ]);
 
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => undefined,
+      getParent: () => undefined,
+    });
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: mockReplace,
       navigate: jest.fn(),
       back: mockBack,
+      dismiss: mockDismiss,
       dismissTo: mockDismissTo,
       canGoBack: mockCanGoBack,
     });
@@ -482,7 +491,7 @@ describe('BarcodeScannerScreen & platform views', () => {
     });
     expect(mockDismissTo).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
 
-    // Also verifies router.replace fallback when dismissTo is unavailable
+    // Also verifies router.back fallback when dismissTo is unavailable (never duplicates diary via replace)
     (useRouter as jest.Mock).mockReturnValue({
       push: mockPush,
       replace: mockReplace,
@@ -503,8 +512,9 @@ describe('BarcodeScannerScreen & platform views', () => {
     });
     await fireEvent.press(screen.getByTestId('log-food-submit-button'));
     await waitFor(() => {
-      expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+      expect(mockBack).toHaveBeenCalledTimes(1);
     });
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('offers pre-filled Create custom food and Scan again on not-found, and retries LoadError on 503', async () => {
@@ -831,5 +841,255 @@ describe('BarcodeScannerScreen & platform views', () => {
 
     await fireEvent.press(screen.getByTestId('scanner-create-custom-food-button'));
     expect(onCreateCustomFood).toHaveBeenCalledTimes(1);
+  });
+
+  describe('return paths after logging a scanned food', () => {
+    const setupFoundAndLogMocks = () => {
+      mockFetch.mockImplementation(async (input: string | Request) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url.includes('/v1/nutrition/foods/barcode/4006381333931')) {
+          return makeJsonResponse(200, {
+            barcode: '4006381333931',
+            found: true,
+            food: makeOffCandidate(),
+            prefill_name: null,
+            prefill_brand: null,
+          } satisfies BarcodeLookupResponse);
+        }
+        if (url.includes('/v1/nutrition/diary/entries')) {
+          return makeJsonResponse(201, makeDiaryEntry());
+        }
+        return makeJsonResponse(404, {});
+      });
+    };
+
+    const scanAndSubmit = async () => {
+      await act(async () => {
+        screen.getByTestId('scanner-camera-view').props.onBarcodeScanned({
+          type: 'ean13',
+          data: '4006381333931',
+        });
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('log-food-modal')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('log-food-submit-button'));
+    };
+
+    it('pops scanner and lookup via dismiss(2) to return to the meal page and notifies subscribers', async () => {
+      const onDiaryChange = jest.fn();
+      function Subscriber() {
+        useDiaryChanges(onDiaryChange);
+        return null;
+      }
+
+      setupFoundAndLogMocks();
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 3,
+          routes: [
+            { name: 'index' },
+            { name: 'meal', params: { date: '2026-12-20', slot: 'lunch', from: 'home' } },
+            { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+            { name: 'scanner', params: { date: '2026-12-20', slot: 'lunch' } },
+          ],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(
+        <TestProviders>
+          <Subscriber />
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockDismiss).toHaveBeenCalledWith(2);
+      });
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(onDiaryChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns to the meal page via back when QuickLog opened scanner directly from a meal page', async () => {
+      const onDiaryChange = jest.fn();
+      function Subscriber() {
+        useDiaryChanges(onDiaryChange);
+        return null;
+      }
+
+      setupFoundAndLogMocks();
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 2,
+          routes: [
+            { name: 'index' },
+            { name: 'meal', params: { date: '2026-12-20', slot: 'lunch' } },
+            { name: 'scanner', params: { date: '2026-12-20', slot: 'lunch' } },
+          ],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(
+        <TestProviders>
+          <Subscriber />
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockBack).toHaveBeenCalledTimes(1);
+      });
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(onDiaryChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('dismisses scanner and lookup back to diary when started from diary', async () => {
+      setupFoundAndLogMocks();
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 2,
+          routes: [
+            { name: 'index' },
+            { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+            { name: 'scanner', params: { date: '2026-12-20', slot: 'lunch' } },
+          ],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(
+        <TestProviders>
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockDismissTo).toHaveBeenCalledWith('/(app)/nutrition?view=diary&date=2026-12-20');
+      });
+      expect(mockReplace).not.toHaveBeenCalled();
+    });
+
+    it('opens the logged meal page via router.replace when there is no history', async () => {
+      const onDiaryChange = jest.fn();
+      function Subscriber() {
+        useDiaryChanges(onDiaryChange);
+        return null;
+      }
+
+      setupFoundAndLogMocks();
+      mockCanGoBack.mockReturnValue(false);
+
+      await render(
+        <TestProviders>
+          <Subscriber />
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition/meal?date=2026-12-20&slot=lunch');
+      });
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      expect(onDiaryChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the logged meal page via router.replace when scanner was pushed from a direct lookup without origin', async () => {
+      setupFoundAndLogMocks();
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 1,
+          routes: [
+            { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+            { name: 'scanner', params: { date: '2026-12-20', slot: 'lunch' } },
+          ],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(
+        <TestProviders>
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition/meal?date=2026-12-20&slot=lunch');
+      });
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockDismiss).not.toHaveBeenCalled();
+    });
+
+    it('treats nutrition stack index 0 as no history even when router.canGoBack() is true inside Tabs', async () => {
+      setupFoundAndLogMocks();
+      mockCanGoBack.mockReturnValue(true);
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 0,
+          routes: [{ name: 'scanner', params: { date: '2026-12-20', slot: 'lunch' } }],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(
+        <TestProviders>
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockReplace).toHaveBeenCalledWith('/(app)/nutrition/meal?date=2026-12-20&slot=lunch');
+      });
+      expect(mockBack).not.toHaveBeenCalled();
+      expect(mockDismissTo).not.toHaveBeenCalled();
+    });
+
+    it('pops multi-hop [index, meal, lookup, lookup, scanner] back to meal via dismiss(3)', async () => {
+      const onDiaryChange = jest.fn();
+      function Subscriber() {
+        useDiaryChanges(onDiaryChange);
+        return null;
+      }
+
+      setupFoundAndLogMocks();
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 4,
+          routes: [
+            { name: 'index' },
+            { name: 'meal', params: { date: '2026-12-20', slot: 'lunch', from: 'home' } },
+            { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+            { name: 'lookup', params: { date: '2026-12-20', slot: 'lunch' } },
+            { name: 'scanner', params: { date: '2026-12-20', slot: 'lunch' } },
+          ],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(
+        <TestProviders>
+          <Subscriber />
+          <BarcodeScannerScreen />
+        </TestProviders>,
+      );
+      await scanAndSubmit();
+
+      await waitFor(() => {
+        expect(mockDismiss).toHaveBeenCalledWith(3);
+      });
+      expect(mockDismissTo).not.toHaveBeenCalled();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(onDiaryChange).toHaveBeenCalledTimes(1);
+    });
   });
 });

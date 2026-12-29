@@ -6,12 +6,13 @@ import {
   updateNutritionDiaryEntry,
 } from '@elumia/api-client';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import * as ReactNative from 'react-native';
+import { BackHandler, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import NutritionMealScreen from '@/app/(app)/nutrition/meal';
-import { useDiaryChanges } from '@/features/nutrition/diary-changes';
+import { notifyDiaryChanged, useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { MealView, type MealViewProps } from '@/features/nutrition/MealView';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { ICON_PATHS } from '@/ui/primitives/Icon';
@@ -36,7 +37,9 @@ const updateMock = updateNutritionDiaryEntry as jest.Mock;
 
 const push = jest.fn();
 const replace = jest.fn();
+const navigate = jest.fn();
 const back = jest.fn();
+const dismissAll = jest.fn();
 const setParams = jest.fn();
 const canGoBack = jest.fn(() => true);
 
@@ -128,11 +131,26 @@ const press = async (testID: string) => {
 const textOf = (testID: string) => screen.getByTestId(testID).props.children;
 
 describe('MealView and /nutrition/meal route', () => {
+  const originalOS = Platform.OS;
+
   beforeEach(() => {
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
     jest.clearAllMocks();
     jest.spyOn(ReactNative, 'useColorScheme').mockReturnValue('light');
     canGoBack.mockReturnValue(true);
-    (useRouter as jest.Mock).mockReturnValue({ push, replace, back, setParams, canGoBack });
+    (useNavigation as jest.Mock).mockReturnValue({
+      getState: () => undefined,
+      getParent: () => undefined,
+    });
+    (useRouter as jest.Mock).mockReturnValue({
+      push,
+      replace,
+      navigate,
+      back,
+      dismissAll,
+      setParams,
+      canGoBack,
+    });
     (useLocalSearchParams as jest.Mock).mockReturnValue({ date: TODAY, slot: 'breakfast' });
     serveDays();
     deleteMock.mockResolvedValue({ response: { ok: true, status: 204 } });
@@ -142,6 +160,7 @@ describe('MealView and /nutrition/meal route', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
   });
 
   it('shows a loading skeleton before the day arrives and wires the Back action', async () => {
@@ -435,6 +454,206 @@ describe('MealView and /nutrition/meal route', () => {
 
     it('hides the dock on /(app)/nutrition/meal', () => {
       expect(dockHidden(['(app)', 'nutrition', 'meal'])).toBe(true);
+    });
+
+    it('reloads MealView when notifyDiaryChanged runs after an external add or apply', async () => {
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+      expect(getMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        notifyDiaryChanged();
+      });
+      expect(getMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns to Home without stacking when opened with from=home and drops stacked meal above diary', async () => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        date: TODAY,
+        slot: 'breakfast',
+        from: 'home',
+      });
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 1,
+          routes: [
+            { name: 'index' },
+            { name: 'meal', params: { date: TODAY, slot: 'breakfast', from: 'home' } },
+          ],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      await press('meal-back-button');
+      expect(dismissAll).toHaveBeenCalledTimes(1);
+      expect(navigate).toHaveBeenCalledWith('/(app)/home');
+      expect(back).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it('returns to Home on from=home without calling dismissAll when there is no stack history', async () => {
+      canGoBack.mockReturnValue(false);
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        date: TODAY,
+        slot: 'breakfast',
+        from: 'home',
+      });
+
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      await press('meal-back-button');
+      expect(dismissAll).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith('/(app)/home');
+      expect(back).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('intercepts Android hardware Back on from=home when focused, cleans up on unmount, and skips BackHandler on web', async () => {
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      const remove = jest.fn();
+      let hardwareCb: (() => boolean) | undefined;
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, cb) => {
+        hardwareCb = cb as () => boolean;
+        return { remove } as unknown as ReturnType<typeof BackHandler.addEventListener>;
+      });
+
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        date: TODAY,
+        slot: 'breakfast',
+        from: 'home',
+      });
+
+      const rendered = await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      expect(hardwareCb).toBeDefined();
+      let handled = false;
+      await act(async () => {
+        handled = hardwareCb!();
+      });
+      expect(handled).toBe(true);
+      expect(navigate).toHaveBeenCalledWith('/(app)/home');
+      expect(back).not.toHaveBeenCalled();
+
+      await rendered.unmount();
+      expect(remove).toHaveBeenCalledTimes(1);
+
+      // Web has no BackHandler.
+      jest.clearAllMocks();
+      Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+      const addSpy = jest.spyOn(BackHandler, 'addEventListener');
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+
+    it('handles Android hardware Back when from !== home with and without history', async () => {
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      let hardwareCb: (() => boolean) | undefined;
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, cb) => {
+        hardwareCb = cb as () => boolean;
+        return { remove: jest.fn() } as unknown as ReturnType<typeof BackHandler.addEventListener>;
+      });
+
+      canGoBack.mockReturnValue(true);
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      expect(hardwareCb!()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(replace).not.toHaveBeenCalled();
+
+      canGoBack.mockReturnValue(false);
+      let handled = false;
+      await act(async () => {
+        handled = hardwareCb!();
+      });
+      expect(handled).toBe(true);
+      expect(replace).toHaveBeenCalledWith(`/(app)/nutrition?view=diary&date=${TODAY}`);
+    });
+
+    it.each([
+      ['exact home', 'home', true],
+      ['capitalized Home', 'Home', false],
+      ['diary', 'diary', false],
+      ['empty string', '', false],
+      ['missing', undefined, false],
+      ['array starting with home', ['home', 'diary'], true],
+      ['array starting with diary', ['diary', 'home'], false],
+    ])('treats from=%s as fromHome=%s', async (_label, fromParam, expectHome) => {
+      (useLocalSearchParams as jest.Mock).mockReturnValue(
+        fromParam === undefined
+          ? { date: TODAY, slot: 'breakfast' }
+          : { date: TODAY, slot: 'breakfast', from: fromParam },
+      );
+
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      await press('meal-back-button');
+      if (expectHome) {
+        expect(navigate).toHaveBeenCalledWith('/(app)/home');
+        expect(back).not.toHaveBeenCalled();
+      } else {
+        expect(back).toHaveBeenCalledTimes(1);
+        expect(navigate).not.toHaveBeenCalled();
+      }
+    });
+
+    it('still falls back to diary without registering BackHandler when date or slot is invalid even with from=home', async () => {
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      const addSpy = jest.spyOn(BackHandler, 'addEventListener');
+      (useLocalSearchParams as jest.Mock).mockReturnValue({
+        date: '2027-02-29',
+        slot: 'breakfast',
+        from: 'home',
+      });
+
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      expect(replace).toHaveBeenCalledWith('/(app)/nutrition?view=diary');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+
+    it('replaces with diary on UI and Android hardware Back when nutrition stack index is 0 even if router.canGoBack() is true inside Tabs', async () => {
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      let hardwareCb: (() => boolean) | undefined;
+      jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, cb) => {
+        hardwareCb = cb as () => boolean;
+        return { remove: jest.fn() } as unknown as ReturnType<typeof BackHandler.addEventListener>;
+      });
+
+      canGoBack.mockReturnValue(true);
+      (useNavigation as jest.Mock).mockReturnValue({
+        getState: () => ({
+          index: 0,
+          routes: [{ name: 'meal', params: { date: TODAY, slot: 'breakfast' } }],
+        }),
+        getParent: () => undefined,
+      });
+
+      await render(wrap(<NutritionMealScreen />));
+      await act(async () => {});
+
+      await press('meal-back-button');
+      expect(replace).toHaveBeenCalledWith(`/(app)/nutrition?view=diary&date=${TODAY}`);
+      expect(back).not.toHaveBeenCalled();
+
+      replace.mockClear();
+      let handled = false;
+      await act(async () => {
+        handled = hardwareCb!();
+      });
+      expect(handled).toBe(true);
+      expect(replace).toHaveBeenCalledWith(`/(app)/nutrition?view=diary&date=${TODAY}`);
+      expect(back).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,9 +1,9 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
+import { type Href, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
-import { useDiaryChanges } from '@/features/nutrition/diary-changes';
+import { notifyDiaryChanged, useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { DiaryView } from '@/features/nutrition/DiaryView';
 import { isMealSlot, isValidIsoDate } from '@/features/nutrition/formatting';
 import { SavedMealsView } from '@/features/nutrition/SavedMealsView';
@@ -24,6 +24,7 @@ const VIEW_OPTIONS = [
 
 export default function NutritionScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const { palette } = useTheme().firstLight;
   // Route parameter, not state: this screen stays mounted and cross-tab links must reset it.
   const params = useLocalSearchParams<{
@@ -42,6 +43,10 @@ export default function NutritionScreen() {
   const [diaryReloadKey, setDiaryReloadKey] = useState(0);
   const reloadDiary = useCallback(() => setDiaryReloadKey((key) => key + 1), []);
   useDiaryChanges(reloadDiary);
+
+  const stack = navigation.getState?.();
+  const prevRoute = stack && stack.index > 0 ? stack.routes[stack.index - 1] : undefined;
+  const fromMeal = prevRoute?.name === 'meal';
 
   return (
     // Outside `Screen`, so a view switch keeps its day and a late Undo still reaches it.
@@ -96,7 +101,28 @@ export default function NutritionScreen() {
               applyDate={applyDate}
               applySlot={applySlot}
               onApplied={(appliedDate) => {
-                reloadDiary();
+                notifyDiaryChanged();
+                if (fromMeal) {
+                  if (applyDate && applySlot) {
+                    router.back();
+                  } else {
+                    const diaryHref = `/(app)/nutrition?view=diary&date=${appliedDate}` as Href;
+                    // Pop the pushed `index` first so `dismissTo` hits root `index(0)` instead of matching itself.
+                    if (
+                      typeof router.dismiss === 'function' &&
+                      typeof router.dismissTo === 'function'
+                    ) {
+                      router.dismiss(1);
+                      router.dismissTo(diaryHref);
+                    } else if (typeof router.dismissAll === 'function') {
+                      router.dismissAll();
+                      router.navigate(diaryHref);
+                    } else {
+                      router.back();
+                    }
+                  }
+                  return;
+                }
                 router.setParams({
                   view: 'diary',
                   date: appliedDate,
@@ -104,7 +130,7 @@ export default function NutritionScreen() {
                   apply_slot: undefined,
                 });
               }}
-              onUndone={reloadDiary}
+              onUndone={notifyDiaryChanged}
             />
           ) : (
             <CustomFoodsView />
