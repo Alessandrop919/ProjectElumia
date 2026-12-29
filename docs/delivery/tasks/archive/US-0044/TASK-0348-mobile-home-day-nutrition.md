@@ -3,7 +3,7 @@
 - **ID:** `TASK-0348`
 - **Tracking Issue:** `#497`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0347`
 - **Size estimate:** `3 files / ~120 lines`
@@ -13,7 +13,7 @@
 
 The day and meals sections show the chosen day and log food on it (AC-3, AC-7, AC-9).
 
-Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
+Story: [US-0044](../../../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## File Scope
 

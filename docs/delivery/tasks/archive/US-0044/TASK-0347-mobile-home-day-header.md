@@ -3,7 +3,7 @@
 - **ID:** `TASK-0347`
 - **Tracking Issue:** `#496`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0326`, `TASK-0346`
 - **Size estimate:** `2 files / ~160 lines`
@@ -13,7 +13,7 @@
 
 Move the header of `Home` into its own component with arrows, calendar, and the logo that returns to today (AC-1, AC-2, AC-8).
 
-Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
+Story: [US-0044](../../../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## File Scope
 
