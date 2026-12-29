@@ -1,0 +1,113 @@
+name: elumia
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    container_name: elumia-db
+    image: supabase/postgres:17.12.0.013
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${GOTRUE_JWT_SECRET:?GOTRUE_JWT_SECRET is required}
+      JWT_EXP: 3600
+    volumes:
+      - ${ELUMIA_DATA_DIR:-/data/elumia}/pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h 127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - elumia_net
+
+  auth:
+    container_name: elumia-auth
+    image: supabase/gotrue:v2.201.0
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@db:5432/postgres
+      GOTRUE_SITE_URL: ${PUBLIC_BASE_URL:?PUBLIC_BASE_URL is required}
+      GOTRUE_URI_ALLOW_LIST: ${PUBLIC_BASE_URL}/callback,${PUBLIC_BASE_URL}/reset-password,elumia://callback,elumia://reset-password
+      GOTRUE_DISABLE_SIGNUP: ${GOTRUE_DISABLE_SIGNUP:-false}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:?GOTRUE_JWT_SECRET is required}
+      GOTRUE_JWT_KEYS: ${GOTRUE_JWT_KEYS:?GOTRUE_JWT_KEYS is required}
+      GOTRUE_JWT_ISSUER: ${PUBLIC_BASE_URL}/auth/v1
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+      GOTRUE_PASSWORD_MIN_LENGTH: 8
+      GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED: "true"
+      GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL: 10
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - elumia_net
+
+  api:
+    container_name: elumia-api
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      db:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://elumia_api:${ELUMIA_API_DB_PASSWORD:?ELUMIA_API_DB_PASSWORD is required}@db:5432/postgres
+      SUPABASE_URL: http://proxy:8080
+      SUPABASE_JWT_ISSUER: ${PUBLIC_BASE_URL}/auth/v1
+      SUPABASE_JWT_AUDIENCE: authenticated
+      JWKS_CACHE_TTL_SECONDS: 600
+      CORS_ORIGINS: '["${PUBLIC_BASE_URL}"]'
+    networks:
+      - elumia_net
+
+  proxy:
+    container_name: elumia-proxy
+    image: caddy:2-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      auth:
+        condition: service_healthy
+      api:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${ELUMIA_PROXY_PORT:-8090}:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${ELUMIA_DATA_DIR:-/data/elumia}/web:/srv/web:ro
+    networks:
+      - elumia_net
+
+networks:
+  elumia_net:
+    name: elumia_net
+    driver: bridge
