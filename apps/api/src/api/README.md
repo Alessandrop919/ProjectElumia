@@ -13,6 +13,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[auth/dependencies.py:get_current_user]` — Bearer JWT dependency before DB checkout.
 - `[db/session.py:get_authenticated_db]` (`create_db_pool`, `AuthenticatedDb`) — `AsyncConnectionPool` (`statement_timeout=5000`) transaction RLS.
 - `[routers/me.py:router]` — `/v1/me*` (`get_me`, `upsert_my_profile` `COALESCE` upsert, including the briefing targets, + `bottts-neutral` seed).
+- `[routers/body.py:router]` — `PUT /v1/me/body` (`upsertMyBodyData`): full replacement of optional private body data (all-null deletes any existing row; validates `birth_year` against caller's `profiles.timezone` year; never alters `app.nutrition_targets`).
 - `[routers/exercises.py:router]` — `/v1/exercises` filter/escaped search, custom CRUD (`403`/`404`/`409`).
 - `[routers/exercise_references.py:resolve_exercise_modalities]` — Modality check, `FOR KEY SHARE` locks, per-`loc` `422`.
 - `[routers/workouts.py:router]` (`hydrate_session_summaries`) — `/v1/workouts` CRUD, `/duplicate`, `/summary`, PR hydration.
@@ -31,6 +32,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - `[health/archive_parser.py:parse_category_csv]` (`plan_file`, `ArchiveParseError`) — Pure archive CSV/JSON merger (`EXCLUDED_CATEGORIES`, `SOURCE_SKIPPED_CATEGORIES`, T1–T3, `row-sha256:`).
 - `[schemas/errors.py:ErrorResponse]` (`ErrorDetail`, `ApiError`, `ExternalServiceUnavailableError`) — `401`/`403`/`404`/`409`/`503` errors.
 - `[schemas/profile.py:ProfileUpsertRequest]` (`ProfileResponse`, `MeResponse`, `APPROVED_DICEBEAR_STYLES`) — Profile/DiceBear; optional strict-integer `weekly_workout_target` (`1..14`) and `daily_step_target` (`1000..50000`) writes, `null` rejected.
+- `[schemas/body.py:BodyDataWriteRequest]` (`BodyDataResponse`, `EMPTY_BODY_DATA_RESPONSE`) — Optional strict private body-data DTOs (`weight_kg` `20.00..350.00` `<=2` dec, `height_cm` `100.0..250.0` `<=1` dec, `birth_year` `1900..2100`, `sex`, `activity_level`, `goal`, `extra="forbid"`).
 - `[schemas/exercises.py:ExerciseWriteRequest]` — Exercise models.
 - `[schemas/workouts.py:WorkoutSessionCreateRequest]` — Workout models.
 - `[schemas/workout_templates.py:WorkoutTemplateWriteRequest]` — Template models.
@@ -55,6 +57,7 @@ FastAPI ASGI package (`[../../pyproject.toml:tool.fastapi]`, `api.main:app`) ser
 - **Food library list (`ADR-0005`):** `app.personal_foods` take values from `app.food_library`, else from the caller's latest diary (`updated_at`) or Saved Meal (`created_at`) snapshot, else are left out of items and `total`; Custom Foods use `updated_at`. Order: newest use, then source, `off_code`, `custom_food_id`. Removal (`off_code` trimmed, 1..64, no control characters) deletes only the caller's `app.personal_foods` row; library, diary and Saved Meals stay, and logging the food again restores it.
 
 - **Weekly briefing:** Read-only; `week_start` is a Monday from `2000-01-03` to the current week (`422`), sessions dated after today are ignored, and a missing profile row means `UTC` with default targets. `app.health_records` reads filter on owner, `samsung_health`/`export`, and data type; malformed fields give no value, and database errors there log SQLSTATE only -> generic `500`. External Activities are day badges and never score (formulas: [US-0028 design](../../../../docs/designs/features/us-0028-weekly-observatory-briefing.md)).
+- **Private body data (`US-0042`):** `/v1/me/body` strips `input`/`ctx`/`url` from `422` validation details (returning only `loc`, `type`, `msg`) and logs only PostgreSQL `SQLSTATE` on DB failures -> generic `500`, keeping raw health values out of logs and error responses. `PUT /v1/me/body` replaces all six nullable columns, deletes the row when all six are `null`, checks `birth_year <= current_year` in `profiles.timezone` (`UTC` fallback), and never touches `app.nutrition_targets`.
 
 ## Side Effects
 

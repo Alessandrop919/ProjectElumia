@@ -1,8 +1,9 @@
 import logging
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from typing import Any
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +15,7 @@ from api.auth.jwks import JWKSClient
 from api.config import CorsSettings, OffSettings, Settings
 from api.db.session import create_db_pool
 from api.routers.activity_history import router as activity_history_router
+from api.routers.body import router as body_router
 from api.routers.exercise_insights import router as exercise_insights_router
 from api.routers.exercises import router as exercises_router
 from api.routers.health import ARCHIVE_CHUNK_REQUEST_COMPONENTS
@@ -40,6 +42,30 @@ def _scrub_headers(headers: Mapping[str, str]) -> dict[str, str]:
         key: "[REDACTED]" if key.lower() in _REDACTED_HEADERS else value
         for key, value in headers.items()
     }
+
+
+def _is_body_data_path(path: str) -> bool:
+    normalized = path.rstrip("/")
+    return normalized == "/v1/me/body" or normalized.startswith("/v1/me/body/")
+
+
+def _sanitize_body_validation_errors(
+    errors: Sequence[Any],
+) -> list[dict[str, Any]]:
+    """Strip submitted values (`input`, `ctx`, `url`) from /v1/me/body 422 details."""
+    sanitized: list[dict[str, Any]] = []
+    for err in errors:
+        if not isinstance(err, Mapping):
+            continue
+        item: dict[str, Any] = {}
+        if "loc" in err:
+            item["loc"] = err["loc"]
+        if "type" in err:
+            item["type"] = err["type"]
+        if "msg" in err:
+            item["msg"] = err["msg"]
+        sanitized.append(item)
+    return sanitized
 
 
 @asynccontextmanager
@@ -112,13 +138,19 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
 
     @application.exception_handler(RequestValidationError)
     async def validation_error_handler(
-        _request: Request, exc: RequestValidationError
+        request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        raw_errors = exc.errors()
+        details: Any = (
+            _sanitize_body_validation_errors(raw_errors)
+            if _is_body_data_path(request.url.path)
+            else raw_errors
+        )
         payload = ErrorResponse(
             error=ErrorDetail(
                 code="validation_error",
                 message="Request validation failed.",
-                details=jsonable_encoder(exc.errors()),
+                details=jsonable_encoder(details),
             )
         )
         return JSONResponse(
@@ -130,13 +162,21 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
     async def unhandled_exception_handler(
         request: Request, exc: Exception
     ) -> JSONResponse:
-        logger.error(
-            "Unhandled exception during %s %s (headers=%s)",
-            request.method,
-            request.url.path,
-            _scrub_headers(request.headers),
-            exc_info=(type(exc), exc, exc.__traceback__),
-        )
+        if _is_body_data_path(request.url.path) and isinstance(exc, psycopg.Error):
+            logger.error(
+                "Unhandled database error during %s %s (sqlstate=%s)",
+                request.method,
+                request.url.path,
+                exc.sqlstate,
+            )
+        else:
+            logger.error(
+                "Unhandled exception during %s %s (headers=%s)",
+                request.method,
+                request.url.path,
+                _scrub_headers(request.headers),
+                exc_info=(type(exc), exc, exc.__traceback__),
+            )
         payload = ErrorResponse(
             error=ErrorDetail(
                 code="internal_error",
@@ -154,6 +194,7 @@ def create_app(*, cors_origins: list[str] | None = None) -> FastAPI:
         return {"status": "ok"}
 
     application.include_router(me_router)
+    application.include_router(body_router)
     application.include_router(exercises_router)
     application.include_router(exercise_insights_router)
     application.include_router(workouts_router)

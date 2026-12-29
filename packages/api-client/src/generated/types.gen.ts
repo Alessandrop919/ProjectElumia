@@ -70,6 +70,74 @@ export type BarcodeLookupResponse = {
 };
 
 /**
+ * BodyDataResponse
+ *
+ * Private body-data snapshot returned by /v1/me/body.
+ */
+export type BodyDataResponse = {
+    /**
+     * Activity Level
+     */
+    activity_level: 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extra_active' | null;
+    /**
+     * Birth Year
+     */
+    birth_year: number | null;
+    /**
+     * Goal
+     */
+    goal: 'lose' | 'maintain' | 'gain' | null;
+    /**
+     * Height Cm
+     */
+    height_cm: number | null;
+    /**
+     * Sex
+     */
+    sex: 'female' | 'male' | 'prefer_not_to_say' | null;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number | null;
+};
+
+/**
+ * BodyDataWriteRequest
+ *
+ * Full replacement payload for optional private body data via PUT /v1/me/body.
+ */
+export type BodyDataWriteRequest = {
+    /**
+     * Activity Level
+     */
+    activity_level?: 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extra_active' | null;
+    /**
+     * Birth Year
+     */
+    birth_year?: number | null;
+    /**
+     * Goal
+     */
+    goal?: 'lose' | 'maintain' | 'gain' | null;
+    /**
+     * Height Cm
+     */
+    height_cm?: number | null;
+    /**
+     * Sex
+     */
+    sex?: 'female' | 'male' | 'prefer_not_to_say' | null;
+    /**
+     * Weight Kg
+     */
+    weight_kg?: number | null;
+};
+
+/**
  * BriefingDayExternalActivityResponse
  */
 export type BriefingDayExternalActivityResponse = {
@@ -3505,6 +3573,43 @@ export type GetMeResponses = {
 };
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+
+export type UpsertMyBodyDataData = {
+    body: BodyDataWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/body';
+};
+
+export type UpsertMyBodyDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpsertMyBodyDataError = UpsertMyBodyDataErrors[keyof UpsertMyBodyDataErrors];
+
+export type UpsertMyBodyDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: BodyDataResponse;
+};
+
+export type UpsertMyBodyDataResponse = UpsertMyBodyDataResponses[keyof UpsertMyBodyDataResponses];
 
 export type UpsertMyProfileData = {
     body: ProfileUpsertRequest;
