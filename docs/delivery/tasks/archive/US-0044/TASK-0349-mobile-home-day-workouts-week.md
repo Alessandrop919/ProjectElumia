@@ -3,7 +3,7 @@
 - **ID:** `TASK-0349`
 - **Tracking Issue:** `#498`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0345`, `TASK-0348`
 - **Size estimate:** `5 files / ~220 lines`
@@ -13,7 +13,7 @@
 
 On a past day, show the workouts done that day and its week, and hide the trend (AC-4 to AC-6, AC-9).
 
-Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
+Story: [US-0044](../../../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## File Scope
 

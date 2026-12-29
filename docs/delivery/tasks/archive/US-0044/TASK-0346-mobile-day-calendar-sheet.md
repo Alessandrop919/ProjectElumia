@@ -3,7 +3,7 @@
 - **ID:** `TASK-0346`
 - **Tracking Issue:** `#495`
 - **Parent User Story:** `US-0044` (`#448`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `1 files / ~220 lines`
@@ -13,7 +13,7 @@
 
 Add a bottom sheet with a month calendar that returns a past day or today (AC-1).
 
-Story: [US-0044](../../requirements/user-stories/US-0044-home-past-day.md).
+Story: [US-0044](../../../../requirements/user-stories/US-0044-home-past-day.md).
 
 ## File Scope
 
