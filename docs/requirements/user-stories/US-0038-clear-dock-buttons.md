@@ -2,7 +2,7 @@
 
 - **ID:** `US-0038`
 - **Tracking Issue:** `#442`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.13; user feedback of 2026-12-28
@@ -43,9 +43,9 @@ Two defects reported by the user on 2026-12-28:
 
 All tasks ship in one PR.
 
-- [ ] [`TASK-0301`](../../delivery/tasks/archive/US-0038/TASK-0301-docs-dock-light-buttons-motion-rules.md) (`#450`)
-- [ ] [`TASK-0302`](../../delivery/tasks/archive/US-0038/TASK-0302-mobile-dock-light-inside-shape.md) (`#451`)
-- [ ] [`TASK-0303`](../../delivery/tasks/archive/US-0038/TASK-0303-mobile-ghost-button-border-icon.md) (`#452`)
+- [x] [`TASK-0301`](../../delivery/tasks/archive/US-0038/TASK-0301-docs-dock-light-buttons-motion-rules.md) (`#450`)
+- [x] [`TASK-0302`](../../delivery/tasks/archive/US-0038/TASK-0302-mobile-dock-light-inside-shape.md) (`#451`)
+- [x] [`TASK-0303`](../../delivery/tasks/archive/US-0038/TASK-0303-mobile-ghost-button-border-icon.md) (`#452`)
 
 ## Definition of Ready Checklist
 

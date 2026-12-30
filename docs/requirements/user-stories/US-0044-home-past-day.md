@@ -2,7 +2,7 @@
 
 - **ID:** `US-0044`
 - **Tracking Issue:** `#448`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.4 (Authenticated `Home` screen); user feedback of 2026-12-28
@@ -46,11 +46,11 @@
 
 Two PRs: 1/2 `apps/api` (`0345`), 2/2 `apps/mobile` (`0346`–`0349`).
 
-- [ ] [`TASK-0345`](../../delivery/tasks/archive/US-0044/TASK-0345-api-workout-summary-week.md) (`#494`)
-- [ ] [`TASK-0346`](../../delivery/tasks/archive/US-0044/TASK-0346-mobile-day-calendar-sheet.md) (`#495`)
-- [ ] [`TASK-0347`](../../delivery/tasks/archive/US-0044/TASK-0347-mobile-home-day-header.md) (`#496`)
-- [ ] [`TASK-0348`](../../delivery/tasks/archive/US-0044/TASK-0348-mobile-home-day-nutrition.md) (`#497`)
-- [ ] [`TASK-0349`](../../delivery/tasks/archive/US-0044/TASK-0349-mobile-home-day-workouts-week.md) (`#498`)
+- [x] [`TASK-0345`](../../delivery/tasks/archive/US-0044/TASK-0345-api-workout-summary-week.md) (`#494`)
+- [x] [`TASK-0346`](../../delivery/tasks/archive/US-0044/TASK-0346-mobile-day-calendar-sheet.md) (`#495`)
+- [x] [`TASK-0347`](../../delivery/tasks/archive/US-0044/TASK-0347-mobile-home-day-header.md) (`#496`)
+- [x] [`TASK-0348`](../../delivery/tasks/archive/US-0044/TASK-0348-mobile-home-day-nutrition.md) (`#497`)
+- [x] [`TASK-0349`](../../delivery/tasks/archive/US-0044/TASK-0349-mobile-home-day-workouts-week.md) (`#498`)
 
 ## Definition of Ready Checklist
 

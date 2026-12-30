@@ -2,7 +2,7 @@
 
 - **ID:** `US-0042`
 - **Tracking Issue:** `#446`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `Medium`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.13 (Optional body data, Suggested daily targets); user feedback of 2026-12-28
@@ -49,15 +49,15 @@ Activity level already includes training, so calories burned are never added to 
 
 Three PRs: 1/3 `docs` and `supabase` (`0328`–`0329`), 2/3 `apps/api` (`0330`–`0333`), 3/3 `apps/mobile` (`0334`–`0336`).
 
-- [ ] [`TASK-0328`](../../delivery/tasks/archive/US-0042/TASK-0328-docs-body-data-energy-design.md) (`#477`)
-- [ ] [`TASK-0329`](../../delivery/tasks/archive/US-0042/TASK-0329-supabase-body-data.md) (`#478`)
-- [ ] [`TASK-0330`](../../delivery/tasks/archive/US-0042/TASK-0330-api-save-body-data.md) (`#479`)
-- [ ] [`TASK-0331`](../../delivery/tasks/archive/US-0042/TASK-0331-api-read-body-data.md) (`#480`)
-- [ ] [`TASK-0332`](../../delivery/tasks/archive/US-0042/TASK-0332-api-delete-body-data.md) (`#481`)
-- [ ] [`TASK-0333`](../../delivery/tasks/archive/US-0042/TASK-0333-api-suggested-targets.md) (`#482`)
-- [ ] [`TASK-0334`](../../delivery/tasks/archive/US-0042/TASK-0334-mobile-body-data-screen.md) (`#483`)
-- [ ] [`TASK-0335`](../../delivery/tasks/archive/US-0042/TASK-0335-mobile-body-data-delete-entry.md) (`#484`)
-- [ ] [`TASK-0336`](../../delivery/tasks/archive/US-0042/TASK-0336-mobile-suggested-targets.md) (`#485`)
+- [x] [`TASK-0328`](../../delivery/tasks/archive/US-0042/TASK-0328-docs-body-data-energy-design.md) (`#477`)
+- [x] [`TASK-0329`](../../delivery/tasks/archive/US-0042/TASK-0329-supabase-body-data.md) (`#478`)
+- [x] [`TASK-0330`](../../delivery/tasks/archive/US-0042/TASK-0330-api-save-body-data.md) (`#479`)
+- [x] [`TASK-0331`](../../delivery/tasks/archive/US-0042/TASK-0331-api-read-body-data.md) (`#480`)
+- [x] [`TASK-0332`](../../delivery/tasks/archive/US-0042/TASK-0332-api-delete-body-data.md) (`#481`)
+- [x] [`TASK-0333`](../../delivery/tasks/archive/US-0042/TASK-0333-api-suggested-targets.md) (`#482`)
+- [x] [`TASK-0334`](../../delivery/tasks/archive/US-0042/TASK-0334-mobile-body-data-screen.md) (`#483`)
+- [x] [`TASK-0335`](../../delivery/tasks/archive/US-0042/TASK-0335-mobile-body-data-delete-entry.md) (`#484`)
+- [x] [`TASK-0336`](../../delivery/tasks/archive/US-0042/TASK-0336-mobile-suggested-targets.md) (`#485`)
 
 ## Definition of Ready Checklist
 

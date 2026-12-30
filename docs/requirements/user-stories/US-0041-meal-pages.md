@@ -2,7 +2,7 @@
 
 - **ID:** `US-0041`
 - **Tracking Issue:** `#445`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.8 (Meal pages); user feedback of 2026-12-28
@@ -44,11 +44,11 @@ The diary shows every food of the four meals with its macros and actions on one 
 
 All tasks ship in one PR.
 
-- [ ] [`TASK-0323`](../../delivery/tasks/archive/US-0041/TASK-0323-mobile-meal-entry-row.md) (`#472`)
-- [ ] [`TASK-0324`](../../delivery/tasks/archive/US-0041/TASK-0324-mobile-meal-page.md) (`#473`)
-- [ ] [`TASK-0325`](../../delivery/tasks/archive/US-0041/TASK-0325-mobile-diary-meal-summary.md) (`#474`)
-- [ ] [`TASK-0326`](../../delivery/tasks/archive/US-0041/TASK-0326-mobile-home-opens-meal-page.md) (`#475`)
-- [ ] [`TASK-0327`](../../delivery/tasks/archive/US-0041/TASK-0327-mobile-return-to-meal-page.md) (`#476`)
+- [x] [`TASK-0323`](../../delivery/tasks/archive/US-0041/TASK-0323-mobile-meal-entry-row.md) (`#472`)
+- [x] [`TASK-0324`](../../delivery/tasks/archive/US-0041/TASK-0324-mobile-meal-page.md) (`#473`)
+- [x] [`TASK-0325`](../../delivery/tasks/archive/US-0041/TASK-0325-mobile-diary-meal-summary.md) (`#474`)
+- [x] [`TASK-0326`](../../delivery/tasks/archive/US-0041/TASK-0326-mobile-home-opens-meal-page.md) (`#475`)
+- [x] [`TASK-0327`](../../delivery/tasks/archive/US-0041/TASK-0327-mobile-return-to-meal-page.md) (`#476`)
 
 ## Definition of Ready Checklist
 
