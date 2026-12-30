@@ -1,7 +1,8 @@
 // First Light session report view: US-0043 AC-1, AC-2, AC-4, AC-8.
 // Loading, the requests, and the delete confirmation belong to the screen that renders it.
 import type { WorkoutSessionDetailResponse, WorkoutSetResponse } from '@elumia/api-client';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { Button } from '@/ui/primitives/Button';
@@ -20,7 +21,7 @@ export interface SessionDetailViewProps {
   testID?: string;
   session: WorkoutSessionDetailResponse;
   unitSystem: UnitSystem;
-  /** Accepted for post-save callers; TASK-0343 wires record star light-up to it. */
+  /** Animates record stars once and announces new records politely right after saving. */
   justSaved?: boolean;
   /** Why the last duplicate or delete failed. */
   mutationError?: string | null;
@@ -56,7 +57,7 @@ export function SessionDetailView({
   testID = 'workout-detail-screen',
   session,
   unitSystem,
-  justSaved: _justSaved = false,
+  justSaved = false,
   mutationError,
   onDismissMutationError,
   busy = false,
@@ -73,11 +74,30 @@ export function SessionDetailView({
   // The same switch as `Screen`: with two columns the overview moves beside the exercises.
   const wide = useDockLayout() === 'left';
 
+  const announcedRef = useRef(false);
+  const [recordsAnnouncement, setRecordsAnnouncement] = useState('');
+  const prCount =
+    Number.isFinite(session.pr_count) && session.pr_count > 0 ? Math.trunc(session.pr_count) : 0;
+  const recordsMessage =
+    prCount > 0 ? `${prCount} new ${prCount === 1 ? 'personal record' : 'personal records'}` : '';
+
+  useEffect(() => {
+    if (!justSaved || prCount === 0 || announcedRef.current) {
+      return;
+    }
+    announcedRef.current = true;
+    setRecordsAnnouncement(recordsMessage);
+    // iOS has no live regions; web and Android announce the live region below.
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibilityWithOptions(recordsMessage, { queue: true });
+    }
+  }, [justSaved, prCount, recordsMessage]);
+
   const blocks = groupSets(session.sets);
 
   const overview = (
     <View testID="workout-detail-overview" style={styles.section}>
-      <SessionOverview session={session} unitSystem={unitSystem} />
+      <SessionOverview session={session} unitSystem={unitSystem} justSaved={justSaved} />
       {session.notes ? (
         <View
           style={[
@@ -155,6 +175,16 @@ export function SessionDetailView({
         </>
       }
     >
+      <View
+        testID="workout-detail-records-announcement-region"
+        collapsable={false}
+        role="status"
+        aria-live="polite"
+        style={styles.hidden}
+      >
+        <Text testID="workout-detail-records-announcement">{recordsAnnouncement}</Text>
+      </View>
+
       <View style={styles.row}>
         <IconButton
           testID="workout-detail-back-button"
@@ -183,6 +213,7 @@ export function SessionDetailView({
               sets={sets}
               performedAt={session.performed_at}
               unitSystem={unitSystem}
+              justSaved={justSaved}
               loadHistory={loadHistory}
               onOpen={() => onOpenExercise(sets[0].exercise_id)}
             />
@@ -194,6 +225,12 @@ export function SessionDetailView({
 }
 
 const styles = StyleSheet.create({
+  hidden: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+  },
   section: {
     gap: SPACING.lg,
   },

@@ -7,8 +7,10 @@ import type {
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as ReactNative from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import * as Reanimated from 'react-native-reanimated';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import * as motion from '@/ui/motion';
 
 import type { ExerciseTrendSectionProps } from '../ExerciseTrendSection';
 import { SessionDetailView, type SessionDetailViewProps } from '../SessionDetailView';
@@ -128,27 +130,33 @@ const handlers = {
   onDismissMutationError: jest.fn(),
 };
 
+const viewTree = (props: Partial<SessionDetailViewProps> = {}) => (
+  <GestureHandlerRootView>
+    <ThemeProvider>
+      <SessionDetailView
+        session={session()}
+        unitSystem="metric"
+        loadHistory={defaultLoadHistory}
+        {...handlers}
+        {...props}
+      />
+    </ThemeProvider>
+  </GestureHandlerRootView>
+);
+
 async function renderView(props: Partial<SessionDetailViewProps> = {}) {
-  await render(
-    <GestureHandlerRootView>
-      <ThemeProvider>
-        <SessionDetailView
-          session={session()}
-          unitSystem="metric"
-          loadHistory={defaultLoadHistory}
-          {...handlers}
-          {...props}
-        />
-      </ThemeProvider>
-    </GestureHandlerRootView>,
-  );
+  return render(viewTree(props));
 }
 
 const originalWindow = ReactNative.Dimensions.get('window');
+const originalOS = ReactNative.Platform.OS;
 const setWindowWidth = (width: number) =>
   ReactNative.Dimensions.set({ window: { ...originalWindow, width } });
 
 const textOf = (testID: string) => screen.getByTestId(testID);
+const styleOf = (testID: string) => ReactNative.StyleSheet.flatten(textOf(testID).props.style);
+const starLightCalls = (spy: jest.SpyInstance) =>
+  spy.mock.calls.filter(([toValue, kind]) => toValue === 1 && kind === 'selection');
 
 function collectTestIds(node: ReturnType<typeof textOf>): string[] {
   const result: string[] = [];
@@ -162,9 +170,22 @@ function collectTestIds(node: ReturnType<typeof textOf>): string[] {
 }
 
 describe('SessionDetailView', () => {
+  let announce: jest.SpyInstance;
+  let move: jest.SpyInstance;
+
   beforeEach(() => {
     jest.clearAllMocks();
     setWindowWidth(390);
+    announce = jest
+      .spyOn(ReactNative.AccessibilityInfo, 'announceForAccessibilityWithOptions')
+      .mockImplementation(() => {});
+    announce.mockClear();
+    move = jest.spyOn(motion, 'moveTo');
+  });
+
+  afterEach(() => {
+    ReactNative.Platform.OS = originalOS;
+    jest.restoreAllMocks();
   });
 
   afterAll(() => {
@@ -380,5 +401,134 @@ describe('SessionDetailView', () => {
     expect(countIn('workout-detail-screen-main', 'workout-detail-block-0')).toBe(1);
     // Actions always stay in side.
     expect(countIn('workout-detail-screen-side', 'workout-detail-read-footer')).toBe(1);
+  });
+
+  it.each([
+    [1, [set('b1', { is_pr: true }), set('b2', { set_number: 2 })], 3, '1 new personal record'],
+    [
+      2,
+      [
+        run('r1', { distance_km: 5, is_pr: true }),
+        set('b2', { set_number: 2, rpe: 9 }),
+        set('b1', { is_pr: true }),
+      ],
+      5,
+      '2 new personal records',
+    ],
+  ])(
+    'lights up record stars once and announces politely once on iOS after saving with pr_count=%i',
+    async (prCount, sets, expectedStarCount, expectedAnnouncement) => {
+      ReactNative.Platform.OS = 'ios';
+      const data = session({ pr_count: prCount, sets });
+      const { rerender } = await renderView({ session: data, justSaved: true });
+
+      const starIds = [
+        'session-overview-records-star',
+        'workout-detail-block-0-pr-star',
+        'workout-detail-block-0-set-pr-0',
+        ...(prCount > 1
+          ? ['workout-detail-block-1-pr-star', 'workout-detail-block-1-set-pr-0']
+          : []),
+      ];
+
+      for (const id of starIds) {
+        expect(styleOf(id).opacity).toBe(1);
+        expect(styleOf(id).transform).toEqual([{ scale: 1 }]);
+      }
+      expect(starLightCalls(move)).toHaveLength(expectedStarCount);
+      expect(announce).toHaveBeenCalledTimes(1);
+      expect(announce).toHaveBeenCalledWith(expectedAnnouncement, { queue: true });
+      expect(textOf('workout-detail-records-announcement')).toHaveTextContent(expectedAnnouncement);
+
+      // Subsequent re-renders keep stars lit and do not animate or announce again.
+      await rerender(viewTree({ session: data, justSaved: true, busy: true }));
+      for (const id of starIds) {
+        expect(styleOf(id).opacity).toBe(1);
+        expect(styleOf(id).transform).toEqual([{ scale: 1 }]);
+      }
+      expect(starLightCalls(move)).toHaveLength(expectedStarCount);
+      expect(announce).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['android', 'web'] as const)(
+    'populates the polite live region without native iOS announcement on %s after saving',
+    async (os) => {
+      ReactNative.Platform.OS = os;
+      await renderView({ justSaved: true });
+
+      expect(textOf('workout-detail-records-announcement-region')).toHaveProp('role', 'status');
+      expect(textOf('workout-detail-records-announcement-region')).toHaveProp(
+        'aria-live',
+        'polite',
+      );
+      expect(textOf('workout-detail-records-announcement')).toHaveTextContent(
+        '2 new personal records',
+      );
+      expect(announce).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([false, undefined])(
+    'shows stars lit immediately with no motion and no announcement when justSaved=%s',
+    async (justSaved) => {
+      ReactNative.Platform.OS = 'ios';
+      await renderView({ justSaved });
+
+      for (const id of [
+        'session-overview-records-star',
+        'workout-detail-block-0-pr-star',
+        'workout-detail-block-0-set-pr-0',
+        'workout-detail-block-1-pr-star',
+        'workout-detail-block-1-set-pr-0',
+      ]) {
+        expect(styleOf(id).opacity).toBe(1);
+        expect(styleOf(id).transform).toEqual([{ scale: 1 }]);
+      }
+      expect(starLightCalls(move)).toHaveLength(0);
+      expect(announce).not.toHaveBeenCalled();
+      expect(textOf('workout-detail-records-announcement')).toHaveTextContent('');
+    },
+  );
+
+  it('animates no stars and makes no announcement when pr_count=0 even with justSaved=true', async () => {
+    ReactNative.Platform.OS = 'ios';
+    await renderView({
+      justSaved: true,
+      session: session({
+        pr_count: 0,
+        sets: [set('b1', { is_pr: false }), run('r1', { is_pr: false })],
+      }),
+    });
+
+    expect(screen.queryByTestId('session-overview-records-star')).toBeNull();
+    expect(screen.queryByTestId('workout-detail-block-0-pr-star')).toBeNull();
+    expect(screen.queryByTestId('workout-detail-block-0-set-pr-0')).toBeNull();
+    expect(starLightCalls(move)).toHaveLength(0);
+    expect(announce).not.toHaveBeenCalled();
+    expect(textOf('workout-detail-records-announcement')).toHaveTextContent('');
+  });
+
+  it('shows stars lit immediately with no motion when reduced motion is enabled, while still announcing once', async () => {
+    ReactNative.Platform.OS = 'ios';
+    jest.spyOn(Reanimated, 'useReducedMotion').mockReturnValue(true);
+    await renderView({ justSaved: true });
+
+    for (const id of [
+      'session-overview-records-star',
+      'workout-detail-block-0-pr-star',
+      'workout-detail-block-0-set-pr-0',
+      'workout-detail-block-1-pr-star',
+      'workout-detail-block-1-set-pr-0',
+    ]) {
+      expect(styleOf(id).opacity).toBe(1);
+      expect(styleOf(id).transform).toEqual([{ scale: 1 }]);
+    }
+    expect(starLightCalls(move)).toHaveLength(0);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('2 new personal records', { queue: true });
+    expect(textOf('workout-detail-records-announcement')).toHaveTextContent(
+      '2 new personal records',
+    );
   });
 });

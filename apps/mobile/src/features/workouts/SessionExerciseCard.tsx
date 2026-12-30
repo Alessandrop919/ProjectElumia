@@ -9,6 +9,7 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
 import { ExerciseTrendSection, type ExerciseTrendSectionProps } from './ExerciseTrendSection';
+import { RecordStar } from './SessionOverview';
 import { formatDistance, formatDuration, formatWeight, type UnitSystem } from './units';
 
 export interface SessionExerciseCardProps {
@@ -17,6 +18,8 @@ export interface SessionExerciseCardProps {
   /** Session `performed_at` ISO timestamp; bounds the trend up to and including this session. */
   performedAt: string;
   unitSystem: UnitSystem;
+  /** Animates record stars lighting up once right after saving; defaults to `false`. */
+  justSaved?: boolean;
   /** Opens Exercise Insights for this exercise. */
   onOpen: () => void;
   /** Replaces the trend history API request (for showcase or tests). */
@@ -98,6 +101,7 @@ export function SessionExerciseCard({
   sets,
   performedAt,
   unitSystem,
+  justSaved = false,
   onOpen,
   loadHistory,
   testID = 'session-exercise-card',
@@ -159,13 +163,19 @@ export function SessionExerciseCard({
           </Text>
         </Pressable>
         {sortedSets.some((set) => set.is_pr) ? (
-          <Text
+          <View
             testID={`${testID}-pr`}
+            accessible
             accessibilityLabel="Personal record"
-            style={[TYPE_ROLES.label, { color: palette.ink }]}
+            style={styles.recordBadge}
           >
-            ★ Record
-          </Text>
+            <RecordStar
+              animate={justSaved}
+              testID={`${testID}-pr-star`}
+              style={[TYPE_ROLES.label, { color: palette.ink }]}
+            />
+            <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{' Record'}</Text>
+          </View>
         ) : null}
       </View>
 
@@ -174,13 +184,15 @@ export function SessionExerciseCard({
           <View key={item.id} testID={`${testID}-set-${index}`} style={styles.setChip}>
             <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{item.valueText}</Text>
             {item.isPr ? (
-              <Text
-                testID={`${testID}-set-pr-${index}`}
-                accessibilityLabel="Personal record"
-                style={[TYPE_ROLES.label, { color: palette.ink }]}
-              >
-                {' ★'}
-              </Text>
+              <>
+                <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{' '}</Text>
+                <RecordStar
+                  animate={justSaved}
+                  testID={`${testID}-set-pr-${index}`}
+                  accessibilityLabel="Personal record"
+                  style={[TYPE_ROLES.label, { color: palette.ink }]}
+                />
+              </>
             ) : null}
             {item.rpeText ? (
               <Text testID={`${testID}-set-rpe-${index}`} style={secondary}>
@@ -242,6 +254,10 @@ const styles = StyleSheet.create({
     flexBasis: 160,
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
+  },
+  recordBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   setsRow: {
     flexDirection: 'row',

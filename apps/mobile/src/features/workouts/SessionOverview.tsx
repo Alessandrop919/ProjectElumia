@@ -1,17 +1,77 @@
-// First Light workout session overview: US-0043 AC-1.
+// First Light workout session overview: US-0043 AC-1, AC-4.
 import type { WorkoutSessionDetailResponse } from '@elumia/api-client';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { type StyleProp, StyleSheet, Text, type TextStyle, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { moveTo } from '@/ui/motion';
 import { LINE_WIDTH, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { buildSessionOverview } from './session-overview';
 import type { UnitSystem } from './units';
 
+// Matches `SetStars`: a star that lights up shrinks from this scale to 1.
+const IGNITE_SCALE = 2.6;
+
+export interface RecordStarProps {
+  animate: boolean;
+  style?: StyleProp<TextStyle>;
+  testID?: string;
+  accessibilityLabel?: string;
+}
+
+/**
+ * Displays a record star (`★`) that lights up once when `animate` is true
+ * using `SELECTION_TIMING` from `ui/motion.ts`, or starts lit immediately
+ * when opened later or when reduced motion is enabled.
+ */
+export function RecordStar({
+  animate,
+  style,
+  testID,
+  accessibilityLabel,
+}: RecordStarProps) {
+  const reduceMotion = useReducedMotion();
+  const hasAnimatedRef = useRef(false);
+  const [settled, setSettled] = useState(!animate || reduceMotion);
+  const light = useSharedValue(settled ? 1 : 0);
+
+  useEffect(() => {
+    if (!animate || reduceMotion || hasAnimatedRef.current) {
+      return;
+    }
+    hasAnimatedRef.current = true;
+    light.set(0);
+    light.set(moveTo(1, 'selection'));
+    setSettled(true);
+  }, [animate, reduceMotion, light]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const value = reduceMotion ? 1 : light.get();
+    return {
+      opacity: value,
+      transform: [{ scale: IGNITE_SCALE - (IGNITE_SCALE - 1) * value }],
+    };
+  });
+
+  return (
+    <Animated.Text
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      style={[style, animatedStyle]}
+    >
+      ★
+    </Animated.Text>
+  );
+}
+
 export interface SessionOverviewProps {
   session: WorkoutSessionDetailResponse;
   unitSystem: UnitSystem;
+  /** Animates the record star lighting up once right after saving; defaults to `false`. */
+  justSaved?: boolean;
   /** Prefix for overview elements; defaults to `session-overview`. */
   testID?: string;
 }
@@ -23,6 +83,7 @@ export interface SessionOverviewProps {
 export function SessionOverview({
   session,
   unitSystem,
+  justSaved = false,
   testID = 'session-overview',
 }: SessionOverviewProps) {
   const { palette, derived } = useTheme().firstLight;
@@ -51,13 +112,21 @@ export function SessionOverview({
             </Text>
           ) : null}
           {overview.recordsText ? (
-            <Text
+            <View
               testID={`${testID}-records`}
+              accessible
               accessibilityLabel={overview.recordsLabel ?? undefined}
-              style={[TYPE_ROLES.label, primaryColor]}
+              style={styles.recordsRow}
             >
-              {overview.recordsText}
-            </Text>
+              <RecordStar
+                animate={justSaved}
+                testID={`${testID}-records-star`}
+                style={[TYPE_ROLES.label, primaryColor]}
+              />
+              <Text style={[TYPE_ROLES.label, primaryColor]}>
+                {` ${overview.recordsText.replace(/^★\s*/, '')}`}
+              </Text>
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -148,6 +217,10 @@ const styles = StyleSheet.create({
   },
   performedAt: {
     flexShrink: 1,
+  },
+  recordsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   mainMetric: {
     gap: SPACING.xs,
