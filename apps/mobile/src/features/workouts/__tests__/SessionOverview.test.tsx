@@ -5,8 +5,11 @@ import { StyleSheet } from 'react-native';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { DEFAULT_LIGHT_THEME } from '@/features/theme/tokens';
+import { MuscleFigure, type MuscleGroupFigureKind } from '@/ui/figures/MuscleFigure';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 import { PALETTES, SPECTRUM } from '@/ui/tokens';
 
+import { countMuscleGroups } from '../session-overview';
 import { SessionOverview, type SessionOverviewProps } from '../SessionOverview';
 
 const set = (id: string, values: Partial<WorkoutSetResponse> = {}): WorkoutSetResponse => ({
@@ -81,6 +84,25 @@ async function renderOverview(props: Partial<SessionOverviewProps> = {}) {
 
 const byId = (id: string) => screen.getByTestId(id);
 
+// Nodes that draw this icon's path inside the element.
+const drawn = (id: string, name: keyof typeof ICON_PATHS) =>
+  screen.getByTestId(id).queryAll((node) => node.props.d === ICON_PATHS[name]);
+
+const paths = (id: string) =>
+  screen
+    .getByTestId(id, { includeHiddenElements: true })
+    .queryAll((node) => typeof node.props.d === 'string')
+    .map((node) => node.props.d);
+
+async function figureOf(group: MuscleGroupFigureKind) {
+  await render(
+    <ThemeProvider>
+      <MuscleFigure group={group} testID="reference" />
+    </ThemeProvider>,
+  );
+  return paths('reference');
+}
+
 describe('SessionOverview', () => {
   it('renders strength-only overview with main volume, quieter metrics, muscle groups, records, and a11y labels', async () => {
     await renderOverview();
@@ -130,8 +152,57 @@ describe('SessionOverview', () => {
       'Shoulders, 1 set',
     );
 
-    // No set stars, no chart, no banner in AC-1 overview.
-    expect(screen.queryByRole('img')).toBeNull();
+    // No set stars, no chart, no banner in AC-1 overview: the only images are the metric icons.
+    expect(screen.getAllByRole('img').map((node) => node.props['aria-label'])).toEqual([
+      'Volume',
+      'Duration',
+    ]);
+  });
+
+  it('marks volume, duration, distance, and calories with one icon each in place of their words', async () => {
+    await renderOverview({
+      session: session({ total_distance_km: 5, estimated_kcal: 320 }),
+    });
+
+    expect(drawn('session-overview-main', 'volume')).not.toHaveLength(0);
+    for (const [id, icon] of [
+      ['session-overview-metric-distance', 'distance'],
+      ['session-overview-metric-duration', 'duration'],
+      ['session-overview-calories', 'calories'],
+    ] as const) {
+      expect(drawn(id, icon)).not.toHaveLength(0);
+    }
+    for (const name of ['Volume', 'Distance', 'Duration', 'Calories']) {
+      expect(screen.getByRole('img', { name })).toBeOnTheScreen();
+      expect(screen.queryByText(name)).toBeNull();
+    }
+    // Metrics without an icon in this task keep their words.
+    for (const name of ['Exercises', 'Sets', 'Average RPE']) {
+      expect(screen.getByText(name)).toBeOnTheScreen();
+    }
+  });
+
+  it('orders muscle groups with equal set counts as the catalog does', () => {
+    // Neither the input order nor the alphabetical one.
+    const groups = countMuscleGroups(
+      (['cardio', 'full_body', 'core'] as const).map((muscle_group) => ({
+        muscle_group,
+        set_count: 2,
+      })),
+    );
+
+    expect(groups.map((group) => group.muscleGroup)).toEqual(['core', 'full_body', 'cardio']);
+  });
+
+  it('draws each muscle group with its own figure, hidden beside its name', async () => {
+    const chest = await figureOf('chest');
+    const shoulders = await figureOf('shoulders');
+    expect(chest).not.toEqual(shoulders);
+
+    await renderOverview();
+
+    expect(paths('session-overview-muscle-chest')).toEqual(chest);
+    expect(paths('session-overview-muscle-shoulders')).toEqual(shoulders);
   });
 
   it('renders cardio-only session with distance as the main number in metric and imperial', async () => {

@@ -1,5 +1,6 @@
 // First Light exercise section of a saved session report: US-0043 AC-2, AC-3, AC-4, AC-7.
 import type { WorkoutSetResponse } from '@elumia/api-client';
+import { Fragment } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
@@ -9,7 +10,7 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
 import { ExerciseTrendSection, type ExerciseTrendSectionProps } from './ExerciseTrendSection';
-import { RecordStar } from './SessionOverview';
+import { MetricIcon, type MetricPart, RecordStar } from './SessionOverview';
 import { formatDistance, formatDuration, formatWeight, type UnitSystem } from './units';
 
 export interface SessionExerciseCardProps {
@@ -30,7 +31,8 @@ export interface SessionExerciseCardProps {
 
 interface CompactSetItem {
   id: string;
-  valueText: string;
+  /** Joined by ` / ` on screen. */
+  parts: MetricPart[];
   isPr: boolean;
   rpeText: string | null;
 }
@@ -45,7 +47,7 @@ function formatCompactSetValue(
   set: WorkoutSetResponse,
   nextSet: WorkoutSetResponse | undefined,
   unitSystem: UnitSystem,
-): string {
+): MetricPart[] {
   if (set.modality === 'strength') {
     if (isWeightedStrengthSet(set)) {
       const formatted = formatWeight(set.weight_kg, unitSystem);
@@ -55,11 +57,16 @@ function formatCompactSetValue(
       // Share the unit at the end of a contiguous run of weighted sets (`8 × 80 · 6 × 85 kg`).
       const includeUnit = !nextSet || !isWeightedStrengthSet(nextSet);
       const unitSuffix = includeUnit && weightUnit ? ` ${weightUnit}` : '';
-      return set.reps != null
-        ? `${set.reps} × ${weightText}${unitSuffix}`
-        : `${weightText}${unitSuffix}`;
+      return [
+        {
+          text:
+            set.reps != null
+              ? `${set.reps} × ${weightText}${unitSuffix}`
+              : `${weightText}${unitSuffix}`,
+        },
+      ];
     }
-    return set.reps != null ? `${set.reps} × BW` : 'BW';
+    return [{ text: set.reps != null ? `${set.reps} × BW` : 'BW' }];
   }
 
   const hasDistance =
@@ -69,16 +76,15 @@ function formatCompactSetValue(
     Number.isFinite(set.duration_seconds) &&
     set.duration_seconds >= 0;
 
-  if (hasDuration && set.duration_seconds! > 0 && hasDistance) {
-    return `${formatDuration(set.duration_seconds!)} / ${formatDistance(set.distance_km!, unitSystem)}`;
+  const parts: MetricPart[] = [];
+  // A zero duration shows only when there is no distance.
+  if (hasDuration && (set.duration_seconds! > 0 || !hasDistance)) {
+    parts.push({ icon: 'duration', text: formatDuration(set.duration_seconds!) });
   }
   if (hasDistance) {
-    return formatDistance(set.distance_km!, unitSystem);
+    parts.push({ icon: 'distance', text: formatDistance(set.distance_km!, unitSystem) });
   }
-  if (hasDuration) {
-    return formatDuration(set.duration_seconds!);
-  }
-  return '—';
+  return parts.length > 0 ? parts : [{ text: '—' }];
 }
 
 function buildCompactSets(
@@ -87,7 +93,7 @@ function buildCompactSets(
 ): CompactSetItem[] {
   return sets.map((set, index) => ({
     id: set.id,
-    valueText: formatCompactSetValue(set, sets[index + 1], unitSystem),
+    parts: formatCompactSetValue(set, sets[index + 1], unitSystem),
     isPr: set.is_pr,
     rpeText: set.rpe != null && Number.isFinite(set.rpe) ? `RPE ${set.rpe}` : null,
   }));
@@ -182,7 +188,19 @@ export function SessionExerciseCard({
       <View testID={`${testID}-sets`} style={styles.setsRow}>
         {compactSets.map((item, index) => (
           <View key={item.id} testID={`${testID}-set-${index}`} style={styles.setChip}>
-            <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{item.valueText}</Text>
+            {item.parts.map((part, partIndex) => (
+              <Fragment key={partIndex}>
+                {partIndex > 0 ? (
+                  <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{' / '}</Text>
+                ) : null}
+                {part.icon ? (
+                  <View style={styles.setIcon}>
+                    <MetricIcon name={part.icon} />
+                  </View>
+                ) : null}
+                <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{part.text}</Text>
+              </Fragment>
+            ))}
             {item.isPr ? (
               <>
                 <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{' '}</Text>
@@ -266,6 +284,12 @@ const styles = StyleSheet.create({
   },
   setChip: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    flexShrink: 1,
     alignItems: 'baseline',
+  },
+  setIcon: {
+    alignSelf: 'center',
+    marginRight: SPACING.xs,
   },
 });

@@ -28,6 +28,13 @@ import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
+import { countMuscleGroups } from './session-overview';
+import {
+  MetricIcon,
+  MetricLine,
+  type MetricPart,
+  MuscleGroupList,
+} from './SessionOverview';
 import { toSetStarGroups } from './set-star-groups';
 import { formatDistance, formatDuration, formatWeight, type UnitSystem } from './units';
 
@@ -94,20 +101,31 @@ function formatSessionDate(isoString: string): string {
   )}:${pad(date.getMinutes())}`;
 }
 
-function formatSessionMeta(session: WorkoutSessionSummaryResponse) {
-  const duration =
-    session.duration_seconds != null ? formatDuration(session.duration_seconds) : null;
-  return [formatSessionDate(session.performed_at), duration].filter(Boolean).join(' · ');
+// The parts draw the card's line; their text alone is part of the accessible names.
+const joinParts = (parts: readonly MetricPart[]) => parts.map((part) => part.text).join(' · ');
+
+function sessionMetaParts(session: WorkoutSessionSummaryResponse): MetricPart[] {
+  const parts: MetricPart[] = [{ text: formatSessionDate(session.performed_at) }];
+  if (session.duration_seconds != null) {
+    parts.push({ icon: 'duration', text: formatDuration(session.duration_seconds) });
+  }
+  return parts;
 }
 
-function formatExternalMeta(activity: ExternalActivityResponse, unitSystem: UnitSystem) {
-  return [
-    formatOffsetDateTime(activity.start_at, activity.utc_offset_minutes),
-    activity.duration_seconds != null ? formatDuration(activity.duration_seconds) : null,
-    activity.distance_km != null ? formatDistance(activity.distance_km, unitSystem) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+function externalMetaParts(
+  activity: ExternalActivityResponse,
+  unitSystem: UnitSystem,
+): MetricPart[] {
+  const parts: MetricPart[] = [
+    { text: formatOffsetDateTime(activity.start_at, activity.utc_offset_minutes) },
+  ];
+  if (activity.duration_seconds != null) {
+    parts.push({ icon: 'duration', text: formatDuration(activity.duration_seconds) });
+  }
+  if (activity.distance_km != null) {
+    parts.push({ icon: 'distance', text: formatDistance(activity.distance_km, unitSystem) });
+  }
+  return parts;
 }
 
 function summarizeExercise(exercise: WorkoutSessionExerciseSummary, unitSystem: UnitSystem) {
@@ -387,6 +405,7 @@ export function HistorySection({
         filter === 'all' ? (
           <View testID="history-empty" style={styles.empty}>
             <EmptyState
+              figure="workouts"
               title="No workouts yet"
               description="Your logged sessions will appear here."
             />
@@ -399,6 +418,7 @@ export function HistorySection({
         ) : (
           <View testID="history-empty-filter" style={styles.empty}>
             <EmptyState
+              figure="logbook"
               title={`No ${filter} sessions`}
               description="Nothing matches the active filter."
             />
@@ -434,7 +454,7 @@ export function HistorySection({
   );
 }
 
-/** A heading that opens its card. `meta` is part of the link's name. */
+/** A heading that opens its card. Put the text of `meta` in `accessibilityLabel` too. */
 export function CardLink({
   testID,
   title,
@@ -444,7 +464,7 @@ export function CardLink({
 }: {
   testID: string;
   title: string;
-  meta: string;
+  meta: ReactNode;
   accessibilityLabel: string;
   onPress: () => void;
 }) {
@@ -467,7 +487,11 @@ export function CardLink({
         ]}
       >
         <Text style={[TYPE_ROLES.heading, { color: palette.ink }]}>{title}</Text>
-        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{meta}</Text>
+        {typeof meta === 'string' ? (
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{meta}</Text>
+        ) : (
+          meta
+        )}
       </Pressable>
     </View>
   );
@@ -484,7 +508,8 @@ function ExternalCard({
 }) {
   const { palette, derived } = useTheme().firstLight;
   const label = getActivityLabel(activity.activity_type);
-  const meta = formatExternalMeta(activity, unitSystem);
+  const metaParts = externalMetaParts(activity, unitSystem);
+  const meta = joinParts(metaParts);
 
   return (
     <View
@@ -495,7 +520,12 @@ function ExternalCard({
         <CardLink
           testID={`history-external-open-${activity.record_id}`}
           title={label}
-          meta={meta}
+          meta={
+            <MetricLine
+              parts={metaParts}
+              style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+            />
+          }
           accessibilityLabel={`Open ${label}, ${SAMSUNG_HEALTH_LABEL}. ${meta}`}
           onPress={onOpen}
         />
@@ -533,7 +563,8 @@ function SessionCard({
 }) {
   const { palette, derived, spectrum } = useTheme().firstLight;
   const exercises = [...session.exercises].sort((a, b) => a.entry_order - b.entry_order);
-  const meta = formatSessionMeta(session);
+  const metaParts = sessionMetaParts(session);
+  const meta = joinParts(metaParts);
 
   return (
     <View
@@ -544,7 +575,12 @@ function SessionCard({
         <CardLink
           testID={`history-open-${session.id}`}
           title={session.title}
-          meta={meta}
+          meta={
+            <MetricLine
+              parts={metaParts}
+              style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+            />
+          }
           accessibilityLabel={`Open ${session.title}. ${meta}`}
           onPress={onOpen}
         />
@@ -560,6 +596,14 @@ function SessionCard({
 
       {exercises.length > 0 ? (
         <SetStars testID={`history-stars-${session.id}`} groups={toSetStarGroups(session)} />
+      ) : null}
+
+      {exercises.length > 0 ? (
+        <MuscleGroupList
+          groups={countMuscleGroups(exercises)}
+          figureSize={32}
+          testID={`history-${session.id}`}
+        />
       ) : null}
 
       {exercises.map((exercise, index) => (
@@ -619,6 +663,13 @@ function ExerciseRow({
   const { palette, derived } = useTheme().firstLight;
   const { focusVisible, focusProps } = useFocusVisible();
   const { detail, top } = summarizeExercise(exercise, unitSystem);
+  const cardio = exercise.modality !== 'strength';
+  const [count, ...rest] = detail.split(' · ');
+  // A cardio row's second detail is its distance, and its top value a duration.
+  const detailParts: MetricPart[] = [
+    { text: count },
+    ...rest.map((text): MetricPart => (cardio ? { icon: 'distance', text } : { text })),
+  ];
 
   return (
     <Pressable
@@ -644,11 +695,17 @@ function ExerciseRow({
       />
       <View style={styles.fill}>
         <Text style={[TYPE_ROLES.body, { color: palette.ink }]}>{exercise.exercise_name}</Text>
-        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{detail}</Text>
+        <MetricLine
+          parts={detailParts}
+          style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+        />
       </View>
-      <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>
-        {exercise.has_pr ? `${top} ★` : top}
-      </Text>
+      <View style={styles.top}>
+        {cardio && exercise.top_duration_seconds != null ? <MetricIcon name="duration" /> : null}
+        <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>
+          {exercise.has_pr ? `${top} ★` : top}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -714,6 +771,11 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     flexBasis: 140,
+  },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
   },
   action: {
     alignSelf: 'flex-end',

@@ -1,17 +1,19 @@
 // First Light workout session overview: US-0043 AC-1, AC-4, AC-5, AC-6.
 import type { WorkoutSessionDetailResponse } from '@elumia/api-client';
 import { type Href, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { type StyleProp, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { MuscleFigure } from '@/ui/figures/MuscleFigure';
 import { moveTo } from '@/ui/motion';
+import { Icon } from '@/ui/primitives/Icon';
 import { TextLink } from '@/ui/primitives/TextLink';
 import { LINE_WIDTH, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
-import { buildSessionOverview } from './session-overview';
+import { buildSessionOverview, type SessionOverviewMuscleGroup } from './session-overview';
 import type { UnitSystem } from './units';
 
 // Matches `SetStars`: a star that lights up shrinks from this scale to 1.
@@ -66,6 +68,94 @@ export function RecordStar({
     >
       ★
     </Animated.Text>
+  );
+}
+
+// One icon per metric, the same on every workout screen: DESIGN_SYSTEM.md Section 7.1.
+const METRIC_NAMES = {
+  duration: 'Duration',
+  volume: 'Volume',
+  distance: 'Distance',
+  calories: 'Calories',
+} as const;
+
+export type MetricIconName = keyof typeof METRIC_NAMES;
+
+const isMetricIcon = (id: string): id is MetricIconName => id in METRIC_NAMES;
+
+export function MetricIcon({ name, size = 16 }: { name: MetricIconName; size?: number }) {
+  const { palette } = useTheme().firstLight;
+  return <Icon name={name} size={size} color={palette.inkSecondary} label={METRIC_NAMES[name]} />;
+}
+
+export interface MetricPart {
+  /** Omit for text that is not one of the four metrics. */
+  icon?: MetricIconName;
+  text: string;
+}
+
+/**
+ * One wrapping text of values separated by `·`, each metric behind its icon. The icons sit
+ * inside the text, so the line still reads and wraps as one.
+ */
+export function MetricLine({
+  parts,
+  style,
+}: {
+  parts: readonly MetricPart[];
+  style: StyleProp<TextStyle>;
+}) {
+  return (
+    <Text style={style}>
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 ? ' · ' : null}
+          {part.icon ? (
+            <View style={styles.inlineIcon}>
+              <MetricIcon name={part.icon} />
+            </View>
+          ) : null}
+          {part.text}
+        </Fragment>
+      ))}
+    </Text>
+  );
+}
+
+/** Each muscle group as its figure, with its name and number of sets. */
+export function MuscleGroupList({
+  groups,
+  figureSize,
+  testID,
+}: {
+  groups: readonly SessionOverviewMuscleGroup[];
+  figureSize: number;
+  /** Prefix of each group's `testID`. */
+  testID: string;
+}) {
+  const { palette, derived } = useTheme().firstLight;
+
+  return (
+    <View style={styles.muscles}>
+      {groups.map((group) => {
+        const setsText = `${group.setCount} ${group.setCount === 1 ? 'set' : 'sets'}`;
+        return (
+          <View
+            key={group.muscleGroup}
+            testID={`${testID}-muscle-${group.muscleGroup}`}
+            accessible
+            accessibilityLabel={`${group.label}, ${setsText}`}
+            style={[styles.musclePill, { borderColor: derived.line }]}
+          >
+            <MuscleFigure group={group.muscleGroup} size={figureSize} />
+            <Text style={[TYPE_ROLES.caption, styles.shrink, { color: palette.ink }]}>
+              {group.label}
+              <Text style={{ color: palette.inkSecondary }}>{` · ${setsText}`}</Text>
+            </Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -141,10 +231,20 @@ export function SessionOverview({
             accessibilityLabel={overview.mainMetric.accessibilityLabel}
             style={styles.mainMetric}
           >
-            <Text style={[TYPE_ROLES.caption, secondaryColor]}>{overview.mainMetric.label}</Text>
-            <Text testID={`${testID}-main-value`} style={[TYPE_ROLES.display, primaryColor]}>
-              {overview.mainMetric.value}
-            </Text>
+            {isMetricIcon(overview.mainMetric.id) ? null : (
+              <Text style={[TYPE_ROLES.caption, secondaryColor]}>{overview.mainMetric.label}</Text>
+            )}
+            <View style={styles.symbol}>
+              {isMetricIcon(overview.mainMetric.id) ? (
+                <MetricIcon name={overview.mainMetric.id} size={22} />
+              ) : null}
+              <Text
+                testID={`${testID}-main-value`}
+                style={[TYPE_ROLES.display, styles.shrink, primaryColor]}
+              >
+                {overview.mainMetric.value}
+              </Text>
+            </View>
           </View>
           {overview.volumeComparison ? (
             <Text
@@ -169,10 +269,18 @@ export function SessionOverview({
               accessibilityLabel={metric.accessibilityLabel}
               style={styles.metric}
             >
-              <Text style={[TYPE_ROLES.caption, secondaryColor]}>{metric.label}</Text>
-              <Text testID={`${testID}-${metric.id}`} style={[TYPE_ROLES.value, primaryColor]}>
-                {metric.value}
-              </Text>
+              {isMetricIcon(metric.id) ? null : (
+                <Text style={[TYPE_ROLES.caption, secondaryColor]}>{metric.label}</Text>
+              )}
+              <View style={styles.symbol}>
+                {isMetricIcon(metric.id) ? <MetricIcon name={metric.id} /> : null}
+                <Text
+                  testID={`${testID}-${metric.id}`}
+                  style={[TYPE_ROLES.value, styles.shrink, primaryColor]}
+                >
+                  {metric.value}
+                </Text>
+              </View>
             </View>
           ))}
           {overview.calories?.kind === 'estimate' ? (
@@ -182,13 +290,18 @@ export function SessionOverview({
               accessibilityLabel={overview.calories.accessibilityLabel}
               style={styles.metric}
             >
-              <Text style={[TYPE_ROLES.caption, secondaryColor]}>Calories</Text>
-              <Text testID={`${testID}-calories-value`} style={[TYPE_ROLES.value, primaryColor]}>
-                {overview.calories.value}
-                <Text style={[TYPE_ROLES.caption, secondaryColor]}>
-                  {` · ${overview.calories.qualifier}`}
+              <View style={styles.symbol}>
+                <MetricIcon name="calories" />
+                <Text
+                  testID={`${testID}-calories-value`}
+                  style={[TYPE_ROLES.value, styles.shrink, primaryColor]}
+                >
+                  {overview.calories.value}
+                  <Text style={[TYPE_ROLES.caption, secondaryColor]}>
+                    {` · ${overview.calories.qualifier}`}
+                  </Text>
                 </Text>
-              </Text>
+              </View>
             </View>
           ) : null}
         </View>
@@ -216,25 +329,7 @@ export function SessionOverview({
           accessibilityLabel="Muscle groups"
           style={[styles.musclesSection, { borderTopColor: derived.line }]}
         >
-          <View style={styles.muscles}>
-            {overview.muscleGroups.map((group) => {
-              const setsText = `${group.setCount} ${group.setCount === 1 ? 'set' : 'sets'}`;
-              return (
-                <View
-                  key={group.muscleGroup}
-                  testID={`${testID}-muscle-${group.muscleGroup}`}
-                  accessible
-                  accessibilityLabel={`${group.label}, ${setsText}`}
-                  style={[styles.musclePill, { borderColor: derived.line }]}
-                >
-                  <Text style={[TYPE_ROLES.caption, primaryColor]}>
-                    {group.label}
-                    <Text style={secondaryColor}>{` · ${setsText}`}</Text>
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+          <MuscleGroupList groups={overview.muscleGroups} figureSize={40} testID={testID} />
         </View>
       ) : null}
     </View>
@@ -277,10 +372,26 @@ const styles = StyleSheet.create({
   metrics: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'flex-end',
     gap: SPACING.lg,
   },
   metric: {
     flexGrow: 1,
+    flexShrink: 1,
+  },
+  // A fixed box: margins of a view inside a text are not reliable on every platform.
+  inlineIcon: {
+    width: 20,
+    height: 16,
+  },
+  symbol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: SPACING.xs,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   caloriesPrompt: {
     gap: SPACING.xs,
@@ -295,9 +406,14 @@ const styles = StyleSheet.create({
   muscles: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    flexShrink: 1,
     gap: SPACING.sm,
   },
   musclePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: SPACING.xs,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     borderWidth: LINE_WIDTH,

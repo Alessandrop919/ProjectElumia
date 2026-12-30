@@ -35,6 +35,34 @@ const TEMPLATE: WorkoutTemplateSummaryResponse = {
 const loadTemplates = async () => ({ data: [TEMPLATE] });
 
 describe('TemplatesSection', () => {
+  it('sums the sets of each muscle group, most sets first', async () => {
+    const [exercise] = TEMPLATE.exercises;
+    const template: WorkoutTemplateSummaryResponse = {
+      ...TEMPLATE,
+      exercises: [
+        { ...exercise, exercise_id: 'curl', muscle_group: 'arms' },
+        exercise,
+        { ...exercise, exercise_id: 'fly' },
+      ],
+    };
+    const load = async () => ({ data: [template] });
+    await render(
+      <ThemeProvider>
+        <TemplatesSection loadTemplates={load} />
+      </ThemeProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('template-card-push')).toBeTruthy());
+
+    expect(
+      screen.getAllByTestId(/^template-push-muscle-/).map((node) => node.props.accessibilityLabel),
+    ).toEqual(['Chest, 2 sets', 'Arms, 1 set']);
+    expect(
+      screen
+        .getByTestId('template-push-muscle-chest')
+        .queryAll((node) => typeof node.props.d === 'string'),
+    ).not.toHaveLength(0);
+  });
+
   it('shows no error on 401', async () => {
     const unauthorized = jest.fn(async () => ({ response: { status: 401 } }));
     await render(

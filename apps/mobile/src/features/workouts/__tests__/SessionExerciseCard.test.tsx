@@ -12,6 +12,7 @@ import {
   SessionExerciseCard,
   type SessionExerciseCardProps,
 } from '@/features/workouts/SessionExerciseCard';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 type Load = NonNullable<ExerciseTrendSectionProps['loadHistory']>;
 
@@ -131,6 +132,10 @@ async function renderCard(props: Partial<SessionExerciseCardProps> = {}) {
     </GestureHandlerRootView>,
   );
 }
+
+// Nodes that draw this icon's path inside the element.
+const drawn = (id: string, name: keyof typeof ICON_PATHS) =>
+  screen.getByTestId(id).queryAll((node) => node.props.d === ICON_PATHS[name]);
 
 describe('SessionExerciseCard', () => {
   beforeEach(() => {
@@ -281,6 +286,29 @@ describe('SessionExerciseCard', () => {
       expect(screen.getByText('Distance of the best set, 1 session')).toBeOnTheScreen();
     },
   );
+
+  it.each([
+    ['both values', { duration_seconds: 1, distance_km: 0.01 }, 1, 1],
+    ['zero distance', { duration_seconds: 1, distance_km: 0 }, 1, 0],
+    ['negative distance', { duration_seconds: 1, distance_km: -0.01 }, 1, 0],
+    ['zero duration beside a distance', { duration_seconds: 0, distance_km: 0.01 }, 0, 1],
+    ['zero duration alone', { duration_seconds: 0, distance_km: null }, 1, 0],
+    ['negative duration', { duration_seconds: -1, distance_km: 0.01 }, 0, 1],
+  ])('marks cardio values with their icons: %s', async (_case, values, duration, distance) => {
+    await renderCard({ sets: [cardioSet('c1', values)] });
+
+    expect(drawn('session-exercise-card-set-0', 'duration').length > 0).toBe(duration === 1);
+    expect(drawn('session-exercise-card-set-0', 'distance').length > 0).toBe(distance === 1);
+    expect(screen.queryAllByRole('img', { name: 'Duration' })).toHaveLength(duration);
+    expect(screen.queryAllByRole('img', { name: 'Distance' })).toHaveLength(distance);
+  });
+
+  it('adds no metric icon to strength sets', async () => {
+    await renderCard();
+
+    expect(drawn('session-exercise-card-sets', 'duration')).toHaveLength(0);
+    expect(drawn('session-exercise-card-sets', 'distance')).toHaveLength(0);
+  });
 
   it('isolates a failed trend load with retry while sibling cards stay usable (AC-7)', async () => {
     const failingLoad = jest
