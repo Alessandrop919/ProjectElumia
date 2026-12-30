@@ -12,11 +12,11 @@
 
 ## Technical Objective
 
-Run a full chunked import of the verification export against the local stack, measure the archive tables by the method of Section 1.1 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) and the p95 chunk time, and record both, with the real chunk count, in that addendum, as the addendum designates. An overrun above 250 MB makes the story `Blocked` and is reported to the user (`AC-10`). Covers `AC-10`, `AC-12`. This task may edit the approved addendum only to record the measured values.
+Run a full chunked import of the verification export against the local stack, measure the archive tables by the method of Section 1.1 of [us-0019-full-health-data-archive.md](../../../../designs/features/us-0019-full-health-data-archive.md) and the p95 chunk time, and record both, with the real chunk count, in that addendum, as the addendum designates. An overrun above 250 MB makes the story `Blocked` and is reported to the user (`AC-10`). Covers `AC-10`, `AC-12`. This task may edit the approved addendum only to record the measured values.
 
 ## File Scope
 
-- **Files to read before starting:** `docs/operations/AGENT_TOOLING.md`, [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md) (Sections 1 and 4)
+- **Files to read before starting:** `docs/operations/AGENT_TOOLING.md`, [us-0019-full-health-data-archive.md](../../../../designs/features/us-0019-full-health-data-archive.md) (Sections 1 and 4)
 - **Files to create / modify:**
   - Modify `docs/designs/features/us-0019-full-health-data-archive.md` (Section 1.2 measurement and Section 4 timing only)
 - **Files NOT to touch:** source code, `docs/product/`, `docs/requirements/`, `docs/architecture/`; no export data or generated files committed
@@ -44,6 +44,6 @@ Run a full chunked import of the verification export against the local stack, me
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (no Must fix; like-for-like size comparison, stale local-state note and Section 4 wording fixed; Section 1.3 stale "Measured" line left for user decision).

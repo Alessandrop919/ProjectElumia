@@ -48,7 +48,7 @@ Synchronize all impacted EGM `README.md` contracts (`supabase`, `apps/api`, `app
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (`Standard` isolated review; zero Must fix; the unsaved-input and PostgREST wording findings were fixed; the stale `TASK-0027` status is outside this task's File Scope).
 - **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). Relative links in the synced `README.md` contracts and `docs/INDEX.md` resolve.

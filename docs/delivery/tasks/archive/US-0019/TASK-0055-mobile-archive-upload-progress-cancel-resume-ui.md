@@ -12,7 +12,7 @@
 
 ## Technical Objective
 
-Wire the engine into the import flow per Sections 6.1 and 6.3 of [us-0019-full-health-data-archive.md](../../designs/features/us-0019-full-health-data-archive.md): start the import, send chunks in plan order, show committed over total chunks by category and overall, keep `Cancel` responsive by aborting the in-flight request, resume from the first missing chunk, stop and clear state on `409`, call complete, show per-category added, updated, unchanged and skipped, and show the archived record count and last import time in `Integrations`. Covers `AC-5`, `AC-6`, `AC-8`, `AC-11`.
+Wire the engine into the import flow per Sections 6.1 and 6.3 of [us-0019-full-health-data-archive.md](../../../../designs/features/us-0019-full-health-data-archive.md): start the import, send chunks in plan order, show committed over total chunks by category and overall, keep `Cancel` responsive by aborting the in-flight request, resume from the first missing chunk, stop and clear state on `409`, call complete, show per-category added, updated, unchanged and skipped, and show the archived record count and last import time in `Integrations`. Covers `AC-5`, `AC-6`, `AC-8`, `AC-11`.
 
 ## File Scope
 
@@ -45,6 +45,6 @@ Wire the engine into the import flow per Sections 6.1 and 6.3 of [us-0019-full-h
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (no blocking findings; cancel-during-start, storage-clear failure after complete, and two missing race tests fixed).
