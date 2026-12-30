@@ -1,9 +1,14 @@
-import { getNutritionTargets, upsertNutritionTargets } from '@elumia/api-client';
+import {
+  getNutritionTargets,
+  type SuggestedNutritionTargets,
+  upsertNutritionTargets,
+} from '@elumia/api-client';
 import { type Href, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { parseDecimalInput, roundNutritionValue } from '@/features/nutrition/formatting';
+import { SuggestedTargets } from '@/features/nutrition/SuggestedTargets';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
@@ -131,6 +136,15 @@ export default function NutritionTargetsScreen() {
     }
   };
 
+  const handleApplySuggestion = (suggestion: SuggestedNutritionTargets) => {
+    setCalories(String(suggestion.calories_kcal));
+    setProtein(String(suggestion.protein_g));
+    setCarbs(String(suggestion.carbs_g));
+    setFat(String(suggestion.fat_g));
+    setFieldErrors({});
+    setSaveError(null);
+  };
+
   const save = async () => {
     if (saveLockRef.current) {
       return;
@@ -248,6 +262,8 @@ export default function NutritionTargetsScreen() {
           <Text style={[TYPE_ROLES.body, { color: palette.inkSecondary }]}>
             Set fixed daily calorie and macronutrient targets. Decimals accept dot or comma.
           </Text>
+
+          <SuggestedTargets onApply={handleApplySuggestion} disabled={saving} />
 
           <TextField
             testID="targets-calories-input"

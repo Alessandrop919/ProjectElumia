@@ -2,7 +2,7 @@
 
 - **ID:** `US-0042`
 - **Tracking Issue:** `#446`
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Priority:** `Medium`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.13 (Optional body data, Suggested daily targets); user feedback of 2026-12-28
