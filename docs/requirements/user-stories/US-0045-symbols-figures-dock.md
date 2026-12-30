@@ -1,12 +1,12 @@
-# US-0045: Symbols, Figures, and New Dock
+# US-0045: Symbols and Figures
 
 - **ID:** `US-0045`
 - **Tracking Issue:** `#449`
-- **Status:** `Ready`
+- **Status:** `In Review`
 - **Priority:** `Medium`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.13 (Symbols and figures); user feedback of 2026-12-28
-- **Related Designs / ADRs:** [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) Sections 1, 7, 9.1
+- **Related Designs / ADRs:** [DESIGN_SYSTEM.md](../../designs/DESIGN_SYSTEM.md) Sections 1, 7
 
 ## Statement
 
@@ -16,12 +16,12 @@
 
 ## Context
 
-The user finds too much text in the whole app and does not like the dock on phones. Two levels are approved: small icons for actions, metrics, and macros, and Hairline figures where they add character.
+The user finds too much text in the whole app. Two levels are approved: small icons for actions, metrics, and macros, and Hairline figures where they add character.
 
 - **Icons:** 20 to 30 paths copied from Lucide (ISC licence) into the existing icon set. They share its `24 × 24` grid and single stroke. No package is installed.
 - **Figures:** drawn in the Hairline style and rebuilt as static SVG, since Hairline figures are interactive web pages. Muscle groups are shown with objects, such as a bench for the chest: body silhouettes stay excluded by the brief (Section 4).
 
-**Two choices belong to the user:** the figures, before they are used in any screen, and the dock, among three proposals.
+**One choice belongs to the user:** the figures, before they are used in any screen.
 
 ## Acceptance Criteria
 
@@ -30,8 +30,8 @@ The user finds too much text in the whole app and does not like the dock on phon
 3. **AC-3 (Approval):** The user approves the figures in the design kit before `TASK-0355` to `TASK-0358` start.
 4. **AC-4 (Less text):** In Nutrition, Workouts, `Home`, Weekly Briefing, `Profile`, `Integrations`, and access screens, icons or figures replace the redundant text listed in each task. No value, unit, error, or legal text is removed.
 5. **AC-5 (Accessibility):** Every symbol that carries meaning has a text equivalent. Nothing depends only on an icon or a color. Contrast follows the design system in all ten themes.
-6. **AC-6 (Dock proposals):** The design kit shows three docks, on phone and desktop: (A) a filled shape behind the active section, (B) icons only, with the label on the active section, (C) a full-width bar at the bottom edge.
-7. **AC-7 (Dock):** The user chooses one. It replaces the current dock, and the proposals are removed.
+6. **AC-6 (Dock):** The current dock stays. The proposals shown on 2026-12-30 were rejected.
+7. **AC-7:** Withdrawn with the new dock.
 8. **AC-8 (Regression):** Routes, `testID` values, and API contracts do not change. No package is added.
 
 ## Out of Scope
@@ -49,7 +49,7 @@ The user finds too much text in the whole app and does not like the dock on phon
 
 ## Derived Tasks
 
-Three PRs: 1/3 rules, icons, and figures (`0350`–`0354`), 2/3 screens (`0355`–`0359`), 3/3 dock (`0360`–`0362`).
+Two PRs: 1/2 rules, icons, and figures (`0350`–`0354`), 2/2 screens (`0355`–`0359`).
 
 - [ ] [`TASK-0350`](../../delivery/tasks/archive/US-0045/TASK-0350-docs-symbols-figures-rules.md) (`#499`)
 - [ ] [`TASK-0351`](../../delivery/tasks/archive/US-0045/TASK-0351-mobile-lucide-icons.md) (`#500`)
@@ -61,9 +61,6 @@ Three PRs: 1/3 rules, icons, and figures (`0350`–`0354`), 2/3 screens (`0355`�
 - [ ] [`TASK-0357`](../../delivery/tasks/archive/US-0045/TASK-0357-mobile-symbols-home-briefing.md) (`#506`)
 - [ ] [`TASK-0358`](../../delivery/tasks/archive/US-0045/TASK-0358-mobile-symbols-profile-integrations.md) (`#507`)
 - [ ] [`TASK-0359`](../../delivery/tasks/archive/US-0045/TASK-0359-mobile-symbols-access.md) (`#508`)
-- [ ] [`TASK-0360`](../../delivery/tasks/TASK-0360-mobile-dock-proposals.md) (`#509`)
-- [ ] [`TASK-0361`](../../delivery/tasks/TASK-0361-mobile-new-dock.md) (`#510`)
-- [ ] [`TASK-0362`](../../delivery/tasks/TASK-0362-docs-new-dock-rules.md) (`#511`)
 
 ## Definition of Ready Checklist
 

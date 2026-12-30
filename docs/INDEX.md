@@ -58,7 +58,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | US-0042: Body Data and Suggested Targets | [US-0042-body-data-suggested-targets.md](requirements/user-stories/US-0042-body-data-suggested-targets.md) | Story: optional body data and daily targets the app can suggest from it |
 | US-0043: Session Report | [US-0043-session-report.md](requirements/user-stories/US-0043-session-report.md) | Story: session detail with a general summary, one section per exercise with its trend, and estimated calories |
 | US-0044: Home for a Past Day | [US-0044-home-past-day.md](requirements/user-stories/US-0044-home-past-day.md) | Story: `Home` with the data of a past day chosen from its date |
-| US-0045: Symbols, Figures, and New Dock | [US-0045-symbols-figures-dock.md](requirements/user-stories/US-0045-symbols-figures-dock.md) | Story: icons and line figures in place of redundant text, and a new dock chosen by the user |
+| US-0045: Symbols and Figures | [US-0045-symbols-figures-dock.md](requirements/user-stories/US-0045-symbols-figures-dock.md) | Story: icons and line figures in place of redundant text |
 | V1 Auth, Onboarding & Profile Design | [v1-auth-onboarding-profile.md](designs/features/v1-auth-onboarding-profile.md) | Technical design of the V1 vertical slice |
 | V1.1 App Shell, Avatar & Theme Design | [v1-1-app-shell-avatar-theme.md](designs/features/v1-1-app-shell-avatar-theme.md) | Technical design of the V1.1 shell, avatar, and appearance persistence |
 | US-0004 Workouts Core Design | [us-0004-workouts-core.md](designs/features/us-0004-workouts-core.md) | Technical design of Workouts Core (schema, API, mobile stack) |
