@@ -92,6 +92,7 @@ import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { Sky } from '@/ui/celestial/Sky';
+import { MealFigure, type MealFigureKind } from '@/ui/figures/MealFigure';
 import { Avatar } from '@/ui/primitives/Avatar';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
@@ -283,6 +284,40 @@ function Icons() {
         <View key={name} testID={`kit-icon-${name}`} style={styles.iconCell}>
           <Icon name={name} />
           <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{name}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const MEAL_FIGURE_ITEMS: readonly { meal: MealFigureKind; label: string }[] = [
+  { meal: 'breakfast', label: 'Breakfast' },
+  { meal: 'lunch', label: 'Lunch' },
+  { meal: 'dinner', label: 'Dinner' },
+  { meal: 'snacks', label: 'Snacks' },
+];
+const MEAL_FIGURE_SIZES = [32, 48, 80] as const;
+
+function MealFigures() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.roles}>
+      {MEAL_FIGURE_SIZES.map((size) => (
+        <View key={size} style={styles.block}>
+          <Text style={[TYPE_ROLES.micro, { color: palette.inkSecondary }]}>{`${size}px`}</Text>
+          <View style={styles.grid}>
+            {MEAL_FIGURE_ITEMS.map(({ meal, label }) => (
+              <View
+                key={`${meal}-${size}`}
+                testID={`kit-meal-figure-${meal}-${size}`}
+                style={styles.mealFigureCell}
+              >
+                <MealFigure meal={meal} size={size} />
+                <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       ))}
     </View>
@@ -3465,6 +3500,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
     description: 'The countdown under a completed set, to extend or skip. Here the time stands still.',
     Body: Rest,
   },
+  {
+    title: 'Meal figures',
+    description:
+      'Static Hairline figures for the four meals at 32, 48, and 80px. Switch themes above to compare.',
+    Body: MealFigures,
+  },
 ];
 
 export function KitScreen() {
@@ -3608,6 +3649,11 @@ const styles = StyleSheet.create({
   },
   iconCell: {
     width: '20%',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  mealFigureCell: {
+    width: '25%',
     alignItems: 'center',
     gap: SPACING.xs,
   },
