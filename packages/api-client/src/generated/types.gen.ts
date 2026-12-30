@@ -2299,6 +2299,10 @@ export type WorkoutSessionDetailResponse = {
      */
     pr_count: number;
     /**
+     * Previous Template Volume Kg
+     */
+    previous_template_volume_kg?: number | null;
+    /**
      * Sets
      */
     sets: Array<WorkoutSetResponse>;

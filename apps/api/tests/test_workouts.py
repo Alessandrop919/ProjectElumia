@@ -496,6 +496,52 @@ class _FakeWorkoutsCursor:
                 self._row = None
                 self._rows = []
 
+        elif normalized.startswith("WITH PREV_SESSION AS"):
+            (
+                template_id,
+                session_user_id,
+                performed_at,
+                performed_at_eq,
+                session_id,
+                sets_user_id,
+            ) = params
+            assert performed_at == performed_at_eq
+            assert session_user_id == uid
+            assert sets_user_id == uid
+            candidates = [
+                s
+                for s in self._caller_sessions()
+                if s.template_id == template_id
+                and (
+                    s.performed_at < performed_at
+                    or (
+                        s.performed_at == performed_at
+                        and str(s.id) < str(session_id)
+                    )
+                )
+            ]
+            if not candidates:
+                self._rows = []
+                self._row = None
+            else:
+                candidates.sort(
+                    key=lambda s: (s.performed_at, str(s.id)),
+                    reverse=True,
+                )
+                prev = candidates[0]
+                total_volume = Decimal(0)
+                for ws in store.sets:
+                    if (
+                        ws.session_id == prev.id
+                        and ws.user_id == uid
+                        and ws.modality == "strength"
+                        and ws.reps is not None
+                        and ws.weight_kg is not None
+                    ):
+                        total_volume += Decimal(ws.reps) * ws.weight_kg
+                self._row = (total_volume,)
+                self._rows = [self._row]
+
         elif normalized.startswith("WITH BOUNDS AS"):
             tz, week_start = params
             week_end = week_start + timedelta(days=6)
@@ -2248,9 +2294,11 @@ def test_workouts_openapi_schema_operation_ids_enums_and_zero_env_export(
     detail_schema = schema["components"]["schemas"]["WorkoutSessionDetailResponse"]
     assert "estimated_kcal" in detail_schema["properties"]
     assert "calories_missing_weight_only" in detail_schema["properties"]
+    assert "previous_template_volume_kg" in detail_schema["properties"]
     assert "weight_kg" not in detail_schema["properties"]
     assert "estimated_kcal" not in detail_schema.get("required", [])
     assert "calories_missing_weight_only" not in detail_schema.get("required", [])
+    assert "previous_template_volume_kg" not in detail_schema.get("required", [])
 
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "export_openapi.py"
     output_file = tmp_path / "openapi.json"
@@ -2541,3 +2589,329 @@ def test_session_detail_body_weight_db_error_logs_only_sqlstate(
     assert "53300" in logs
     assert "75.00" not in logs
     assert "sensitive row detail" not in logs
+
+
+def test_previous_template_volume_across_detail_endpoints_ordering_null_cases_and_isolation(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_a = uuid4()
+    user_b = uuid4()
+    template_a1 = uuid4()
+    template_a2 = uuid4()
+    template_b = uuid4()
+    store.templates[template_a1] = user_a
+    store.templates[template_a2] = user_a
+    store.templates[template_b] = user_b
+
+    pool = _FakeWorkoutsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers_a = _auth_headers(es256_keypair, user_a)
+    headers_b = _auth_headers(es256_keypair, user_b)
+
+    def _strength_set(reps: int, weight_kg: float | None) -> list[dict[str, Any]]:
+        item: dict[str, Any] = {
+            "exercise_id": str(BENCH_ID if weight_kg is not None else PULLUP_ID),
+            "entry_order": 0,
+            "set_number": 1,
+            "reps": reps,
+        }
+        if weight_kg is not None:
+            item["weight_kg"] = weight_kg
+        return [item]
+
+    t1 = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    t2 = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
+    t3 = datetime(2026, 12, 10, 10, 0, tzinfo=UTC)
+    t4 = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
+    t5 = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
+    t_tie = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
+
+    with TestClient(test_app) as client:
+        # 1. User B creates an earlier session on User B's template; must stay isolated.
+        b_sess = client.post(
+            "/v1/workouts",
+            headers=headers_b,
+            json={
+                "title": "User B Template Session",
+                "template_id": str(template_b),
+                "performed_at": t1.isoformat(),
+                "sets": _strength_set(10, 200.0),
+            },
+        )
+        assert b_sess.status_code == 201
+        assert b_sess.json()["previous_template_volume_kg"] is None
+
+        # 2. Session without template_id -> null without running the prev-session query.
+        no_tmpl = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Freestyle",
+                "performed_at": t2.isoformat(),
+                "sets": _strength_set(10, 80.0),
+            },
+        )
+        assert no_tmpl.status_code == 201
+        assert no_tmpl.json()["previous_template_volume_kg"] is None
+        assert pool.last_conn is not None
+        assert not any(
+            "WITH prev_session AS" in sql
+            for sql, _params in pool.last_conn.cursor_statements
+        )
+
+        # User A passing User B's template_id drops template_id to None -> null.
+        cross_user_tmpl = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Cross User Template Ignored",
+                "template_id": str(template_b),
+                "performed_at": t2.isoformat(),
+                "sets": _strength_set(10, 80.0),
+            },
+        )
+        assert cross_user_tmpl.status_code == 201
+        assert cross_user_tmpl.json()["template_id"] is None
+        assert cross_user_tmpl.json()["previous_template_volume_kg"] is None
+
+        # Another template of User A must not interfere with template_a1.
+        other_tmpl = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Other Template",
+                "template_id": str(template_a2),
+                "performed_at": t1.isoformat(),
+                "sets": _strength_set(10, 120.0),
+            },
+        )
+        assert other_tmpl.status_code == 201
+        assert other_tmpl.json()["previous_template_volume_kg"] is None
+
+        # 3. Out-of-order entry on template_a1:
+        #    Create t3 first (volume 900.0) -> no earlier session yet -> null.
+        s_t3 = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 3",
+                "template_id": str(template_a1),
+                "performed_at": t3.isoformat(),
+                "sets": _strength_set(10, 90.0),
+            },
+        )
+        assert s_t3.status_code == 201
+        s_t3_id = s_t3.json()["id"]
+        assert s_t3.json()["previous_template_volume_kg"] is None
+
+        #    Insert t1 later (backdated, volume 500.0) -> t1 gets null, t3 now sees 500.0.
+        s_t1 = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 1",
+                "template_id": str(template_a1),
+                "performed_at": t1.isoformat(),
+                "sets": _strength_set(10, 50.0),
+            },
+        )
+        assert s_t1.status_code == 201
+        assert s_t1.json()["previous_template_volume_kg"] is None
+        assert (
+            client.get(f"/v1/workouts/{s_t3_id}", headers=headers_a).json()[
+                "previous_template_volume_kg"
+            ]
+            == pytest.approx(500.0)
+        )
+
+        #    Insert t2 between t1 and t3 (volume 750.0) -> t2 sees t1 (500.0), t3 now sees t2 (750.0).
+        s_t2 = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 2",
+                "template_id": str(template_a1),
+                "performed_at": t2.isoformat(),
+                "sets": _strength_set(10, 75.0),
+            },
+        )
+        assert s_t2.status_code == 201
+        s_t2_id = s_t2.json()["id"]
+        assert s_t2.json()["previous_template_volume_kg"] == pytest.approx(500.0)
+        assert (
+            client.get(f"/v1/workouts/{s_t3_id}", headers=headers_a).json()[
+                "previous_template_volume_kg"
+            ]
+            == pytest.approx(750.0)
+        )
+
+        #    Update t2's volume to 825.0 -> update response still sees t1 (500.0), t3 now sees 825.0.
+        s_t2_updated = client.put(
+            f"/v1/workouts/{s_t2_id}",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 2 Updated",
+                "sets": _strength_set(11, 75.0),
+            },
+        )
+        assert s_t2_updated.status_code == 200
+        assert s_t2_updated.json()["previous_template_volume_kg"] == pytest.approx(
+            500.0
+        )
+        assert (
+            client.get(f"/v1/workouts/{s_t3_id}", headers=headers_a).json()[
+                "previous_template_volume_kg"
+            ]
+            == pytest.approx(825.0)
+        )
+
+        #    Duplicate t3 to t4 -> duplicate response sees t3's volume (900.0).
+        dup_t4 = client.post(
+            f"/v1/workouts/{s_t3_id}/duplicate",
+            headers=headers_a,
+            json={"performed_at": t4.isoformat()},
+        )
+        assert dup_t4.status_code == 201
+        assert dup_t4.json()["template_id"] == str(template_a1)
+        assert dup_t4.json()["previous_template_volume_kg"] == pytest.approx(900.0)
+
+        # 4. Latest earlier session exists with zero volume (bodyweight-only or cardio-only):
+        #    Must return null rather than skipping back to an older non-zero session.
+        s_bw = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Bodyweight Only",
+                "template_id": str(template_a1),
+                "performed_at": (t4 + timedelta(hours=1)).isoformat(),
+                "sets": _strength_set(12, None),
+            },
+        )
+        assert s_bw.status_code == 201
+        assert s_bw.json()["total_volume_kg"] == 0.0
+        assert s_bw.json()["previous_template_volume_kg"] == pytest.approx(900.0)
+
+        s_after_bw = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 After Bodyweight",
+                "template_id": str(template_a1),
+                "performed_at": t5.isoformat(),
+                "sets": _strength_set(10, 95.0),
+            },
+        )
+        assert s_after_bw.status_code == 201
+        assert s_after_bw.json()["previous_template_volume_kg"] is None
+
+        # Cardio-only latest earlier session also returns null for the next session.
+        s_cardio = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Cardio Only",
+                "template_id": str(template_a1),
+                "performed_at": (t5 + timedelta(hours=1)).isoformat(),
+                "sets": [
+                    {
+                        "exercise_id": str(RUN_ID),
+                        "entry_order": 0,
+                        "set_number": 1,
+                        "duration_seconds": 1200,
+                        "distance_km": 4.0,
+                    }
+                ],
+            },
+        )
+        assert s_cardio.status_code == 201
+        assert s_cardio.json()["previous_template_volume_kg"] == pytest.approx(950.0)
+
+        s_after_cardio = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 After Cardio",
+                "template_id": str(template_a1),
+                "performed_at": (t5 + timedelta(hours=2)).isoformat(),
+                "sets": _strength_set(10, 100.0),
+            },
+        )
+        assert s_after_cardio.status_code == 201
+        assert s_after_cardio.json()["previous_template_volume_kg"] is None
+
+        # 5. Deterministic tie-breaker when multiple sessions share identical performed_at.
+        tied_ids_and_vols = [
+            (
+                UUID("00000000-0000-0000-0000-000000000001"),
+                110.0,
+                1100.0,
+            ),
+            (
+                UUID("00000000-0000-0000-0000-000000000002"),
+                120.0,
+                1200.0,
+            ),
+            (
+                UUID("00000000-0000-0000-0000-000000000003"),
+                130.0,
+                1300.0,
+            ),
+        ]
+        # Insert in reverse id order to verify tie-breaker uses id, not insertion order.
+        for sid, weight, _vol in reversed(tied_ids_and_vols):
+            store.sessions[sid] = _StoredSession(
+                id=sid,
+                user_id=user_a,
+                title=f"Tied {sid}",
+                performed_at=t_tie,
+                duration_seconds=1800,
+                notes=None,
+                template_id=template_a1,
+                created_at=store.next_timestamp(),
+                updated_at=store.next_timestamp(),
+            )
+            store.sets.append(
+                _StoredSet(
+                    id=uuid4(),
+                    session_id=sid,
+                    user_id=user_a,
+                    exercise_id=BENCH_ID,
+                    entry_order=0,
+                    set_number=1,
+                    modality="strength",
+                    reps=10,
+                    weight_kg=Decimal(str(weight)),
+                    duration_seconds=None,
+                    distance_km=None,
+                    rpe=None,
+                )
+            )
+
+        # ...0001 sees s_after_cardio (1000.0); ...0002 sees ...0001 (1100.0); ...0003 sees ...0002 (1200.0).
+        assert (
+            client.get(
+                f"/v1/workouts/{tied_ids_and_vols[0][0]}", headers=headers_a
+            ).json()["previous_template_volume_kg"]
+            == pytest.approx(1000.0)
+        )
+        assert (
+            client.get(
+                f"/v1/workouts/{tied_ids_and_vols[1][0]}", headers=headers_a
+            ).json()["previous_template_volume_kg"]
+            == pytest.approx(1100.0)
+        )
+        assert (
+            client.get(
+                f"/v1/workouts/{tied_ids_and_vols[2][0]}", headers=headers_a
+            ).json()["previous_template_volume_kg"]
+            == pytest.approx(1200.0)
+        )

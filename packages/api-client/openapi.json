@@ -4271,6 +4271,17 @@
             "title": "Pr Count",
             "type": "integer"
           },
+          "previous_template_volume_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Template Volume Kg"
+          },
           "sets": {
             "items": {
               "$ref": "#/components/schemas/WorkoutSetResponse"
