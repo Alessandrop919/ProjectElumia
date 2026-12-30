@@ -3,7 +3,7 @@
 - **ID:** `TASK-0337`
 - **Tracking Issue:** `#486`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `none`
 - **Size estimate:** `1 files / ~40 lines`
@@ -13,7 +13,7 @@
 
 Add an optional `until` to the exercise history request, which leaves out later sessions (AC-3).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 

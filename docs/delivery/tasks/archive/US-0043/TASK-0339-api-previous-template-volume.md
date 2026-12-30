@@ -3,7 +3,7 @@
 - **ID:** `TASK-0339`
 - **Tracking Issue:** `#488`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0338`
 - **Size estimate:** `2 files / ~80 lines`
@@ -13,7 +13,7 @@
 
 The session detail returns the volume of the latest earlier session of the same template, or `null` (AC-6).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 

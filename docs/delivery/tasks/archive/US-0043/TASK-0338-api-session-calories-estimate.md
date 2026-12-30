@@ -3,7 +3,7 @@
 - **ID:** `TASK-0338`
 - **Tracking Issue:** `#487`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0333`
 - **Size estimate:** `3 files / ~140 lines`
@@ -13,7 +13,7 @@
 
 The session detail returns `estimated_kcal`, or `null`, and whether only the body weight is missing (AC-5).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 
