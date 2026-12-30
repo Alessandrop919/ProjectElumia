@@ -10,7 +10,7 @@
 
 ## Technical Objective
 
-Implement the `/v1/workouts` FastAPI vertical slice per Sections 2.2–2.5 of [us-0004-workouts-core.md](../../designs/features/us-0004-workouts-core.md): hybrid session CRUD (`listWorkouts`, `createWorkout`, `getWorkout`, `updateWorkout`, `deleteWorkout`), atomic session duplication (`duplicateWorkout`), read-time `[pr: ★]` calculation across all 4 modality rules, timezone-aware weekly telemetry & streak (`getWorkoutSummary`), and full `app.workout_sessions` / `app.workout_sets` RLS integration tests (`US-0004` AC-1, AC-3, AC-4).
+Implement the `/v1/workouts` FastAPI vertical slice per Sections 2.2–2.5 of [us-0004-workouts-core.md](../../../../designs/features/us-0004-workouts-core.md): hybrid session CRUD (`listWorkouts`, `createWorkout`, `getWorkout`, `updateWorkout`, `deleteWorkout`), atomic session duplication (`duplicateWorkout`), read-time `[pr: ★]` calculation across all 4 modality rules, timezone-aware weekly telemetry & streak (`getWorkoutSummary`), and full `app.workout_sessions` / `app.workout_sets` RLS integration tests (`US-0004` AC-1, AC-3, AC-4).
 
 ## File Scope
 
@@ -52,7 +52,7 @@ Implement the `/v1/workouts` FastAPI vertical slice per Sections 2.2–2.5 of [u
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (Round 2 `Mandatory Deep` isolated review; Round 1 findings on PR regression tests, `performed_at` UTC `OverflowError`, and `offset` int64 bound resolved and verified).
 - **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). `ruff check` clean, `pytest -rs` 158 passed, none skipped.

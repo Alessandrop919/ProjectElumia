@@ -45,8 +45,8 @@ Re-export the OpenAPI spec and regenerate `@elumia/api-client` so the three arch
 
 ## Operational Checklist (DoR / DoD)
 
-- [ ] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../AGENTS.md)).
-- [ ] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [ ] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start (including any human approvals required by [AGENTS.md](../../../../../AGENTS.md)).
+- [ ] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS — second pass; first pass BLOCKED on a missing chunk requestBody in OpenAPI (fixed under TASK-0052 in apps/api/src, then regenerated here) and a stale api-client README (updated)`.
 
 ## Review Notes

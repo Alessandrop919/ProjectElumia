@@ -48,7 +48,7 @@ Export the updated FastAPI OpenAPI 3.1 contract containing all `/v1/exercises` a
 
 ## Operational Checklist (DoR / DoD)
 
-- [x] Satisfies [DEFINITION_OF_READY.md](../DEFINITION_OF_READY.md) prior to start.
-- [x] Satisfies [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) upon completion.
+- [x] Satisfies [DEFINITION_OF_READY.md](../../../DEFINITION_OF_READY.md) prior to start.
+- [x] Satisfies [DEFINITION_OF_DONE.md](../../../DEFINITION_OF_DONE.md) upon completion.
 - [x] Independent review verdict: `PASS` (`Standard` isolated review; zero blocking findings, all 11 SDK operations & 13 DTOs verified with zero drift).
 - **Closeout (2026-12-16):** verified against the Definition of Done on `a2b50cd` (PR #43 merged). OpenAPI `--check` clean; `@elumia/api-client` typecheck and build passed.
