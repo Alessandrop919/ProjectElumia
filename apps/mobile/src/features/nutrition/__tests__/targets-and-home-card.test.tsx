@@ -1,6 +1,8 @@
 import type {
   NutritionTargetsEnvelopeResponse,
   NutritionTargetsResponse,
+  NutritionTargetsSuggestionResponse,
+  SuggestedNutritionTargets,
 } from '@elumia/api-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
@@ -35,6 +37,30 @@ function makeJsonResponse(status: number, body: unknown): Response {
     text: async () => payload,
     json: async () => body,
   } as unknown as Response;
+}
+
+function makeSuggestion(
+  overrides: Partial<SuggestedNutritionTargets> = {},
+): SuggestedNutritionTargets {
+  return {
+    calories_kcal: 2350,
+    protein_g: 176,
+    carbs_g: 264,
+    fat_g: 65,
+    bmr_kcal: 1800,
+    tdee_kcal: 2790,
+    activity_level: 'moderately_active',
+    activity_multiplier: 1.55,
+    goal: 'lose',
+    goal_delta_kcal: -500,
+    protein_pct: 30,
+    carbs_pct: 45,
+    fat_pct: 25,
+    sex_averaged: false,
+    calorie_floor_applied: false,
+    calorie_floor_kcal: 1500,
+    ...overrides,
+  };
 }
 
 function makeTargets(overrides: Partial<NutritionTargetsResponse> = {}): NutritionTargetsResponse {
@@ -108,6 +134,14 @@ describe('(app)/nutrition/targets', () => {
       const method = (
         init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
       ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets/suggestion') && method === 'GET') {
+        const suggestionResponse: NutritionTargetsSuggestionResponse = {
+          status: 'missing_data',
+          missing_fields: ['weight_kg'],
+          suggestion: null,
+        };
+        return makeJsonResponse(200, suggestionResponse);
+      }
       if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
         const envelope: NutritionTargetsEnvelopeResponse = {
           configured: targets !== null,
@@ -348,6 +382,14 @@ describe('(app)/nutrition/targets', () => {
       const method = (
         init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
       ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets/suggestion') && method === 'GET') {
+        const suggestionResponse: NutritionTargetsSuggestionResponse = {
+          status: 'missing_data',
+          missing_fields: ['weight_kg'],
+          suggestion: null,
+        };
+        return makeJsonResponse(200, suggestionResponse);
+      }
       if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
         return makeJsonResponse(200, { configured: true, targets: makeTargets() });
       }
@@ -474,6 +516,14 @@ describe('(app)/nutrition/targets', () => {
       const method = (
         init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
       ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets/suggestion') && method === 'GET') {
+        const suggestionResponse: NutritionTargetsSuggestionResponse = {
+          status: 'missing_data',
+          missing_fields: ['weight_kg'],
+          suggestion: null,
+        };
+        return makeJsonResponse(200, suggestionResponse);
+      }
       if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
         return makeJsonResponse(200, { configured: true, targets: makeTargets() });
       }
@@ -509,6 +559,14 @@ describe('(app)/nutrition/targets', () => {
       const method = (
         init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
       ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets/suggestion') && method === 'GET') {
+        const suggestionResponse: NutritionTargetsSuggestionResponse = {
+          status: 'missing_data',
+          missing_fields: ['weight_kg'],
+          suggestion: null,
+        };
+        return makeJsonResponse(200, suggestionResponse);
+      }
       if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
         return makeJsonResponse(200, { configured: true, targets: makeTargets() });
       }
@@ -553,5 +611,122 @@ describe('(app)/nutrition/targets', () => {
     await waitFor(() => {
       expect(mockBack).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('Apply fills the four inputs without calling upsertNutritionTargets until user taps Save Targets', async () => {
+    const suggestion = makeSuggestion({
+      calories_kcal: 2350,
+      protein_g: 176,
+      carbs_g: 264,
+      fat_g: 65,
+    });
+    mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (
+        init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
+      ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
+        return makeJsonResponse(200, {
+          configured: true,
+          targets: makeTargets({ calories_kcal: 2000, protein_g: 150, carbs_g: 220, fat_g: 65 }),
+        });
+      }
+      if (url.endsWith('/v1/nutrition/targets/suggestion') && method === 'GET') {
+        return makeJsonResponse(200, {
+          status: 'available',
+          missing_fields: [],
+          suggestion,
+        } satisfies NutritionTargetsSuggestionResponse);
+      }
+      if (url.endsWith('/v1/nutrition/targets') && method === 'PUT') {
+        const rawBody =
+          typeof input === 'string'
+            ? String(init?.body ?? '{}')
+            : await input.clone().text();
+        const parsed = JSON.parse(rawBody);
+        savedBodies.push(parsed);
+        return makeJsonResponse(200, makeTargets(parsed as Partial<NutritionTargetsResponse>));
+      }
+      return makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found' } });
+    });
+
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('suggested-targets-apply-button')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByTestId('suggested-targets-apply-button'));
+
+    expect(screen.getByTestId('targets-calories-input').props.value).toBe('2350');
+    expect(screen.getByTestId('targets-protein-input').props.value).toBe('176');
+    expect(screen.getByTestId('targets-carbs-input').props.value).toBe('264');
+    expect(screen.getByTestId('targets-fat-input').props.value).toBe('65');
+    expect(savedBodies).toEqual([]);
+    expect(mockBack).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
+
+    await waitFor(() => {
+      expect(savedBodies).toEqual([
+        { calories_kcal: 2350, protein_g: 176, carbs_g: 264, fat_g: 65 },
+      ]);
+    });
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows typing and saving targets by hand when getNutritionTargetsSuggestion fails', async () => {
+    mockFetch.mockImplementation(async (input: string | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input.url;
+      const method = (
+        init?.method ?? (typeof input === 'string' ? 'GET' : input.method)
+      ).toUpperCase();
+      if (url.endsWith('/v1/nutrition/targets') && method === 'GET') {
+        return makeJsonResponse(200, { configured: false, targets: null });
+      }
+      if (url.endsWith('/v1/nutrition/targets/suggestion') && method === 'GET') {
+        return makeJsonResponse(503, {
+          error: { code: 'unavailable', message: 'Suggestion unavailable.', details: null },
+        });
+      }
+      if (url.endsWith('/v1/nutrition/targets') && method === 'PUT') {
+        const rawBody =
+          typeof input === 'string'
+            ? String(init?.body ?? '{}')
+            : await input.clone().text();
+        const parsed = JSON.parse(rawBody);
+        savedBodies.push(parsed);
+        return makeJsonResponse(200, makeTargets(parsed as Partial<NutritionTargetsResponse>));
+      }
+      return makeJsonResponse(404, { error: { code: 'not_found', message: 'Not found' } });
+    });
+
+    await render(
+      <TestProviders>
+        <NutritionTargetsScreen />
+      </TestProviders>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('suggested-targets-load-error')).toBeOnTheScreen();
+    });
+    expect(screen.getByText('Suggestion unavailable.')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByTestId('targets-calories-input'), '2150');
+    await fireEvent.changeText(screen.getByTestId('targets-protein-input'), '165');
+    await fireEvent.changeText(screen.getByTestId('targets-carbs-input'), '230');
+    await fireEvent.changeText(screen.getByTestId('targets-fat-input'), '63');
+    await fireEvent.press(screen.getByTestId('targets-save-button'));
+
+    await waitFor(() => {
+      expect(savedBodies).toEqual([
+        { calories_kcal: 2150, protein_g: 165, carbs_g: 230, fat_g: 63 },
+      ]);
+    });
+    expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

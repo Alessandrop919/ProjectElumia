@@ -180,6 +180,8 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       });
 
       expect(screen.getByRole('header', { name: 'Set up your profile' })).toBeTruthy();
+      expect(screen.queryByTestId('profile-body-data-button')).toBeNull();
+      expect(screen.queryByTestId('body-weight-input')).toBeNull();
 
       await fireEvent.changeText(
         screen.getByTestId('profile-setup-display-name-input'),
@@ -956,6 +958,27 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
       expect(screen.getByTestId('profile-step-target-input-error').props.children).toBe(
         'Bad step target',
       );
+    });
+
+    it('opens Body Data from Profile', async () => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch.mockResolvedValueOnce(makeJsonResponse(200, COMPLETED_ME));
+
+      await render(
+        <TestProviders>
+          <ProfileScreen />
+        </TestProviders>,
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('profile-body-data-button')).toBeTruthy();
+      });
+
+      await fireEvent.press(screen.getByTestId('profile-body-data-button'));
+      expect(mockPush).toHaveBeenCalledWith('/(app)/profile/body');
     });
   });
 

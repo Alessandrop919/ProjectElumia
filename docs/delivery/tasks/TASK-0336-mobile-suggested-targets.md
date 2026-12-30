@@ -3,7 +3,7 @@
 - **ID:** `TASK-0336`
 - **Tracking Issue:** `#485`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0333`, `TASK-0335`
 - **Size estimate:** `2 files / ~170 lines`
@@ -45,4 +45,4 @@ Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-tar
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (isolated reviewer, 0 blocking findings; 1 Nice to have)
