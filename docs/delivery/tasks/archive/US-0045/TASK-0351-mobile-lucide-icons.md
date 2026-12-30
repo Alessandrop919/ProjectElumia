@@ -3,7 +3,7 @@
 - **ID:** `TASK-0351`
 - **Tracking Issue:** `#500`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0350`
 - **Size estimate:** `2 files / ~90 lines`
@@ -13,7 +13,7 @@
 
 Add the 20 to 30 icons the screens need to the existing set, with the Lucide licence (AC-1).
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 

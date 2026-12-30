@@ -3,7 +3,7 @@
 - **ID:** `TASK-0354`
 - **Tracking Issue:** `#503`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0319`, `TASK-0353`
 - **Size estimate:** `4 files / ~220 lines`
@@ -13,7 +13,7 @@
 
 Add figures for the main empty states and for foods without a photo (AC-2). Then stop: the user approves all the figures (AC-3).
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 

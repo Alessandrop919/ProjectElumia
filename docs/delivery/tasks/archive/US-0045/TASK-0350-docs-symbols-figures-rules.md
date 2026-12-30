@@ -3,7 +3,7 @@
 - **ID:** `TASK-0350`
 - **Tracking Issue:** `#499`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `1 files / ~80 lines`
@@ -13,7 +13,7 @@
 
 Add to `DESIGN_SYSTEM.md` when to use an icon, a figure, or text, and how figures are drawn.
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0353`
 - **Tracking Issue:** `#502`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0352`
 - **Size estimate:** `2 files / ~280 lines`
@@ -13,7 +13,7 @@
 
 Draw one figure for each muscle group stored on exercises, as an object and never as a body (AC-2).
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 
