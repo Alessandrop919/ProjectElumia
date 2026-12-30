@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Stack, useLocalSearchParams, useRouter, useSegments } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Appearance, BackHandler } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WorkoutDetailScreen from '@/app/(app)/workouts/[id]';
@@ -214,11 +215,13 @@ async function getRequestDetails(
 
 function TestProviders({ children }: { children: ReactNode }) {
   return (
-    <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
-      <ThemeProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
+        <ThemeProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -514,7 +517,7 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     });
   });
 
-  it('renders detail set stars, records, custom SVG fallback, and performs zero-drift imperial edit round-trip', async () => {
+  it('renders session report overview, exercise sections without record banner, custom SVG fallback, and performs zero-drift imperial edit round-trip', async () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', saved: '1' });
     const capturedPutBodies: unknown[] = [];
 
@@ -525,6 +528,15 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       }
       if (url.endsWith('/v1/workouts/sess-101') && method === 'GET') {
         return makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+      }
+      if (url.includes('/v1/exercises/') && url.includes('/history') && method === 'GET') {
+        return makeJsonResponse(200, {
+          items: [],
+          total: 0,
+          limit: 8,
+          offset: 0,
+          has_more: false,
+        });
       }
       if (url.endsWith('/v1/workouts/sess-101') && method === 'PUT') {
         capturedPutBodies.push(body);
@@ -544,17 +556,24 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       expect(screen.getByTestId('workout-detail-title').props.children).toBe('Hybrid Push + Run');
     });
 
-    // Post-save record message, set stars, and records
-    expect(screen.getByTestId('workout-detail-pr-banner')).toBeTruthy();
-    expect(
-      screen.getByTestId('workout-detail-pr-banner-tag', { includeHiddenElements: true }),
-    ).toHaveTextContent('★ 2');
-    expect(screen.getByTestId('workout-detail-set-stars')).toBeTruthy();
-    expect(screen.getByTestId('workout-detail-pr-badge-0-0')).toHaveTextContent('★ 135 lb');
-    expect(screen.getByTestId('workout-detail-pr-badge-2-0')).toHaveTextContent('★ 3.11 mi');
+    // Overview, records without banner or top set stars, and compact exercise sections
+    expect(screen.queryByTestId('workout-detail-pr-banner')).toBeNull();
+    expect(screen.queryByTestId('workout-detail-pr-banner-tag')).toBeNull();
+    expect(screen.queryByTestId('workout-detail-set-stars')).toBeNull();
+    expect(screen.getByTestId('session-overview')).toBeTruthy();
+    expect(screen.getByTestId('session-overview-records')).toHaveTextContent('★ 2 records');
+    expect(screen.getByTestId('workout-detail-notes')).toHaveTextContent(
+      'Strong lockout on final set.',
+    );
+    expect(screen.getByTestId('workout-detail-block-0-set-pr-0')).toHaveTextContent('★');
+    expect(screen.getByTestId('workout-detail-block-0-sets')).toHaveTextContent(
+      '8 × 135 ★ RPE 8.5 · 8 × 135 lb RPE 9',
+    );
+    expect(screen.getByTestId('workout-detail-block-2-set-pr-0')).toHaveTextContent('★');
+    expect(screen.getByTestId('workout-detail-block-2-sets')).toHaveTextContent('25:00 / 3.11 mi ★');
 
     // Custom exercise renders the SVG fallback instead of Image
-    expect(screen.getByTestId('workout-detail-thumb-0-image')).toBeTruthy();
+    expect(screen.getByTestId('workout-detail-block-0-artwork-image')).toBeTruthy();
     expect(screen.getByTestId('custom-artwork-svg-freeweight')).toBeTruthy();
 
     // Enter Edit mode from sticky bottom action bar
@@ -832,7 +851,8 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       </TestProviders>,
     );
 
-    expect(screen.getByTestId('workout-detail-pr-banner')).toBeTruthy();
+    expect(screen.queryByTestId('workout-detail-pr-banner')).toBeNull();
+    expect(screen.getByTestId('session-overview-records')).toHaveTextContent('★ 2 records');
     expect(screen.queryByTestId('workout-cloned-banner')).toBeNull();
     expect(getCount).toBe(1);
   });
@@ -910,9 +930,13 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101', editing: '1' });
     mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
       const { url } = await getRequestDetails([input, init]);
-      return url.endsWith('/v1/me')
-        ? makeJsonResponse(200, makeMe('metric'))
-        : makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+      if (url.endsWith('/v1/me')) {
+        return makeJsonResponse(200, makeMe('metric'));
+      }
+      if (url.includes('/v1/exercises/') && url.includes('/history')) {
+        return makeJsonResponse(200, { items: [], total: 0, limit: 8, offset: 0, has_more: false });
+      }
+      return makeJsonResponse(200, HYBRID_SESSION_DETAIL);
     });
 
     await render(
@@ -956,9 +980,13 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
     (useLocalSearchParams as jest.Mock).mockReturnValue({ id: 'sess-101' });
     mockFetch.mockImplementation(async (input: unknown, init?: RequestInit) => {
       const { url } = await getRequestDetails([input, init]);
-      return url.endsWith('/v1/me')
-        ? makeJsonResponse(200, makeMe('metric'))
-        : makeJsonResponse(200, HYBRID_SESSION_DETAIL);
+      if (url.endsWith('/v1/me')) {
+        return makeJsonResponse(200, makeMe('metric'));
+      }
+      if (url.includes('/v1/exercises/') && url.includes('/history')) {
+        return makeJsonResponse(200, { items: [], total: 0, limit: 8, offset: 0, has_more: false });
+      }
+      return makeJsonResponse(200, HYBRID_SESSION_DETAIL);
     });
 
     await render(
@@ -999,6 +1027,9 @@ describe('Workouts Logger, Detail, PR Badges, Zero-Drift Edit & Clone Flows', ()
       }
       if (url.endsWith('/v1/exercises')) {
         return makeJsonResponse(200, [BENCH_EXERCISE]);
+      }
+      if (url.includes('/v1/exercises/') && url.includes('/history')) {
+        return makeJsonResponse(200, { items: [], total: 0, limit: 8, offset: 0, has_more: false });
       }
       return method === 'GET' ? makeJsonResponse(200, HYBRID_SESSION_DETAIL) : pending;
     });

@@ -99,7 +99,10 @@ describe('Kit screen', () => {
 
     await fireEvent.press(screen.getByTestId('kit-session-detail-toggle'));
     expect(screen.getByTestId('workout-detail-title')).toHaveTextContent('Push day');
-    expect(screen.getByTestId('workout-detail-pr-badge-0-1')).toHaveTextContent('★ 80 kg');
+    expect(screen.getByTestId('workout-detail-block-0-set-pr-1')).toHaveTextContent('★');
+    expect(screen.getByTestId('workout-detail-block-0-sets')).toHaveTextContent(
+      '8 × 70 · 8 × 80 kg ★ RPE 8.5',
+    );
 
     await fireEvent.press(screen.getByTestId('kit-session-detail-toggle'));
     expect(screen.queryByTestId('workout-detail-title')).toBeNull();
