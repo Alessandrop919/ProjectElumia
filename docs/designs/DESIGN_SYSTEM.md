@@ -19,7 +19,7 @@
 | Moon phases | One phase for each day | Daily alignment score, from new moon (0) to full moon (100) |
 
 1. **Light is data.** Glows, gradients, and filled shapes appear only where they carry a value. Everything else is type, space, and `1px` lines.
-   The one exception is the crescent moon on `Sign in`: it is decorative and hidden from screen readers.
+   Two decorative exceptions exist: the crescent moon on `Sign in` (hidden from screen readers) and static line figures (line only, no color fill, no glow, and no motion; solid faces may match the surface behind them solely to hide lines behind them).
 2. **One main thing per screen.** One large number or one main action. The rest is quieter.
 3. **Plain words.** Labels say what the user sees or does. No section codes, coordinates, brackets, or command prefixes.
 4. **Color never works alone.** A name, a number, a shape, or a position always repeats what a color says.
@@ -190,7 +190,7 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 | **Dialog** | `raised` surface, title, one sentence, two actions | Only for actions that lose data. The backdrop does not close it. The safe action comes first |
 | **Toast** | `raised` pill above the dock, optional action | One at a time, `4s`, announced politely. Stays while it has focus. `Undo` is preferred to a confirmation dialog |
 | **Skeleton** | Shapes of the coming content in `skeleton` | Static. Replaces full-screen spinners. The container is announced as busy |
-| **Empty state** | Orrery line figure, title, one sentence, one action | Says what is missing and how to add it |
+| **Empty state** | Hairline line figure (Horizon Ring default), title, one sentence, one action | Says what is missing and how to add it |
 | **Icon button** | Circle of `44`, `fill` background, one icon | Always has an accessible name that says the action and its object, such as `Add to dinner` |
 | **Load error** | One sentence in `ink` with a `Try again` button, in place of the content that failed | Announced politely. Data already on screen stays, with the sentence above it |
 | **Avatar** | Circle, image or initials on `fill` | Initials show while the image loads or when it fails |
@@ -198,7 +198,28 @@ All primitives share these states: rest, pressed, focused, disabled. Focus is a 
 | **Form error** | One sentence in `dangerText` above the main action, with an optional `Dismiss` | For an error of the whole form. Announced when it appears. Field errors stay under their field |
 | **Text link** | `label` type, underlined, `ink` | Moves to another screen. Target at least `44 × 44` |
 
-**Orrery figure:** an isometric line drawing (azimuth `45°`) with `1px` lines and no color. A round two-step base (radii `36` and `20`) carries a post `58` high with a sun of radius `19` on top. Three horizontal arms, `34`, `56`, and `80` long, leave the post at heights `46`, `30`, and `14`, at angles of `-69°`, `143°`, and `18°`. Each ends in an open, empty cup of radius `7`, `8.5`, and `11`. It does not move.
+**Default empty-state figure (Horizon Ring):** an isometric line drawing (azimuth `45°`) with `1px` lines and no color. A flat orbital ring (radius `34`) surrounds a low stepped circular plinth (radius `24`, recessed inner ring `14`) with a four-point Elumia star centered above it. Context-specific empty states may use a dedicated Hairline figure (such as an open logbook for empty history/logs, a resting barbell on a mat for no workouts, an empty plate for no foods, or an empty place setting for no meals). None of them move.
+
+### 7.1 Icons, Figures, and Text
+
+| Element | When to use | Form |
+| :--- | :--- | :--- |
+| **Icon** | Actions, navigation, metrics, and macros where a compact symbol replaces a repeated label | Stroked single-path SVG on a `24 × 24` grid (`1.6` stroke, round caps and joins, `fill="none"`), typically used at `16`, `22`, and `24` (default `22`) |
+| **Figure** | Meals, muscle groups, empty states, and foods without a photo — where an object adds character and recognition at a glance | Static isometric line drawing (Hairline style), using theme tokens only: line only, no color fill, no glow, no motion |
+| **Text** | Always kept for values, units, error messages, legal/disclaimer texts, and any action whose icon is not immediately obvious | Plain words per Section 1; icons and figures may replace redundant labels beside a clear value or familiar action, never critical information |
+
+**Drawing rules for figures (same isometric projection across all figures):**
+- **Viewpoint & projection:** isometric line drawing at azimuth `45°`, with ground circles squashed to half height (`0.5`), built as static `react-native-svg` paths in a rest pose (no animation, no filters, no blur, no bitmaps).
+- **Frame & stroke:** empty-state figures use the `400 × 320` viewBox (drawn at `270 × 216`); smaller object figures (meals, muscle groups, food thumbnails) use proportional or square viewBoxes rendered at list (`24`–`32`), thumbnail/card (`40`–`48`), or showcase (`56`–`96`) sizes. Stroke scales to stay `1px` on screen (`strokeLinejoin="round"`), using `inkSecondary` for outer/primary edges and `lineStrong` for quieter inner creases. Solid faces may use the surface color behind them only to hide occluded lines.
+- **Subjects & future features:** muscle groups are represented by training objects (such as a bench for chest), never by body silhouettes (`PRODUCT_BRIEF.md` Section 4). Future features may add new icons and figures as needed, provided they follow these icon and Hairline figure rules.
+
+**Icon source & licence:**
+- Icon paths are copied from **Lucide** (ISC licence), with the full licence text kept in `apps/mobile/assets/icons/Lucide-LICENSE.txt`. **Tabler Icons** (MIT licence, with its licence file) may be used only when Lucide lacks a subject.
+- No icon package is installed. Multi-primitive icons are merged into a single SVG path in `src/ui/primitives/Icon.tsx`.
+
+**Text equivalents:**
+- Every icon or figure that carries meaning on its own must provide an accessible name (`label` / `aria-label` with `role="img"`).
+- Decorative icons and figures — including empty-state drawings and symbols paired with adjacent text that already conveys the same meaning — are hidden from screen readers (`aria-hidden`). Nothing relies on an icon or a color alone.
 
 ---
 
@@ -272,7 +293,7 @@ A four-point star in `ink`. The wordmark `Elumia` is set in Geologica Medium.
 ## 10. Accessibility
 
 - **Text:** at least `4.5:1` for `ink`, `inkSecondary`, `dangerText`, and button labels in all ten themes. It is measured on `sheet`, `raised`, the whole sky gradient, and `glass` over it, and for `ink` and `inkSecondary` also on `pressed`. A pressed `glass` surface shows `pressed` in place of `glass`, never on top of it, so `pressed` is measured on `sheet`, `raised`, and the sky gradient.
-- **Graphics and control borders:** at least `3:1` on the same solid backgrounds. This includes every spectrum color and `controlBorder`. Over the planet, the limit applies between a moon and its outline. Decorative lines are exempt.
+- **Graphics and control borders:** at least `3:1` on the same solid backgrounds. This includes every spectrum color, `controlBorder`, and meaningful icons or figures. Over the planet, the limit applies between a moon and its outline. Decorative lines and decorative figures are exempt.
 - An automated test checks these limits for all ten themes. A palette change that breaks one fails the test.
 
 ---
