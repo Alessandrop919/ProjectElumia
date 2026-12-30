@@ -3,7 +3,7 @@
 - **ID:** `TASK-0356`
 - **Tracking Issue:** `#505`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0344`, `TASK-0351`, `TASK-0354`
 - **Size estimate:** `4 files / ~200 lines`
@@ -13,7 +13,7 @@
 
 Use muscle group figures and icons in the session report, history, and templates (AC-4, AC-5).
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 

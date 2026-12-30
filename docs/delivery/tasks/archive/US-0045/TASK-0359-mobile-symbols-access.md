@@ -3,7 +3,7 @@
 - **ID:** `TASK-0359`
 - **Tracking Issue:** `#508`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0351`
 - **Size estimate:** `3 files / ~90 lines`
@@ -13,7 +13,7 @@
 
 Use icons and shorter texts on sign-in, sign-up, and first profile setup (AC-4, AC-5).
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 
