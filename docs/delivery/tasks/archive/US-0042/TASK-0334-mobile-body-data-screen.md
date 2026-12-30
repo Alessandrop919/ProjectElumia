@@ -3,7 +3,7 @@
 - **ID:** `TASK-0334`
 - **Tracking Issue:** `#483`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0330`, `TASK-0331`
 - **Size estimate:** `4 files / ~290 lines`
@@ -13,7 +13,7 @@
 
 Add the screen where the user enters optional body data (AC-1 to AC-3).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 
