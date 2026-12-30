@@ -7,8 +7,10 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { formatKcalValue, formatMacroGrams } from '@/features/nutrition/formatting';
 import { sleepText } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { MetricIcon } from '@/features/workouts/SessionOverview';
 import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
 import { Button } from '@/ui/primitives/Button';
+import { Icon, type IconName } from '@/ui/primitives/Icon';
 import { BREAKPOINTS, LINE_WIDTH, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
@@ -37,10 +39,12 @@ const count = (value: number) => Math.round(value).toLocaleString('en-US');
 
 function Pillar({
   name,
+  icon,
   score,
   children,
 }: {
   name: string;
+  icon: IconName;
   score: number | null;
   children: ReactNode;
 }) {
@@ -48,6 +52,10 @@ function Pillar({
   return (
     <View style={[styles.pillar, { borderTopColor: derived.line }]}>
       <View style={styles.heading}>
+        {/* Decorative: the name is beside it. */}
+        <View testID={`weekly-briefing-${name.toLowerCase()}-icon`} style={styles.pillarIcon}>
+          <Icon name={icon} color={palette.inkSecondary} />
+        </View>
         <Text
           accessibilityRole="header"
           style={[TYPE_ROLES.heading, styles.name, { color: palette.ink }]}
@@ -70,16 +78,19 @@ function Pillar({
   );
 }
 
-/** A name and its value; screen readers hear them as one. */
+/** A name, or its icon, and a value; screen readers hear them as one. */
 function Stat({
   id,
   name,
+  icon,
   value,
   note,
   basis = STAT_BASIS,
 }: {
   id: string;
   name: string;
+  /** Shown in place of the name. */
+  icon?: ReactNode;
   value: string;
   note?: string;
   basis?: number | typeof HALF;
@@ -87,8 +98,13 @@ function Stat({
   const { palette } = useTheme().firstLight;
   const caption = [TYPE_ROLES.caption, { color: palette.inkSecondary }];
   return (
-    <View accessible testID={`weekly-briefing-${id}`} style={[styles.stat, { flexBasis: basis }]}>
-      <Text style={caption}>{name}</Text>
+    <View
+      accessible
+      aria-label={[name, value, note].filter(Boolean).join(', ')}
+      testID={`weekly-briefing-${id}`}
+      style={[styles.stat, { flexBasis: basis }]}
+    >
+      {icon ? <View style={styles.statIcon}>{icon}</View> : <Text style={caption}>{name}</Text>}
       <Text style={[TYPE_ROLES.value, { color: palette.ink }]}>{value}</Text>
       {note !== undefined && <Text style={caption}>{note}</Text>}
     </View>
@@ -101,6 +117,7 @@ export function PillarsSection({
   onSetTargets,
   onConnectRecovery,
 }: PillarsSectionProps) {
+  const { palette } = useTheme().firstLight;
   const { width } = useWindowDimensions();
   const basis = width >= BREAKPOINTS.wide ? STAT_BASIS : HALF;
   const { training, nutrition, recovery } = data;
@@ -117,7 +134,7 @@ export function PillarsSection({
 
   return (
     <View testID="weekly-briefing-pillars" style={styles.section}>
-      <Pillar name="Training" score={training.score}>
+      <Pillar name="Training" icon="lift" score={training.score}>
         <View style={styles.stats}>
           <Stat
             id="sessions"
@@ -128,12 +145,14 @@ export function PillarsSection({
           <Stat
             id="volume"
             name="Volume"
+            icon={<MetricIcon name="volume" />}
             value={formatVolume(training.total_volume_kg, unitSystem)}
             basis={basis}
           />
           <Stat
             id="distance"
             name="Distance"
+            icon={<MetricIcon name="distance" />}
             value={formatDistance(training.total_distance_km, unitSystem)}
             basis={basis}
           />
@@ -141,7 +160,7 @@ export function PillarsSection({
         </View>
       </Pillar>
 
-      <Pillar name="Nutrition" score={nutrition.score}>
+      <Pillar name="Nutrition" icon="food" score={nutrition.score}>
         {/* Without targets and without a logged day, only the action is left. */}
         {(targets || nutrition.logged_days > 0) && (
           <View style={styles.stats}>
@@ -154,6 +173,7 @@ export function PillarsSection({
               <Stat
                 id="calories"
                 name="Calories"
+                icon={<MetricIcon name="calories" />}
                 value={formatKcalValue(nutrition.avg_calories_kcal)}
                 note={
                   nutrition.target_calories_kcal === null
@@ -166,6 +186,9 @@ export function PillarsSection({
               <Stat
                 id="protein"
                 name="Protein"
+                icon={
+                  <Icon name="protein" size={16} color={palette.inkSecondary} label="Protein" />
+                }
                 value={formatMacroGrams(nutrition.avg_protein_g)}
                 note={
                   nutrition.target_protein_g === null
@@ -187,7 +210,7 @@ export function PillarsSection({
         )}
       </Pillar>
 
-      <Pillar name="Recovery" score={recovery.score}>
+      <Pillar name="Recovery" icon="sleep" score={recovery.score}>
         {hasRecoveryData ? (
           <View style={styles.stats}>
             {sleep.avg_minutes !== null && (
@@ -264,6 +287,15 @@ const styles = StyleSheet.create({
   },
   name: {
     flexGrow: 1,
+  },
+  pillarIcon: {
+    alignSelf: 'center',
+  },
+  // As tall as a caption, so the values of all details stay level.
+  statIcon: {
+    height: TYPE_ROLES.caption.lineHeight,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
   // Wraps, so large text goes on a new line instead of being cut.
   stats: {

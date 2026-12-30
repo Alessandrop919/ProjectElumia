@@ -3,7 +3,7 @@
 - **ID:** `TASK-0357`
 - **Tracking Issue:** `#506`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0349`, `TASK-0351`, `TASK-0354`
 - **Size estimate:** `4 files / ~180 lines`
@@ -44,4 +44,4 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (no blocking findings; the 1 `Nice to have` on out-of-scope muscle pills was resolved by removing them)

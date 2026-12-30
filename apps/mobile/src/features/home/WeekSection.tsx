@@ -13,6 +13,12 @@ import { getLocalIsoDate, isValidIsoDate, stepIsoDate } from '@/features/nutriti
 import { DayPicker } from '@/features/observatory/DayPicker';
 import { changeText, sleepText, weekdayOf, weekText } from '@/features/observatory/week-text';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import {
+  MetricIcon,
+  type MetricIconName,
+  MetricLine,
+  type MetricPart,
+} from '@/features/workouts/SessionOverview';
 import { formatDistance, formatVolume, type UnitSystem } from '@/features/workouts/units';
 import { Button } from '@/ui/primitives/Button';
 import { LoadError } from '@/ui/primitives/LoadError';
@@ -100,10 +106,12 @@ function noteOf(day: WeekDay) {
 }
 
 /** Volume, or else distance; `null` when the session has neither. */
-function amountOf(session: LastSessionSummary, unitSystem: UnitSystem) {
-  if (session.total_volume_kg > 0) return formatVolume(session.total_volume_kg, unitSystem);
+function amountOf(session: LastSessionSummary, unitSystem: UnitSystem): MetricPart | null {
+  if (session.total_volume_kg > 0) {
+    return { icon: 'volume', text: formatVolume(session.total_volume_kg, unitSystem) };
+  }
   if (session.total_distance_km > 0) {
-    return formatDistance(session.total_distance_km, unitSystem);
+    return { icon: 'distance', text: formatDistance(session.total_distance_km, unitSystem) };
   }
   return null;
 }
@@ -159,17 +167,28 @@ export function WeekSection({
   const selected = week?.days?.find(({ date }) => date === picked) ?? defaultDay;
 
   const totals = summary.data;
-  const stats = totals
+  // A total with an icon shows it in place of its name.
+  const stats: [testID: string, name: string, value: string, icon?: MetricIconName][] = totals
     ? [
         ['home-weekly-sessions', 'Sessions', String(totals.sessions_count)],
-        ['home-weekly-volume', 'Volume', formatVolume(totals.total_volume_kg, unitSystem)],
-        ['home-weekly-distance', 'Distance', formatDistance(totals.total_distance_km, unitSystem)],
+        [
+          'home-weekly-volume',
+          'Volume',
+          formatVolume(totals.total_volume_kg, unitSystem),
+          'volume',
+        ],
+        [
+          'home-weekly-distance',
+          'Distance',
+          formatDistance(totals.total_distance_km, unitSystem),
+          'distance',
+        ],
         ['home-weekly-streak-tag', 'Weeks in a row', String(totals.weekly_streak_weeks)],
-        ...(totals.pr_count_this_week > 0
-          ? [['home-weekly-pr-tag', 'Records', String(totals.pr_count_this_week)]]
-          : []),
       ]
     : [];
+  if (totals && totals.pr_count_this_week > 0) {
+    stats.push(['home-weekly-pr-tag', 'Records', String(totals.pr_count_this_week)]);
+  }
   const last = totals?.last_session;
   const lastAmount = last ? amountOf(last, unitSystem) : null;
 
@@ -253,9 +272,15 @@ export function WeekSection({
         {totals ? (
           <>
             <View style={[styles.stats, { borderTopColor: derived.line }]}>
-              {stats.map(([testID, name, value]) => (
+              {stats.map(([testID, name, value, icon]) => (
                 <View key={testID} accessible aria-label={`${name}, ${value}`} style={styles.stat}>
-                  <Text style={[TYPE_ROLES.caption, secondary]}>{name}</Text>
+                  {icon ? (
+                    <View style={styles.statIcon}>
+                      <MetricIcon name={icon} />
+                    </View>
+                  ) : (
+                    <Text style={[TYPE_ROLES.caption, secondary]}>{name}</Text>
+                  )}
                   <Text testID={testID} style={[TYPE_ROLES.value, ink]}>
                     {value}
                   </Text>
@@ -268,7 +293,7 @@ export function WeekSection({
                 {...lastFocusProps}
                 accessibilityRole="button"
                 accessibilityLabel={`Open last session ${last.title}${
-                  lastAmount ? `, ${lastAmount}` : ''
+                  lastAmount ? `, ${lastAmount.text}` : ''
                 }`}
                 onPress={() => onOpenSession(last.id)}
                 style={({ pressed }) => [
@@ -280,7 +305,9 @@ export function WeekSection({
               >
                 <Text style={[TYPE_ROLES.caption, secondary]}>Last session</Text>
                 <Text style={[TYPE_ROLES.label, ink]}>{last.title}</Text>
-                {lastAmount && <Text style={[TYPE_ROLES.caption, secondary]}>{lastAmount}</Text>}
+                {lastAmount && (
+                  <MetricLine parts={[lastAmount]} style={[TYPE_ROLES.caption, secondary]} />
+                )}
               </Pressable>
             )}
           </>
@@ -332,6 +359,12 @@ const styles = StyleSheet.create({
   stat: {
     flexGrow: 1,
     flexBasis: STAT_WIDTH,
+  },
+  // As tall as a caption, so the values of all totals stay level.
+  statIcon: {
+    height: TYPE_ROLES.caption.lineHeight,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
   },
   last: {
     minHeight: MIN_TOUCH_TARGET,

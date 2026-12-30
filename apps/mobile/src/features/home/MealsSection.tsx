@@ -9,6 +9,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { MealFigure } from '@/ui/figures/MealFigure';
 import { Button } from '@/ui/primitives/Button';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
@@ -16,6 +17,9 @@ import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
+
+// DESIGN_SYSTEM.md Section 7.1: figures in lists are 24 to 32.
+const MEAL_FIGURE_SIZE = 32;
 
 const format = (calories: number) => Math.round(Math.max(0, calories)).toLocaleString('en-US');
 
@@ -87,16 +91,20 @@ function MealRow({
           focusVisible && focusRing(palette.ink),
         ]}
       >
-        <View style={styles.names}>
-          <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
-          <Text style={[TYPE_ROLES.caption, secondary]}>{foods || 'Nothing logged'}</Text>
+        <MealFigure testID={`home-meal-${id}-figure`} meal={id} size={MEAL_FIGURE_SIZE} />
+        {/* The calories wrap under the names; the figure stays beside both. */}
+        <View style={styles.body}>
+          <View style={styles.names}>
+            <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
+            <Text style={[TYPE_ROLES.caption, secondary]}>{foods || 'Nothing logged'}</Text>
+          </View>
+          {kcal !== null ? (
+            <Text style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
+              {kcal}
+              <Text style={[TYPE_ROLES.micro, secondary]}> kcal</Text>
+            </Text>
+          ) : null}
         </View>
-        {kcal !== null ? (
-          <Text style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
-            {kcal}
-            <Text style={[TYPE_ROLES.micro, secondary]}> kcal</Text>
-          </Text>
-        ) : null}
       </Pressable>
       <IconButton
         testID={`home-meals-add-${id}`}
@@ -201,12 +209,18 @@ const styles = StyleSheet.create({
   meal: {
     flex: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    columnGap: SPACING.lg,
+    gap: SPACING.sm,
     minHeight: MIN_TOUCH_TARGET,
     borderRadius: RADIUS.control,
     ...NO_OUTLINE,
+  },
+  body: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: SPACING.lg,
   },
   names: {
     flexGrow: 1,

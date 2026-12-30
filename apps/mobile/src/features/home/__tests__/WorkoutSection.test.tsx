@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { WorkoutSection, type WorkoutSectionProps } from '@/features/home/WorkoutSection';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 jest.mock('expo-router', () => ({ router: {} }));
 
@@ -74,6 +75,10 @@ const show = (props: Partial<WorkoutSectionProps> = {}) =>
 
 const header = () => screen.getByRole('header');
 
+// Nodes that draw this icon's path inside the element.
+const drawn = (id: string, name: keyof typeof ICON_PATHS) =>
+  screen.getByTestId(id).queryAll((node) => node.props.d === ICON_PATHS[name]);
+
 describe('WorkoutSection', () => {
   beforeEach(() => jest.clearAllMocks());
 
@@ -114,7 +119,7 @@ describe('WorkoutSection', () => {
 
     expect(screen.getByText('Pull day')).toBeOnTheScreen();
     expect(screen.getByTestId('home-workout-totals')).toHaveTextContent(
-      '12 sets, 4,200 kg, 2 records',
+      '12 sets · 4,200 kg · 2 records',
     );
     expect(screen.queryByTestId('home-workout-start-button')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Open session Pull day' }));
@@ -122,16 +127,37 @@ describe('WorkoutSection', () => {
   });
 
   it.each([
-    [{ pr_count: 1 }, 'metric', '12 sets, 4,200 kg, 1 record'],
-    [{ pr_count: 0 }, 'metric', '12 sets, 4,200 kg'],
-    [{}, 'imperial', '12 sets, 9,259 lb, 2 records'],
-    [{ total_volume_kg: 0, total_distance_km: 5 }, 'metric', '12 sets, 5.00 km, 2 records'],
-    [{ total_volume_kg: 0, total_distance_km: 5 }, 'imperial', '12 sets, 3.11 mi, 2 records'],
-    [{ total_volume_kg: 0, pr_count: 0, set_count: 1 }, 'metric', '1 set'],
-  ] as const)('writes the totals of %j in %s units', async (extra, unitSystem, text) => {
+    [{ pr_count: 1 }, 'metric', '12 sets · 4,200 kg · 1 record', 'volume'],
+    [{ pr_count: 0 }, 'metric', '12 sets · 4,200 kg', 'volume'],
+    [{}, 'imperial', '12 sets · 9,259 lb · 2 records', 'volume'],
+    [
+      { total_volume_kg: 0, total_distance_km: 5 },
+      'metric',
+      '12 sets · 5.00 km · 2 records',
+      'distance',
+    ],
+    [
+      { total_volume_kg: 0, total_distance_km: 5 },
+      'imperial',
+      '12 sets · 3.11 mi · 2 records',
+      'distance',
+    ],
+    [{ total_volume_kg: 0, pr_count: 0, set_count: 1 }, 'metric', '1 set', null],
+    // Just above zero: any volume wins over distance, and any distance shows without volume.
+    [{ total_volume_kg: 1, total_distance_km: 5 }, 'metric', '12 sets · 1 kg · 2 records', 'volume'],
+    [
+      { total_volume_kg: 0, total_distance_km: 0.01 },
+      'metric',
+      '12 sets · 0.01 km · 2 records',
+      'distance',
+    ],
+  ] as const)('writes the totals of %j in %s units', async (extra, unitSystem, text, icon) => {
     await show({ summary: { last_session: session(extra) }, unitSystem });
 
-    expect(screen.getByTestId('home-workout-totals')).toHaveTextContent(text);
+    expect(screen.getByTestId('home-workout-totals')).toHaveTextContent(text, { exact: true });
+    for (const name of ['volume', 'distance'] as const) {
+      expect(drawn('home-workout-totals', name)).toHaveLength(name === icon ? 1 : 0);
+    }
   });
 
   it('offers to log a workout without a template', async () => {
@@ -201,6 +227,13 @@ describe('WorkoutSection', () => {
 
       expect(header()).toHaveTextContent('Workouts');
       expect(screen.getByTestId('home-workout-empty')).toHaveTextContent('No workouts on this day');
+      // The figure is decorative: screen readers only hear the sentence.
+      expect(screen.queryByTestId('home-workout-empty-figure')).toBeNull();
+      expect(
+        screen
+          .getByTestId('home-workout-empty-figure', { includeHiddenElements: true })
+          .queryAll((node) => typeof node.props.d === 'string'),
+      ).not.toHaveLength(0);
       expect(screen.queryByTestId('home-workout-start-button')).toBeNull();
       expect(screen.queryByTestId('home-log-workout-button')).toBeNull();
       expect(screen.queryByTestId('home-workout-open-button')).toBeNull();
@@ -217,6 +250,7 @@ describe('WorkoutSection', () => {
       expect(header()).toHaveTextContent('Workouts');
       expect(screen.getByText('Upper body')).toBeOnTheScreen();
       expect(screen.getByText('45:00')).toBeOnTheScreen();
+      expect(drawn('home-workout-session-w-only', 'duration')).toHaveLength(1);
       await fireEvent.press(
         screen.getByRole('button', { name: 'Open session Upper body, 45:00' }),
       );
@@ -235,7 +269,13 @@ describe('WorkoutSection', () => {
       });
 
       expect(screen.getByText('Push day')).toBeOnTheScreen();
-      expect(screen.getByText('1:00:00, 2 records')).toBeOnTheScreen();
+      expect(screen.getByText('1:00:00 · 2 records')).toBeOnTheScreen();
+      expect(drawn('home-workout-session-w1', 'duration')).toHaveLength(1);
+      // No duration, so no duration icon.
+      expect(drawn('home-workout-session-w2', 'duration')).toHaveLength(0);
+      expect(
+        screen.getByRole('button', { name: 'Open session Push day, 1:00:00, 2 records' }),
+      ).toBeOnTheScreen();
       expect(screen.getByText('Evening run')).toBeOnTheScreen();
 
       await fireEvent.press(screen.getByTestId('home-workout-session-w1'));
