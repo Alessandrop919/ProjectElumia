@@ -3,7 +3,7 @@
 - **ID:** `TASK-0360`
 - **Tracking Issue:** `#509`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0302`, `TASK-0354`
 - **Size estimate:** `2 files / ~280 lines`
@@ -45,4 +45,5 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (no blocking findings)
+- Deviations to assess: `DockProposals.tsx` is about 415 lines against the estimate of 280; proposal C in the left layout is a bar on the left edge; the `sky` prop is not drawn in the proposals.

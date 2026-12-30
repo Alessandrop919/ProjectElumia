@@ -97,6 +97,7 @@ import { Sky } from '@/ui/celestial/Sky';
 import { EmptyFigure, type EmptyFigureKind } from '@/ui/figures/EmptyFigure';
 import { MealFigure, type MealFigureKind } from '@/ui/figures/MealFigure';
 import { MuscleFigure } from '@/ui/figures/MuscleFigure';
+import { DockProposal, type DockVariant } from '@/ui/kit/DockProposals';
 import { Avatar } from '@/ui/primitives/Avatar';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
@@ -1090,12 +1091,13 @@ const DOCK_ROUTES = ['home', 'workouts', 'nutrition', 'profile'];
 const DOCK_TITLES = ['Home', 'Workouts', 'Nutrition', 'Profile'];
 const DOCK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
-function Docks() {
+/** Props for a dock with its own active section and no navigator behind it. */
+function useKitDockProps(prefix: string) {
   const [index, setIndex] = useState(0);
   const showToast = useToast();
 
-  // Both layouts share the section, with their own testIDs, and no navigator behind them.
-  const dockProps = (layout: DockLayout) =>
+  // Both layouts share the section, with their own testIDs.
+  return (layout: DockLayout) =>
     ({
       layout,
       state: { index, routes: DOCK_ROUTES.map((name) => ({ key: name, name })) },
@@ -1103,7 +1105,10 @@ function Docks() {
         DOCK_ROUTES.map((name, i) => [
           name,
           {
-            options: { title: DOCK_TITLES[i], tabBarButtonTestID: `kit-${layout}-tab-${name}` },
+            options: {
+              title: DOCK_TITLES[i],
+              tabBarButtonTestID: `${prefix}-${layout}-tab-${name}`,
+            },
           },
         ]),
       ),
@@ -1112,11 +1117,41 @@ function Docks() {
       insets: DOCK_INSETS,
       onQuickLog: () => showToast({ message: 'Quick log pressed' }),
     }) as unknown as DockProps;
+}
+
+const DOCK_PROPOSALS: readonly { variant: DockVariant; title: string }[] = [
+  { variant: 'a', title: 'A: a filled shape behind the active section' },
+  { variant: 'b', title: 'B: icons only, with the label on the active section' },
+  { variant: 'c', title: 'C: a full-width bar on the screen edge' },
+];
+
+function DockProposalSample({ variant, title }: (typeof DOCK_PROPOSALS)[number]) {
+  const { palette } = useTheme().firstLight;
+  const dockProps = useKitDockProps(`kit-${variant}`);
+
+  return (
+    <View style={styles.block}>
+      <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{title}</Text>
+      <DockProposal variant={variant} {...dockProps('bottom')} />
+      <View style={styles.leftDockSample}>
+        <DockProposal variant={variant} {...dockProps('left')} />
+      </View>
+    </View>
+  );
+}
+
+function Docks() {
+  const { palette } = useTheme().firstLight;
+  const dockProps = useKitDockProps('kit');
 
   return (
     <View style={styles.roles}>
+      <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>Current dock</Text>
       <Dock {...dockProps('bottom')} />
       <Dock {...dockProps('left')} />
+      {DOCK_PROPOSALS.map((proposal) => (
+        <DockProposalSample key={proposal.variant} {...proposal} />
+      ))}
     </View>
   );
 }
@@ -3397,7 +3432,7 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   {
     title: 'Dock',
     description:
-      'Four sections and one action. The light moves to the active one. A vertical bar from 960px.',
+      'Four sections and one action: the current dock, then proposals A, B, and C to choose from.',
     Body: Docks,
   },
   {
@@ -3691,6 +3726,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderRadius: RADIUS.card,
     borderWidth: LINE_WIDTH,
+  },
+  // Taller than the left dock, so the full-height bar of proposal C shows.
+  leftDockSample: {
+    height: 480,
+    flexDirection: 'row',
   },
   // A fixed height, as for the screen sample: the editor scrolls inside it.
   editorSample: {
