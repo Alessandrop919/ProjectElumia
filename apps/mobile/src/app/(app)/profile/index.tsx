@@ -13,7 +13,7 @@ import { useProfileForm } from '@/features/profile/useProfileForm';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES, THEME_MODES, type ThemeMode } from '@/features/theme/tokens';
 import { Button } from '@/ui/primitives/Button';
-import { Icon } from '@/ui/primitives/Icon';
+import { Icon, type IconName } from '@/ui/primitives/Icon';
 import { LoadError } from '@/ui/primitives/LoadError';
 import {
   DISABLED_OPACITY,
@@ -34,12 +34,14 @@ const MODE_OPTIONS = THEME_MODES.map(({ id, label }) => ({
 const SAVED_MESSAGE = 'Profile updated.';
 
 function ProfileLink({
+  icon,
   label,
   href,
   testID,
   disabled,
   showTopBorder = false,
 }: {
+  icon: IconName;
   label: string;
   href: Href;
   testID: string;
@@ -68,6 +70,7 @@ function ProfileLink({
         disabled && styles.disabled,
       ]}
     >
+      <Icon name={icon} color={palette.inkSecondary} />
       <Text style={[TYPE_ROLES.body, styles.fill, { color: palette.ink }]}>{label}</Text>
       <Icon name="next" size={18} color={palette.inkSecondary} />
     </Pressable>
@@ -119,6 +122,7 @@ export default function ProfileScreen() {
           <PreferencesSection {...form} disabled={saving} />
           <View>
             <ProfileLink
+              icon="bodyData"
               label="Body Data"
               href={'/(app)/profile/body' as Href}
               testID="profile-body-data-button"
@@ -126,6 +130,7 @@ export default function ProfileScreen() {
               showTopBorder
             />
             <ProfileLink
+              icon="integrations"
               label="Integrations"
               href={'/(app)/profile/integrations' as Href}
               testID="profile-integrations-button"
@@ -185,9 +190,15 @@ export default function ProfileScreen() {
       />
 
       <View style={styles.appearance}>
-        <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
-          Appearance
-        </Text>
+        <View style={styles.heading}>
+          <Icon name="sun" color={palette.inkSecondary} />
+          <Text
+            accessibilityRole="header"
+            style={[TYPE_ROLES.heading, styles.shrink, { color: palette.ink }]}
+          >
+            Appearance
+          </Text>
+        </View>
         <FieldGroup label="Appearance" error={fieldErrors.theme_mode}>
           <SegmentedControl
             testID="profile-theme-mode"
@@ -227,6 +238,14 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   appearance: {
     gap: SPACING.md,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   link: {
     flexDirection: 'row',

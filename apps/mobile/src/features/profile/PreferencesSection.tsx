@@ -11,6 +11,7 @@ import { MAX_DISPLAY_NAME_LENGTH } from '@/features/profile/profile-form';
 import { STEP_TARGET, WORKOUT_TARGET } from '@/features/profile/targets';
 import type { useProfileForm } from '@/features/profile/useProfileForm';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { Icon } from '@/ui/primitives/Icon';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { SelectField } from '@/ui/primitives/SelectField';
 import { TextField } from '@/ui/primitives/TextField';
@@ -59,9 +60,15 @@ export function PreferencesSection({
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
-        You
-      </Text>
+      <View style={styles.heading}>
+        <Icon name="me" color={palette.inkSecondary} />
+        <Text
+          accessibilityRole="header"
+          style={[TYPE_ROLES.heading, styles.shrink, { color: palette.ink }]}
+        >
+          You
+        </Text>
+      </View>
 
       <TextField
         testID="profile-display-name-input"
@@ -144,6 +151,14 @@ export function PreferencesSection({
 const styles = StyleSheet.create({
   section: {
     gap: SPACING.md,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   // One row, or one column when the text is too large for two.
   targets: {

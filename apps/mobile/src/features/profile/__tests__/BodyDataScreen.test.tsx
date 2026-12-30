@@ -9,6 +9,7 @@ import { AuthProvider } from '@/features/auth/AuthProvider';
 import { BodyDataScreen } from '@/features/profile/BodyDataScreen';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -193,6 +194,25 @@ describe('BodyDataScreen', () => {
     expect(screen.getByTestId('body-sex-female')).toBeTruthy();
     expect(screen.getByTestId('body-sex-male')).toBeTruthy();
     expect(screen.getByTestId('body-sex-prefer_not_to_say')).toBeTruthy();
+  });
+
+  it('draws a decorative icon beside each choice group', async () => {
+    mockApi('metric', () => json(200, EMPTY_BODY));
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    for (const [testID, icon] of [
+      ['body-sex-group', 'me'],
+      ['body-activity-group', 'steps'],
+      ['body-goal-group', 'targets'],
+    ] as const) {
+      const group = await screen.findByTestId(testID);
+      expect(group.queryAll((node) => node.props.d === ICON_PATHS[icon])).toHaveLength(1);
+    }
+    expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('populates saved data in imperial units and clears individual fields cleanly', async () => {

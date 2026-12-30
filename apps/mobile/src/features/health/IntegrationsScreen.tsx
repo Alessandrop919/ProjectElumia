@@ -13,6 +13,7 @@ import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
 import { Button } from '@/ui/primitives/Button';
 import { Dialog } from '@/ui/primitives/Dialog';
+import { Icon } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -202,12 +203,15 @@ export function IntegrationsScreen() {
       {data ? (
         <View testID="integrations-samsung-card" style={styles.section}>
           <View style={styles.spread}>
-            <Text
-              accessibilityRole="header"
-              style={[TYPE_ROLES.heading, { color: palette.ink }]}
-            >
-              Samsung Health
-            </Text>
+            <View style={styles.heading}>
+              <Icon name="integrations" color={palette.inkSecondary} />
+              <Text
+                accessibilityRole="header"
+                style={[TYPE_ROLES.heading, styles.shrink, { color: palette.ink }]}
+              >
+                Samsung Health
+              </Text>
+            </View>
             <Text testID="integrations-consent-tag-text" style={secondary}>
               {data.consented_at ? 'Consent given' : 'Consent not given'}
             </Text>
@@ -315,6 +319,15 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: SPACING.md,
+  },
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    gap: SPACING.sm,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   // Wraps at large text sizes instead of clipping.
   spread: {

@@ -28,6 +28,7 @@ import { parseApiError } from '@/lib/api-error';
 import { Button } from '@/ui/primitives/Button';
 import { ChipGroup, type ChipOption } from '@/ui/primitives/ChipGroup';
 import { Dialog } from '@/ui/primitives/Dialog';
+import { Icon, type IconName } from '@/ui/primitives/Icon';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -97,12 +98,14 @@ function hasSavedBodyData(data: BodyDataResponse | null): boolean {
 }
 
 function GroupHeader({
+  icon,
   label,
   canClear,
   clearTestID,
   disabled,
   onClear,
 }: {
+  icon: IconName;
   label: string;
   canClear: boolean;
   clearTestID: string;
@@ -113,6 +116,7 @@ function GroupHeader({
 
   return (
     <View style={styles.groupHeader}>
+      <Icon name={icon} size={16} color={palette.inkSecondary} />
       <Text style={[TYPE_ROLES.caption, styles.fill, { color: palette.inkSecondary }]}>{label}</Text>
       {canClear ? (
         <Button
@@ -461,6 +465,7 @@ export function BodyDataScreen() {
 
           <FieldGroup testID="body-sex-group" label="Sex" error={fieldErrors.sex}>
             <GroupHeader
+              icon="me"
               label="Sex"
               canClear={values.sex !== null}
               clearTestID="body-sex-clear"
@@ -487,6 +492,7 @@ export function BodyDataScreen() {
             error={fieldErrors.activity_level}
           >
             <GroupHeader
+              icon="steps"
               label="Activity level"
               canClear={values.activityLevel !== null}
               clearTestID="body-activity-clear"
@@ -514,6 +520,7 @@ export function BodyDataScreen() {
 
           <FieldGroup testID="body-goal-group" label="Goal" error={fieldErrors.goal}>
             <GroupHeader
+              icon="targets"
               label="Goal"
               canClear={values.goal !== null}
               clearTestID="body-goal-clear"
