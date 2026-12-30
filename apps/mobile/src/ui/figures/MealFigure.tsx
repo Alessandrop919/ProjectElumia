@@ -1,20 +1,10 @@
 // Static Hairline isometric figures for the four meals: DESIGN_SYSTEM.md Section 7.1.
-import { View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-
-import { useTheme } from '@/features/theme/ThemeProvider';
-import {
-  createProjection,
-  type FigureShape,
-  point,
-  SQUASH,
-  strokeWidthFor,
-} from '@/ui/figures/projection';
+import { HairlineFigure } from '@/ui/figures/HairlineFigure';
+import { createProjection, type FigureShape, point, SQUASH } from '@/ui/figures/projection';
 
 export type MealFigureKind = 'breakfast' | 'lunch' | 'dinner' | 'snacks';
 export type MealType = MealFigureKind;
 
-const FRAME_SIZE = 120;
 const SCALE = 1;
 const p = createProjection({ origin: { x: 60, y: 78 }, scale: SCALE });
 
@@ -199,34 +189,5 @@ export interface MealFigureProps {
 }
 
 export function MealFigure({ meal, size = 48, label, testID }: MealFigureProps) {
-  const { palette, derived } = useTheme().firstLight;
-  const strokeWidth = strokeWidthFor(FRAME_SIZE, size);
-  const hasLabel = Boolean(label);
-  const shapes = MEAL_SHAPES[meal];
-
-  return (
-    // The wrapper carries the accessibility props, which react-native-svg does not map on every platform.
-    <View
-      testID={testID}
-      accessible={hasLabel}
-      role={hasLabel ? 'img' : undefined}
-      aria-label={hasLabel ? label : undefined}
-      aria-hidden={!hasLabel}
-    >
-      <Svg width={size} height={size} viewBox={`0 0 ${FRAME_SIZE} ${FRAME_SIZE}`}>
-        {shapes.map(({ d, kind }, index) => (
-          <Path
-            key={`${meal}-${index}`}
-            d={d}
-            // Faces are filled with the sky, so they hide the lines behind them.
-            fill={kind === 'edge' ? palette.sky : 'none'}
-            stroke={kind === 'crease' ? derived.lineStrong : palette.inkSecondary}
-            strokeWidth={strokeWidth}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ))}
-      </Svg>
-    </View>
-  );
+  return <HairlineFigure shapes={MEAL_SHAPES[meal]} size={size} label={label} testID={testID} />;
 }

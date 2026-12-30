@@ -15,7 +15,7 @@ import type {
   WorkoutSetResponse,
   WorkoutTemplateSummaryResponse,
 } from '@elumia/api-client';
-import { type ComponentType, useRef, useState } from 'react';
+import { type ComponentType, type ReactNode, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -58,6 +58,7 @@ import { ScoreSection } from '@/features/observatory/ScoreSection';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { CustomExerciseSheet } from '@/features/workouts/CustomExerciseSheet';
+import { MUSCLE_GROUP_OPTIONS } from '@/features/workouts/exercise-options';
 import { ExerciseArtwork, type ExerciseArtworkProps } from '@/features/workouts/ExerciseArtwork';
 import { ExerciseHistorySection } from '@/features/workouts/ExerciseHistorySection';
 import { ExercisePickerSheet } from '@/features/workouts/ExercisePickerSheet';
@@ -93,6 +94,7 @@ import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { Sky } from '@/ui/celestial/Sky';
 import { MealFigure, type MealFigureKind } from '@/ui/figures/MealFigure';
+import { MuscleFigure } from '@/ui/figures/MuscleFigure';
 import { Avatar } from '@/ui/primitives/Avatar';
 import { BottomSheet } from '@/ui/primitives/BottomSheet';
 import { Button, type ButtonSize, type ButtonVariant } from '@/ui/primitives/Button';
@@ -290,30 +292,32 @@ function Icons() {
   );
 }
 
-const MEAL_FIGURE_ITEMS: readonly { meal: MealFigureKind; label: string }[] = [
-  { meal: 'breakfast', label: 'Breakfast' },
-  { meal: 'lunch', label: 'Lunch' },
-  { meal: 'dinner', label: 'Dinner' },
-  { meal: 'snacks', label: 'Snacks' },
-];
-const MEAL_FIGURE_SIZES = [32, 48, 80] as const;
+const FIGURE_SIZES = [32, 48, 80] as const;
 
-function MealFigures() {
+function FigureGrid<T extends string>({
+  items,
+  testIDPrefix,
+  renderFigure,
+}: {
+  items: readonly { key: T; label: string }[];
+  testIDPrefix: string;
+  renderFigure: (key: T, size: number) => ReactNode;
+}) {
   const { palette } = useTheme().firstLight;
 
   return (
     <View style={styles.roles}>
-      {MEAL_FIGURE_SIZES.map((size) => (
+      {FIGURE_SIZES.map((size) => (
         <View key={size} style={styles.block}>
           <Text style={[TYPE_ROLES.micro, { color: palette.inkSecondary }]}>{`${size}px`}</Text>
           <View style={styles.grid}>
-            {MEAL_FIGURE_ITEMS.map(({ meal, label }) => (
+            {items.map(({ key, label }) => (
               <View
-                key={`${meal}-${size}`}
-                testID={`kit-meal-figure-${meal}-${size}`}
-                style={styles.mealFigureCell}
+                key={`${key}-${size}`}
+                testID={`${testIDPrefix}-${key}-${size}`}
+                style={styles.figureCell}
               >
-                <MealFigure meal={meal} size={size} />
+                {renderFigure(key, size)}
                 <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{label}</Text>
               </View>
             ))}
@@ -321,6 +325,38 @@ function MealFigures() {
         </View>
       ))}
     </View>
+  );
+}
+
+const MEAL_FIGURE_ITEMS: readonly { key: MealFigureKind; label: string }[] = [
+  { key: 'breakfast', label: 'Breakfast' },
+  { key: 'lunch', label: 'Lunch' },
+  { key: 'dinner', label: 'Dinner' },
+  { key: 'snacks', label: 'Snacks' },
+];
+
+function MealFigures() {
+  return (
+    <FigureGrid
+      items={MEAL_FIGURE_ITEMS}
+      testIDPrefix="kit-meal-figure"
+      renderFigure={(meal, size) => <MealFigure meal={meal} size={size} />}
+    />
+  );
+}
+
+const MUSCLE_FIGURE_ITEMS = MUSCLE_GROUP_OPTIONS.map(({ value, label }) => ({
+  key: value,
+  label,
+}));
+
+function MuscleFigures() {
+  return (
+    <FigureGrid
+      items={MUSCLE_FIGURE_ITEMS}
+      testIDPrefix="kit-muscle-figure"
+      renderFigure={(group, size) => <MuscleFigure group={group} size={size} />}
+    />
   );
 }
 
@@ -3506,6 +3542,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
       'Static Hairline figures for the four meals at 32, 48, and 80px. Switch themes above to compare.',
     Body: MealFigures,
   },
+  {
+    title: 'Muscle figures',
+    description:
+      'Static Hairline training objects for the eight muscle groups at 32, 48, and 80px. Switch themes above to compare.',
+    Body: MuscleFigures,
+  },
 ];
 
 export function KitScreen() {
@@ -3652,7 +3694,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.xs,
   },
-  mealFigureCell: {
+  figureCell: {
     width: '25%',
     alignItems: 'center',
     gap: SPACING.xs,
