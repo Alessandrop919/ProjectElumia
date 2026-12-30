@@ -3,7 +3,7 @@
 - **ID:** `TASK-0352`
 - **Tracking Issue:** `#501`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0350`
 - **Size estimate:** `4 files / ~280 lines`
@@ -13,7 +13,7 @@
 
 Draw one Hairline figure for breakfast, lunch, dinner, and snacks as static SVG (AC-2).
 
-Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md).
+Story: [US-0045](../../../../requirements/user-stories/US-0045-symbols-figures-dock.md).
 
 ## File Scope
 

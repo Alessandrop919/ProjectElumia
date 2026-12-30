@@ -51,11 +51,11 @@ The user finds too much text in the whole app and does not like the dock on phon
 
 Three PRs: 1/3 rules, icons, and figures (`0350`–`0354`), 2/3 screens (`0355`–`0359`), 3/3 dock (`0360`–`0362`).
 
-- [ ] [`TASK-0350`](../../delivery/tasks/TASK-0350-docs-symbols-figures-rules.md) (`#499`)
-- [ ] [`TASK-0351`](../../delivery/tasks/TASK-0351-mobile-lucide-icons.md) (`#500`)
-- [ ] [`TASK-0352`](../../delivery/tasks/TASK-0352-mobile-meal-figures.md) (`#501`)
-- [ ] [`TASK-0353`](../../delivery/tasks/TASK-0353-mobile-muscle-group-figures.md) (`#502`)
-- [ ] [`TASK-0354`](../../delivery/tasks/TASK-0354-mobile-empty-food-figures.md) (`#503`)
+- [ ] [`TASK-0350`](../../delivery/tasks/archive/US-0045/TASK-0350-docs-symbols-figures-rules.md) (`#499`)
+- [ ] [`TASK-0351`](../../delivery/tasks/archive/US-0045/TASK-0351-mobile-lucide-icons.md) (`#500`)
+- [ ] [`TASK-0352`](../../delivery/tasks/archive/US-0045/TASK-0352-mobile-meal-figures.md) (`#501`)
+- [ ] [`TASK-0353`](../../delivery/tasks/archive/US-0045/TASK-0353-mobile-muscle-group-figures.md) (`#502`)
+- [ ] [`TASK-0354`](../../delivery/tasks/archive/US-0045/TASK-0354-mobile-empty-food-figures.md) (`#503`)
 - [ ] [`TASK-0355`](../../delivery/tasks/TASK-0355-mobile-symbols-nutrition.md) (`#504`)
 - [ ] [`TASK-0356`](../../delivery/tasks/TASK-0356-mobile-symbols-workouts.md) (`#505`)
 - [ ] [`TASK-0357`](../../delivery/tasks/TASK-0357-mobile-symbols-home-briefing.md) (`#506`)
