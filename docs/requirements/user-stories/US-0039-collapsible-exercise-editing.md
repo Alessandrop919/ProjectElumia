@@ -2,7 +2,7 @@
 
 - **ID:** `US-0039`
 - **Tracking Issue:** `#443`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `mobile`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.5 (Exercise editing); user feedback of 2026-12-28
@@ -45,11 +45,11 @@ The logger, the live workout, and the template editor show every set of every ex
 
 All tasks ship in one PR.
 
-- [ ] [`TASK-0304`](../../delivery/tasks/archive/US-0039/TASK-0304-mobile-collapsible-exercise-block.md) (`#453`)
-- [ ] [`TASK-0305`](../../delivery/tasks/archive/US-0039/TASK-0305-mobile-collapsible-workout-editor.md) (`#454`)
-- [ ] [`TASK-0306`](../../delivery/tasks/archive/US-0039/TASK-0306-mobile-collapsible-live-workout.md) (`#455`)
-- [ ] [`TASK-0307`](../../delivery/tasks/archive/US-0039/TASK-0307-mobile-collapsible-template-editor.md) (`#456`)
-- [ ] [`TASK-0308`](../../delivery/tasks/archive/US-0039/TASK-0308-mobile-animated-exercise-order.md) (`#457`)
+- [x] [`TASK-0304`](../../delivery/tasks/archive/US-0039/TASK-0304-mobile-collapsible-exercise-block.md) (`#453`)
+- [x] [`TASK-0305`](../../delivery/tasks/archive/US-0039/TASK-0305-mobile-collapsible-workout-editor.md) (`#454`)
+- [x] [`TASK-0306`](../../delivery/tasks/archive/US-0039/TASK-0306-mobile-collapsible-live-workout.md) (`#455`)
+- [x] [`TASK-0307`](../../delivery/tasks/archive/US-0039/TASK-0307-mobile-collapsible-template-editor.md) (`#456`)
+- [x] [`TASK-0308`](../../delivery/tasks/archive/US-0039/TASK-0308-mobile-animated-exercise-order.md) (`#457`)
 
 ## Definition of Ready Checklist
 

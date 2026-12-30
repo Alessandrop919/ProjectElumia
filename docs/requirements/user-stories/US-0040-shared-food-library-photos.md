@@ -2,7 +2,7 @@
 
 - **ID:** `US-0040`
 - **Tracking Issue:** `#444`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `High`
 - **Impacted Areas:** `supabase, api, api-client, mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.8 (Shared food library, Personal food list, Food photos); user feedback of 2026-12-28
@@ -52,20 +52,20 @@ The diary request carries nutrition values sent by the client. They are safe ins
 
 Four PRs: 1/4 `docs` and `supabase` (`0309`–`0311`), 2/4 and 3/4 `apps/api` (`0312`–`0316`, `0317`–`0318`), 4/4 `apps/mobile` (`0319`–`0322`).
 
-- [ ] [`TASK-0309`](../../delivery/tasks/archive/US-0040/TASK-0309-docs-adr-shared-food-library-photos.md) (`#458`)
-- [ ] [`TASK-0310`](../../delivery/tasks/archive/US-0040/TASK-0310-supabase-shared-food-library.md) (`#459`)
-- [ ] [`TASK-0311`](../../delivery/tasks/archive/US-0040/TASK-0311-supabase-personal-food-list.md) (`#460`)
-- [ ] [`TASK-0312`](../../delivery/tasks/archive/US-0040/TASK-0312-api-open-food-facts-photos.md) (`#461`)
-- [ ] [`TASK-0313`](../../delivery/tasks/archive/US-0040/TASK-0313-api-library-on-barcode-scan.md) (`#462`)
-- [ ] [`TASK-0314`](../../delivery/tasks/archive/US-0040/TASK-0314-api-library-on-food-use.md) (`#463`)
-- [ ] [`TASK-0315`](../../delivery/tasks/archive/US-0040/TASK-0315-api-personal-food-list.md) (`#464`)
-- [ ] [`TASK-0316`](../../delivery/tasks/archive/US-0040/TASK-0316-api-remove-personal-food.md) (`#465`)
-- [ ] [`TASK-0317`](../../delivery/tasks/archive/US-0040/TASK-0317-api-search-library-first.md) (`#466`)
-- [ ] [`TASK-0318`](../../delivery/tasks/archive/US-0040/TASK-0318-api-diary-entry-photos.md) (`#467`)
-- [ ] [`TASK-0319`](../../delivery/tasks/archive/US-0040/TASK-0319-mobile-food-thumbnail.md) (`#468`)
-- [ ] [`TASK-0320`](../../delivery/tasks/archive/US-0040/TASK-0320-mobile-foods-view-library.md) (`#469`)
-- [ ] [`TASK-0321`](../../delivery/tasks/archive/US-0040/TASK-0321-mobile-food-photos-lookup-log.md) (`#470`)
-- [ ] [`TASK-0322`](../../delivery/tasks/archive/US-0040/TASK-0322-mobile-saved-meal-picker-library.md) (`#471`)
+- [x] [`TASK-0309`](../../delivery/tasks/archive/US-0040/TASK-0309-docs-adr-shared-food-library-photos.md) (`#458`)
+- [x] [`TASK-0310`](../../delivery/tasks/archive/US-0040/TASK-0310-supabase-shared-food-library.md) (`#459`)
+- [x] [`TASK-0311`](../../delivery/tasks/archive/US-0040/TASK-0311-supabase-personal-food-list.md) (`#460`)
+- [x] [`TASK-0312`](../../delivery/tasks/archive/US-0040/TASK-0312-api-open-food-facts-photos.md) (`#461`)
+- [x] [`TASK-0313`](../../delivery/tasks/archive/US-0040/TASK-0313-api-library-on-barcode-scan.md) (`#462`)
+- [x] [`TASK-0314`](../../delivery/tasks/archive/US-0040/TASK-0314-api-library-on-food-use.md) (`#463`)
+- [x] [`TASK-0315`](../../delivery/tasks/archive/US-0040/TASK-0315-api-personal-food-list.md) (`#464`)
+- [x] [`TASK-0316`](../../delivery/tasks/archive/US-0040/TASK-0316-api-remove-personal-food.md) (`#465`)
+- [x] [`TASK-0317`](../../delivery/tasks/archive/US-0040/TASK-0317-api-search-library-first.md) (`#466`)
+- [x] [`TASK-0318`](../../delivery/tasks/archive/US-0040/TASK-0318-api-diary-entry-photos.md) (`#467`)
+- [x] [`TASK-0319`](../../delivery/tasks/archive/US-0040/TASK-0319-mobile-food-thumbnail.md) (`#468`)
+- [x] [`TASK-0320`](../../delivery/tasks/archive/US-0040/TASK-0320-mobile-foods-view-library.md) (`#469`)
+- [x] [`TASK-0321`](../../delivery/tasks/archive/US-0040/TASK-0321-mobile-food-photos-lookup-log.md) (`#470`)
+- [x] [`TASK-0322`](../../delivery/tasks/archive/US-0040/TASK-0322-mobile-saved-meal-picker-library.md) (`#471`)
 
 ## Definition of Ready Checklist
 

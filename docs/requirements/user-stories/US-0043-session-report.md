@@ -2,7 +2,7 @@
 
 - **ID:** `US-0043`
 - **Tracking Issue:** `#447`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.5 (Session report) and Section 3.13 (Estimated calories burned); user feedback of 2026-12-28
@@ -46,14 +46,14 @@ The session detail opens with the set stars of all exercises together and, after
 
 Two PRs: 1/2 `apps/api` (`0337`–`0339`), 2/2 `apps/mobile` (`0340`–`0344`).
 
-- [ ] [`TASK-0337`](../../delivery/tasks/archive/US-0043/TASK-0337-api-exercise-history-until.md) (`#486`)
-- [ ] [`TASK-0338`](../../delivery/tasks/archive/US-0043/TASK-0338-api-session-calories-estimate.md) (`#487`)
-- [ ] [`TASK-0339`](../../delivery/tasks/archive/US-0043/TASK-0339-api-previous-template-volume.md) (`#488`)
-- [ ] [`TASK-0340`](../../delivery/tasks/archive/US-0043/TASK-0340-mobile-session-overview.md) (`#489`)
-- [ ] [`TASK-0341`](../../delivery/tasks/archive/US-0043/TASK-0341-mobile-session-exercise-card.md) (`#490`)
-- [ ] [`TASK-0342`](../../delivery/tasks/archive/US-0043/TASK-0342-mobile-session-report-page.md) (`#491`)
-- [ ] [`TASK-0343`](../../delivery/tasks/archive/US-0043/TASK-0343-mobile-record-stars-light-up.md) (`#492`)
-- [ ] [`TASK-0344`](../../delivery/tasks/archive/US-0043/TASK-0344-mobile-session-calories-comparison.md) (`#493`)
+- [x] [`TASK-0337`](../../delivery/tasks/archive/US-0043/TASK-0337-api-exercise-history-until.md) (`#486`)
+- [x] [`TASK-0338`](../../delivery/tasks/archive/US-0043/TASK-0338-api-session-calories-estimate.md) (`#487`)
+- [x] [`TASK-0339`](../../delivery/tasks/archive/US-0043/TASK-0339-api-previous-template-volume.md) (`#488`)
+- [x] [`TASK-0340`](../../delivery/tasks/archive/US-0043/TASK-0340-mobile-session-overview.md) (`#489`)
+- [x] [`TASK-0341`](../../delivery/tasks/archive/US-0043/TASK-0341-mobile-session-exercise-card.md) (`#490`)
+- [x] [`TASK-0342`](../../delivery/tasks/archive/US-0043/TASK-0342-mobile-session-report-page.md) (`#491`)
+- [x] [`TASK-0343`](../../delivery/tasks/archive/US-0043/TASK-0343-mobile-record-stars-light-up.md) (`#492`)
+- [x] [`TASK-0344`](../../delivery/tasks/archive/US-0043/TASK-0344-mobile-session-calories-comparison.md) (`#493`)
 
 ## Definition of Ready Checklist
 
