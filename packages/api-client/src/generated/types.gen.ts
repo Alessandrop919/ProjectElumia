@@ -3193,6 +3193,10 @@ export type ListExerciseHistoryData = {
          * Offset
          */
         offset?: number;
+        /**
+         * Until
+         */
+        until?: string | null;
     };
     url: '/v1/exercises/{exercise_id}/history';
 };

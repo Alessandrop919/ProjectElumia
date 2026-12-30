@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Self
 from uuid import UUID, uuid4
@@ -1196,6 +1196,10 @@ def test_exercise_history_auth_validation_openapi_and_extra_forbid(
             f"/v1/exercises/{BENCH_ID}/history?limit=101",
             f"/v1/exercises/{BENCH_ID}/history?offset=-1",
             f"/v1/exercises/{BENCH_ID}/history?offset=9223372036854775808",
+            f"/v1/exercises/{BENCH_ID}/history?until=2026-12-10T10:00:00",
+            f"/v1/exercises/{BENCH_ID}/history?until=2026-12-10",
+            f"/v1/exercises/{BENCH_ID}/history?until=not-a-datetime",
+            f"/v1/exercises/{BENCH_ID}/history?until=",
         ):
             resp = client.get(path, headers=headers)
             assert resp.status_code == 422, path
@@ -1207,6 +1211,13 @@ def test_exercise_history_auth_validation_openapi_and_extra_forbid(
     path_item = schema["paths"]["/v1/exercises/{exercise_id}/history"]["get"]
     assert path_item["operationId"] == "listExerciseHistory"
     assert path_item["tags"] == ["exercises"]
+    params = {param["name"]: param for param in path_item["parameters"]}
+    assert params["until"]["in"] == "query"
+    assert params["until"]["required"] is False
+    assert params["until"]["schema"]["anyOf"] == [
+        {"type": "string", "format": "date-time"},
+        {"type": "null"},
+    ]
     assert (
         path_item["responses"]["404"]["content"]["application/json"]["schema"]["$ref"]
         == "#/components/schemas/ErrorResponse"
@@ -1628,3 +1639,235 @@ def test_exercise_history_cardio_sets_and_record_events(
         assert [s["set_id"] for s in hist["items"][1]["sets"] if s["is_best"]] == [
             str(s1_best.id)
         ]
+
+
+def test_exercise_history_until_filtering_boundaries_and_pagination(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_id = uuid4()
+    other_user = uuid4()
+    custom_other = _StoredExercise(
+        id=uuid4(),
+        user_id=other_user,
+        slug=None,
+        name="Other Custom Press",
+        modality="strength",
+        muscle_group="chest",
+        equipment="dumbbell",
+    )
+    store.exercises[custom_other.id] = custom_other
+
+    t1 = datetime(2026, 12, 1, 10, 0, 0, tzinfo=UTC)
+    t2 = t1 + timedelta(days=3)
+    t3 = t1 + timedelta(days=6)
+    t4 = t3 + timedelta(microseconds=1)
+
+    s1 = _add_session(store, user_id=user_id, title="Session 1", performed_at=t1)
+    _add_set(
+        store,
+        session=s1,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        reps=5,
+        weight_kg=Decimal("80.00"),
+    )
+
+    s2 = _add_session(store, user_id=user_id, title="Session 2 Equal", performed_at=t2)
+    _add_set(
+        store,
+        session=s2,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        reps=5,
+        weight_kg=Decimal("80.00"),
+    )
+
+    # Two sessions sharing the exact cutoff timestamp t3.
+    s3a = _add_session(
+        store,
+        user_id=user_id,
+        title="Session 3a",
+        performed_at=t3,
+        session_id=UUID("00000000-0000-0000-0000-000000000011"),
+    )
+    _add_set(
+        store,
+        session=s3a,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        reps=5,
+        weight_kg=Decimal("90.00"),
+    )
+
+    s3b = _add_session(
+        store,
+        user_id=user_id,
+        title="Session 3b",
+        performed_at=t3,
+        session_id=UUID("00000000-0000-0000-0000-000000000012"),
+    )
+    _add_set(
+        store,
+        session=s3b,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        reps=5,
+        weight_kg=Decimal("85.00"),
+    )
+
+    # One microsecond after t3 -> excluded when until == t3.
+    s4 = _add_session(store, user_id=user_id, title="Session 4 After", performed_at=t4)
+    _add_set(
+        store,
+        session=s4,
+        exercise_id=BENCH_ID,
+        modality="strength",
+        reps=5,
+        weight_kg=Decimal("100.00"),
+    )
+
+    pool = _FakeInsightsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+
+    with TestClient(test_app) as client:
+        headers = _auth_headers(es256_keypair, user_id)
+
+        # Omitting until returns all 5 sessions unchanged.
+        unfiltered = client.get(
+            f"/v1/exercises/{BENCH_ID}/history", headers=headers
+        )
+        assert unfiltered.status_code == 200
+        assert unfiltered.json()["total"] == 5
+        assert [item["session_id"] for item in unfiltered.json()["items"]] == [
+            str(s4.id),
+            str(s3b.id),
+            str(s3a.id),
+            str(s2.id),
+            str(s1.id),
+        ]
+
+        # Just before earliest session -> empty result.
+        before_all = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": (t1 - timedelta(microseconds=1)).isoformat()},
+            headers=headers,
+        )
+        assert before_all.status_code == 200
+        assert before_all.json() == {
+            "items": [],
+            "total": 0,
+            "limit": 20,
+            "offset": 0,
+            "has_more": False,
+        }
+
+        # Exact boundary at t1 -> includes only s1.
+        at_first = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": t1.isoformat()},
+            headers=headers,
+        )
+        assert at_first.status_code == 200
+        assert at_first.json()["total"] == 1
+        assert at_first.json()["has_more"] is False
+        assert [item["session_id"] for item in at_first.json()["items"]] == [str(s1.id)]
+        assert at_first.json()["items"][0]["is_record_event"] is True
+
+        # Exact boundary at t3 via non-UTC offset (+02:00) -> includes s1, s2, s3a, s3b; excludes s4 (t3 + 1us).
+        t3_plus_2 = t3.astimezone(timezone(timedelta(hours=2))).isoformat()
+        at_t3_offset = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": t3_plus_2},
+            headers=headers,
+        )
+        assert at_t3_offset.status_code == 200
+        at_t3_data = at_t3_offset.json()
+        assert at_t3_data["total"] == 4
+        assert at_t3_data["has_more"] is False
+        assert [item["session_id"] for item in at_t3_data["items"]] == [
+            str(s3b.id),
+            str(s3a.id),
+            str(s2.id),
+            str(s1.id),
+        ]
+        assert [item["is_record_event"] for item in at_t3_data["items"]] == [
+            False,
+            True,
+            False,
+            True,
+        ]
+
+        # Pagination combined with until: total and has_more reflect filtered sessions.
+        page_1 = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": t3.isoformat(), "limit": 2, "offset": 0},
+            headers=headers,
+        )
+        assert page_1.status_code == 200
+        assert page_1.json()["total"] == 4
+        assert page_1.json()["has_more"] is True
+        assert [item["session_id"] for item in page_1.json()["items"]] == [
+            str(s3b.id),
+            str(s3a.id),
+        ]
+
+        page_2 = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": t3.isoformat(), "limit": 2, "offset": 2},
+            headers=headers,
+        )
+        assert page_2.status_code == 200
+        assert page_2.json()["total"] == 4
+        assert page_2.json()["has_more"] is False
+        assert [item["session_id"] for item in page_2.json()["items"]] == [
+            str(s2.id),
+            str(s1.id),
+        ]
+
+        past_end = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": t3.isoformat(), "limit": 2, "offset": 4},
+            headers=headers,
+        )
+        assert past_end.status_code == 200
+        assert past_end.json() == {
+            "items": [],
+            "total": 4,
+            "limit": 2,
+            "offset": 4,
+            "has_more": False,
+        }
+
+        # Exact boundary at t4 -> includes all 5 sessions.
+        at_t4 = client.get(
+            f"/v1/exercises/{BENCH_ID}/history",
+            params={"until": t4.isoformat()},
+            headers=headers,
+        )
+        assert at_t4.status_code == 200
+        assert at_t4.json()["total"] == 5
+        assert [item["session_id"] for item in at_t4.json()["items"]] == [
+            str(s4.id),
+            str(s3b.id),
+            str(s3a.id),
+            str(s2.id),
+            str(s1.id),
+        ]
+
+        # Other user's custom exercise still returns 404 even with valid until.
+        hidden = client.get(
+            f"/v1/exercises/{custom_other.id}/history",
+            params={"until": t3.isoformat()},
+            headers=headers,
+        )
+        assert hidden.status_code == 404
+        assert hidden.json()["error"]["code"] == "not_found"

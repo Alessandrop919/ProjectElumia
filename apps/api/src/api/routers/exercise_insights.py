@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from pydantic import AwareDatetime
 
 from api.auth.dependencies import get_current_user
 from api.auth.jwks import AuthenticatedUser
@@ -334,6 +335,7 @@ async def list_exercise_history(
     db: AuthenticatedDb,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=9_223_372_036_854_775_807)] = 0,
+    until: Annotated[AwareDatetime | None, Query()] = None,
 ) -> ExerciseHistoryResponse:
     async with db.cursor() as cur:
         exercise, set_rows = await _fetch_exercise_and_sets(
@@ -341,6 +343,10 @@ async def list_exercise_history(
         )
 
     sessions = _analyze_sessions(exercise.modality, set_rows)
+    if until is not None:
+        sessions = [
+            session for session in sessions if session.performed_at <= until
+        ]
     total = len(sessions)
     page = sessions[::-1][offset : offset + limit] if offset < total else []
     items = [
