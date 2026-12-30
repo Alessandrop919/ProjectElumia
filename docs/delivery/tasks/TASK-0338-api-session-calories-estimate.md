@@ -3,7 +3,7 @@
 - **ID:** `TASK-0338`
 - **Tracking Issue:** `#487`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0333`
 - **Size estimate:** `3 files / ~140 lines`
@@ -45,4 +45,5 @@ Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS`
+- Deviations to assess: `apps/api/tests/test_exercise_insights.py` (+6 lines in `_FakeInsightsCursor` for `SELECT weight_kg FROM app.body_data` queried by `GET /v1/workouts/{session_id}` inside `test_exercise_insights_and_workouts_pr_parity`).

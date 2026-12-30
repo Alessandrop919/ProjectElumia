@@ -2267,6 +2267,10 @@ export type WorkoutSessionCreateRequest = {
  */
 export type WorkoutSessionDetailResponse = {
     /**
+     * Calories Missing Weight Only
+     */
+    calories_missing_weight_only?: boolean;
+    /**
      * Created At
      */
     created_at: string;
@@ -2274,6 +2278,10 @@ export type WorkoutSessionDetailResponse = {
      * Duration Seconds
      */
     duration_seconds: number | null;
+    /**
+     * Estimated Kcal
+     */
+    estimated_kcal?: number | null;
     /**
      * Id
      */

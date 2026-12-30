@@ -4214,6 +4214,11 @@
       "WorkoutSessionDetailResponse": {
         "description": "Full workout session detail including ordered sets and derived PR counts.",
         "properties": {
+          "calories_missing_weight_only": {
+            "default": false,
+            "title": "Calories Missing Weight Only",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4229,6 +4234,17 @@
               }
             ],
             "title": "Duration Seconds"
+          },
+          "estimated_kcal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Kcal"
           },
           "id": {
             "format": "uuid",

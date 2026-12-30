@@ -277,6 +277,8 @@ class WorkoutSessionDetailResponse(BaseModel):
     total_volume_kg: float
     total_distance_km: float
     pr_count: int
+    estimated_kcal: int | None = None
+    calories_missing_weight_only: bool = False
     sets: list[WorkoutSetResponse]
     created_at: datetime
     updated_at: datetime

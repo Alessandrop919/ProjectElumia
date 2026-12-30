@@ -314,6 +314,12 @@ class _FakeInsightsCursor:
             self._rows = winners
             self._row = self._rows[0] if self._rows else None
 
+        elif normalized.startswith("SELECT WEIGHT_KG FROM APP.BODY_DATA"):
+            (body_uid,) = params
+            assert body_uid == uid
+            self._row = None
+            self._rows = []
+
         else:
             raise AssertionError(f"Unexpected SQL query in fake cursor: {query}")
 
