@@ -314,7 +314,7 @@ Recorded for later evaluation only. They are not approved scope and require a re
   - [US-0042: Body Data and Suggested Targets](../requirements/user-stories/US-0042-body-data-suggested-targets.md) (`Draft`)
   - [US-0043: Session Report](../requirements/user-stories/US-0043-session-report.md) (`Draft`)
   - [US-0044: Home for a Past Day](../requirements/user-stories/US-0044-home-past-day.md) (`Ready`)
-  - [US-0045: Symbols, Figures, and New Dock](../requirements/user-stories/US-0045-symbols-figures-dock.md) (`Draft`)
+  - [US-0045: Symbols and Figures](../requirements/user-stories/US-0045-symbols-figures-dock.md) (`Draft`)
 - **Design Documents:**
   - [Design System: First Light](../designs/DESIGN_SYSTEM.md) (`Approved`)
   - [ProjectElumia V1 Vertical Slice: Authentication, Onboarding, and Account Profile](../designs/features/v1-auth-onboarding-profile.md) (`Implemented`)

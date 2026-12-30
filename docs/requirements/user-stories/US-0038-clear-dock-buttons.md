@@ -30,7 +30,6 @@ Two defects reported by the user on 2026-12-28:
 
 ## Out of Scope
 
-- The new look of the dock (`US-0045`).
 - Other icons and figures (`US-0045`).
 
 ## Dependencies and Constraints
