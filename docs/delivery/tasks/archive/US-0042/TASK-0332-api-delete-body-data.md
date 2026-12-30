@@ -3,7 +3,7 @@
 - **ID:** `TASK-0332`
 - **Tracking Issue:** `#481`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0331`
 - **Size estimate:** `2 files / ~40 lines`
@@ -13,7 +13,7 @@
 
 Add `DELETE /v1/me/body`, which removes the caller's row (AC-4).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 
