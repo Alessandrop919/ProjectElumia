@@ -1,5 +1,5 @@
 import type { LastSessionSummary } from '@elumia/api-client';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import {
@@ -10,6 +10,7 @@ import {
   type WeekSummary,
 } from '@/features/home/WeekSection';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 jest.mock('expo-router', () => ({ router: {} }));
 
@@ -111,6 +112,10 @@ const show = (props: Partial<WeekSectionProps> = {}) => render(section(props));
 const note = () => screen.getByTestId('home-week-day-note');
 const moon = (date: string) => screen.getByTestId(`home-week-day-${date}`);
 const text = (testID: string) => screen.getByTestId(testID);
+
+// Nodes that draw this icon's path inside the element.
+const drawn = (id: string, name: keyof typeof ICON_PATHS) =>
+  screen.getByTestId(id).queryAll((node) => node.props.d === ICON_PATHS[name]);
 
 describe('WeekSection', () => {
   beforeEach(() => jest.clearAllMocks());
@@ -227,14 +232,39 @@ describe('WeekSection', () => {
   });
 
   it.each([
-    [{ total_volume_kg: 0, total_distance_km: 5 }, 'Open last session Pull day, 5.00 km'],
-    [{ total_volume_kg: 0 }, 'Open last session Pull day'],
-  ])('reads a last session with %j', async (extra, name) => {
+    [{}, 'Open last session Pull day, 4,200 kg', 'volume'],
+    [
+      { total_volume_kg: 0, total_distance_km: 5 },
+      'Open last session Pull day, 5.00 km',
+      'distance',
+    ],
+    [{ total_volume_kg: 0 }, 'Open last session Pull day', null],
+  ] as const)('reads a last session with %j', async (extra, name, icon) => {
     await show({
       summary: summary({ data: summaryData({ last_session: session(extra) }) }),
     });
 
     expect(screen.getByRole('button', { name })).toBeOnTheScreen();
+    for (const metric of ['volume', 'distance'] as const) {
+      expect(drawn('home-weekly-last-button', metric)).toHaveLength(metric === icon ? 1 : 0);
+    }
+  });
+
+  it('shows an icon in place of the Volume and Distance names, which stay accessible', async () => {
+    await show();
+
+    for (const [name, value, icon] of [
+      ['Volume', '1,000 kg', 'volume'],
+      ['Distance', '5.00 km', 'distance'],
+    ] as const) {
+      expect(screen.queryByText(name)).toBeNull();
+      const stat = screen.getByLabelText(`${name}, ${value}`);
+      expect(stat.queryAll((node) => node.props.d === ICON_PATHS[icon])).toHaveLength(1);
+      expect(within(stat).getByRole('img', { name })).toBeOnTheScreen();
+    }
+    expect(screen.getByText('Sessions')).toBeOnTheScreen();
+    expect(screen.getByText('Weeks in a row')).toBeOnTheScreen();
+    expect(screen.getByText('Records')).toBeOnTheScreen();
   });
 
   it.each([

@@ -11,6 +11,7 @@ import {
   formatQuantityGrams,
 } from '@/features/nutrition/formatting';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { Icon } from '@/ui/primitives/Icon';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
@@ -29,6 +30,11 @@ export function MealEntryRow({ entry, onPress }: MealEntryRowProps) {
   const quantity = formatQuantityGrams(entry.quantity_g);
   const { calories_kcal, protein_g, carbs_g, fat_g } = entry.consumed;
   const detail = [TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }];
+  const macros = [
+    { key: 'protein', name: 'Protein', grams: protein_g },
+    { key: 'carbs', name: 'Carbs', grams: carbs_g },
+    { key: 'fat', name: 'Fat', grams: fat_g },
+  ] as const;
 
   return (
     <Pressable
@@ -63,12 +69,24 @@ export function MealEntryRow({ entry, onPress }: MealEntryRowProps) {
           <Text testID={`${testID}-quantity`} style={detail}>
             {quantity}
           </Text>
-          <Text testID={`${testID}-source`} style={detail}>
-            {source}
-          </Text>
-          <Text testID={`${testID}-macros`} style={detail}>
-            {`P ${formatMacroGrams(protein_g)} · C ${formatMacroGrams(carbs_g)} · F ${formatMacroGrams(fat_g)}`}
-          </Text>
+          <View testID={`${testID}-source`} style={styles.symbol}>
+            <Icon
+              name={entry.source_type === 'custom' ? 'customFood' : 'onlineFood'}
+              size={ICON_SIZE}
+              color={palette.inkSecondary}
+              label={source}
+            />
+          </View>
+          <View testID={`${testID}-macros`} style={[styles.meta, styles.macros]}>
+            {macros.map(({ key, name, grams }) => (
+              <View key={key} style={styles.symbol}>
+                <Icon name={key} size={ICON_SIZE} color={palette.inkSecondary} label={name} />
+                <Text testID={`${testID}-${key}`} style={detail}>
+                  {formatMacroGrams(grams)}
+                </Text>
+              </View>
+            ))}
+          </View>
         </View>
       </View>
       <Text testID={`${testID}-kcal`} style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}>
@@ -80,6 +98,7 @@ export function MealEntryRow({ entry, onPress }: MealEntryRowProps) {
 
 // The room a food name needs beside its calories; with less, the calories go under.
 const ENTRY_WIDTH = 180;
+const ICON_SIZE = 16;
 
 const styles = StyleSheet.create({
   figures: {
@@ -104,6 +123,15 @@ const styles = StyleSheet.create({
   meta: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     columnGap: SPACING.sm,
+  },
+  macros: {
+    flexShrink: 1,
+  },
+  symbol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
   },
 });

@@ -1,23 +1,20 @@
 import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AuthScreen } from '@/features/auth/AuthScreen';
 import { getAuthRedirectUrl } from '@/features/auth/deep-links';
-import { useTheme } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/ui/primitives/Button';
 import { FormError } from '@/ui/primitives/FormError';
 import { TextField } from '@/ui/primitives/TextField';
 import { TextLink } from '@/ui/primitives/TextLink';
 import { SPACING } from '@/ui/tokens';
-import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function SignUpScreen() {
   const router = useRouter();
-  const { palette } = useTheme().firstLight;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -90,7 +87,7 @@ export default function SignUpScreen() {
   };
 
   return (
-    <AuthScreen title="Create account" sentence="Register with your email address." testID="signup-screen">
+    <AuthScreen title="Create account" sentence="Use your email address." testID="signup-screen">
       <TextField
         label="Email"
         value={email}
@@ -108,7 +105,6 @@ export default function SignUpScreen() {
         label="Password"
         value={password}
         onChangeText={setPassword}
-        placeholder="At least 8 characters"
         secureTextEntry
         autoComplete="password-new"
         textContentType="newPassword"
@@ -122,7 +118,6 @@ export default function SignUpScreen() {
         label="Confirm password"
         value={confirmPassword}
         onChangeText={setConfirmPassword}
-        placeholder="Re-enter your password"
         secureTextEntry
         autoComplete="password-new"
         textContentType="newPassword"
@@ -137,6 +132,7 @@ export default function SignUpScreen() {
 
       <Button
         label="Create account"
+        icon="me"
         loading={submitting}
         style={styles.main}
         testID="signup-submit-button"
@@ -144,9 +140,6 @@ export default function SignUpScreen() {
       />
 
       <View style={styles.footer}>
-        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
-          Already have an account?
-        </Text>
         <Link href="/(auth)/login" asChild>
           <TextLink label="Sign in" testID="signup-login-link" />
         </Link>
@@ -160,10 +153,6 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
   footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
     alignItems: 'center',
-    columnGap: SPACING.sm,
   },
 });

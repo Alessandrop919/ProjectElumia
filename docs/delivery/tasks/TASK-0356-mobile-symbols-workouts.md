@@ -3,7 +3,7 @@
 - **ID:** `TASK-0356`
 - **Tracking Issue:** `#505`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0344`, `TASK-0351`, `TASK-0354`
 - **Size estimate:** `4 files / ~200 lines`
@@ -44,4 +44,7 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (Round 2; Round 1 had 1 `Should fix` on duplicated muscle-group logic and 1 `Nice to have`, both resolved)
+
+Deviations to assess: `apps/mobile/src/features/workouts/session-overview.ts` was added to the File Scope to keep one muscle-group count and order.
+Also outside the File Scope: one test in `workouts-catalog-history.test.tsx` got a 15 s timeout, since 120 history cards with figures render about twice as slowly.

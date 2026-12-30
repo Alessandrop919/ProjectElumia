@@ -5,6 +5,7 @@ import {
   PreferencesSection,
   type PreferencesSectionProps,
 } from '@/features/profile/PreferencesSection';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -44,6 +45,14 @@ describe('PreferencesSection', () => {
     expect(screen.getByTestId('profile-unit-metric')).toBeChecked();
     expect(screen.getByTestId('profile-workout-target-input')).toHaveProp('value', '4');
     expect(screen.getByTestId('profile-step-target-input')).toHaveProp('value', '10000');
+  });
+
+  it('draws a decorative icon beside the group heading', async () => {
+    await renderSection();
+
+    const heading = screen.getByRole('header', { name: 'You' }).parent!;
+    expect(heading.queryAll((node) => node.props.d === ICON_PATHS.me)).toHaveLength(1);
+    expect(screen.queryByRole('img')).toBeNull();
   });
 
   it('reports edits', async () => {

@@ -506,7 +506,8 @@ describe('Workout history and exercise catalog', () => {
         ['100', '20'],
       ]);
       await waitFor(() => expect(screen.getByTestId('history-session-s119')).toBeTruthy());
-    });
+      // 120 cards with their figures: slower than the 5 s default when the whole suite runs.
+    }, 15000);
 
     it('keeps the loaded pages when a failed refresh is retried', async () => {
       let fail = false;

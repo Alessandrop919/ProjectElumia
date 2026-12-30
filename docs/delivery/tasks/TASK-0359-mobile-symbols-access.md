@@ -3,7 +3,7 @@
 - **ID:** `TASK-0359`
 - **Tracking Issue:** `#508`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0351`
 - **Size estimate:** `3 files / ~90 lines`
@@ -44,4 +44,4 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (no findings)

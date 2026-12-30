@@ -12,6 +12,7 @@ import { ConsentScreen } from '@/features/health/ConsentScreen';
 import { IntegrationsScreen } from '@/features/health/IntegrationsScreen';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 
@@ -291,6 +292,32 @@ describe('Integrations and consent', () => {
 
     await fireEvent.press(screen.getByTestId('integrations-delete-error-dismiss'));
     expect(screen.queryByTestId('integrations-delete-error')).toBeNull();
+  });
+
+  it('draws a decorative icon beside the Samsung Health heading', async () => {
+    mockApi(() => json(200, IMPORTED));
+    await renderScreen(<IntegrationsScreen />);
+
+    const heading = (await screen.findByRole('header', { name: 'Samsung Health' })).parent!;
+    expect(heading.queryAll((node) => node.props.d === ICON_PATHS.integrations)).toHaveLength(1);
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('draws one decorative icon beside each Profile row and group', async () => {
+    mockApi(() => json(200, EMPTY));
+    await renderScreen(<ProfileScreen />);
+
+    for (const [testID, name, icon] of [
+      ['profile-body-data-button', 'Body Data', 'bodyData'],
+      ['profile-integrations-button', 'Integrations', 'integrations'],
+    ] as const) {
+      const row = await screen.findByTestId(testID);
+      expect(row).toHaveAccessibleName(name);
+      expect(row.queryAll((node) => node.props.d === ICON_PATHS[icon])).toHaveLength(1);
+    }
+    const appearance = screen.getByRole('header', { name: 'Appearance' }).parent!;
+    expect(appearance.queryAll((node) => node.props.d === ICON_PATHS.sun)).toHaveLength(1);
+    expect(screen.queryByRole('img', { name: /Body Data|Integrations|Appearance/ })).toBeNull();
   });
 
   it('adds an Integrations entry to the Profile screen', async () => {

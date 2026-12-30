@@ -17,6 +17,8 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 import { ExerciseArtwork } from './ExerciseArtwork';
 import { CardGrid, CardLink } from './HistorySection';
+import { countMuscleGroups } from './session-overview';
+import { MuscleGroupList } from './SessionOverview';
 
 const LOAD_ERROR = 'Unable to load your templates. Check your connection and try again.';
 
@@ -182,6 +184,11 @@ function TemplateCard({
         onPress={onOpen}
         style={styles.rows}
       >
+        <MuscleGroupList
+          groups={countMuscleGroups(template.exercises)}
+          figureSize={32}
+          testID={`template-${template.id}`}
+        />
         {template.exercises.map((exercise, index) => (
           <View
             key={`${index}-${exercise.exercise_id}`}

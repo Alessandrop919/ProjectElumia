@@ -15,6 +15,7 @@ import { type MealsDay, MealsSection, type MealsSectionProps } from '@/features/
 import { notifyDiaryChanged } from '@/features/nutrition/diary-changes';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { MealFigure } from '@/ui/figures/MealFigure';
 
 type Slot = MealsDay['slots'][number];
 
@@ -73,6 +74,12 @@ const show = (props: Partial<MealsSectionProps> = {}) => render(tree(props));
 const row = (meal: string) => within(screen.getByTestId(`home-meal-${meal}`));
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
 
+const paths = (id: string) =>
+  screen
+    .getByTestId(id, { includeHiddenElements: true })
+    .queryAll((node) => typeof node.props.d === 'string')
+    .map((node) => node.props.d);
+
 describe('MealsSection', () => {
   beforeEach(() => jest.clearAllMocks());
 
@@ -89,6 +96,26 @@ describe('MealsSection', () => {
     expect(row('dinner').queryByText(/kcal/)).toBeNull();
     // A food of no calories is not an empty meal.
     expect(row('snacks').getByText('0 kcal')).toBeOnTheScreen();
+  });
+
+  it('draws the figure of each meal, hidden from screen readers', async () => {
+    // The same drawings as the diary of Nutrition.
+    const reference = await render(
+      <ThemeProvider>
+        {MEALS.map((meal) => (
+          <MealFigure key={meal} testID={`reference-${meal}`} meal={meal} />
+        ))}
+      </ThemeProvider>,
+    );
+    const drawings = MEALS.map((meal) => paths(`reference-${meal}`));
+    await reference.unmount();
+
+    await show();
+
+    MEALS.forEach((meal, index) => {
+      expect(paths(`home-meal-${meal}-figure`)).toEqual(drawings[index]);
+      expect(screen.queryByTestId(`home-meal-${meal}-figure`)).toBeNull();
+    });
   });
 
   it('reads an empty day, also when a meal is missing from the response', async () => {

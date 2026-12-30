@@ -4,6 +4,7 @@ import * as ReactNative from 'react-native';
 import { type PillarsData, PillarsSection } from '@/features/observatory/PillarsSection';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import type { UnitSystem } from '@/features/workouts/units';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 jest.mock('expo-router', () => ({ router: {} }));
 
@@ -86,6 +87,12 @@ const absent = (...ids: string[]) => {
   }
 };
 
+// Nodes that draw this icon's path inside the element, also when it is decorative.
+const drawn = (id: string, name: keyof typeof ICON_PATHS) =>
+  screen
+    .getByTestId(`weekly-briefing-${id}`, { includeHiddenElements: true })
+    .queryAll((node) => node.props.d === ICON_PATHS[name]);
+
 const originalWindow = ReactNative.Dimensions.get('window');
 
 describe('PillarsSection', () => {
@@ -115,15 +122,54 @@ describe('PillarsSection', () => {
     await show(full, unitSystem);
 
     expectText('sessions', 'Sessions3 of 5');
-    expectText('volume', `Volume${volume}`);
-    expectText('distance', `Distance${distance}`);
+    expectText('volume', volume);
+    expectText('distance', distance);
     expectText('pr', 'Records2');
     expectText('logged-days', 'Days logged3 of 4');
-    expectText('calories', 'Calories2100of 2000 kcal');
-    expectText('protein', 'Protein140gof 150g');
+    expectText('calories', '2100of 2000 kcal');
+    expectText('protein', '140gof 150g');
     expectText('sleep', 'Sleep7h 12m3 of 7 days');
     expectText('hrv', 'HRV52 msbaseline 48 ms, 2 of 7 days');
     expectText('steps', 'Steps8,000of 9,000, 4 of 7 days');
+  });
+
+  it('gives each pillar one decorative icon', async () => {
+    await show(full);
+
+    for (const [pillar, icon] of [
+      ['training', 'lift'],
+      ['nutrition', 'food'],
+      ['recovery', 'sleep'],
+    ] as const) {
+      expect(drawn(`${pillar}-icon`, icon)).toHaveLength(1);
+    }
+    // The only named icons are those of the details.
+    expect(screen.getAllByRole('img').map((node) => node.props['aria-label'])).toEqual([
+      'Volume',
+      'Distance',
+      'Calories',
+      'Protein',
+    ]);
+  });
+
+  it('shows metric icons in place of names, which stay accessible', async () => {
+    await show(full);
+
+    for (const [id, name, icon, label] of [
+      ['volume', 'Volume', 'volume', 'Volume, 1,000 kg'],
+      ['distance', 'Distance', 'distance', 'Distance, 10.00 km'],
+      ['calories', 'Calories', 'calories', 'Calories, 2100, of 2000 kcal'],
+      ['protein', 'Protein', 'protein', 'Protein, 140g, of 150g'],
+    ] as const) {
+      expect(drawn(id, icon)).toHaveLength(1);
+      expect(screen.queryByText(name)).toBeNull();
+      expect(screen.getByRole('img', { name })).toBeOnTheScreen();
+      expect(screen.getByTestId(`weekly-briefing-${id}`)).toHaveProp('aria-label', label);
+    }
+    expect(screen.getByTestId('weekly-briefing-sleep')).toHaveProp(
+      'aria-label',
+      'Sleep, 7h 12m, 3 of 7 days',
+    );
   });
 
   it.each(['training', 'nutrition', 'recovery'] as const)(

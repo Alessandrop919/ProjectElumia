@@ -101,7 +101,7 @@ export default function LoginScreen() {
   return (
     <AuthScreen
       title="Sign in"
-      sentence="Access your Elumia account."
+      sentence="Use your Elumia account."
       art={<MoonPhase score={CRESCENT_SCORE} size={wide ? MOON_SIZE.wide : MOON_SIZE.phone} decorative />}
       testID="login-screen"
     >
@@ -122,7 +122,6 @@ export default function LoginScreen() {
         label="Password"
         value={password}
         onChangeText={setPassword}
-        placeholder="Enter your password"
         secureTextEntry
         autoComplete="password"
         textContentType="password"
@@ -141,6 +140,7 @@ export default function LoginScreen() {
 
       <Button
         label="Sign in"
+        icon="password"
         loading={submitting}
         style={styles.main}
         testID="login-submit-button"
@@ -150,6 +150,7 @@ export default function LoginScreen() {
       {needsVerificationEmail ? (
         <Button
           label="Verify email or resend link"
+          icon="email"
           variant="secondary"
           testID="login-go-verify-button"
           onPress={() =>

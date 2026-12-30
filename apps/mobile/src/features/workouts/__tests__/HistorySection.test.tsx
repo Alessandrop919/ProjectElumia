@@ -1,9 +1,11 @@
-import type { ActivityHistoryListResponse } from '@elumia/api-client';
+import type { ActivityHistoryListResponse, ExternalActivityResponse } from '@elumia/api-client';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import { Dimensions, StyleSheet } from 'react-native';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { EmptyFigure, type EmptyFigureKind } from '@/ui/figures/EmptyFigure';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 import { type DuplicateLock, HistorySection } from '../HistorySection';
 
@@ -83,6 +85,16 @@ function Harness(props: Partial<Parameters<typeof HistorySection>[0]>) {
   );
 }
 
+// Nodes that draw this icon's path inside the element.
+const drawn = (id: string, name: keyof typeof ICON_PATHS) =>
+  screen.getByTestId(id).queryAll((node) => node.props.d === ICON_PATHS[name]);
+
+const paths = (id: string) =>
+  screen
+    .getByTestId(id, { includeHiddenElements: true })
+    .queryAll((node) => typeof node.props.d === 'string')
+    .map((node) => node.props.d);
+
 describe('HistorySection', () => {
   const push = jest.fn();
 
@@ -107,6 +119,107 @@ describe('HistorySection', () => {
 
     await fireEvent.press(screen.getByTestId('history-row-a-0'));
     expect(push).toHaveBeenLastCalledWith('/(app)/workouts/insights/bench');
+  });
+
+  it('marks durations and distances with icons and keeps them in the accessible names', async () => {
+    const [{ workout }] = PAGE.items as ReturnType<typeof session>[];
+    const run = {
+      ...workout.exercises[0],
+      entry_order: 1,
+      exercise_id: 'run',
+      exercise_name: 'Run',
+      modality: 'cardio' as const,
+      muscle_group: 'cardio' as const,
+      set_count: 1,
+      top_distance_km: 5,
+      top_duration_seconds: 1500,
+    };
+    const load = async () => ({
+      data: {
+        ...PAGE,
+        items: [
+          {
+            kind: 'workout' as const,
+            workout: { ...workout, duration_seconds: 0, exercises: [...workout.exercises, run] },
+          },
+          session('b', 0),
+        ],
+      },
+    });
+    await render(<Harness loadHistory={load} />);
+    await waitFor(() => expect(screen.getByTestId('history-session-a')).toBeTruthy());
+
+    // A zero duration is still a value; a missing one draws no icon.
+    expect(drawn('history-open-a', 'duration')).not.toHaveLength(0);
+    expect(drawn('history-open-b', 'duration')).toHaveLength(0);
+    expect(screen.getByTestId('history-open-a').props.accessibilityLabel).toMatch(
+      /^Open Session a\. \d{4}-\d{2}-\d{2} · \d{2}:\d{2} · 00:00$/,
+    );
+
+    expect(drawn('history-row-a-1', 'distance')).not.toHaveLength(0);
+    expect(drawn('history-row-a-1', 'duration')).not.toHaveLength(0);
+    expect(drawn('history-row-a-0', 'distance')).toHaveLength(0);
+    expect(drawn('history-row-a-0', 'duration')).toHaveLength(0);
+    expect(screen.getByTestId('history-row-a-1').props.accessibilityHint).toBe(
+      '1 set · 5.00 km, 25:00, personal record',
+    );
+
+    expect(screen.getByTestId('history-a-muscle-chest')).toHaveTextContent('Chest · 2 sets');
+    expect(screen.getByTestId('history-a-muscle-cardio').props.accessibilityLabel).toBe(
+      'Cardio, 1 set',
+    );
+  });
+
+  it('marks an external activity that has a distance and no duration with its distance only', async () => {
+    const activity = {
+      record_id: 'e1',
+      activity_type: 'running',
+      start_at: '2026-12-15T23:30:00Z',
+      utc_offset_minutes: 120,
+      duration_seconds: null,
+      distance_km: 5,
+    } as ExternalActivityResponse;
+    const load = async () => ({
+      data: {
+        ...PAGE,
+        items: [{ kind: 'external_activity' as const, external_activity: activity }],
+        total: 1,
+      },
+    });
+    await render(<Harness loadHistory={load} />);
+    await waitFor(() => expect(screen.getByTestId('history-external-e1')).toBeTruthy());
+
+    expect(drawn('history-external-e1', 'distance')).not.toHaveLength(0);
+    expect(drawn('history-external-e1', 'duration')).toHaveLength(0);
+  });
+
+  it.each([
+    ['all', 'history-empty', 'workouts'],
+    ['strength', 'history-empty-filter', 'logbook'],
+  ] as const)('draws the figure of the empty %s list', async (filter, testID, kind) => {
+    const figure = async (value: EmptyFigureKind) => {
+      await render(
+        <ThemeProvider>
+          <EmptyFigure kind={value} testID="reference" />
+        </ThemeProvider>,
+      );
+      return paths('reference');
+    };
+    const expected = await figure(kind);
+    const empty = async () => ({ data: { ...PAGE, items: [], total: 0 } });
+
+    await render(<Harness loadHistory={empty} />);
+    await waitFor(() => expect(screen.getByTestId('history-empty')).toBeTruthy());
+    if (filter !== 'all') {
+      await fireEvent.press(screen.getByRole('radio', { name: 'Strength' }));
+      await waitFor(() => expect(screen.getByTestId(testID)).toBeTruthy());
+    }
+
+    const drawnPaths = screen
+      .getByTestId(testID)
+      .queryAll((node) => typeof node.props.d === 'string')
+      .map((node) => node.props.d);
+    expect(drawnPaths).toEqual(expected);
   });
 
   it('dismisses a failed duplicate', async () => {

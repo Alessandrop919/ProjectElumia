@@ -10,6 +10,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { isToday, lastDoneText, pickNextTemplate } from '@/features/home/next-template';
 import { useTheme } from '@/features/theme/ThemeProvider';
+import { MetricLine, type MetricPart } from '@/features/workouts/SessionOverview';
 import {
   formatDistance,
   formatDuration,
@@ -17,6 +18,7 @@ import {
   type UnitSystem,
 } from '@/features/workouts/units';
 import { SetStars } from '@/ui/celestial/SetStars';
+import { EmptyFigure } from '@/ui/figures/EmptyFigure';
 import { Button } from '@/ui/primitives/Button';
 import { Icon } from '@/ui/primitives/Icon';
 import { LoadError } from '@/ui/primitives/LoadError';
@@ -25,21 +27,23 @@ import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
 import { LINE_WIDTH, MIN_TOUCH_TARGET, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
+// DESIGN_SYSTEM.md Section 7.1: showcase figures are 56 to 96.
+const EMPTY_FIGURE_SIZE = 96;
+
 const counted = (count: number, word: string) =>
   `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
 
 /** Sets, then volume or else distance, then records; what is zero is left out. */
-function totalsOf(session: LastSessionSummary, unitSystem: UnitSystem) {
+function totalsOf(session: LastSessionSummary, unitSystem: UnitSystem): MetricPart[] {
   const { set_count, total_volume_kg, total_distance_km, pr_count } = session;
-  return [
-    counted(set_count, 'set'),
-    total_volume_kg > 0
-      ? formatVolume(total_volume_kg, unitSystem)
-      : total_distance_km > 0 && formatDistance(total_distance_km, unitSystem),
-    pr_count > 0 && counted(pr_count, 'record'),
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const parts: MetricPart[] = [{ text: counted(set_count, 'set') }];
+  if (total_volume_kg > 0) {
+    parts.push({ icon: 'volume', text: formatVolume(total_volume_kg, unitSystem) });
+  } else if (total_distance_km > 0) {
+    parts.push({ icon: 'distance', text: formatDistance(total_distance_km, unitSystem) });
+  }
+  if (pr_count > 0) parts.push({ text: counted(pr_count, 'record') });
+  return parts;
 }
 
 export interface WorkoutSectionProps {
@@ -76,12 +80,12 @@ function PastWorkoutRow({
 }) {
   const { palette, derived } = useTheme().firstLight;
   const { focusVisible, focusProps } = useFocusVisible();
-  const details = [
-    workout.duration_seconds !== null && formatDuration(workout.duration_seconds),
-    workout.pr_count > 0 && counted(workout.pr_count, 'record'),
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const parts: MetricPart[] = [];
+  if (workout.duration_seconds !== null) {
+    parts.push({ icon: 'duration', text: formatDuration(workout.duration_seconds) });
+  }
+  if (workout.pr_count > 0) parts.push({ text: counted(workout.pr_count, 'record') });
+  const details = parts.map(({ text }) => text).join(', ');
 
   return (
     <Pressable
@@ -100,8 +104,11 @@ function PastWorkoutRow({
     >
       <View style={styles.pastInfo}>
         <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{workout.title}</Text>
-        {details !== '' && (
-          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{details}</Text>
+        {parts.length > 0 && (
+          <MetricLine
+            parts={parts}
+            style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}
+          />
         )}
       </View>
       <Icon name="next" size={18} color={palette.inkSecondary} />
@@ -169,9 +176,16 @@ export function WorkoutSection({
               ))}
             </View>
           ) : (
-            <Text testID="home-workout-empty" style={[TYPE_ROLES.caption, secondary]}>
-              No workouts on this day
-            </Text>
+            <View style={styles.emptyDay}>
+              <EmptyFigure
+                testID="home-workout-empty-figure"
+                kind="workouts"
+                size={EMPTY_FIGURE_SIZE}
+              />
+              <Text testID="home-workout-empty" style={[TYPE_ROLES.caption, secondary]}>
+                No workouts on this day
+              </Text>
+            </View>
           )
         ) : waiting ? (
           <SkeletonGroup
@@ -186,9 +200,12 @@ export function WorkoutSection({
       ) : done ? (
         <>
           <Text style={[TYPE_ROLES.title, ink]}>{done.title}</Text>
-          <Text testID="home-workout-totals" style={[TYPE_ROLES.caption, secondary]}>
-            {totalsOf(done, unitSystem)}
-          </Text>
+          <View testID="home-workout-totals">
+            <MetricLine
+              parts={totalsOf(done, unitSystem)}
+              style={[TYPE_ROLES.caption, secondary]}
+            />
+          </View>
           <Button
             testID="home-workout-open-button"
             variant="secondary"
@@ -246,6 +263,10 @@ const styles = StyleSheet.create({
   },
   skeleton: {
     gap: SPACING.md,
+  },
+  emptyDay: {
+    alignItems: 'center',
+    gap: SPACING.sm,
   },
   pastRow: {
     minHeight: MIN_TOUCH_TARGET,

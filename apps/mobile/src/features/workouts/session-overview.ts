@@ -79,6 +79,32 @@ const MUSCLE_ORDER = new Map<MuscleGroup, number>(
   MUSCLE_GROUP_OPTIONS.map((option, index) => [option.value, index]),
 );
 
+/** Sets per muscle group, most sets first, then in the catalog order. */
+export function countMuscleGroups(
+  exercises: readonly { muscle_group: MuscleGroup; set_count: number }[],
+): SessionOverviewMuscleGroup[] {
+  const counts = new Map<MuscleGroup, number>();
+  for (const { muscle_group, set_count } of exercises) {
+    counts.set(muscle_group, (counts.get(muscle_group) ?? 0) + set_count);
+  }
+
+  return [...counts]
+    .map(([muscleGroup, setCount]) => ({
+      muscleGroup,
+      label: formatMuscleGroupLabel(muscleGroup),
+      setCount,
+    }))
+    .sort((a, b) => {
+      if (b.setCount !== a.setCount) {
+        return b.setCount - a.setCount;
+      }
+      const orderDiff =
+        (MUSCLE_ORDER.get(a.muscleGroup) ?? Number.MAX_SAFE_INTEGER) -
+        (MUSCLE_ORDER.get(b.muscleGroup) ?? Number.MAX_SAFE_INTEGER);
+      return orderDiff !== 0 ? orderDiff : a.label.localeCompare(b.label);
+    });
+}
+
 const plural = (count: number, singular: string, pluralWord = `${singular}s`) =>
   `${count} ${count === 1 ? singular : pluralWord}`;
 
@@ -176,34 +202,20 @@ export function buildSessionOverview(
   const performedAtLabel = performedAtText ? `Performed at ${performedAtText}` : '';
 
   const entryKeys = new Set<string>();
-  const muscleCounts = new Map<MuscleGroup, number>();
   let rpeSum = 0;
   let rpeCount = 0;
 
   for (const set of session.sets) {
     entryKeys.add(`${set.entry_order}:${set.exercise_id}`);
-    muscleCounts.set(set.muscle_group, (muscleCounts.get(set.muscle_group) ?? 0) + 1);
     if (set.rpe != null && Number.isFinite(set.rpe) && set.rpe > 0) {
       rpeSum += set.rpe;
       rpeCount += 1;
     }
   }
 
-  const muscleGroups: SessionOverviewMuscleGroup[] = [...muscleCounts.entries()]
-    .map(([muscleGroup, setCount]) => ({
-      muscleGroup,
-      label: formatMuscleGroupLabel(muscleGroup),
-      setCount,
-    }))
-    .sort((a, b) => {
-      if (b.setCount !== a.setCount) {
-        return b.setCount - a.setCount;
-      }
-      const orderDiff =
-        (MUSCLE_ORDER.get(a.muscleGroup) ?? Number.MAX_SAFE_INTEGER) -
-        (MUSCLE_ORDER.get(b.muscleGroup) ?? Number.MAX_SAFE_INTEGER);
-      return orderDiff !== 0 ? orderDiff : a.label.localeCompare(b.label);
-    });
+  const muscleGroups = countMuscleGroups(
+    session.sets.map((set) => ({ muscle_group: set.muscle_group, set_count: 1 })),
+  );
 
   const exerciseCount = entryKeys.size;
   const setCount = session.sets.length;

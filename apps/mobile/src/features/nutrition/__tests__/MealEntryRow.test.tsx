@@ -4,6 +4,7 @@ import * as ReactNative from 'react-native';
 
 import { MealEntryRow, type MealEntryRowProps } from '@/features/nutrition/MealEntryRow';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 const PHOTO = 'https://images.openfoodfacts.org/yogurt.jpg';
 const HIDDEN = { includeHiddenElements: true };
@@ -70,8 +71,19 @@ describe('MealEntryRow', () => {
     expect(screen.getByText('Greek yogurt')).toBeTruthy();
     expect(screen.getByText('Fage')).toBeTruthy();
     expect(textOf('diary-entry-entry-1-quantity')).toBe('200g');
-    expect(textOf('diary-entry-entry-1-source')).toBe('Open Food Facts');
-    expect(textOf('diary-entry-entry-1-macros')).toBe('P 20.4g · C 7.2g · F 0.8g');
+    expect(screen.getByLabelText('Open Food Facts', HIDDEN)).toHaveProp('role', 'img');
+    expect(
+      screen
+        .getByLabelText('Open Food Facts', HIDDEN)
+        .queryAll((node) => node.props.d === ICON_PATHS.onlineFood),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('Open Food Facts', HIDDEN)).toBeNull();
+    for (const name of ['Protein', 'Carbs', 'Fat']) {
+      expect(screen.getByLabelText(name, HIDDEN)).toHaveProp('role', 'img');
+    }
+    expect(textOf('diary-entry-entry-1-protein')).toBe('20.4g');
+    expect(textOf('diary-entry-entry-1-carbs')).toBe('7.2g');
+    expect(textOf('diary-entry-entry-1-fat')).toBe('0.8g');
     expect(textOf('diary-entry-entry-1-kcal')).toBe('118 kcal');
 
     const thumb = screen.getByTestId('diary-entry-entry-1-thumb', HIDDEN);
@@ -115,7 +127,13 @@ describe('MealEntryRow', () => {
       image_url: null,
     });
 
-    expect(textOf('diary-entry-entry-1-source')).toBe('Custom');
+    expect(screen.getByLabelText('Custom', HIDDEN)).toHaveProp('role', 'img');
+    expect(
+      screen
+        .getByLabelText('Custom', HIDDEN)
+        .queryAll((node) => node.props.d === ICON_PATHS.customFood),
+    ).not.toHaveLength(0);
+    expect(screen.queryByLabelText('Open Food Facts', HIDDEN)).toBeNull();
     expect(screen.getByTestId('diary-entry-entry-1')).toHaveProp(
       'accessibilityLabel',
       'Edit Greek yogurt, 200g, Custom, 118 kilocalories, protein 20.4 grams, carbs 7.2 grams, fat 0.8 grams',
@@ -141,6 +159,8 @@ describe('MealEntryRow', () => {
 
     expect(screen.getByText(longName)).toBeTruthy();
     expect(textOf('diary-entry-entry-1-kcal')).toBe('10000 kcal');
-    expect(textOf('diary-entry-entry-1-macros')).toBe('P 999.9g · C 0g · F 0g');
+    expect(textOf('diary-entry-entry-1-protein')).toBe('999.9g');
+    expect(textOf('diary-entry-entry-1-carbs')).toBe('0g');
+    expect(textOf('diary-entry-entry-1-fat')).toBe('0g');
   });
 });
