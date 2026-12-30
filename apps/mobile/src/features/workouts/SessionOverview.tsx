@@ -380,9 +380,11 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   // A fixed box: margins of a view inside a text are not reliable on every platform.
+  // An inline view rests on the text baseline: move it down to the centre of the letters.
   inlineIcon: {
     width: 20,
     height: 16,
+    transform: [{ translateY: 3 }],
   },
   symbol: {
     flexDirection: 'row',

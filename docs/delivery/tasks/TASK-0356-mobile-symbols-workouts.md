@@ -47,3 +47,4 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 - [x] Independent review verdict: `PASS` (Round 2; Round 1 had 1 `Should fix` on duplicated muscle-group logic and 1 `Nice to have`, both resolved)
 
 Deviations to assess: `apps/mobile/src/features/workouts/session-overview.ts` was added to the File Scope to keep one muscle-group count and order.
+Also outside the File Scope: one test in `workouts-catalog-history.test.tsx` got a 15 s timeout, since 120 history cards with figures render about twice as slowly.
