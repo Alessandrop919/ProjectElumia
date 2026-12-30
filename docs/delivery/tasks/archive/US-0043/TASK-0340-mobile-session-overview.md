@@ -3,7 +3,7 @@
 - **ID:** `TASK-0340`
 - **Tracking Issue:** `#489`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `none`
 - **Size estimate:** `2 files / ~230 lines`
@@ -13,7 +13,7 @@
 
 Add the overview component and the helper that computes muscle groups, sets, and average RPE from the session (AC-1).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 
