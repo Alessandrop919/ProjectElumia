@@ -3,7 +3,7 @@
 - **ID:** `TASK-0331`
 - **Tracking Issue:** `#480`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0330`
 - **Size estimate:** `2 files / ~40 lines`
@@ -13,7 +13,7 @@
 
 Add `GET /v1/me/body`, which returns the caller's values, all empty when there is no row (AC-1, AC-3).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 

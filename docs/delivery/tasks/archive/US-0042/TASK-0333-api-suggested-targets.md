@@ -3,7 +3,7 @@
 - **ID:** `TASK-0333`
 - **Tracking Issue:** `#482`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0332`
 - **Size estimate:** `4 files / ~200 lines`
@@ -13,7 +13,7 @@
 
 Add `GET /v1/nutrition/targets/suggestion`: a suggestion with the values behind it, or what is missing (AC-5 to AC-8).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0330`
 - **Tracking Issue:** `#479`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/api`
 - **Dependencies:** `TASK-0329`
 - **Size estimate:** `4 files / ~160 lines`
@@ -13,7 +13,7 @@
 
 Add `PUT /v1/me/body`, which stores the whole set of optional values (AC-1 to AC-3).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 
