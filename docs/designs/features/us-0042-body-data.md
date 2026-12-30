@@ -1,7 +1,7 @@
 # ProjectElumia US-0042 Technical Design: Body Data, Suggested Targets & Energy Rules
 
 - **Author:** Alessandro Petrini
-- **Status:** Draft (awaiting user approval before TASK-0329)
+- **Status:** Approved
 - **Date:** 2026-12-29
 - **Related Stories:** [US-0042: Body Data and Suggested Targets](../../requirements/user-stories/US-0042-body-data-suggested-targets.md), [US-0043: Session Report](../../requirements/user-stories/US-0043-session-report.md) (`AC-5`)
 - **Related Specs & ADRs:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) (Sections 3.5, 3.8, and 3.13), [US-0004 design](us-0004-workouts-core.md) (`Approved`), [US-0020 design](us-0020-nutrition-core.md) (`Approved`), [ADR-0001](../../architecture/adr/ADR-0001-auth-jwks-psycopg-rls.md) (`Accepted`), [ADR-0002](../../architecture/adr/ADR-0002-session-persistence-web-client-contract.md) (`Accepted`)
