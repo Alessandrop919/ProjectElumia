@@ -3,7 +3,7 @@
 - **ID:** `TASK-0335`
 - **Tracking Issue:** `#484`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0332`, `TASK-0334`
 - **Size estimate:** `2 files / ~70 lines`
@@ -13,7 +13,7 @@
 
 Open body data from `Profile` and let the user delete all of it (AC-1, AC-4, AC-9).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 

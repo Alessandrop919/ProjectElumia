@@ -55,9 +55,9 @@ Three PRs: 1/3 `docs` and `supabase` (`0328`â€“`0329`), 2/3 `apps/api` (`0330`â€
 - [ ] [`TASK-0331`](../../delivery/tasks/archive/US-0042/TASK-0331-api-read-body-data.md) (`#480`)
 - [ ] [`TASK-0332`](../../delivery/tasks/archive/US-0042/TASK-0332-api-delete-body-data.md) (`#481`)
 - [ ] [`TASK-0333`](../../delivery/tasks/archive/US-0042/TASK-0333-api-suggested-targets.md) (`#482`)
-- [ ] [`TASK-0334`](../../delivery/tasks/TASK-0334-mobile-body-data-screen.md) (`#483`)
-- [ ] [`TASK-0335`](../../delivery/tasks/TASK-0335-mobile-body-data-delete-entry.md) (`#484`)
-- [ ] [`TASK-0336`](../../delivery/tasks/TASK-0336-mobile-suggested-targets.md) (`#485`)
+- [ ] [`TASK-0334`](../../delivery/tasks/archive/US-0042/TASK-0334-mobile-body-data-screen.md) (`#483`)
+- [ ] [`TASK-0335`](../../delivery/tasks/archive/US-0042/TASK-0335-mobile-body-data-delete-entry.md) (`#484`)
+- [ ] [`TASK-0336`](../../delivery/tasks/archive/US-0042/TASK-0336-mobile-suggested-targets.md) (`#485`)
 
 ## Definition of Ready Checklist
 

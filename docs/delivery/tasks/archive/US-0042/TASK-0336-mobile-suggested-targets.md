@@ -3,7 +3,7 @@
 - **ID:** `TASK-0336`
 - **Tracking Issue:** `#485`
 - **Parent User Story:** `US-0042` (`#446`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0333`, `TASK-0335`
 - **Size estimate:** `2 files / ~170 lines`
@@ -13,7 +13,7 @@
 
 Show the suggestion on the targets screen and let the user apply it (AC-5 to AC-8).
 
-Story: [US-0042](../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
+Story: [US-0042](../../../../requirements/user-stories/US-0042-body-data-suggested-targets.md).
 
 ## File Scope
 
