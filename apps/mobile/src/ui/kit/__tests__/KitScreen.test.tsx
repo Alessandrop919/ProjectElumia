@@ -66,7 +66,7 @@ describe('Kit screen', () => {
 
     expect(
       screen.getAllByRole('header').map((header) => header.props.children),
-    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Select field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Form error', 'Text link', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Trend', 'Moon phases', 'Access screen', 'Sign in', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker', 'Saved meal items', 'Macro totals', 'Items', 'Saved meal editor', 'Macro totals', 'Items', 'Exercise artwork', 'Custom exercise', 'Exercise picker', 'Exercise history', 'History', 'Template exercise block', 'Barbell bench press', 'Rowing machine', 'Workout exercise block', 'Incline dumbbell press', 'Treadmill run', 'Workout history', 'Workout templates', 'Import status', 'Theme tiles', 'Avatar section', 'Ada Lovelace', 'Preferences section', 'You', 'Rest timer', 'Meal figures', 'Muscle figures']);
+    ).toEqual(['Light is what you have done', 'Sky', 'Sky background', 'Spectrum', 'Typography', 'Icons', 'Button', 'Icon button', 'Text field', 'Select field', 'Stepper', 'Chips', 'Segmented control', 'Dialog', 'Bottom sheet', 'Toast', 'Skeleton', 'Load error', 'Form error', 'Text link', 'Avatar', 'Day planet', 'Macro orbits', 'Set stars', 'Exercise trend', 'Trend', 'Moon phases', 'Access screen', 'Sign in', 'Empty state', 'Nothing logged for dinner', 'Logo', 'Dock', 'Quick log sheet', 'Active workout pill', 'Screen', 'Home day', 'Calories and macros today', 'Home meals', 'Meals', 'Home workout', 'Next in your rotation', 'Home week', 'This week', 'Briefing score', 'Weekly alignment', 'Briefing pillars', 'Training', 'Nutrition', 'Recovery', 'Briefing days', 'Days', 'Briefing targets', 'Log food', 'Apply saved meal', 'Food lookup', 'Search and scan', 'Custom foods', 'Open Food Facts', 'Custom food form', 'Saved meal food picker', 'Saved meal items', 'Macro totals', 'Items', 'Saved meal editor', 'Macro totals', 'Items', 'Exercise artwork', 'Custom exercise', 'Exercise picker', 'Exercise history', 'History', 'Template exercise block', 'Barbell bench press', 'Rowing machine', 'Workout exercise block', 'Incline dumbbell press', 'Treadmill run', 'Workout history', 'Workout templates', 'Import status', 'Theme tiles', 'Avatar section', 'Ada Lovelace', 'Preferences section', 'You', 'Rest timer', 'Meal figures', 'Muscle figures', 'Empty figures']);
     expect(screen.getAllByTestId(/^kit-type-/)).toHaveLength(9);
   });
 
@@ -76,6 +76,21 @@ describe('Kit screen', () => {
     for (const { value, label } of MUSCLE_GROUP_OPTIONS) {
       expect(screen.getByTestId(`kit-muscle-figure-${value}-48`)).toHaveTextContent(label);
     }
+  });
+
+  it('shows all five empty figures and a photoless FoodThumb in the Empty figures section', async () => {
+    await renderKit();
+
+    for (const [kind, label] of [
+      ['horizon', 'Horizon Ring'],
+      ['logbook', 'Open Logbook'],
+      ['workouts', 'No workouts'],
+      ['foods', 'No foods'],
+      ['meals', 'No meals'],
+    ] as const) {
+      expect(screen.getByTestId(`kit-empty-figure-${kind}`)).toHaveTextContent(label);
+    }
+    expect(screen.getByTestId('kit-food-thumb-empty-drawing', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('opens and closes the template editor view', async () => {

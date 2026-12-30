@@ -37,6 +37,7 @@ import { CustomFoodsView } from '@/features/nutrition/CustomFoodsView';
 import { DiaryView } from '@/features/nutrition/DiaryView';
 import { EditDiaryEntrySheet } from '@/features/nutrition/EditDiaryEntrySheet';
 import { FoodLookupSections } from '@/features/nutrition/FoodLookupSections';
+import { FoodThumb } from '@/features/nutrition/FoodThumb';
 import { MEAL_SLOTS, type MealSlot } from '@/features/nutrition/formatting';
 import { LogFoodSheet } from '@/features/nutrition/LogFoodSheet';
 import {
@@ -93,6 +94,7 @@ import type { MacroKey } from '@/ui/celestial/MacroOrbits';
 import { MoonPhase, type MoonPhaseProps } from '@/ui/celestial/MoonPhase';
 import { SetStars } from '@/ui/celestial/SetStars';
 import { Sky } from '@/ui/celestial/Sky';
+import { EmptyFigure, type EmptyFigureKind } from '@/ui/figures/EmptyFigure';
 import { MealFigure, type MealFigureKind } from '@/ui/figures/MealFigure';
 import { MuscleFigure } from '@/ui/figures/MuscleFigure';
 import { Avatar } from '@/ui/primitives/Avatar';
@@ -357,6 +359,37 @@ function MuscleFigures() {
       testIDPrefix="kit-muscle-figure"
       renderFigure={(group, size) => <MuscleFigure group={group} size={size} />}
     />
+  );
+}
+
+const EMPTY_FIGURE_ITEMS: readonly { key: EmptyFigureKind; label: string }[] = [
+  { key: 'horizon', label: 'Horizon Ring' },
+  { key: 'logbook', label: 'Open Logbook' },
+  { key: 'workouts', label: 'No workouts' },
+  { key: 'foods', label: 'No foods' },
+  { key: 'meals', label: 'No meals' },
+];
+
+function EmptyFigures() {
+  const { palette } = useTheme().firstLight;
+
+  return (
+    <View style={styles.roles}>
+      <View style={styles.grid}>
+        {EMPTY_FIGURE_ITEMS.map(({ key, label }) => (
+          <View key={key} testID={`kit-empty-figure-${key}`} style={styles.emptyFigureCell}>
+            <EmptyFigure kind={key} size={140} />
+            <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>{label}</Text>
+          </View>
+        ))}
+        <View style={styles.emptyFigureCell}>
+          <FoodThumb testID="kit-food-thumb-empty" uri={null} />
+          <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>
+            FoodThumb (no photo)
+          </Text>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -3353,7 +3386,7 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
   },
   {
     title: 'Empty state',
-    description: 'An orrery with no planets yet. Says what is missing and how to add it.',
+    description: 'The Horizon Ring empty-state figure. Says what is missing and how to add it.',
     Body: Empty,
   },
   {
@@ -3548,6 +3581,12 @@ const SECTIONS: readonly { title: string; description: string; Body: ComponentTy
       'Static Hairline training objects for the eight muscle groups at 32, 48, and 80px. Switch themes above to compare.',
     Body: MuscleFigures,
   },
+  {
+    title: 'Empty figures',
+    description:
+      'Static Hairline figures for empty states and photoless food thumbnails. Switch themes above to compare.',
+    Body: EmptyFigures,
+  },
 ];
 
 export function KitScreen() {
@@ -3697,6 +3736,12 @@ const styles = StyleSheet.create({
   figureCell: {
     width: '25%',
     alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  emptyFigureCell: {
+    width: '50%',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: SPACING.xs,
   },
   buttons: {

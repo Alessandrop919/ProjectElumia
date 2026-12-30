@@ -26,7 +26,87 @@ export interface ProjectionOptions {
   scale: number;
 }
 
+// Silhouette tangent angles on a yz circle viewed from the isometric (+x, +y, +z) octant.
+const X_CYL_T_NEG = Math.atan2(-RISE * Math.SQRT1_2, 0.5);
+const X_CYL_T_POS = X_CYL_T_NEG + Math.PI;
+
 export function createProjection({ origin, scale }: ProjectionOptions) {
+  // Screen-space basis for circles in the yz plane (cylinders aligned with the x axis).
+  const u2: Point2D = { x: -scale * Math.SQRT1_2, y: scale * SQUASH * Math.SQRT1_2 };
+  const v2: Point2D = { x: 0, y: -scale * RISE };
+
+  function circlePointX(center: Point2D, r: number, t: number): Point2D {
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    return {
+      x: center.x + r * (c * u2.x + s * v2.x),
+      y: center.y + r * (c * u2.y + s * v2.y),
+    };
+  }
+
+  function circleTangentX(r: number, t: number): Point2D {
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    return {
+      x: r * (-s * u2.x + c * v2.x),
+      y: r * (-s * u2.y + c * v2.y),
+    };
+  }
+
+  function arcSegmentsX(center: Point2D, r: number, tStart: number, tEnd: number): string {
+    const total = tEnd - tStart;
+    const steps = Math.max(1, Math.ceil(Math.abs(total) / (Math.PI / 2)));
+    const dt = total / steps;
+    const alpha = (4 / 3) * Math.tan(dt / 4);
+    let out = '';
+
+    for (let i = 0; i < steps; i++) {
+      const a = tStart + i * dt;
+      const b = a + dt;
+      const p0 = circlePointX(center, r, a);
+      const p3 = circlePointX(center, r, b);
+      const d0 = circleTangentX(r, a);
+      const d3 = circleTangentX(r, b);
+      const p1 = { x: p0.x + alpha * d0.x, y: p0.y + alpha * d0.y };
+      const p2 = { x: p3.x - alpha * d3.x, y: p3.y - alpha * d3.y };
+      out += `C${point(p1)} ${point(p2)} ${point(p3)}`;
+    }
+
+    return out;
+  }
+
+  /** Full circle in the yz plane projected at `(x, y, z)` with radius `r`. */
+  function circleX(x: number, y: number, z: number, r: number): string {
+    const c = project(x, y, z);
+    return `M${point(circlePointX(c, r, 0))}${arcSegmentsX(c, r, 0, Math.PI * 2)}Z`;
+  }
+
+  /** Solid cylinder aligned with the x axis from `x0` (far) to `x1` (near), `x0 < x1`. */
+  function cylinderX(
+    x0: number,
+    x1: number,
+    y: number,
+    z: number,
+    r: number,
+    includeFrontCap = true,
+  ): FigureShape[] {
+    const back = project(x0, y, z);
+    const front = project(x1, y, z);
+    const body =
+      `M${point(circlePointX(back, r, X_CYL_T_NEG))}` +
+      arcSegmentsX(back, r, X_CYL_T_NEG, X_CYL_T_POS) +
+      `L${point(circlePointX(front, r, X_CYL_T_POS))}` +
+      arcSegmentsX(front, r, X_CYL_T_POS, X_CYL_T_NEG + Math.PI * 2) +
+      'Z';
+
+    if (!includeFrontCap) {
+      return [{ d: body, kind: 'edge' }];
+    }
+    return [
+      { d: body, kind: 'edge' },
+      { d: circleX(x1, y, z, r), kind: 'edge' },
+    ];
+  }
   /** A point of the model on screen, seen from an azimuth of 45 degrees. */
   function project(x: number, y: number, z: number): Point2D {
     return {
@@ -140,5 +220,7 @@ export function createProjection({ origin, scale }: ProjectionOptions) {
     cylinder,
     frustum,
     box,
+    circleX,
+    cylinderX,
   };
 }

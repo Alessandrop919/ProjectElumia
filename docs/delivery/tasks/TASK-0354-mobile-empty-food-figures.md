@@ -3,7 +3,7 @@
 - **ID:** `TASK-0354`
 - **Tracking Issue:** `#503`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0319`, `TASK-0353`
 - **Size estimate:** `4 files / ~220 lines`
@@ -23,7 +23,7 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Execution Plan
 
-1. Draw figures for no workouts, no foods, and no meals. The orrery stays the default.
+1. Draw Hairline figures for the default Horizon Ring (replacing the orrery per user approval), Open Logbook (empty logs/history), no workouts (barbell resting on mat), no foods (empty plate), and no meals (empty place setting).
 2. Let `EmptyState` choose the figure through an optional prop.
 3. Use the food figure in `FoodThumb` in place of the icon.
 4. Show the user every figure of the story in the kit and wait for the approval.
@@ -45,4 +45,4 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (round 2; resolved round-1 duplication by moving `circleX`/`cylinderX` into `projection.ts` + updated stale orrery copy in `KitScreen.tsx`)

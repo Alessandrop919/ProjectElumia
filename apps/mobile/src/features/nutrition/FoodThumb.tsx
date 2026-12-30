@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
-import { Icon } from '@/ui/primitives/Icon';
+import { EmptyFigure } from '@/ui/figures/EmptyFigure';
 import { MIN_TOUCH_TARGET, RADIUS } from '@/ui/tokens';
 
 export interface FoodThumbProps {
@@ -49,7 +49,7 @@ function Picture({ uri, size, testID }: { uri?: string; size: number; testID?: s
       ) : null}
       {status !== 'loaded' ? (
         <View testID={testID && `${testID}-drawing`}>
-          <Icon name="food" size={size / 2} />
+          <EmptyFigure kind="foods" size={Math.round(size * 0.78)} />
         </View>
       ) : null}
     </>
