@@ -4214,6 +4214,11 @@
       "WorkoutSessionDetailResponse": {
         "description": "Full workout session detail including ordered sets and derived PR counts.",
         "properties": {
+          "calories_missing_weight_only": {
+            "default": false,
+            "title": "Calories Missing Weight Only",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4229,6 +4234,17 @@
               }
             ],
             "title": "Duration Seconds"
+          },
+          "estimated_kcal": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Kcal"
           },
           "id": {
             "format": "uuid",
@@ -4254,6 +4270,17 @@
           "pr_count": {
             "title": "Pr Count",
             "type": "integer"
+          },
+          "previous_template_volume_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Template Volume Kg"
           },
           "sets": {
             "items": {
@@ -6078,6 +6105,23 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
             }
           }
         ],

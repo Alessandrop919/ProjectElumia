@@ -2267,6 +2267,10 @@ export type WorkoutSessionCreateRequest = {
  */
 export type WorkoutSessionDetailResponse = {
     /**
+     * Calories Missing Weight Only
+     */
+    calories_missing_weight_only?: boolean;
+    /**
      * Created At
      */
     created_at: string;
@@ -2274,6 +2278,10 @@ export type WorkoutSessionDetailResponse = {
      * Duration Seconds
      */
     duration_seconds: number | null;
+    /**
+     * Estimated Kcal
+     */
+    estimated_kcal?: number | null;
     /**
      * Id
      */
@@ -2290,6 +2298,10 @@ export type WorkoutSessionDetailResponse = {
      * Pr Count
      */
     pr_count: number;
+    /**
+     * Previous Template Volume Kg
+     */
+    previous_template_volume_kg?: number | null;
     /**
      * Sets
      */
@@ -3193,6 +3205,10 @@ export type ListExerciseHistoryData = {
          * Offset
          */
         offset?: number;
+        /**
+         * Until
+         */
+        until?: string | null;
     };
     url: '/v1/exercises/{exercise_id}/history';
 };

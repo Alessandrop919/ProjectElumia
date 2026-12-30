@@ -1,4 +1,4 @@
-"""Unit and boundary tests for pure suggested daily targets math (US-0042)."""
+"""Unit and boundary tests for pure energy math (US-0042 daily targets, US-0043 session calories)."""
 
 from decimal import Decimal
 from itertools import product
@@ -6,11 +6,19 @@ from itertools import product
 import pytest
 
 from api.schemas.body import ActivityLevel, BodyGoal, Sex
+from api.schemas.exercises import Modality
 from api.schemas.nutrition import NutritionTargetsWriteRequest
 from api.services.energy import (
     ACTIVITY_MULTIPLIERS,
+    CARDIO_MET_BY_BAND,
     REQUIRED_BODY_FIELDS,
+    STRENGTH_MET_BY_BAND,
+    EffortBand,
+    SessionCaloriesEstimate,
     SuggestedTargets,
+    estimate_session_calories,
+    resolve_effort_band,
+    resolve_session_met,
     suggest_daily_targets,
 )
 
@@ -512,3 +520,225 @@ def test_intermediate_bmr_and_tdee_stay_unrounded_until_output_steps() -> None:
     assert res.suggestion.bmr_kcal == 1289
     assert res.suggestion.tdee_kcal == 1773
     assert res.suggestion.calories_kcal == 1770
+
+
+# ---------------------------------------------------------------------------
+# US-0043 AC-5 / TASK-0338: Session estimated calories burned
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    (
+        "weight_kg",
+        "duration_seconds",
+        "modalities",
+        "avg_rpe",
+        "expected_kcal",
+        "expected_missing_weight_only",
+    ),
+    [
+        # Case 1: Strength (moderate RPE) -> MET 5.0 (02052), raw 295.3125 -> 300
+        (Decimal("75.0"), 2700, ("strength",), Decimal("7.0"), 300, False),
+        # Case 2: Cardio (moderate RPE) -> MET 7.3 (02000), raw 287.4375 -> 290
+        (Decimal("75.0"), 1800, ("cardio",), Decimal("7.0"), 290, False),
+        # Case 3: Mixed (moderate RPE) -> MET 6.15, raw 484.3125 -> 480
+        (Decimal("75.0"), 3600, ("strength", "cardio"), Decimal("7.0"), 480, False),
+        # Case 4: No RPE (strength) -> MET 5.0 (02052), raw 295.3125 -> 300
+        (Decimal("75.0"), 2700, ("strength",), None, 300, False),
+        # Case 5a: High RPE (strength) -> MET 6.0 (02050), raw 354.3750 -> 350
+        (Decimal("75.0"), 2700, ("strength",), Decimal("8.5"), 350, False),
+        # Case 5b: Low RPE (strength) -> MET 3.5 (02054), raw 206.71875 -> 210
+        (Decimal("75.0"), 2700, ("strength",), Decimal("5.0"), 210, False),
+        # Case 5c: High RPE (cardio) -> MET 7.8 (02062), raw 307.1250 -> 310
+        (Decimal("75.0"), 1800, ("cardio",), Decimal("8.5"), 310, False),
+        # Case 5d: Low RPE (cardio) -> MET 5.0 (02035), raw 196.8750 -> 200
+        (Decimal("75.0"), 1800, ("cardio",), Decimal("5.0"), 200, False),
+        # Case 6a: No duration (null)
+        (Decimal("75.0"), None, ("strength",), Decimal("7.0"), None, False),
+        # Case 6b: Zero duration (0)
+        (Decimal("75.0"), 0, ("strength",), Decimal("7.0"), None, False),
+        # Case 7: No weight (positive duration + non-empty modalities)
+        (None, 2700, ("strength",), Decimal("7.0"), None, True),
+        # Case 8: Neither duration nor weight
+        (None, None, ("strength",), None, None, False),
+        # Case 9: Very short (1 min clamp) -> raw 3.0625 -> min 10 kcal
+        (Decimal("50.0"), 60, ("strength",), Decimal("5.0"), 10, False),
+    ],
+)
+def test_session_calories_worked_examples(
+    weight_kg: Decimal | None,
+    duration_seconds: int | None,
+    modalities: tuple[Modality, ...],
+    avg_rpe: Decimal | None,
+    expected_kcal: int | None,
+    expected_missing_weight_only: bool,
+) -> None:
+    result = estimate_session_calories(
+        duration_seconds=duration_seconds,
+        modalities=modalities,
+        avg_rpe=avg_rpe,
+        weight_kg=weight_kg,
+    )
+    assert result == SessionCaloriesEstimate(
+        estimated_kcal=expected_kcal,
+        calories_missing_weight_only=expected_missing_weight_only,
+    )
+
+
+@pytest.mark.parametrize(
+    ("avg_rpe", "expected_band"),
+    [
+        (Decimal("1.0"), "low"),
+        (Decimal("5.99"), "low"),
+        (Decimal("6.0"), "moderate"),
+        (None, "moderate"),
+        (Decimal("7.99"), "moderate"),
+        (Decimal("8.0"), "high"),
+        (Decimal("10.0"), "high"),
+    ],
+)
+def test_session_effort_band_exact_boundaries(
+    avg_rpe: Decimal | None,
+    expected_band: EffortBand,
+) -> None:
+    assert resolve_effort_band(avg_rpe) == expected_band
+
+
+@pytest.mark.parametrize(
+    ("modalities", "avg_rpe", "expected_met"),
+    [
+        (("strength",), Decimal("5.99"), Decimal("3.5")),
+        (("strength",), Decimal("6.0"), Decimal("5.0")),
+        (("strength",), None, Decimal("5.0")),
+        (("strength",), Decimal("7.99"), Decimal("5.0")),
+        (("strength",), Decimal("8.0"), Decimal("6.0")),
+        (("cardio",), Decimal("5.99"), Decimal("5.0")),
+        (("cardio",), Decimal("6.0"), Decimal("7.3")),
+        (("cardio",), None, Decimal("7.3")),
+        (("cardio",), Decimal("7.99"), Decimal("7.3")),
+        (("cardio",), Decimal("8.0"), Decimal("7.8")),
+        (("strength", "cardio"), Decimal("5.99"), Decimal("4.25")),
+        (("strength", "cardio"), Decimal("6.0"), Decimal("6.15")),
+        (("strength", "cardio"), None, Decimal("6.15")),
+        (("strength", "cardio"), Decimal("7.99"), Decimal("6.15")),
+        (("strength", "cardio"), Decimal("8.0"), Decimal("6.90")),
+    ],
+)
+def test_session_met_table_and_mixed_blend_at_rpe_boundaries(
+    modalities: tuple[Modality, ...],
+    avg_rpe: Decimal | None,
+    expected_met: Decimal,
+) -> None:
+    assert resolve_session_met(modalities, avg_rpe) == expected_met
+
+
+def test_session_calories_compendium_constants_and_edge_cases() -> None:
+    # Verify exact 2024 Adult Compendium MET constants
+    assert STRENGTH_MET_BY_BAND == {
+        "low": Decimal("3.5"),
+        "moderate": Decimal("5.0"),
+        "high": Decimal("6.0"),
+    }
+    assert CARDIO_MET_BY_BAND == {
+        "low": Decimal("5.0"),
+        "moderate": Decimal("7.3"),
+        "high": Decimal("7.8"),
+    }
+
+    # Negative duration, zero duration + missing weight, empty modalities -> (None, False)
+    for duration, mods, weight in (
+        (-60, ("strength",), Decimal("75.0")),
+        (-60, ("strength",), None),
+        (0, ("strength",), None),
+        (2700, (), Decimal("75.0")),
+        (2700, (), None),
+    ):
+        assert estimate_session_calories(
+            duration_seconds=duration,
+            modalities=mods,
+            avg_rpe=Decimal("7.0"),
+            weight_kg=weight,
+        ) == SessionCaloriesEstimate(
+            estimated_kcal=None,
+            calories_missing_weight_only=False,
+        )
+
+    # Exact RPE band boundary estimates (6.0 -> moderate 300, 8.0 -> high 350, 5.99 -> low 210)
+    assert (
+        estimate_session_calories(
+            duration_seconds=2700,
+            modalities=("strength",),
+            avg_rpe=Decimal("5.99"),
+            weight_kg=Decimal("75.0"),
+        ).estimated_kcal
+        == 210
+    )
+    assert (
+        estimate_session_calories(
+            duration_seconds=2700,
+            modalities=("strength",),
+            avg_rpe=Decimal("6.0"),
+            weight_kg=Decimal("75.0"),
+        ).estimated_kcal
+        == 300
+    )
+    assert (
+        estimate_session_calories(
+            duration_seconds=2700,
+            modalities=("strength",),
+            avg_rpe=Decimal("7.99"),
+            weight_kg=Decimal("75.0"),
+        ).estimated_kcal
+        == 300
+    )
+    assert (
+        estimate_session_calories(
+            duration_seconds=2700,
+            modalities=("strength",),
+            avg_rpe=Decimal("8.0"),
+            weight_kg=Decimal("75.0"),
+        ).estimated_kcal
+        == 350
+    )
+
+    # Mixed low (4.25) and high (6.90) RPE
+    # Low: 4.25 * 3.5 * 75 * 60 / 200 = 334.6875 -> 330
+    assert (
+        estimate_session_calories(
+            duration_seconds=3600,
+            modalities=("strength", "cardio"),
+            avg_rpe=Decimal("5.5"),
+            weight_kg=Decimal("75.0"),
+        ).estimated_kcal
+        == 330
+    )
+    # High: 6.90 * 3.5 * 75 * 60 / 200 = 543.375 -> 540
+    assert (
+        estimate_session_calories(
+            duration_seconds=3600,
+            modalities=("strength", "cardio"),
+            avg_rpe=Decimal("8.0"),
+            weight_kg=Decimal("75.0"),
+        ).estimated_kcal
+        == 540
+    )
+
+    # Exact ROUND_HALF_UP halfway test:
+    # MET=5.0, weight=80.0, duration=1500s (25 min): 5.0 * 3.5 * 80 * 25 / 200 = 175.0 -> 180
+    assert (
+        estimate_session_calories(
+            duration_seconds=1500,
+            modalities=("strength",),
+            avg_rpe=None,
+            weight_kg=80.0,
+        ).estimated_kcal
+        == 180
+    )
+
+    # Duplicate modality entries deduplicate cleanly; float inputs match Decimal
+    assert estimate_session_calories(
+        duration_seconds=2700,
+        modalities=["strength", "strength"],
+        avg_rpe=7.0,
+        weight_kg=75.0,
+    ) == SessionCaloriesEstimate(estimated_kcal=300, calories_missing_weight_only=False)

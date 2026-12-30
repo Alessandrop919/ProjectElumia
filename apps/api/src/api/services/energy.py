@@ -1,15 +1,17 @@
-"""Pure server-side energy and daily nutrition target calculations (US-0042).
+"""Pure server-side energy calculations (US-0042 daily targets, US-0043 session calories).
 
 All math uses Python ``Decimal`` and ``ROUND_HALF_UP``. Intermediate BMR, TDEE,
-and raw calorie targets remain unrounded until the explicit output rounding steps.
-No I/O.
+raw calorie targets, and session energy expenditure remain unrounded until the
+explicit output rounding steps. No I/O.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from api.schemas.body import ActivityLevel, BodyGoal, Sex
+from api.schemas.exercises import Modality
 
 SuggestionStatus = Literal["available", "missing_data", "under_18"]
 RequiredBodyDataField = Literal[
@@ -63,6 +65,29 @@ _ONE = Decimal(1)
 _ATWATER_PROTEIN_CARBS_X100 = Decimal(400)
 _ATWATER_FAT_X100 = Decimal(900)
 
+EffortBand = Literal["low", "moderate", "high"]
+
+# 2024 Adult Compendium of Physical Activities (Herrmann et al., 2024),
+# Major Heading 02 (Conditioning Exercise).
+STRENGTH_MET_BY_BAND: dict[EffortBand, Decimal] = {
+    "low": Decimal("3.5"),       # 02054: resistance training, 8-15 reps
+    "moderate": Decimal("5.0"),  # 02052: resistance training, squats/deadlift
+    "high": Decimal("6.0"),      # 02050: weight lifting / power lifting, vigorous
+}
+
+CARDIO_MET_BY_BAND: dict[EffortBand, Decimal] = {
+    "low": Decimal("5.0"),       # 02035: circuit training, moderate effort
+    "moderate": Decimal("7.3"),  # 02000: aerobic, general
+    "high": Decimal("7.8"),      # 02062: health club exercise, conditioning classes
+}
+
+_RPE_MODERATE_MIN = Decimal("6.0")
+_RPE_HIGH_MIN = Decimal("8.0")
+_MET_OXYGEN_FACTOR = Decimal("3.5")
+_KCAL_PER_L_O2_DENOMINATOR = Decimal(200)
+_SECONDS_PER_MINUTE = Decimal(60)
+_MIN_SESSION_ESTIMATED_KCAL = 10
+
 
 @dataclass(frozen=True)
 class SuggestedTargets:
@@ -93,6 +118,14 @@ class TargetSuggestionResult:
     status: SuggestionStatus
     missing_fields: tuple[RequiredBodyDataField, ...]
     suggestion: SuggestedTargets | None
+
+
+@dataclass(frozen=True)
+class SessionCaloriesEstimate:
+    """Estimated calories burned for a workout session (US-0043 AC-5)."""
+
+    estimated_kcal: int | None
+    calories_missing_weight_only: bool
 
 
 def _to_decimal(value: Decimal | float) -> Decimal:
@@ -233,4 +266,78 @@ def suggest_daily_targets(
             calorie_floor_applied=calorie_floor_applied,
             calorie_floor_kcal=calorie_floor_kcal,
         ),
+    )
+
+
+def resolve_effort_band(avg_rpe: Decimal | float | None) -> EffortBand:
+    """Map average session RPE (1.0-10.0) to a Compendium effort band."""
+    if avg_rpe is None:
+        return "moderate"
+    rpe_dec = _to_decimal(avg_rpe)
+    if rpe_dec < _RPE_MODERATE_MIN:
+        return "low"
+    if rpe_dec < _RPE_HIGH_MIN:
+        return "moderate"
+    return "high"
+
+
+def resolve_session_met(
+    modalities: Collection[Modality],
+    avg_rpe: Decimal | float | None,
+) -> Decimal:
+    """Select the 2024 Compendium MET value for session modalities and effort."""
+    distinct = frozenset(modalities)
+    band = resolve_effort_band(avg_rpe)
+    if distinct == {"strength"}:
+        return STRENGTH_MET_BY_BAND[band]
+    if distinct == {"cardio"}:
+        return CARDIO_MET_BY_BAND[band]
+    if distinct == {"strength", "cardio"}:
+        # shortcut: mixed sessions average the strength and cardio MET bands 50/50
+        # instead of weighting by per-exercise time because strength sets do not
+        # store duration; upgrade trigger: if users report poor estimates on
+        # sessions with short cardio warm-ups, weight cardio by
+        # min(sum_cardio_seconds, session_duration_seconds) and assign the
+        # remainder to strength.
+        return (STRENGTH_MET_BY_BAND[band] + CARDIO_MET_BY_BAND[band]) / Decimal(2)
+    raise ValueError(f"Unsupported session modalities: {sorted(distinct)!r}")
+
+
+def estimate_session_calories(
+    *,
+    duration_seconds: int | None,
+    modalities: Collection[Modality],
+    avg_rpe: Decimal | float | None,
+    weight_kg: Decimal | float | None,
+) -> SessionCaloriesEstimate:
+    """Estimate calories burned in a workout session using 2024 Compendium METs.
+
+    Pure function using ``Decimal`` and ``ROUND_HALF_UP``; never persisted.
+    """
+    distinct_modalities = frozenset(modalities)
+    if (
+        duration_seconds is None
+        or duration_seconds <= 0
+        or not distinct_modalities
+    ):
+        return SessionCaloriesEstimate(
+            estimated_kcal=None,
+            calories_missing_weight_only=False,
+        )
+
+    if weight_kg is None:
+        return SessionCaloriesEstimate(
+            estimated_kcal=None,
+            calories_missing_weight_only=True,
+        )
+
+    met = resolve_session_met(distinct_modalities, avg_rpe)
+    weight_dec = _to_decimal(weight_kg)
+    raw_kcal = (
+        met * _MET_OXYGEN_FACTOR * weight_dec * Decimal(duration_seconds)
+    ) / (_SECONDS_PER_MINUTE * _KCAL_PER_L_O2_DENOMINATOR)
+    estimated_kcal = max(_MIN_SESSION_ESTIMATED_KCAL, round_nearest_10(raw_kcal))
+    return SessionCaloriesEstimate(
+        estimated_kcal=estimated_kcal,
+        calories_missing_weight_only=False,
     )

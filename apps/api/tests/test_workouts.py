@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import httpx
+import psycopg
 import pytest
 from conftest import (
     TEST_JWKS_URL,
@@ -131,6 +132,7 @@ def _local_date(dt: datetime, tz_name: str) -> date:
 class _FakeStore:
     exercises: dict[UUID, _StoredExercise] = field(default_factory=_default_exercises)
     profiles: dict[UUID, str] = field(default_factory=dict)
+    body_weights: dict[UUID, Decimal | None] = field(default_factory=dict)
     sessions: dict[UUID, _StoredSession] = field(default_factory=dict)
     sets: list[_StoredSet] = field(default_factory=list)
     # Template id -> owner id.
@@ -482,6 +484,64 @@ class _FakeWorkoutsCursor:
             self._row = (tz,) if tz is not None else None
             self._rows = [self._row] if self._row is not None else []
 
+        elif normalized.startswith("SELECT WEIGHT_KG FROM APP.BODY_DATA"):
+            if self._conn.raise_on_body_query is not None:
+                raise self._conn.raise_on_body_query
+            body_uid = params[0]
+            assert body_uid == uid
+            if body_uid in store.body_weights:
+                self._row = (store.body_weights[body_uid],)
+                self._rows = [self._row]
+            else:
+                self._row = None
+                self._rows = []
+
+        elif normalized.startswith("WITH PREV_SESSION AS"):
+            (
+                template_id,
+                session_user_id,
+                performed_at,
+                performed_at_eq,
+                session_id,
+                sets_user_id,
+            ) = params
+            assert performed_at == performed_at_eq
+            assert session_user_id == uid
+            assert sets_user_id == uid
+            candidates = [
+                s
+                for s in self._caller_sessions()
+                if s.template_id == template_id
+                and (
+                    s.performed_at < performed_at
+                    or (
+                        s.performed_at == performed_at
+                        and str(s.id) < str(session_id)
+                    )
+                )
+            ]
+            if not candidates:
+                self._rows = []
+                self._row = None
+            else:
+                candidates.sort(
+                    key=lambda s: (s.performed_at, str(s.id)),
+                    reverse=True,
+                )
+                prev = candidates[0]
+                total_volume = Decimal(0)
+                for ws in store.sets:
+                    if (
+                        ws.session_id == prev.id
+                        and ws.user_id == uid
+                        and ws.modality == "strength"
+                        and ws.reps is not None
+                        and ws.weight_kg is not None
+                    ):
+                        total_volume += Decimal(ws.reps) * ws.weight_kg
+                self._row = (total_volume,)
+                self._rows = [self._row]
+
         elif normalized.startswith("WITH BOUNDS AS"):
             tz, week_start = params
             week_end = week_start + timedelta(days=6)
@@ -614,9 +674,11 @@ class _FakeWorkoutsConnection:
         store: _FakeStore,
         *,
         raise_on_query: Exception | None = None,
+        raise_on_body_query: Exception | None = None,
     ) -> None:
         self.store = store
         self.raise_on_query = raise_on_query
+        self.raise_on_body_query = raise_on_body_query
         self.executed_statements: list[tuple[str, tuple[Any, ...]]] = []
         self.cursor_statements: list[tuple[str, tuple[Any, ...]]] = []
         self.current_user_id: UUID | None = None
@@ -643,9 +705,11 @@ class _FakeWorkoutsPool:
         store: _FakeStore | None = None,
         *,
         raise_on_query: Exception | None = None,
+        raise_on_body_query: Exception | None = None,
     ) -> None:
         self.store = store if store is not None else _FakeStore()
         self.raise_on_query = raise_on_query
+        self.raise_on_body_query = raise_on_body_query
         self.checkout_count = 0
         self.last_conn: _FakeWorkoutsConnection | None = None
 
@@ -655,6 +719,7 @@ class _FakeWorkoutsPool:
         conn = _FakeWorkoutsConnection(
             self.store,
             raise_on_query=self.raise_on_query,
+            raise_on_body_query=self.raise_on_body_query,
         )
         self.last_conn = conn
         yield conn
@@ -2226,6 +2291,15 @@ def test_workouts_openapi_schema_operation_ids_enums_and_zero_env_export(
             == "#/components/schemas/ErrorResponse"
         )
 
+    detail_schema = schema["components"]["schemas"]["WorkoutSessionDetailResponse"]
+    assert "estimated_kcal" in detail_schema["properties"]
+    assert "calories_missing_weight_only" in detail_schema["properties"]
+    assert "previous_template_volume_kg" in detail_schema["properties"]
+    assert "weight_kg" not in detail_schema["properties"]
+    assert "estimated_kcal" not in detail_schema.get("required", [])
+    assert "calories_missing_weight_only" not in detail_schema.get("required", [])
+    assert "previous_template_volume_kg" not in detail_schema.get("required", [])
+
     script_path = Path(__file__).resolve().parents[1] / "scripts" / "export_openapi.py"
     output_file = tmp_path / "openapi.json"
     clean_env = {
@@ -2247,3 +2321,597 @@ def test_workouts_openapi_schema_operation_ids_enums_and_zero_env_export(
     assert output_file.read_text(encoding="utf-8") == json.dumps(
         schema, indent=2, sort_keys=True
     ) + "\n"
+
+
+def test_session_calories_across_create_read_update_duplicate_privacy_and_weight_updates(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_a = uuid4()
+    user_b = uuid4()
+    # User B has a body weight saved; User A has none yet.
+    store.body_weights[user_b] = Decimal("120.00")
+    pool = _FakeWorkoutsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers_a = _auth_headers(es256_keypair, user_a)
+
+    strength_payload = {
+        "title": "Strength 45m",
+        "duration_seconds": 2700,
+        "sets": [
+            {
+                "exercise_id": str(BENCH_ID),
+                "entry_order": 0,
+                "set_number": 1,
+                "reps": 8,
+                "weight_kg": 80.0,
+                "rpe": 7.0,
+            }
+        ],
+    }
+
+    with TestClient(test_app) as client:
+        # 1. Missing body weight (no row): all four detail endpoints flag weight-only missing.
+        created = client.post("/v1/workouts", headers=headers_a, json=strength_payload)
+        assert created.status_code == 201
+        created_body = created.json()
+        sid = created_body["id"]
+        assert created_body["estimated_kcal"] is None
+        assert created_body["calories_missing_weight_only"] is True
+        assert "weight_kg" not in created_body
+
+        read_missing = client.get(f"/v1/workouts/{sid}", headers=headers_a)
+        assert read_missing.status_code == 200
+        assert read_missing.json()["estimated_kcal"] is None
+        assert read_missing.json()["calories_missing_weight_only"] is True
+        assert "weight_kg" not in read_missing.json()
+
+        # Body row exists with weight_kg=NULL -> still missing weight only.
+        store.body_weights[user_a] = None
+        updated_missing = client.put(
+            f"/v1/workouts/{sid}", headers=headers_a, json=strength_payload
+        )
+        assert updated_missing.status_code == 200
+        assert updated_missing.json()["estimated_kcal"] is None
+        assert updated_missing.json()["calories_missing_weight_only"] is True
+
+        dup_missing = client.post(
+            f"/v1/workouts/{sid}/duplicate", headers=headers_a
+        )
+        assert dup_missing.status_code == 201
+        assert dup_missing.json()["estimated_kcal"] is None
+        assert dup_missing.json()["calories_missing_weight_only"] is True
+
+        # 2. Save caller body weight 75.00 kg: existing past session updates on read!
+        store.body_weights[user_a] = Decimal("75.00")
+        read_with_weight = client.get(f"/v1/workouts/{sid}", headers=headers_a)
+        assert read_with_weight.status_code == 200
+        detail = read_with_weight.json()
+        assert detail["estimated_kcal"] == 300
+        assert detail["calories_missing_weight_only"] is False
+        assert "weight_kg" not in detail
+
+        # Create cardio high-RPE session (1800s, RPE 8.5 -> 310 kcal)
+        cardio_created = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Tempo Run",
+                "duration_seconds": 1800,
+                "sets": [
+                    {
+                        "exercise_id": str(RUN_ID),
+                        "entry_order": 0,
+                        "set_number": 1,
+                        "duration_seconds": 1800,
+                        "distance_km": 5.0,
+                        "rpe": 8.5,
+                    }
+                ],
+            },
+        )
+        assert cardio_created.status_code == 201
+        assert cardio_created.json()["estimated_kcal"] == 310
+        assert cardio_created.json()["calories_missing_weight_only"] is False
+        assert "weight_kg" not in cardio_created.json()
+
+        # Update to mixed session (3600s, sets RPE 7.5 + 6.5 + None -> avg_rpe 7.0 -> 480 kcal)
+        mixed_updated = client.put(
+            f"/v1/workouts/{sid}",
+            headers=headers_a,
+            json={
+                "title": "Mixed 60m",
+                "duration_seconds": 3600,
+                "sets": [
+                    {
+                        "exercise_id": str(BENCH_ID),
+                        "entry_order": 0,
+                        "set_number": 1,
+                        "reps": 8,
+                        "weight_kg": 80.0,
+                        "rpe": 7.5,
+                    },
+                    {
+                        "exercise_id": str(PULLUP_ID),
+                        "entry_order": 1,
+                        "set_number": 1,
+                        "reps": 10,
+                    },
+                    {
+                        "exercise_id": str(RUN_ID),
+                        "entry_order": 2,
+                        "set_number": 1,
+                        "duration_seconds": 1200,
+                        "distance_km": 3.0,
+                        "rpe": 6.5,
+                    },
+                ],
+            },
+        )
+        assert mixed_updated.status_code == 200
+        assert mixed_updated.json()["estimated_kcal"] == 480
+        assert mixed_updated.json()["calories_missing_weight_only"] is False
+        assert "weight_kg" not in mixed_updated.json()
+
+        # Duplicate mixed session -> same 480 kcal estimate
+        dup_mixed = client.post(
+            f"/v1/workouts/{sid}/duplicate", headers=headers_a
+        )
+        assert dup_mixed.status_code == 201
+        dup_id = dup_mixed.json()["id"]
+        assert dup_mixed.json()["estimated_kcal"] == 480
+        assert dup_mixed.json()["calories_missing_weight_only"] is False
+        assert "weight_kg" not in dup_mixed.json()
+
+        # 3. Updating body weight changes future reads of past sessions (never persisted)
+        # 6.15 * 3.5 * 90.0 * 60 / 200 = 581.175 -> 580 kcal
+        store.body_weights[user_a] = Decimal("90.00")
+        reread_orig = client.get(f"/v1/workouts/{sid}", headers=headers_a)
+        reread_dup = client.get(f"/v1/workouts/{dup_id}", headers=headers_a)
+        assert reread_orig.json()["estimated_kcal"] == 580
+        assert reread_orig.json()["calories_missing_weight_only"] is False
+        assert reread_dup.json()["estimated_kcal"] == 580
+        assert reread_dup.json()["calories_missing_weight_only"] is False
+
+        # 4. Missing or zero duration -> null kcal and calories_missing_weight_only=False
+        # even when body weight is also missing.
+        for body_weight in (Decimal("90.00"), None):
+            if body_weight is None:
+                store.body_weights.pop(user_a, None)
+            else:
+                store.body_weights[user_a] = body_weight
+
+            for dur in (None, 0):
+                no_dur_payload = {
+                    "title": f"No Duration ({dur})",
+                    "duration_seconds": dur,
+                    "sets": strength_payload["sets"],
+                }
+                c_resp = client.post(
+                    "/v1/workouts", headers=headers_a, json=no_dur_payload
+                )
+                assert c_resp.status_code == 201
+                no_dur_id = c_resp.json()["id"]
+                g_resp = client.get(f"/v1/workouts/{no_dur_id}", headers=headers_a)
+                u_resp = client.put(
+                    f"/v1/workouts/{no_dur_id}",
+                    headers=headers_a,
+                    json=no_dur_payload,
+                )
+                d_resp = client.post(
+                    f"/v1/workouts/{no_dur_id}/duplicate", headers=headers_a
+                )
+                for resp in (c_resp, g_resp, u_resp, d_resp):
+                    body = resp.json()
+                    assert body["estimated_kcal"] is None
+                    assert body["calories_missing_weight_only"] is False
+
+
+def test_session_detail_body_weight_db_error_logs_only_sqlstate(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    class _SqlStateError(psycopg.OperationalError):
+        @property
+        def sqlstate(self) -> str:
+            return "53300"
+
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_a = uuid4()
+    sid = uuid4()
+    now = store.now
+    store.sessions[sid] = _StoredSession(
+        id=sid,
+        user_id=user_a,
+        title="Push",
+        performed_at=now,
+        duration_seconds=2700,
+        notes=None,
+        template_id=None,
+        created_at=now,
+        updated_at=now,
+    )
+    store.sets.append(
+        _StoredSet(
+            id=uuid4(),
+            session_id=sid,
+            user_id=user_a,
+            exercise_id=BENCH_ID,
+            entry_order=0,
+            set_number=1,
+            modality="strength",
+            reps=8,
+            weight_kg=Decimal("80.00"),
+            duration_seconds=None,
+            distance_km=None,
+            rpe=Decimal("7.0"),
+        )
+    )
+    pool = _FakeWorkoutsPool(
+        store,
+        raise_on_body_query=_SqlStateError("sensitive row detail weight_kg=75.00"),
+    )
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers = _auth_headers(es256_keypair, user_a)
+
+    with (
+        caplog.at_level(logging.ERROR, logger="api.routers.workouts"),
+        TestClient(test_app) as client,
+    ):
+        resp = client.get(f"/v1/workouts/{sid}", headers=headers)
+
+    assert resp.status_code == 500
+    assert resp.json() == {
+        "error": {
+            "code": "internal_error",
+            "message": "An unexpected internal error occurred.",
+            "details": None,
+        }
+    }
+    assert "75.00" not in resp.text
+    logs = "\n".join(record.getMessage() for record in caplog.records)
+    assert "53300" in logs
+    assert "75.00" not in logs
+    assert "sensitive row detail" not in logs
+
+
+def test_previous_template_volume_across_detail_endpoints_ordering_null_cases_and_isolation(
+    es256_keypair: ES256KeyPair,
+    fake_clock: FakeClock,
+    jwks_transport_factory: Callable[
+        [list[dict[str, Any]]], tuple[httpx.MockTransport, list[int]]
+    ],
+) -> None:
+    transport, _ = jwks_transport_factory([es256_keypair.public_jwk])
+    store = _FakeStore()
+    user_a = uuid4()
+    user_b = uuid4()
+    template_a1 = uuid4()
+    template_a2 = uuid4()
+    template_b = uuid4()
+    store.templates[template_a1] = user_a
+    store.templates[template_a2] = user_a
+    store.templates[template_b] = user_b
+
+    pool = _FakeWorkoutsPool(store)
+    test_app = _build_test_app(
+        jwks_client=_make_jwks_client(transport, fake_clock),
+        db_pool=pool,
+    )
+    headers_a = _auth_headers(es256_keypair, user_a)
+    headers_b = _auth_headers(es256_keypair, user_b)
+
+    def _strength_set(reps: int, weight_kg: float | None) -> list[dict[str, Any]]:
+        item: dict[str, Any] = {
+            "exercise_id": str(BENCH_ID if weight_kg is not None else PULLUP_ID),
+            "entry_order": 0,
+            "set_number": 1,
+            "reps": reps,
+        }
+        if weight_kg is not None:
+            item["weight_kg"] = weight_kg
+        return [item]
+
+    t1 = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+    t2 = datetime(2026, 12, 5, 10, 0, tzinfo=UTC)
+    t3 = datetime(2026, 12, 10, 10, 0, tzinfo=UTC)
+    t4 = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
+    t5 = datetime(2026, 12, 14, 10, 0, tzinfo=UTC)
+    t_tie = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
+
+    with TestClient(test_app) as client:
+        # 1. User B creates an earlier session on User B's template; must stay isolated.
+        b_sess = client.post(
+            "/v1/workouts",
+            headers=headers_b,
+            json={
+                "title": "User B Template Session",
+                "template_id": str(template_b),
+                "performed_at": t1.isoformat(),
+                "sets": _strength_set(10, 200.0),
+            },
+        )
+        assert b_sess.status_code == 201
+        assert b_sess.json()["previous_template_volume_kg"] is None
+
+        # 2. Session without template_id -> null without running the prev-session query.
+        no_tmpl = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Freestyle",
+                "performed_at": t2.isoformat(),
+                "sets": _strength_set(10, 80.0),
+            },
+        )
+        assert no_tmpl.status_code == 201
+        assert no_tmpl.json()["previous_template_volume_kg"] is None
+        assert pool.last_conn is not None
+        assert not any(
+            "WITH prev_session AS" in sql
+            for sql, _params in pool.last_conn.cursor_statements
+        )
+
+        # User A passing User B's template_id drops template_id to None -> null.
+        cross_user_tmpl = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Cross User Template Ignored",
+                "template_id": str(template_b),
+                "performed_at": t2.isoformat(),
+                "sets": _strength_set(10, 80.0),
+            },
+        )
+        assert cross_user_tmpl.status_code == 201
+        assert cross_user_tmpl.json()["template_id"] is None
+        assert cross_user_tmpl.json()["previous_template_volume_kg"] is None
+
+        # Another template of User A must not interfere with template_a1.
+        other_tmpl = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Other Template",
+                "template_id": str(template_a2),
+                "performed_at": t1.isoformat(),
+                "sets": _strength_set(10, 120.0),
+            },
+        )
+        assert other_tmpl.status_code == 201
+        assert other_tmpl.json()["previous_template_volume_kg"] is None
+
+        # 3. Out-of-order entry on template_a1:
+        #    Create t3 first (volume 900.0) -> no earlier session yet -> null.
+        s_t3 = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 3",
+                "template_id": str(template_a1),
+                "performed_at": t3.isoformat(),
+                "sets": _strength_set(10, 90.0),
+            },
+        )
+        assert s_t3.status_code == 201
+        s_t3_id = s_t3.json()["id"]
+        assert s_t3.json()["previous_template_volume_kg"] is None
+
+        #    Insert t1 later (backdated, volume 500.0) -> t1 gets null, t3 now sees 500.0.
+        s_t1 = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 1",
+                "template_id": str(template_a1),
+                "performed_at": t1.isoformat(),
+                "sets": _strength_set(10, 50.0),
+            },
+        )
+        assert s_t1.status_code == 201
+        assert s_t1.json()["previous_template_volume_kg"] is None
+        assert (
+            client.get(f"/v1/workouts/{s_t3_id}", headers=headers_a).json()[
+                "previous_template_volume_kg"
+            ]
+            == pytest.approx(500.0)
+        )
+
+        #    Insert t2 between t1 and t3 (volume 750.0) -> t2 sees t1 (500.0), t3 now sees t2 (750.0).
+        s_t2 = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 2",
+                "template_id": str(template_a1),
+                "performed_at": t2.isoformat(),
+                "sets": _strength_set(10, 75.0),
+            },
+        )
+        assert s_t2.status_code == 201
+        s_t2_id = s_t2.json()["id"]
+        assert s_t2.json()["previous_template_volume_kg"] == pytest.approx(500.0)
+        assert (
+            client.get(f"/v1/workouts/{s_t3_id}", headers=headers_a).json()[
+                "previous_template_volume_kg"
+            ]
+            == pytest.approx(750.0)
+        )
+
+        #    Update t2's volume to 825.0 -> update response still sees t1 (500.0), t3 now sees 825.0.
+        s_t2_updated = client.put(
+            f"/v1/workouts/{s_t2_id}",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Day 2 Updated",
+                "sets": _strength_set(11, 75.0),
+            },
+        )
+        assert s_t2_updated.status_code == 200
+        assert s_t2_updated.json()["previous_template_volume_kg"] == pytest.approx(
+            500.0
+        )
+        assert (
+            client.get(f"/v1/workouts/{s_t3_id}", headers=headers_a).json()[
+                "previous_template_volume_kg"
+            ]
+            == pytest.approx(825.0)
+        )
+
+        #    Duplicate t3 to t4 -> duplicate response sees t3's volume (900.0).
+        dup_t4 = client.post(
+            f"/v1/workouts/{s_t3_id}/duplicate",
+            headers=headers_a,
+            json={"performed_at": t4.isoformat()},
+        )
+        assert dup_t4.status_code == 201
+        assert dup_t4.json()["template_id"] == str(template_a1)
+        assert dup_t4.json()["previous_template_volume_kg"] == pytest.approx(900.0)
+
+        # 4. Latest earlier session exists with zero volume (bodyweight-only or cardio-only):
+        #    Must return null rather than skipping back to an older non-zero session.
+        s_bw = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Bodyweight Only",
+                "template_id": str(template_a1),
+                "performed_at": (t4 + timedelta(hours=1)).isoformat(),
+                "sets": _strength_set(12, None),
+            },
+        )
+        assert s_bw.status_code == 201
+        assert s_bw.json()["total_volume_kg"] == 0.0
+        assert s_bw.json()["previous_template_volume_kg"] == pytest.approx(900.0)
+
+        s_after_bw = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 After Bodyweight",
+                "template_id": str(template_a1),
+                "performed_at": t5.isoformat(),
+                "sets": _strength_set(10, 95.0),
+            },
+        )
+        assert s_after_bw.status_code == 201
+        assert s_after_bw.json()["previous_template_volume_kg"] is None
+
+        # Cardio-only latest earlier session also returns null for the next session.
+        s_cardio = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 Cardio Only",
+                "template_id": str(template_a1),
+                "performed_at": (t5 + timedelta(hours=1)).isoformat(),
+                "sets": [
+                    {
+                        "exercise_id": str(RUN_ID),
+                        "entry_order": 0,
+                        "set_number": 1,
+                        "duration_seconds": 1200,
+                        "distance_km": 4.0,
+                    }
+                ],
+            },
+        )
+        assert s_cardio.status_code == 201
+        assert s_cardio.json()["previous_template_volume_kg"] == pytest.approx(950.0)
+
+        s_after_cardio = client.post(
+            "/v1/workouts",
+            headers=headers_a,
+            json={
+                "title": "Template A1 After Cardio",
+                "template_id": str(template_a1),
+                "performed_at": (t5 + timedelta(hours=2)).isoformat(),
+                "sets": _strength_set(10, 100.0),
+            },
+        )
+        assert s_after_cardio.status_code == 201
+        assert s_after_cardio.json()["previous_template_volume_kg"] is None
+
+        # 5. Deterministic tie-breaker when multiple sessions share identical performed_at.
+        tied_ids_and_vols = [
+            (
+                UUID("00000000-0000-0000-0000-000000000001"),
+                110.0,
+                1100.0,
+            ),
+            (
+                UUID("00000000-0000-0000-0000-000000000002"),
+                120.0,
+                1200.0,
+            ),
+            (
+                UUID("00000000-0000-0000-0000-000000000003"),
+                130.0,
+                1300.0,
+            ),
+        ]
+        # Insert in reverse id order to verify tie-breaker uses id, not insertion order.
+        for sid, weight, _vol in reversed(tied_ids_and_vols):
+            store.sessions[sid] = _StoredSession(
+                id=sid,
+                user_id=user_a,
+                title=f"Tied {sid}",
+                performed_at=t_tie,
+                duration_seconds=1800,
+                notes=None,
+                template_id=template_a1,
+                created_at=store.next_timestamp(),
+                updated_at=store.next_timestamp(),
+            )
+            store.sets.append(
+                _StoredSet(
+                    id=uuid4(),
+                    session_id=sid,
+                    user_id=user_a,
+                    exercise_id=BENCH_ID,
+                    entry_order=0,
+                    set_number=1,
+                    modality="strength",
+                    reps=10,
+                    weight_kg=Decimal(str(weight)),
+                    duration_seconds=None,
+                    distance_km=None,
+                    rpe=None,
+                )
+            )
+
+        # ...0001 sees s_after_cardio (1000.0); ...0002 sees ...0001 (1100.0); ...0003 sees ...0002 (1200.0).
+        assert (
+            client.get(
+                f"/v1/workouts/{tied_ids_and_vols[0][0]}", headers=headers_a
+            ).json()["previous_template_volume_kg"]
+            == pytest.approx(1000.0)
+        )
+        assert (
+            client.get(
+                f"/v1/workouts/{tied_ids_and_vols[1][0]}", headers=headers_a
+            ).json()["previous_template_volume_kg"]
+            == pytest.approx(1100.0)
+        )
+        assert (
+            client.get(
+                f"/v1/workouts/{tied_ids_and_vols[2][0]}", headers=headers_a
+            ).json()["previous_template_volume_kg"]
+            == pytest.approx(1200.0)
+        )

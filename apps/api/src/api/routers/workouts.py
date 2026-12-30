@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -7,6 +8,7 @@ from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+import psycopg
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from api.auth.dependencies import get_current_user
@@ -30,8 +32,11 @@ from api.schemas.workouts import (
     WorkoutSetResponse,
     WorkoutSummaryResponse,
 )
+from api.services.energy import estimate_session_calories
 from api.services.timezones import resolve_valid_timezone
 from api.services.weeks import resolve_week_start
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/v1",
@@ -226,6 +231,45 @@ _SELECT_PROFILE_TIMEZONE_SQL = """
 SELECT timezone
 FROM app.profiles
 WHERE id = %s
+"""
+
+_SELECT_BODY_WEIGHT_SQL = """
+SELECT weight_kg
+FROM app.body_data
+WHERE user_id = %s
+"""
+
+_SELECT_PREVIOUS_TEMPLATE_VOLUME_SQL = """
+WITH prev_session AS (
+    SELECT s.id
+    FROM app.workout_sessions s
+    WHERE s.template_id = %s
+      AND s.user_id = %s
+      AND (
+          s.performed_at < %s
+          OR (s.performed_at = %s AND s.id < %s)
+      )
+    ORDER BY s.performed_at DESC, s.id DESC
+    LIMIT 1
+)
+SELECT
+    COALESCE(
+        SUM(
+            CASE
+                WHEN ws.modality = 'strength'
+                     AND ws.reps IS NOT NULL
+                     AND ws.weight_kg IS NOT NULL
+                THEN ws.reps * ws.weight_kg
+                ELSE 0
+            END
+        ),
+        0
+    ) AS previous_volume_kg
+FROM prev_session p
+LEFT JOIN app.workout_sets ws
+  ON ws.session_id = p.id
+ AND ws.user_id = %s
+GROUP BY p.id
 """
 
 _SELECT_WEEKLY_SUMMARY_METRICS_SQL = """
@@ -581,9 +625,55 @@ async def _lock_origin_template(
     return locked[0] if locked is not None else None
 
 
+async def _fetch_caller_body_weight_kg(
+    cur: Any,
+    user_id: UUID,
+) -> Decimal | None:
+    try:
+        await cur.execute(_SELECT_BODY_WEIGHT_SQL, (user_id,))
+        row = await cur.fetchone()
+    except psycopg.Error as exc:
+        # Driver messages can quote failing row values; log only PostgreSQL SQLSTATE.
+        logger.error("Body weight read failed (sqlstate=%s)", exc.sqlstate)
+        raise ApiError(
+            status_code=500,
+            code="internal_error",
+            message="An unexpected internal error occurred.",
+        ) from None
+    return row[0] if row is not None else None
+
+
+async def _fetch_previous_template_volume_kg(
+    cur: Any,
+    *,
+    template_id: UUID | None,
+    user_id: UUID,
+    performed_at: datetime,
+    session_id: UUID,
+) -> float | None:
+    if template_id is None:
+        return None
+    await cur.execute(
+        _SELECT_PREVIOUS_TEMPLATE_VOLUME_SQL,
+        (
+            template_id,
+            user_id,
+            performed_at,
+            performed_at,
+            session_id,
+            user_id,
+        ),
+    )
+    row = await cur.fetchone()
+    if row is None or row[0] is None or row[0] <= 0:
+        return None
+    return float(row[0])
+
+
 async def _build_session_detail(
     cur: Any,
     session_id: UUID,
+    user_id: UUID,
 ) -> WorkoutSessionDetailResponse:
     await cur.execute(_SELECT_SESSION_DETAIL_HEADER_SQL, (session_id,))
     header = await cur.fetchone()
@@ -593,20 +683,51 @@ async def _build_session_detail(
     sets_by_session, exercise_ids = await _fetch_sets_by_session(cur, [session_id])
     session_sets = sets_by_session.get(session_id, [])
     winning_set_ids = await _fetch_pr_winning_set_ids(cur, exercise_ids)
-    total_volume_kg, total_distance_km, _ex_count, pr_count, _modalities = (
+    total_volume_kg, total_distance_km, _ex_count, pr_count, modalities = (
         _compute_session_metrics(session_sets, winning_set_ids)
+    )
+
+    performed_at: datetime = header[2]
+    duration_seconds: int | None = header[3]
+    template_id: UUID | None = header[7]
+    body_weight_kg: Decimal | None = None
+    if duration_seconds is not None and duration_seconds > 0 and modalities:
+        body_weight_kg = await _fetch_caller_body_weight_kg(cur, user_id)
+
+    previous_template_volume_kg = await _fetch_previous_template_volume_kg(
+        cur,
+        template_id=template_id,
+        user_id=user_id,
+        performed_at=performed_at,
+        session_id=header[0],
+    )
+
+    rpe_values = [s.rpe for s in session_sets if s.rpe is not None]
+    avg_rpe = (
+        sum(rpe_values, Decimal(0)) / Decimal(len(rpe_values))
+        if rpe_values
+        else None
+    )
+    calories = estimate_session_calories(
+        duration_seconds=duration_seconds,
+        modalities=modalities,
+        avg_rpe=avg_rpe,
+        weight_kg=body_weight_kg,
     )
 
     return WorkoutSessionDetailResponse(
         id=header[0],
-        template_id=header[7],
+        template_id=template_id,
         title=header[1],
-        performed_at=header[2],
-        duration_seconds=header[3],
+        performed_at=performed_at,
+        duration_seconds=duration_seconds,
         notes=header[4],
         total_volume_kg=total_volume_kg,
         total_distance_km=total_distance_km,
         pr_count=pr_count,
+        estimated_kcal=calories.estimated_kcal,
+        calories_missing_weight_only=calories.calories_missing_weight_only,
+        previous_template_volume_kg=previous_template_volume_kg,
         sets=[
             WorkoutSetResponse(
                 id=s.id,
@@ -932,7 +1053,7 @@ async def create_workout(
             sets=payload.sets,
             modality_by_id=modality_by_id,
         )
-        return await _build_session_detail(cur, session_id)
+        return await _build_session_detail(cur, session_id, user.user_id)
 
 
 @router.get(
@@ -945,11 +1066,11 @@ async def create_workout(
 )
 async def get_workout(
     session_id: UUID,
-    _user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     db: AuthenticatedDb,
 ) -> WorkoutSessionDetailResponse:
     async with db.cursor() as cur:
-        return await _build_session_detail(cur, session_id)
+        return await _build_session_detail(cur, session_id, user.user_id)
 
 
 @router.put(
@@ -991,7 +1112,7 @@ async def update_workout(
             sets=payload.sets,
             modality_by_id=modality_by_id,
         )
-        return await _build_session_detail(cur, session_id)
+        return await _build_session_detail(cur, session_id, user.user_id)
 
 
 @router.delete(
@@ -1079,4 +1200,4 @@ async def duplicate_workout(
             _CLONE_WORKOUT_SETS_SQL,
             (new_session_id, user.user_id, session_id),
         )
-        return await _build_session_detail(cur, new_session_id)
+        return await _build_session_detail(cur, new_session_id, user.user_id)
