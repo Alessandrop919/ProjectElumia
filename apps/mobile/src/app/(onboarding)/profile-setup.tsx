@@ -1,6 +1,6 @@
 import type { ProfileUpsertRequest } from '@elumia/api-client';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { AuthScreen } from '@/features/auth/AuthScreen';
@@ -15,6 +15,7 @@ import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient, upsertMyProfile } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
 import { Button } from '@/ui/primitives/Button';
+import { Icon } from '@/ui/primitives/Icon';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { SegmentedControl, type SegmentOptions } from '@/ui/primitives/SegmentedControl';
 import { SelectField } from '@/ui/primitives/SelectField';
@@ -102,7 +103,7 @@ export default function ProfileSetupScreen() {
   return (
     <AuthScreen
       title="Set up your profile"
-      sentence="Choose how you appear and confirm your regional preferences."
+      sentence="Set your name, region, and units."
       testID="profile-setup-screen"
     >
       <TextField
@@ -142,7 +143,12 @@ export default function ProfileSetupScreen() {
       />
 
       <FieldGroup label="Unit system" error={fieldErrors.unit_system}>
-        <Text style={[TYPE_ROLES.caption, { color: palette.inkSecondary }]}>Unit system</Text>
+        <View style={styles.caption}>
+          <Icon name="volume" size={16} color={palette.inkSecondary} />
+          <Text style={[TYPE_ROLES.caption, styles.shrink, { color: palette.inkSecondary }]}>
+            Unit system
+          </Text>
+        </View>
         <SegmentedControl
           testID="profile-setup-unit"
           label="Unit system"
@@ -161,6 +167,7 @@ export default function ProfileSetupScreen() {
 
       <Button
         label="Complete setup"
+        icon="check"
         loading={submitting}
         style={styles.main}
         testID="profile-setup-submit-button"
@@ -179,6 +186,14 @@ export default function ProfileSetupScreen() {
 }
 
 const styles = StyleSheet.create({
+  caption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  shrink: {
+    flexShrink: 1,
+  },
   main: {
     marginTop: SPACING.sm,
   },

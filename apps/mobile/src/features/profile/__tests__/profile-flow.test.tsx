@@ -16,6 +16,7 @@ import { clearCachedAppearance, readCachedAppearance } from '@/features/theme/ap
 import { ThemeProvider, useTheme } from '@/features/theme/ThemeProvider';
 import { DARK_THEMES, LIGHT_THEMES } from '@/features/theme/tokens';
 import { supabase } from '@/lib/supabase';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 import { PALETTES } from '@/ui/tokens';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
@@ -193,6 +194,69 @@ describe('Profile, Onboarding, Callback, and Recovery UI Flows', () => {
         'Display name is required.',
       );
       // Only the initial GET /v1/me call should have been made.
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    async function renderSetup(...responses: Response[]) {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: MOCK_SESSION },
+        error: null,
+      });
+      mockFetch.mockResolvedValueOnce(makeJsonResponse(200, NEEDS_PROFILE_ME));
+      for (const response of responses) {
+        mockFetch.mockResolvedValueOnce(response);
+      }
+      await render(
+        <TestProviders>
+          <ProfileSetupScreen />
+        </TestProviders>,
+      );
+      await waitFor(() => {
+        expect(screen.getByTestId('observed-auth-status').props.children).toBe('NeedsProfile');
+      });
+    }
+
+    it('draws decorative icons and keeps the field labels and hints', async () => {
+      await renderSetup();
+
+      const submit = screen.getByTestId('profile-setup-submit-button');
+      expect(submit).toHaveAccessibleName('Complete setup');
+      expect(submit.queryAll((node) => node.props.d === ICON_PATHS.check)).toHaveLength(1);
+      const units = screen.getByText('Unit system').parent!;
+      expect(units.queryAll((node) => node.props.d === ICON_PATHS.volume)).toHaveLength(1);
+      expect(screen.queryByRole('img', { name: /Unit system|Complete setup/ })).toBeNull();
+      expect(screen.getByText('Set your name, region, and units.')).toBeOnTheScreen();
+      expect(screen.getByText('Display name')).toBeOnTheScreen();
+      expect(screen.getByText('Country and language preference.')).toBeOnTheScreen();
+      expect(screen.getByText('Used for your weekly summary.')).toBeOnTheScreen();
+    });
+
+    it.each([1, 80])('accepts a display name of %i characters', async (length) => {
+      await renderSetup(makeJsonResponse(200, COMPLETED_ME));
+
+      await fireEvent.changeText(
+        screen.getByTestId('profile-setup-display-name-input'),
+        'a'.repeat(length),
+      );
+      await fireEvent.press(screen.getByTestId('profile-setup-submit-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('observed-auth-status').props.children).toBe('Completed');
+      });
+    });
+
+    it('rejects a display name of 81 characters without a request', async () => {
+      await renderSetup();
+
+      await fireEvent.changeText(
+        screen.getByTestId('profile-setup-display-name-input'),
+        'a'.repeat(81),
+      );
+      await fireEvent.press(screen.getByTestId('profile-setup-submit-button'));
+
+      expect(screen.getByTestId('profile-setup-display-name-input-error').props.children).toBe(
+        'Display name must be 80 characters or fewer.',
+      );
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 

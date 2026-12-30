@@ -15,6 +15,7 @@ import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { clearCachedAppearance } from '@/features/theme/appearance-storage';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
 import { supabase } from '@/lib/supabase';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 
 type AuthStateCallback = (event: AuthChangeEvent, session: Session | null) => void;
 
@@ -227,7 +228,8 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       });
 
       const verifyButton = screen.getByTestId('login-go-verify-button');
-      expect(verifyButton).toBeTruthy();
+      expect(verifyButton).toHaveAccessibleName('Verify email or resend link');
+      expect(verifyButton.queryAll((node) => node.props.d === ICON_PATHS.email)).toHaveLength(1);
 
       await fireEvent.press(verifyButton);
       expect(mockPush).toHaveBeenCalledWith({
@@ -336,6 +338,73 @@ describe('Auth Screens Feedback Regressions and Design System Alignment', () => 
       await act(async () => {
         resolveSignIn({ data: { user: null, session: null }, error: null });
       });
+    });
+  });
+
+  describe('symbols and shorter texts', () => {
+    beforeEach(() => {
+      (supabase.auth.getSession as jest.Mock).mockResolvedValue({
+        data: { session: null },
+        error: null,
+      });
+    });
+
+    it('draws a decorative lock on Sign in and keeps the field labels', async () => {
+      await render(
+        <TestProviders>
+          <LoginScreen />
+        </TestProviders>,
+      );
+
+      const submit = screen.getByTestId('login-submit-button');
+      expect(submit).toHaveAccessibleName('Sign in');
+      expect(submit.queryAll((node) => node.props.d === ICON_PATHS.password)).toHaveLength(1);
+      expect(screen.queryByRole('img', { name: /Sign in|password/i })).toBeNull();
+      expect(screen.getByText('Use your Elumia account.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Email')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Password')).toBeOnTheScreen();
+      expect(screen.queryByPlaceholderText('Enter your password')).toBeNull();
+    });
+
+    it('draws a decorative icon on Create account and keeps the password rule as text', async () => {
+      await render(
+        <TestProviders>
+          <SignUpScreen />
+        </TestProviders>,
+      );
+
+      const submit = screen.getByTestId('signup-submit-button');
+      expect(submit).toHaveAccessibleName('Create account');
+      expect(submit.queryAll((node) => node.props.d === ICON_PATHS.me)).toHaveLength(1);
+      expect(screen.queryByRole('img', { name: /Create account/ })).toBeNull();
+      expect(screen.getByText('Use your email address.')).toBeOnTheScreen();
+      expect(screen.getByText('Minimum 8 characters.')).toBeOnTheScreen();
+      expect(screen.getByLabelText('Confirm password')).toBeOnTheScreen();
+      expect(screen.queryByPlaceholderText('At least 8 characters')).toBeNull();
+      expect(screen.queryByPlaceholderText('Re-enter your password')).toBeNull();
+      expect(screen.queryByText('Already have an account?')).toBeNull();
+      expect(screen.getByRole('link', { name: 'Sign in' })).toBeOnTheScreen();
+    });
+
+    it.each([
+      [7, false],
+      [8, true],
+    ])('applies the minimum password length (%i characters)', async (length, accepted) => {
+      (supabase.auth.signUp as jest.Mock).mockResolvedValue({ data: {}, error: null });
+      await render(
+        <TestProviders>
+          <SignUpScreen />
+        </TestProviders>,
+      );
+      const password = 'a'.repeat(length);
+
+      await fireEvent.changeText(screen.getByTestId('signup-email-input'), 'ada@example.com');
+      await fireEvent.changeText(screen.getByTestId('signup-password-input'), password);
+      await fireEvent.changeText(screen.getByTestId('signup-confirm-password-input'), password);
+      await fireEvent.press(screen.getByTestId('signup-submit-button'));
+
+      expect(supabase.auth.signUp).toHaveBeenCalledTimes(accepted ? 1 : 0);
+      expect(screen.queryByText('Password must be at least 8 characters.') === null).toBe(accepted);
     });
   });
 
