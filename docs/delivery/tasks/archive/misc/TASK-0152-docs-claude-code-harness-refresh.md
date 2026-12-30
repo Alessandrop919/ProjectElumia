@@ -3,7 +3,7 @@
 - **ID:** `TASK-0152`
 - **Tracking Issue:** `#232`
 - **Parent User Story:** `N/A (direct user request)`
-- **Status:** `In Review` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
+- **Status:** `Done` <!-- Draft | Ready | In Progress | In Review | Blocked | Done -->
 - **Area / Workspace:** `docs`
 - **Dependencies:** `TASK-0138`, `TASK-0139`, `TASK-0140`, `TASK-0141`, `TASK-0147`, `TASK-0148`, `TASK-0149`
 - **Size estimate:** `1 files / ~25 lines`
