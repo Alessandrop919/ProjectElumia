@@ -176,4 +176,134 @@ describe('ExerciseTrendSection', () => {
 
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
+
+  it('passes `until` in the history request and selects the newest returned session at first', async () => {
+    const load = jest
+      .fn<ReturnType<Load>, Parameters<Load>>()
+      .mockResolvedValue(
+        history(
+          { ...entry('session-2', 85), performed_at: '2026-12-18T12:00:00Z' },
+          { ...entry('session-1', 80), performed_at: '2026-12-11T12:00:00Z' },
+        ),
+      );
+
+    await render(
+      <GestureHandlerRootView>
+        <ThemeProvider>
+          <ExerciseTrendSection
+            exerciseId="ex-bench"
+            name="Bench press"
+            modality="strength"
+            unitSystem="metric"
+            heading="Trend"
+            until="2026-12-18T12:00:00Z"
+            testID="trend"
+            loadHistory={load}
+          />
+        </ThemeProvider>
+      </GestureHandlerRootView>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('trend-chart')).toBeTruthy());
+    expect(load.mock.calls).toEqual([
+      ['ex-bench', { limit: 8, offset: 0, until: '2026-12-18T12:00:00Z' }],
+    ]);
+    expect(screen.getByTestId('trend-value')).toHaveTextContent('85 kg');
+  });
+
+  it('omits `until` when it is blank whitespace', async () => {
+    const load = jest
+      .fn<ReturnType<Load>, Parameters<Load>>()
+      .mockResolvedValue(history(entry('a', 80)));
+
+    await render(
+      <GestureHandlerRootView>
+        <ThemeProvider>
+          <ExerciseTrendSection
+            exerciseId="ex-bench"
+            name="Bench press"
+            modality="strength"
+            unitSystem="metric"
+            until="   "
+            compact
+            testID="trend"
+            loadHistory={load}
+          />
+        </ThemeProvider>
+      </GestureHandlerRootView>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('trend-chart')).toBeTruthy());
+    expect(load.mock.calls).toEqual([['ex-bench', { limit: 8, offset: 0 }]]);
+  });
+
+  it('renders compact mode without heading or open button and supports single-session state', async () => {
+    await render(
+      <GestureHandlerRootView>
+        <ThemeProvider>
+          <ExerciseTrendSection
+            exerciseId="ex-bench"
+            name="Bench press"
+            modality="strength"
+            unitSystem="metric"
+            heading="Trend"
+            compact
+            onOpen={jest.fn()}
+            testID="trend"
+            loadHistory={async () => history(entry('only', 80))}
+          />
+        </ThemeProvider>
+      </GestureHandlerRootView>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('trend-chart')).toBeTruthy());
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(screen.queryByTestId('trend-open-button')).toBeNull();
+    expect(screen.getByText('Weight of the best set, 1 session')).toBeTruthy();
+    expect(screen.getByTestId('trend-dot-only').props.matrix[4]).toBe(170);
+    expect(screen.queryAllByTestId(/^trend-link-/)).toHaveLength(0);
+  });
+
+  it('renders cardio trend in metric and imperial units', async () => {
+    const cardioEntry: ExerciseHistoryEntry = {
+      session_id: 'run-1',
+      session_title: 'Run',
+      performed_at: '2026-12-18T12:00:00Z',
+      is_record_event: true,
+      sets: [
+        {
+          set_id: 'run-1-1',
+          entry_order: 0,
+          set_number: 1,
+          reps: null,
+          weight_kg: null,
+          duration_seconds: 1500,
+          distance_km: 5,
+          rpe: null,
+          is_best: true,
+        },
+      ],
+    };
+
+    await render(
+      <GestureHandlerRootView>
+        <ThemeProvider>
+          <ExerciseTrendSection
+            exerciseId="ex-run"
+            name="Run"
+            modality="cardio"
+            unitSystem="imperial"
+            compact
+            testID="trend"
+            loadHistory={async () => history(cardioEntry)}
+          />
+        </ThemeProvider>
+      </GestureHandlerRootView>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('trend-chart')).toBeTruthy());
+    expect(screen.getByTestId('trend-value')).toHaveTextContent('3.11 mi');
+    expect(screen.getByTestId('trend-date')).toHaveTextContent(/25:00 · personal record/);
+    expect(screen.getByText('Distance of the best set, 1 session')).toBeTruthy();
+  });
 });

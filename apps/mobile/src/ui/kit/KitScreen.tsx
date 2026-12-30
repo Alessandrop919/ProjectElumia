@@ -2697,6 +2697,64 @@ const KIT_SESSION: WorkoutSessionDetailResponse = {
   ],
 };
 
+const KIT_CARDIO_HISTORY: readonly ExerciseHistoryEntry[] = [
+  {
+    session_id: 'kit-session',
+    session_title: 'Push day',
+    performed_at: '2026-12-25T18:30:00Z',
+    is_record_event: false,
+    sets: [
+      {
+        set_id: 'kit-detail-3',
+        entry_order: 1,
+        set_number: 1,
+        reps: null,
+        weight_kg: null,
+        duration_seconds: 1500,
+        distance_km: 5,
+        rpe: null,
+        is_best: true,
+      },
+    ],
+  },
+  {
+    session_id: 'kit-run-prev',
+    session_title: 'Tempo run',
+    performed_at: '2026-12-18T07:30:00Z',
+    is_record_event: true,
+    sets: [
+      {
+        set_id: 'kit-run-prev-1',
+        entry_order: 0,
+        set_number: 1,
+        reps: null,
+        weight_kg: null,
+        duration_seconds: 1320,
+        distance_km: 4.5,
+        rpe: null,
+        is_best: true,
+      },
+    ],
+  },
+];
+
+// Stable, so the session report trends load once without calling the API.
+const loadKitSessionTrend = async (exerciseId: string) => ({
+  data: {
+    items:
+      exerciseId === 'kit-treadmill'
+        ? [...KIT_CARDIO_HISTORY]
+        : [
+            kitHistoryEntry('kit-session', 'Push day', '2026-12-25T18:30:00Z', true, 80),
+            ...KIT_HISTORY,
+          ],
+    total: exerciseId === 'kit-treadmill' ? KIT_CARDIO_HISTORY.length : KIT_HISTORY.length + 1,
+    limit: 8,
+    offset: 0,
+    has_more: false,
+  },
+});
+
 /** Closed until asked for, like the editor views. */
 function SessionDetail() {
   const showToast = useToast();
@@ -2711,12 +2769,13 @@ function SessionDetail() {
         onPress={() => setOpen(!open)}
       />
       {open ? (
-        <View style={styles.editorSample}>
+        <GestureHandlerRootView style={styles.editorSample}>
           <SessionDetailView
             testID="kit-session-detail"
             session={KIT_SESSION}
             unitSystem="metric"
             justSaved
+            loadHistory={loadKitSessionTrend}
             // The kit changes nothing over the network.
             onBack={() => showToast({ message: 'Leaves the session' })}
             onEdit={() => showToast({ message: 'Opens the editor' })}
@@ -2725,7 +2784,7 @@ function SessionDetail() {
             onSaveAsTemplate={() => showToast({ message: 'Opens a new template' })}
             onOpenExercise={() => showToast({ message: 'Opens the exercise insights' })}
           />
-        </View>
+        </GestureHandlerRootView>
       ) : null}
     </View>
   );

@@ -275,7 +275,7 @@ describe('Exercise insights entry points', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByTestId('workout-detail-block-link-0')).toBeTruthy(),
+      expect(screen.getByTestId('workout-detail-block-0-link')).toBeTruthy(),
     );
 
     const standardLink = screen.getByRole('link', {
@@ -302,7 +302,7 @@ describe('Exercise insights entry points', () => {
 
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByLabelText(/Open insights for/)).toBeNull();
-    expect(screen.queryByTestId('workout-detail-block-link-0')).toBeNull();
+    expect(screen.queryByTestId('workout-detail-block-0-link')).toBeNull();
     expect(push).not.toHaveBeenCalled();
   });
 

@@ -3,7 +3,7 @@
 - **ID:** `TASK-0341`
 - **Tracking Issue:** `#490`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0337`
 - **Size estimate:** `2 files / ~220 lines`
@@ -45,4 +45,4 @@ Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (no blocking findings)
