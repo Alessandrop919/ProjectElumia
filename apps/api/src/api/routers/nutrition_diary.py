@@ -5,6 +5,7 @@ never in server-local time. Diary writes persist immutable per 100g snapshots in
 (ADR-0004) and refresh `app.food_library` post-commit via BackgroundTasks (ADR-0005).
 """
 
+import logging
 from collections import defaultdict
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -12,6 +13,7 @@ from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
+import psycopg
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -39,13 +41,18 @@ from api.schemas.nutrition import (
     NutritionMealSlotResponse,
     NutritionTargetsEnvelopeResponse,
     NutritionTargetsResponse,
+    NutritionTargetsSuggestionResponse,
     NutritionTargetsWriteRequest,
+    SuggestedNutritionTargets,
     UpdateNutritionDiaryEntryRequest,
     compute_entry_totals,
     sum_nutrition_totals,
 )
+from api.services.energy import suggest_daily_targets
 from api.services.food_catalog import record_used_off_foods, schedule_library_refresh
 from api.services.timezones import resolve_valid_timezone
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/v1/nutrition",
@@ -91,6 +98,18 @@ _SELECT_PROFILE_TIMEZONE_SQL = """
 SELECT timezone
 FROM app.profiles
 WHERE id = %s
+"""
+
+_SELECT_BODY_DATA_SQL = """
+SELECT
+    weight_kg,
+    height_cm,
+    birth_year,
+    sex,
+    activity_level,
+    goal
+FROM app.body_data
+WHERE user_id = %s
 """
 
 _ENTRY_COLUMNS = """
@@ -326,6 +345,72 @@ async def get_nutrition_targets(
     targets = await _fetch_targets(db, user.user_id)
     return NutritionTargetsEnvelopeResponse(
         configured=targets is not None, targets=targets
+    )
+
+
+@router.get(
+    "/targets/suggestion",
+    response_model=NutritionTargetsSuggestionResponse,
+    operation_id="getNutritionTargetsSuggestion",
+)
+async def get_nutrition_targets_suggestion(
+    user: Annotated[AuthenticatedUser, Depends(get_current_user)],
+    db: AuthenticatedDb,
+) -> NutritionTargetsSuggestionResponse:
+    try:
+        _, today = await _resolve_today(db, user.user_id)
+        async with db.cursor() as cur:
+            await cur.execute(_SELECT_BODY_DATA_SQL, (user.user_id,))
+            body_row = await cur.fetchone()
+    except psycopg.Error as exc:
+        # Driver messages can quote failing row values; log only PostgreSQL SQLSTATE.
+        logger.error(
+            "Nutrition targets suggestion read failed (sqlstate=%s)", exc.sqlstate
+        )
+        raise ApiError(
+            status_code=500,
+            code="internal_error",
+            message="An unexpected internal error occurred.",
+        ) from None
+
+    weight_kg, height_cm, birth_year, sex, activity_level, goal = (
+        body_row if body_row is not None else (None, None, None, None, None, None)
+    )
+    result = suggest_daily_targets(
+        weight_kg=weight_kg,
+        height_cm=height_cm,
+        birth_year=birth_year,
+        sex=sex,
+        activity_level=activity_level,
+        goal=goal,
+        current_year=today.year,
+    )
+    suggestion = (
+        SuggestedNutritionTargets(
+            calories_kcal=result.suggestion.calories_kcal,
+            protein_g=float(result.suggestion.protein_g),
+            carbs_g=float(result.suggestion.carbs_g),
+            fat_g=float(result.suggestion.fat_g),
+            bmr_kcal=result.suggestion.bmr_kcal,
+            tdee_kcal=result.suggestion.tdee_kcal,
+            activity_level=result.suggestion.activity_level,
+            activity_multiplier=float(result.suggestion.activity_multiplier),
+            goal=result.suggestion.goal,
+            goal_delta_kcal=result.suggestion.goal_delta_kcal,
+            protein_pct=result.suggestion.protein_pct,
+            carbs_pct=result.suggestion.carbs_pct,
+            fat_pct=result.suggestion.fat_pct,
+            sex_averaged=result.suggestion.sex_averaged,
+            calorie_floor_applied=result.suggestion.calorie_floor_applied,
+            calorie_floor_kcal=result.suggestion.calorie_floor_kcal,
+        )
+        if result.suggestion is not None
+        else None
+    )
+    return NutritionTargetsSuggestionResponse(
+        status=result.status,
+        missing_fields=list(result.missing_fields),
+        suggestion=suggestion,
     )
 
 

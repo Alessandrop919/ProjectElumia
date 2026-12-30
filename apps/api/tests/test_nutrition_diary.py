@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -94,6 +95,7 @@ class _StoredLibraryFood:
 class _FakeStore:
     profiles: dict[UUID, str] = field(default_factory=dict)
     targets: dict[UUID, tuple[Any, ...]] = field(default_factory=dict)
+    body_data: dict[UUID, tuple[Any, ...]] = field(default_factory=dict)
     custom_foods: dict[UUID, tuple[UUID, tuple[Any, ...]]] = field(default_factory=dict)
     entries: dict[UUID, _StoredEntry] = field(default_factory=dict)
     library: dict[str, _StoredLibraryFood] = field(default_factory=dict)
@@ -105,6 +107,16 @@ class _FakeStore:
     def now(self) -> datetime:
         self.tick += 1
         return self.clock + timedelta(seconds=self.tick)
+
+
+class _FakePsycopgError(psycopg.DatabaseError):
+    def __init__(self, message: str, *, sqlstate: str) -> None:
+        self._sqlstate = sqlstate
+        super().__init__(message)
+
+    @property
+    def sqlstate(self) -> str:
+        return self._sqlstate
 
 
 class _FakeCursor:
@@ -130,6 +142,8 @@ class _FakeCursor:
         assert conn.role_set, "SET LOCAL ROLE authenticated must execute first."
         normalized = " ".join(query.split()).upper()
         conn.cursor_statements.append((normalized, params))
+        if conn.raise_on_body_query is not None and "FROM APP.BODY_DATA" in normalized:
+            raise conn.raise_on_body_query
         store = conn.store
         uid = conn.current_user_id
         owned = [e for e in store.entries.values() if e.user_id == uid]
@@ -152,6 +166,9 @@ class _FakeCursor:
         elif "FROM APP.NUTRITION_TARGETS" in normalized:
             assert params == (uid,)
             self._row = store.targets.get(uid)
+        elif "FROM APP.BODY_DATA" in normalized:
+            assert params == (uid,)
+            self._row = store.body_data.get(uid)
         elif normalized.startswith("SELECT COUNT(*)"):
             matching = [e for e in owned if e.entry_date == params[0]]
             count = store.count_override
@@ -267,11 +284,17 @@ class _FakeCursor:
 
 
 class _FakeConnection:
-    def __init__(self, store: _FakeStore) -> None:
+    def __init__(
+        self,
+        store: _FakeStore,
+        *,
+        raise_on_body_query: Exception | None = None,
+    ) -> None:
         self.store = store
         self.cursor_statements: list[tuple[str, tuple[Any, ...]]] = []
         self.current_user_id: UUID | None = None
         self.role_set = False
+        self.raise_on_body_query = raise_on_body_query
 
     @asynccontextmanager
     async def transaction(self) -> AsyncIterator[None]:
@@ -288,18 +311,26 @@ class _FakeConnection:
 
 
 class _FakePool:
-    def __init__(self, store: _FakeStore) -> None:
+    def __init__(
+        self,
+        store: _FakeStore,
+        *,
+        raise_on_body_query: Exception | None = None,
+    ) -> None:
         self.store = store
         self.checkout_count = 0
         self.active = 0
         self.last_conn: _FakeConnection | None = None
         self.connections: list[_FakeConnection] = []
+        self.raise_on_body_query = raise_on_body_query
 
     @asynccontextmanager
     async def connection(self) -> AsyncIterator[_FakeConnection]:
         self.checkout_count += 1
         self.active += 1
-        conn = _FakeConnection(self.store)
+        conn = _FakeConnection(
+            self.store, raise_on_body_query=self.raise_on_body_query
+        )
         self.last_conn = conn
         self.connections.append(conn)
         try:
@@ -1094,6 +1125,7 @@ def test_nutrition_diary_requires_authentication_before_db(
     item = f"/v1/nutrition/diary/entries/{uuid4()}"
     for method, url, kwargs in (
         ("GET", "/v1/nutrition/targets", {}),
+        ("GET", "/v1/nutrition/targets/suggestion", {}),
         ("PUT", "/v1/nutrition/targets", {"json": _targets_body()}),
         ("GET", "/v1/nutrition/summary", {}),
         ("GET", "/v1/nutrition/diary", {}),
@@ -1115,6 +1147,12 @@ def test_nutrition_diary_openapi_operations_and_documented_errors(
     common = {"401", "422", "500", "503"}
     for path, method, operation_id, statuses in (
         ("/v1/nutrition/targets", "get", "getNutritionTargets", {"200"}),
+        (
+            "/v1/nutrition/targets/suggestion",
+            "get",
+            "getNutritionTargetsSuggestion",
+            {"200"},
+        ),
         ("/v1/nutrition/targets", "put", "upsertNutritionTargets", {"200"}),
         ("/v1/nutrition/summary", "get", "getNutritionDailySummary", {"200"}),
         ("/v1/nutrition/diary", "get", "getNutritionDiaryDay", {"200"}),
@@ -1132,6 +1170,206 @@ def test_nutrition_diary_openapi_operations_and_documented_errors(
         assert set(operation["responses"]) == statuses | common
     diary_params = paths["/v1/nutrition/diary"]["get"]["parameters"]
     assert [p["name"] for p in diary_params] == ["date"]
+
+
+# ------------------------------------------------------------------ targets suggestion
+
+
+_SUGGESTION_PATH = "/v1/nutrition/targets/suggestion"
+_RAW_BODY_DATA_KEYS = ("weight_kg", "height_cm", "birth_year", "sex")
+
+
+def test_targets_suggestion_available_hides_raw_body_fields_and_leaves_targets_untouched(
+    client: TestClient, store: _FakeStore, pool: _FakePool, user_id: UUID
+) -> None:
+    client.put("/v1/nutrition/targets", json=_targets_body())
+    targets_before = dict(store.targets)
+    store.body_data[user_id] = (
+        Decimal("80.00"),
+        Decimal("180.0"),
+        1996,
+        "male",
+        "moderately_active",
+        "lose",
+    )
+
+    resp = client.get(_SUGGESTION_PATH)
+    assert resp.status_code == 200, resp.text
+    payload = resp.json()
+    assert payload == {
+        "status": "available",
+        "missing_fields": [],
+        "suggestion": {
+            "calories_kcal": 2260,
+            "protein_g": 170.0,
+            "carbs_g": 254.0,
+            "fat_g": 63.0,
+            "bmr_kcal": 1780,
+            "tdee_kcal": 2759,
+            "activity_level": "moderately_active",
+            "activity_multiplier": 1.55,
+            "goal": "lose",
+            "goal_delta_kcal": -500,
+            "protein_pct": 30,
+            "carbs_pct": 45,
+            "fat_pct": 25,
+            "sex_averaged": False,
+            "calorie_floor_applied": False,
+            "calorie_floor_kcal": 1500,
+        },
+    }
+    for raw_key in _RAW_BODY_DATA_KEYS:
+        assert raw_key not in payload
+        assert raw_key not in payload["suggestion"]
+    assert store.targets == targets_before
+    assert pool.last_conn is not None
+    assert all(
+        "NUTRITION_TARGETS" not in sql
+        for sql, _ in pool.last_conn.cursor_statements
+    )
+
+
+def test_targets_suggestion_missing_data_and_under_18(
+    client: TestClient, store: _FakeStore, user_id: UUID
+) -> None:
+    # No row in app.body_data -> missing_data with all 5 required fields in canonical order.
+    empty_resp = client.get(_SUGGESTION_PATH)
+    assert empty_resp.status_code == 200
+    assert empty_resp.json() == {
+        "status": "missing_data",
+        "missing_fields": [
+            "weight_kg",
+            "height_cm",
+            "birth_year",
+            "activity_level",
+            "goal",
+        ],
+        "suggestion": None,
+    }
+
+    # Partial row -> only missing required fields reported; sex is optional.
+    store.body_data[user_id] = (Decimal("75.00"), None, None, None, None, None)
+    partial_resp = client.get(_SUGGESTION_PATH)
+    assert partial_resp.status_code == 200
+    assert partial_resp.json() == {
+        "status": "missing_data",
+        "missing_fields": ["height_cm", "birth_year", "activity_level", "goal"],
+        "suggestion": None,
+    }
+
+    # Under 18 takes precedence even when other fields are missing.
+    store.body_data[user_id] = (None, None, 2009, None, None, None)
+    under_18_resp = client.get(_SUGGESTION_PATH)
+    assert under_18_resp.status_code == 200
+    assert under_18_resp.json() == {
+        "status": "under_18",
+        "missing_fields": [],
+        "suggestion": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("utc_instant", "profile_tz", "has_profile", "expected_status"),
+    [
+        # 2026-12-31T11:00Z is already 2027-01-01 in Pacific/Kiritimati (UTC+14) -> birth_year 2009 is 18.
+        (
+            datetime(2026, 12, 31, 11, 0, 0, tzinfo=UTC),
+            "Pacific/Kiritimati",
+            True,
+            "available",
+        ),
+        # Same instant is still 2026 in UTC -> birth_year 2009 is 17 -> under_18.
+        (
+            datetime(2026, 12, 31, 11, 0, 0, tzinfo=UTC),
+            "UTC",
+            True,
+            "under_18",
+        ),
+        # Missing profile or invalid timezone falls back to UTC -> 2026 -> under_18.
+        (
+            datetime(2026, 12, 31, 11, 0, 0, tzinfo=UTC),
+            None,
+            False,
+            "under_18",
+        ),
+        (
+            datetime(2026, 12, 31, 11, 0, 0, tzinfo=UTC),
+            "Invalid/Timezone",
+            True,
+            "under_18",
+        ),
+        # 2027-01-01T05:00Z is still 2026-12-31 in Pacific/Honolulu (UTC-10) -> under_18.
+        (
+            datetime(2027, 1, 1, 5, 0, 0, tzinfo=UTC),
+            "Pacific/Honolulu",
+            True,
+            "under_18",
+        ),
+    ],
+)
+def test_targets_suggestion_uses_profile_timezone_year_with_utc_fallback(
+    utc_instant: datetime,
+    profile_tz: str | None,
+    has_profile: bool,
+    expected_status: str,
+    monkeypatch: pytest.MonkeyPatch,
+    client: TestClient,
+    store: _FakeStore,
+    user_id: UUID,
+) -> None:
+    monkeypatch.setattr(nutrition_diary, "_utc_now", lambda: utc_instant)
+    if has_profile and profile_tz is not None:
+        store.profiles[user_id] = profile_tz
+    store.body_data[user_id] = (
+        Decimal("65.00"),
+        Decimal("172.0"),
+        2009,
+        "male",
+        "moderately_active",
+        "maintain",
+    )
+
+    resp = client.get(_SUGGESTION_PATH)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == expected_status
+    if expected_status == "available":
+        assert resp.json()["suggestion"]["calories_kcal"] == 2540
+    else:
+        assert resp.json()["suggestion"] is None
+
+
+def test_targets_suggestion_db_error_returns_generic_500_and_logs_only_sqlstate(
+    caplog: pytest.LogCaptureFixture,
+    jwks_client: Any,
+    store: _FakeStore,
+    user_id: UUID,
+    es256_keypair: ES256KeyPair,
+) -> None:
+    leaky_err = _FakePsycopgError(
+        "Read failed leaking (88.75, 182.5, 1991, female, very_active, lose)",
+        sqlstate="42P01",
+    )
+    failing_pool = _FakePool(store, raise_on_body_query=leaky_err)
+    with (
+        caplog.at_level(logging.ERROR),
+        TestClient(_build_app(jwks_client, failing_pool)) as failing_client,
+    ):
+        failing_client.headers.update(_auth_headers(es256_keypair, user_id))
+        resp = failing_client.get(_SUGGESTION_PATH)
+
+    assert resp.status_code == 500
+    assert resp.json() == {
+        "error": {
+            "code": "internal_error",
+            "message": "An unexpected internal error occurred.",
+            "details": None,
+        }
+    }
+    combined_logs = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert "42P01" in combined_logs
+    for sensitive in ("88.75", "182.5", "1991", "female", "very_active", "lose"):
+        assert sensitive not in resp.text
+        assert sensitive not in combined_logs
 
 
 # --------------------------------------------- local Supabase PostgreSQL (FORCE RLS)
@@ -1292,3 +1530,118 @@ async def test_nutrition_diary_against_local_postgres_rls(
             )
             for uid in users:
                 await delete_auth_user(admin_conn, uid)
+
+
+@_requires_local_db
+async def test_targets_suggestion_against_local_postgres_rls(
+    jwks_client: Any,
+    es256_keypair: ES256KeyPair,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 2026-12-31T23:30Z is already 2027-01-01 in Europe/Rome and still 2026-12-31 in UTC.
+    monkeypatch.setattr(
+        nutrition_diary,
+        "_utc_now",
+        lambda: datetime(2026, 12, 31, 23, 30, 0, tzinfo=UTC),
+    )
+    db_pool = AsyncConnectionPool(
+        conninfo=get_local_database_url(),
+        open=False,
+        min_size=1,
+        max_size=2,
+        timeout=5.0,
+        kwargs={"prepare_threshold": None, "options": "-c statement_timeout=5000"},
+    )
+    test_app = _build_app(jwks_client, db_pool)
+    user_a, user_b = uuid4(), uuid4()
+    headers_a = _auth_headers(es256_keypair, user_a)
+    headers_b = _auth_headers(es256_keypair, user_b)
+
+    async with await psycopg.AsyncConnection.connect(
+        get_local_admin_database_url(), autocommit=True
+    ) as admin_conn:
+        try:
+            await db_pool.open()
+            for uid in (user_a, user_b):
+                await seed_auth_user(admin_conn, user_id=uid)
+            avatar = "https://api.dicebear.com/9.x/shapes/png?seed=suggest&size=128"
+            await admin_conn.execute(
+                "INSERT INTO app.profiles (id, display_name, avatar_url, timezone) "
+                "VALUES (%s, 'Suggest A', %s, 'Europe/Rome'), "
+                "(%s, 'Suggest B', %s, 'Bad/Zone')",
+                (user_a, avatar, user_b, avatar),
+            )
+
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=test_app),
+                base_url="http://testserver",
+            ) as api:
+                # Seed nutrition targets for User A and verify suggestion never writes them.
+                targets_put = await api.put(
+                    "/v1/nutrition/targets",
+                    headers=headers_a,
+                    json=_targets_body(),
+                )
+                assert targets_put.status_code == 200
+                targets_before = targets_put.json()
+
+                # No body data -> missing_data.
+                empty_a = await api.get(_SUGGESTION_PATH, headers=headers_a)
+                assert empty_a.status_code == 200, empty_a.text
+                assert empty_a.json()["status"] == "missing_data"
+                assert empty_a.json()["missing_fields"] == [
+                    "weight_kg",
+                    "height_cm",
+                    "birth_year",
+                    "activity_level",
+                    "goal",
+                ]
+
+                # Save body data with birth_year=2009 for both users:
+                # User A (Europe/Rome -> 2027) is 18 -> available;
+                # User B (Bad/Zone -> UTC fallback -> 2026) is 17 -> under_18.
+                await admin_conn.execute(
+                    "INSERT INTO app.body_data "
+                    "(user_id, weight_kg, height_cm, birth_year, sex, activity_level, goal) "
+                    "VALUES (%s, 65.00, 172.0, 2009, 'male', 'moderately_active', 'maintain'), "
+                    "(%s, 65.00, 172.0, 2009, 'male', 'moderately_active', 'maintain')",
+                    (user_a, user_b),
+                )
+
+                sugg_a = await api.get(_SUGGESTION_PATH, headers=headers_a)
+                assert sugg_a.status_code == 200, sugg_a.text
+                sugg_a_json = sugg_a.json()
+                assert sugg_a_json["status"] == "available"
+                assert sugg_a_json["suggestion"]["calories_kcal"] == 2540
+                for raw_key in _RAW_BODY_DATA_KEYS:
+                    assert raw_key not in sugg_a_json
+                    assert raw_key not in sugg_a_json["suggestion"]
+
+                sugg_b = await api.get(_SUGGESTION_PATH, headers=headers_b)
+                assert sugg_b.status_code == 200, sugg_b.text
+                assert sugg_b.json() == {
+                    "status": "under_18",
+                    "missing_fields": [],
+                    "suggestion": None,
+                }
+
+                # Verify app.nutrition_targets for User A remained untouched.
+                targets_after = await api.get("/v1/nutrition/targets", headers=headers_a)
+                assert targets_after.status_code == 200
+                assert targets_after.json()["targets"] == targets_before
+                # Verify User B still has no nutrition_targets row.
+                targets_b = await api.get("/v1/nutrition/targets", headers=headers_b)
+                assert targets_b.status_code == 200
+                assert targets_b.json() == {"configured": False, "targets": None}
+
+                # Delete User A's body data and verify RLS isolation doesn't leak User B's.
+                await admin_conn.execute(
+                    "DELETE FROM app.body_data WHERE user_id = %s", (user_a,)
+                )
+                after_delete_a = await api.get(_SUGGESTION_PATH, headers=headers_a)
+                assert after_delete_a.status_code == 200
+                assert after_delete_a.json()["status"] == "missing_data"
+        finally:
+            await db_pool.close()
+            await delete_auth_user(admin_conn, user_b)
+            await delete_auth_user(admin_conn, user_a)

@@ -70,6 +70,74 @@ export type BarcodeLookupResponse = {
 };
 
 /**
+ * BodyDataResponse
+ *
+ * Private body-data snapshot returned by /v1/me/body.
+ */
+export type BodyDataResponse = {
+    /**
+     * Activity Level
+     */
+    activity_level: 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extra_active' | null;
+    /**
+     * Birth Year
+     */
+    birth_year: number | null;
+    /**
+     * Goal
+     */
+    goal: 'lose' | 'maintain' | 'gain' | null;
+    /**
+     * Height Cm
+     */
+    height_cm: number | null;
+    /**
+     * Sex
+     */
+    sex: 'female' | 'male' | 'prefer_not_to_say' | null;
+    /**
+     * Updated At
+     */
+    updated_at: string | null;
+    /**
+     * Weight Kg
+     */
+    weight_kg: number | null;
+};
+
+/**
+ * BodyDataWriteRequest
+ *
+ * Full replacement payload for optional private body data via PUT /v1/me/body.
+ */
+export type BodyDataWriteRequest = {
+    /**
+     * Activity Level
+     */
+    activity_level?: 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extra_active' | null;
+    /**
+     * Birth Year
+     */
+    birth_year?: number | null;
+    /**
+     * Goal
+     */
+    goal?: 'lose' | 'maintain' | 'gain' | null;
+    /**
+     * Height Cm
+     */
+    height_cm?: number | null;
+    /**
+     * Sex
+     */
+    sex?: 'female' | 'male' | 'prefer_not_to_say' | null;
+    /**
+     * Weight Kg
+     */
+    weight_kg?: number | null;
+};
+
+/**
  * BriefingDayExternalActivityResponse
  */
 export type BriefingDayExternalActivityResponse = {
@@ -1585,6 +1653,23 @@ export type NutritionTargetsResponse = {
 };
 
 /**
+ * NutritionTargetsSuggestionResponse
+ *
+ * Read-only daily nutrition target suggestion or eligibility status.
+ */
+export type NutritionTargetsSuggestionResponse = {
+    /**
+     * Missing Fields
+     */
+    missing_fields: Array<'weight_kg' | 'height_cm' | 'birth_year' | 'activity_level' | 'goal'>;
+    /**
+     * Status
+     */
+    status: 'available' | 'missing_data' | 'under_18';
+    suggestion: SuggestedNutritionTargets | null;
+};
+
+/**
  * NutritionTargetsWriteRequest
  *
  * Manual fixed daily calorie and macro targets.
@@ -1983,6 +2068,78 @@ export type StrengthInsights = {
      * Max Reps
      */
     max_reps: number | null;
+};
+
+/**
+ * SuggestedNutritionTargets
+ *
+ * Server-computed daily calorie and macro suggestion derived from body data.
+ */
+export type SuggestedNutritionTargets = {
+    /**
+     * Activity Level
+     */
+    activity_level: 'sedentary' | 'lightly_active' | 'moderately_active' | 'very_active' | 'extra_active';
+    /**
+     * Activity Multiplier
+     */
+    activity_multiplier: number;
+    /**
+     * Bmr Kcal
+     */
+    bmr_kcal: number;
+    /**
+     * Calorie Floor Applied
+     */
+    calorie_floor_applied: boolean;
+    /**
+     * Calorie Floor Kcal
+     */
+    calorie_floor_kcal: number;
+    /**
+     * Calories Kcal
+     */
+    calories_kcal: number;
+    /**
+     * Carbs G
+     */
+    carbs_g: number;
+    /**
+     * Carbs Pct
+     */
+    carbs_pct: number;
+    /**
+     * Fat G
+     */
+    fat_g: number;
+    /**
+     * Fat Pct
+     */
+    fat_pct: number;
+    /**
+     * Goal
+     */
+    goal: 'lose' | 'maintain' | 'gain';
+    /**
+     * Goal Delta Kcal
+     */
+    goal_delta_kcal: number;
+    /**
+     * Protein G
+     */
+    protein_g: number;
+    /**
+     * Protein Pct
+     */
+    protein_pct: number;
+    /**
+     * Sex Averaged
+     */
+    sex_averaged: boolean;
+    /**
+     * Tdee Kcal
+     */
+    tdee_kcal: number;
 };
 
 /**
@@ -3506,6 +3663,117 @@ export type GetMeResponses = {
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
+export type DeleteMyBodyDataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/body';
+};
+
+export type DeleteMyBodyDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type DeleteMyBodyDataError = DeleteMyBodyDataErrors[keyof DeleteMyBodyDataErrors];
+
+export type DeleteMyBodyDataResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteMyBodyDataResponse = DeleteMyBodyDataResponses[keyof DeleteMyBodyDataResponses];
+
+export type GetMyBodyDataData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/body';
+};
+
+export type GetMyBodyDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetMyBodyDataError = GetMyBodyDataErrors[keyof GetMyBodyDataErrors];
+
+export type GetMyBodyDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: BodyDataResponse;
+};
+
+export type GetMyBodyDataResponse = GetMyBodyDataResponses[keyof GetMyBodyDataResponses];
+
+export type UpsertMyBodyDataData = {
+    body: BodyDataWriteRequest;
+    path?: never;
+    query?: never;
+    url: '/v1/me/body';
+};
+
+export type UpsertMyBodyDataErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type UpsertMyBodyDataError = UpsertMyBodyDataErrors[keyof UpsertMyBodyDataErrors];
+
+export type UpsertMyBodyDataResponses = {
+    /**
+     * Successful Response
+     */
+    200: BodyDataResponse;
+};
+
+export type UpsertMyBodyDataResponse = UpsertMyBodyDataResponses[keyof UpsertMyBodyDataResponses];
+
 export type UpsertMyProfileData = {
     body: ProfileUpsertRequest;
     path?: never;
@@ -4512,6 +4780,43 @@ export type UpsertNutritionTargetsResponses = {
 };
 
 export type UpsertNutritionTargetsResponse = UpsertNutritionTargetsResponses[keyof UpsertNutritionTargetsResponses];
+
+export type GetNutritionTargetsSuggestionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/nutrition/targets/suggestion';
+};
+
+export type GetNutritionTargetsSuggestionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorResponse;
+};
+
+export type GetNutritionTargetsSuggestionError = GetNutritionTargetsSuggestionErrors[keyof GetNutritionTargetsSuggestionErrors];
+
+export type GetNutritionTargetsSuggestionResponses = {
+    /**
+     * Successful Response
+     */
+    200: NutritionTargetsSuggestionResponse;
+};
+
+export type GetNutritionTargetsSuggestionResponse = GetNutritionTargetsSuggestionResponses[keyof GetNutritionTargetsSuggestionResponses];
 
 export type GetWeeklyObservatoryBriefingData = {
     body?: never;
