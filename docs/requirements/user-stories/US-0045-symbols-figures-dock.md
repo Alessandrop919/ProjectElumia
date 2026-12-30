@@ -2,7 +2,7 @@
 
 - **ID:** `US-0045`
 - **Tracking Issue:** `#449`
-- **Status:** `Draft`
+- **Status:** `Ready`
 - **Priority:** `Medium`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.13 (Symbols and figures); user feedback of 2026-12-28

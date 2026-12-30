@@ -35,6 +35,13 @@ describe('FoodThumb', () => {
 
     expect(image()).toBeNull();
     expect(drawing()).not.toBeNull();
+    const svg = screen.container.queryAll((node) => node.type === 'RNSVGSvgView');
+    expect(svg).toHaveLength(1);
+    expect(svg[0].props).toMatchObject({
+      bbWidth: Math.round(44 * 0.78),
+      vbWidth: 400,
+      vbHeight: 320,
+    });
   });
 
   it('shows the drawing when the photo does not load', async () => {
@@ -43,6 +50,7 @@ describe('FoodThumb', () => {
     await fireEvent(screen.getByTestId('f-image', HIDDEN), 'error', { error: 'not found' });
     expect(image()).toBeNull();
     expect(drawing()).not.toBeNull();
+    expect(screen.container.queryAll((node) => node.type === 'RNSVGPath').length).toBeGreaterThan(0);
   });
 
   it('tries again when the address changes after a failure', async () => {

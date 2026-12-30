@@ -3,7 +3,7 @@
 - **ID:** `TASK-0350`
 - **Tracking Issue:** `#499`
 - **Parent User Story:** `US-0045` (`#449`)
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Area / Workspace:** `docs`
 - **Dependencies:** `none`
 - **Size estimate:** `1 files / ~80 lines`
@@ -40,4 +40,4 @@ Story: [US-0045](../../requirements/user-stories/US-0045-symbols-figures-dock.md
 
 ## Review
 
-- [ ] Independent review verdict: `pending`
+- [x] Independent review verdict: `PASS` (3 rounds; user approved the added icon/figure rules and replacing the Orrery default with Horizon Ring + Open Logbook for empty logs/history)
