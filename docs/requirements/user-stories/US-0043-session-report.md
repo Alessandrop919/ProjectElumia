@@ -49,11 +49,11 @@ Two PRs: 1/2 `apps/api` (`0337`–`0339`), 2/2 `apps/mobile` (`0340`–`0344`).
 - [ ] [`TASK-0337`](../../delivery/tasks/archive/US-0043/TASK-0337-api-exercise-history-until.md) (`#486`)
 - [ ] [`TASK-0338`](../../delivery/tasks/archive/US-0043/TASK-0338-api-session-calories-estimate.md) (`#487`)
 - [ ] [`TASK-0339`](../../delivery/tasks/archive/US-0043/TASK-0339-api-previous-template-volume.md) (`#488`)
-- [ ] [`TASK-0340`](../../delivery/tasks/TASK-0340-mobile-session-overview.md) (`#489`)
-- [ ] [`TASK-0341`](../../delivery/tasks/TASK-0341-mobile-session-exercise-card.md) (`#490`)
-- [ ] [`TASK-0342`](../../delivery/tasks/TASK-0342-mobile-session-report-page.md) (`#491`)
-- [ ] [`TASK-0343`](../../delivery/tasks/TASK-0343-mobile-record-stars-light-up.md) (`#492`)
-- [ ] [`TASK-0344`](../../delivery/tasks/TASK-0344-mobile-session-calories-comparison.md) (`#493`)
+- [ ] [`TASK-0340`](../../delivery/tasks/archive/US-0043/TASK-0340-mobile-session-overview.md) (`#489`)
+- [ ] [`TASK-0341`](../../delivery/tasks/archive/US-0043/TASK-0341-mobile-session-exercise-card.md) (`#490`)
+- [ ] [`TASK-0342`](../../delivery/tasks/archive/US-0043/TASK-0342-mobile-session-report-page.md) (`#491`)
+- [ ] [`TASK-0343`](../../delivery/tasks/archive/US-0043/TASK-0343-mobile-record-stars-light-up.md) (`#492`)
+- [ ] [`TASK-0344`](../../delivery/tasks/archive/US-0043/TASK-0344-mobile-session-calories-comparison.md) (`#493`)
 
 ## Definition of Ready Checklist
 

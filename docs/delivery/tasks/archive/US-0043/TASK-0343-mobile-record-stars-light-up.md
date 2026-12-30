@@ -3,7 +3,7 @@
 - **ID:** `TASK-0343`
 - **Tracking Issue:** `#492`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0342`
 - **Size estimate:** `3 files / ~80 lines`
@@ -13,7 +13,7 @@
 
 Right after saving, the record stars of the overview and sections light up once (AC-4).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 

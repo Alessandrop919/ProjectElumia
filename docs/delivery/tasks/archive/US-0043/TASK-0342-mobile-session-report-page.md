@@ -3,7 +3,7 @@
 - **ID:** `TASK-0342`
 - **Tracking Issue:** `#491`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0340`, `TASK-0341`
 - **Size estimate:** `2 files / ~220 lines`
@@ -13,7 +13,7 @@
 
 Rebuild `SessionDetailView` with the overview and the exercise sections, and remove the set stars and the banner (AC-1, AC-2, AC-4, AC-8).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 

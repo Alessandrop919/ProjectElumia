@@ -3,7 +3,7 @@
 - **ID:** `TASK-0344`
 - **Tracking Issue:** `#493`
 - **Parent User Story:** `US-0043` (`#447`)
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Area / Workspace:** `apps/mobile`
 - **Dependencies:** `TASK-0335`, `TASK-0338`, `TASK-0339`, `TASK-0343`
 - **Size estimate:** `2 files / ~70 lines`
@@ -13,7 +13,7 @@
 
 Show the calorie estimate and the change in volume in the overview (AC-5, AC-6).
 
-Story: [US-0043](../../requirements/user-stories/US-0043-session-report.md).
+Story: [US-0043](../../../../requirements/user-stories/US-0043-session-report.md).
 
 ## File Scope
 
