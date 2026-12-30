@@ -33,7 +33,19 @@ const MODE_OPTIONS = THEME_MODES.map(({ id, label }) => ({
 
 const SAVED_MESSAGE = 'Profile updated.';
 
-function IntegrationsLink({ disabled }: { disabled: boolean }) {
+function ProfileLink({
+  label,
+  href,
+  testID,
+  disabled,
+  showTopBorder = false,
+}: {
+  label: string;
+  href: Href;
+  testID: string;
+  disabled: boolean;
+  showTopBorder?: boolean;
+}) {
   const router = useRouter();
   const { palette, derived } = useTheme().firstLight;
   const { focusVisible, focusProps } = useFocusVisible();
@@ -41,21 +53,22 @@ function IntegrationsLink({ disabled }: { disabled: boolean }) {
   return (
     <Pressable
       {...focusProps}
-      testID="profile-integrations-button"
+      testID={testID}
       accessibilityRole="button"
-      accessibilityLabel="Integrations"
+      accessibilityLabel={label}
       aria-disabled={disabled}
       disabled={disabled}
-      onPress={() => router.push('/(app)/profile/integrations' as Href)}
+      onPress={() => router.push(href)}
       style={({ pressed }) => [
         styles.link,
         { borderColor: derived.line },
+        showTopBorder && styles.linkTopBorder,
         pressed && { backgroundColor: derived.pressed },
         focusVisible && focusRing(palette.ink),
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[TYPE_ROLES.body, styles.fill, { color: palette.ink }]}>Integrations</Text>
+      <Text style={[TYPE_ROLES.body, styles.fill, { color: palette.ink }]}>{label}</Text>
       <Icon name="next" size={18} color={palette.inkSecondary} />
     </Pressable>
   );
@@ -104,7 +117,21 @@ export default function ProfileScreen() {
       side={
         <>
           <PreferencesSection {...form} disabled={saving} />
-          <IntegrationsLink disabled={saving} />
+          <View>
+            <ProfileLink
+              label="Body Data"
+              href={'/(app)/profile/body' as Href}
+              testID="profile-body-data-button"
+              disabled={saving}
+              showTopBorder
+            />
+            <ProfileLink
+              label="Integrations"
+              href={'/(app)/profile/integrations' as Href}
+              testID="profile-integrations-button"
+              disabled={saving}
+            />
+          </View>
 
           <LoadError
             message={form.bannerError}
@@ -207,9 +234,11 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     minHeight: MIN_TOUCH_TARGET,
     paddingVertical: SPACING.sm,
-    borderTopWidth: LINE_WIDTH,
     borderBottomWidth: LINE_WIDTH,
     ...NO_OUTLINE,
+  },
+  linkTopBorder: {
+    borderTopWidth: LINE_WIDTH,
   },
   fill: {
     flex: 1,

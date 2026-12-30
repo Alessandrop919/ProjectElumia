@@ -1,6 +1,6 @@
 import type { BodyDataResponse, MeResponse } from '@elumia/api-client';
 import type { Session } from '@supabase/supabase-js';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -323,5 +323,177 @@ describe('BodyDataScreen', () => {
     canGoBack.mockReturnValue(false);
     await fireEvent.press(screen.getByTestId('body-data-back'));
     expect(replace).toHaveBeenCalledWith('/(app)/profile');
+  });
+
+  it('hides delete action when no saved body data exists, even with unsaved drafts', async () => {
+    mockApi('metric', () => json(200, EMPTY_BODY));
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('body-weight-input')).toBeTruthy());
+    expect(screen.queryByTestId('body-data-delete-button')).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '70.5');
+    await fireEvent.press(screen.getByTestId('body-sex-male'));
+    await fireEvent.press(screen.getByTestId('body-goal-maintain'));
+
+    expect(screen.queryByTestId('body-data-delete-button')).toBeNull();
+  });
+
+  it('shows delete action once saved data exists and hides it again when saving all-cleared values', async () => {
+    mockApi('metric', ({ method, body }) => {
+      if (method === 'PUT') {
+        return json(200, { ...(body as object), updated_at: null });
+      }
+      return json(200, EMPTY_BODY);
+    });
+
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('body-weight-input')).toBeTruthy());
+    expect(screen.queryByTestId('body-data-delete-button')).toBeNull();
+
+    await fireEvent.changeText(screen.getByTestId('body-weight-input'), '70');
+    await fireEvent.press(screen.getByTestId('body-data-save-button'));
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-button')).toBeTruthy());
+
+    await fireEvent.press(screen.getByTestId('body-weight-input-clear'));
+    await fireEvent.press(screen.getByTestId('body-data-save-button'));
+    await waitFor(() => expect(screen.queryByTestId('body-data-delete-button')).toBeNull());
+  });
+
+  it('keeps data intact and skips API when delete dialog is cancelled', async () => {
+    mockApi('metric', () => json(200, SAVED_BODY));
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-button')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('body-data-delete-button'));
+
+    const dialog = screen.getByTestId('body-data-delete-dialog');
+    expect(dialog).toHaveProp('visible', true);
+    expect(dialog).toHaveTextContent(/in one step/i);
+    expect(dialog).toHaveTextContent(/nutrition targets/i);
+
+    await fireEvent.press(screen.getByTestId('body-data-delete-dialog-cancel'));
+
+    expect(screen.queryByTestId('body-data-delete-dialog')).toBeNull();
+    expect(calls.some((call) => call.method === 'DELETE')).toBe(false);
+    expect(screen.getByTestId('body-weight-input')).toHaveProp('value', '72.5');
+    expect(screen.getByTestId('body-sex-female')).toBeChecked();
+    expect(screen.getByTestId('body-data-delete-button')).toBeTruthy();
+  });
+
+  it('deletes all body data on confirm, disables controls while pending, clears form, and hides delete button', async () => {
+    let resolveDelete!: (response: Response) => void;
+    mockApi('metric', ({ method }) => {
+      if (method === 'DELETE') {
+        return new Promise<Response>((resolve) => {
+          resolveDelete = resolve;
+        });
+      }
+      return json(200, SAVED_BODY);
+    });
+
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-button')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('body-data-delete-button'));
+    await fireEvent.press(screen.getByTestId('body-data-delete-dialog-confirm'));
+
+    expect(screen.queryByTestId('body-data-delete-dialog')).toBeNull();
+    expect(screen.getByTestId('body-data-delete-button')).toBeDisabled();
+    expect(screen.getByTestId('body-data-delete-button')).toHaveProp('accessibilityState', {
+      busy: true,
+      disabled: true,
+    });
+    expect(screen.getByTestId('body-data-save-button')).toBeDisabled();
+    expect(screen.getByTestId('body-data-back')).toBeDisabled();
+    expect(screen.getByTestId('body-weight-input')).toHaveProp('editable', false);
+
+    await act(async () => {
+      resolveDelete({
+        ok: true,
+        status: 204,
+        headers: { get: () => null },
+        text: async () => '',
+      } as unknown as Response);
+    });
+
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-success')).toBeTruthy());
+    expect(calls.filter((call) => call.method === 'DELETE' && call.path === '/v1/me/body')).toHaveLength(1);
+    expect(screen.queryByTestId('body-data-delete-button')).toBeNull();
+    expect(screen.getByTestId('body-weight-input')).toHaveProp('value', '');
+    expect(screen.getByTestId('body-height-cm-input')).toHaveProp('value', '');
+    expect(screen.getByTestId('body-birth-year-input')).toHaveProp('value', '');
+    expect(screen.getByTestId('body-sex-female')).not.toBeChecked();
+    expect(screen.getByTestId('body-activity-moderately_active')).not.toBeChecked();
+    expect(screen.getByTestId('body-goal-maintain')).not.toBeChecked();
+  });
+
+  it('shows error banner and preserves existing data when deletion fails', async () => {
+    mockApi('metric', ({ method }) => {
+      if (method === 'DELETE') {
+        return json(503, { error: { code: 'unavailable', message: 'Delete unavailable.' } });
+      }
+      return json(200, SAVED_BODY);
+    });
+
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-button')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('body-data-delete-button'));
+    await fireEvent.press(screen.getByTestId('body-data-delete-dialog-confirm'));
+
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-error')).toBeTruthy());
+    expect(screen.getByTestId('body-data-delete-error')).toHaveTextContent(/Delete unavailable\./);
+    expect(screen.queryByTestId('body-data-delete-dialog')).toBeNull();
+    expect(screen.getByTestId('body-weight-input')).toHaveProp('value', '72.5');
+    expect(screen.getByTestId('body-sex-female')).toBeChecked();
+    expect(screen.getByTestId('body-data-delete-button')).toBeTruthy();
+  });
+
+  it('handles 401 silently on delete without showing delete error banner', async () => {
+    mockApi('metric', ({ method }) => {
+      if (method === 'DELETE') {
+        return json(401, { error: { code: 'unauthorized', message: 'Unauthorized.' } });
+      }
+      return json(200, SAVED_BODY);
+    });
+
+    await render(
+      <Providers>
+        <BodyDataScreen />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('body-data-delete-button')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('body-data-delete-button'));
+    await fireEvent.press(screen.getByTestId('body-data-delete-dialog-confirm'));
+
+    await waitFor(() =>
+      expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1),
+    );
+    expect(screen.queryByTestId('body-data-delete-error')).toBeNull();
+    expect(screen.getByTestId('body-weight-input')).toHaveProp('value', '72.5');
+    expect(screen.getByTestId('body-data-delete-button')).toBeTruthy();
   });
 });

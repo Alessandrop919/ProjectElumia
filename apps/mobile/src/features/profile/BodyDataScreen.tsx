@@ -1,5 +1,10 @@
-// Private body data editor: US-0042 AC-1 to AC-3, AC-7.
-import { type BodyDataResponse, getMyBodyData, upsertMyBodyData } from '@elumia/api-client';
+// Private body data editor: US-0042 AC-1 to AC-4, AC-7.
+import {
+  type BodyDataResponse,
+  deleteMyBodyData,
+  getMyBodyData,
+  upsertMyBodyData,
+} from '@elumia/api-client';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
@@ -22,6 +27,7 @@ import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
 import { Button } from '@/ui/primitives/Button';
 import { ChipGroup, type ChipOption } from '@/ui/primitives/ChipGroup';
+import { Dialog } from '@/ui/primitives/Dialog';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
@@ -32,7 +38,9 @@ import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load your body data. Check your connection and try again.';
 const SAVE_ERROR = 'Unable to save your body data. Check your connection and try again.';
+const DELETE_ERROR = 'Unable to delete your body data. Check your connection and try again.';
 const SAVED_MESSAGE = 'Body data saved.';
+const DELETED_MESSAGE = 'Body data deleted.';
 
 const SEX_OPTIONS: readonly ChipOption<BodySex>[] = [
   { value: 'female', label: 'Female' },
@@ -62,7 +70,31 @@ const GOAL_OPTIONS: readonly ChipOption<BodyGoal>[] = [
   { value: 'gain', label: 'Gain weight' },
 ];
 
-const EMPTY_FORM: BodyFormValues = bodyDataToFormValues(null, 'metric');
+const EMPTY_BODY: BodyDataResponse = {
+  weight_kg: null,
+  height_cm: null,
+  birth_year: null,
+  sex: null,
+  activity_level: null,
+  goal: null,
+  updated_at: null,
+};
+
+const EMPTY_FORM: BodyFormValues = bodyDataToFormValues(EMPTY_BODY, 'metric');
+
+function hasSavedBodyData(data: BodyDataResponse | null): boolean {
+  if (!data) {
+    return false;
+  }
+  return (
+    data.weight_kg != null ||
+    data.height_cm != null ||
+    data.birth_year != null ||
+    data.sex != null ||
+    data.activity_level != null ||
+    data.goal != null
+  );
+}
 
 function GroupHeader({
   label,
@@ -114,19 +146,25 @@ export function BodyDataScreen() {
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [confirmDeleteVisible, setConfirmDeleteVisible] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    testID: 'body-data-save-success' | 'body-data-delete-success';
+    text: string;
+  } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const requestRef = useRef(0);
-  const saveLockRef = useRef(false);
+  const mutationLockRef = useRef(false);
   const dirtyRef = useRef(false);
   const unitSystemRef = useRef(unitSystem);
 
   useEffect(() => {
-    if (saveSuccess && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibilityWithOptions(saveSuccess, { queue: true });
+    if (statusMessage && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibilityWithOptions(statusMessage.text, { queue: true });
     }
-  }, [saveSuccess]);
+  }, [statusMessage]);
 
   // Re-format displayed values when profile unit_system changes before any unsaved edits.
   useEffect(() => {
@@ -179,7 +217,7 @@ export function BodyDataScreen() {
   };
 
   const navigateBack = () => {
-    if (saveLockRef.current) {
+    if (mutationLockRef.current) {
       return;
     }
     if (typeof router.canGoBack === 'function' ? router.canGoBack() : false) {
@@ -195,7 +233,7 @@ export function BodyDataScreen() {
     errorKey?: string,
   ) => {
     dirtyRef.current = true;
-    setSaveSuccess(null);
+    setStatusMessage(null);
     setValues((prev) => ({ ...prev, [field]: nextValue }));
     if (errorKey && fieldErrors[errorKey]) {
       setFieldErrors((prev) => {
@@ -207,7 +245,7 @@ export function BodyDataScreen() {
   };
 
   const save = async () => {
-    if (saveLockRef.current) {
+    if (mutationLockRef.current) {
       return;
     }
 
@@ -215,15 +253,16 @@ export function BodyDataScreen() {
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       setSaveError(null);
-      setSaveSuccess(null);
+      setStatusMessage(null);
       return;
     }
 
-    saveLockRef.current = true;
+    mutationLockRef.current = true;
     setSaving(true);
     setFieldErrors({});
     setSaveError(null);
-    setSaveSuccess(null);
+    setDeleteError(null);
+    setStatusMessage(null);
 
     const body = buildBodyDataRequest(values, unitSystem, savedBody, { currentYear, timezone });
 
@@ -241,7 +280,7 @@ export function BodyDataScreen() {
         dirtyRef.current = false;
         setSavedBody(result.data);
         setValues(bodyDataToFormValues(result.data, unitSystem));
-        setSaveSuccess(SAVED_MESSAGE);
+        setStatusMessage({ testID: 'body-data-save-success', text: SAVED_MESSAGE });
         return;
       }
 
@@ -251,11 +290,51 @@ export function BodyDataScreen() {
     } catch (err) {
       setSaveError(parseApiError(err, SAVE_ERROR).message);
     } finally {
-      saveLockRef.current = false;
+      mutationLockRef.current = false;
       setSaving(false);
     }
   };
 
+  const confirmDelete = async () => {
+    if (mutationLockRef.current) {
+      return;
+    }
+
+    setConfirmDeleteVisible(false);
+    mutationLockRef.current = true;
+    setDeleting(true);
+    setSaveError(null);
+    setDeleteError(null);
+    setStatusMessage(null);
+
+    try {
+      const result = await deleteMyBodyData({ client: apiClient });
+
+      if (result.response?.status === 401) {
+        return;
+      }
+
+      if (result.error || !result.response?.ok) {
+        setDeleteError(parseApiError(result.error, DELETE_ERROR).message);
+        return;
+      }
+
+      requestRef.current += 1;
+      dirtyRef.current = false;
+      setSavedBody(EMPTY_BODY);
+      setValues(bodyDataToFormValues(EMPTY_BODY, unitSystem));
+      setFieldErrors({});
+      setStatusMessage({ testID: 'body-data-delete-success', text: DELETED_MESSAGE });
+    } catch (err) {
+      setDeleteError(parseApiError(err, DELETE_ERROR).message);
+    } finally {
+      mutationLockRef.current = false;
+      setDeleting(false);
+    }
+  };
+
+  const busy = saving || deleting;
+  const hasSavedBody = loadedOnce && hasSavedBodyData(savedBody);
   const secondaryText = [TYPE_ROLES.caption, { color: palette.inkSecondary }];
 
   return (
@@ -265,7 +344,7 @@ export function BodyDataScreen() {
           testID="body-data-back"
           icon="back"
           label="Back to profile"
-          disabled={saving}
+          disabled={busy}
           onPress={navigateBack}
         />
         <Text
@@ -318,7 +397,7 @@ export function BodyDataScreen() {
             value={values.weight}
             onChangeText={(text) => updateField('weight', text, 'weight_kg')}
             error={fieldErrors.weight_kg}
-            editable={!saving}
+            editable={!busy}
           />
 
           {unitSystem === 'imperial' ? (
@@ -333,7 +412,7 @@ export function BodyDataScreen() {
                     clearable
                     value={values.heightFeet}
                     onChangeText={(text) => updateField('heightFeet', text, 'height_cm')}
-                    editable={!saving}
+                    editable={!busy}
                   />
                 </View>
                 <View style={styles.heightCell}>
@@ -345,7 +424,7 @@ export function BodyDataScreen() {
                     clearable
                     value={values.heightInches}
                     onChangeText={(text) => updateField('heightInches', text, 'height_cm')}
-                    editable={!saving}
+                    editable={!busy}
                   />
                 </View>
               </View>
@@ -362,7 +441,7 @@ export function BodyDataScreen() {
               value={values.heightMetric}
               onChangeText={(text) => updateField('heightMetric', text, 'height_cm')}
               error={fieldErrors.height_cm}
-              editable={!saving}
+              editable={!busy}
             />
           )}
 
@@ -377,7 +456,7 @@ export function BodyDataScreen() {
             value={values.birthYear}
             onChangeText={(text) => updateField('birthYear', text, 'birth_year')}
             error={fieldErrors.birth_year}
-            editable={!saving}
+            editable={!busy}
           />
 
           <FieldGroup testID="body-sex-group" label="Sex" error={fieldErrors.sex}>
@@ -385,7 +464,7 @@ export function BodyDataScreen() {
               label="Sex"
               canClear={values.sex !== null}
               clearTestID="body-sex-clear"
-              disabled={saving}
+              disabled={busy}
               onClear={() => updateField('sex', null, 'sex')}
             />
             <ChipGroup
@@ -394,7 +473,7 @@ export function BodyDataScreen() {
               options={SEX_OPTIONS}
               value={values.sex ?? ('' as BodySex)}
               onChange={(next) => updateField('sex', next, 'sex')}
-              disabled={saving}
+              disabled={busy}
             />
             <Text style={secondaryText}>
               Optional · Leave empty or choose Prefer not to say to average the male and female
@@ -411,7 +490,7 @@ export function BodyDataScreen() {
               label="Activity level"
               canClear={values.activityLevel !== null}
               clearTestID="body-activity-clear"
-              disabled={saving}
+              disabled={busy}
               onClear={() => updateField('activityLevel', null, 'activity_level')}
             />
             <ChipGroup
@@ -420,7 +499,7 @@ export function BodyDataScreen() {
               options={ACTIVITY_OPTIONS}
               value={values.activityLevel ?? ('' as BodyActivityLevel)}
               onChange={(next) => updateField('activityLevel', next, 'activity_level')}
-              disabled={saving}
+              disabled={busy}
             />
             {values.activityLevel ? (
               <Text testID="body-activity-description" style={secondaryText}>
@@ -438,7 +517,7 @@ export function BodyDataScreen() {
               label="Goal"
               canClear={values.goal !== null}
               clearTestID="body-goal-clear"
-              disabled={saving}
+              disabled={busy}
               onClear={() => updateField('goal', null, 'goal')}
             />
             <ChipGroup
@@ -447,7 +526,7 @@ export function BodyDataScreen() {
               options={GOAL_OPTIONS}
               value={values.goal ?? ('' as BodyGoal)}
               onChange={(next) => updateField('goal', next, 'goal')}
-              disabled={saving}
+              disabled={busy}
             />
             <Text style={secondaryText}>
               Optional · Lose weight (−500 kcal), maintain, or gain weight (+300 kcal).
@@ -455,19 +534,24 @@ export function BodyDataScreen() {
           </FieldGroup>
 
           <LoadError testID="body-data-save-error" message={saveError} onRetry={() => void save()} />
+          <LoadError
+            testID="body-data-delete-error"
+            message={deleteError}
+            onRetry={() => void confirmDelete()}
+          />
 
           <View
             collapsable={false}
             role="status"
             aria-live="polite"
-            style={!saveSuccess && styles.outOfFlow}
+            style={!statusMessage && styles.outOfFlow}
           >
-            {saveSuccess ? (
+            {statusMessage ? (
               <Text
-                testID="body-data-save-success"
+                testID={statusMessage.testID}
                 style={[TYPE_ROLES.body, { color: palette.ink }]}
               >
-                {saveSuccess}
+                {statusMessage.text}
               </Text>
             ) : null}
           </View>
@@ -477,10 +561,36 @@ export function BodyDataScreen() {
             label="Save changes"
             size="lg"
             loading={saving}
+            disabled={deleting}
             onPress={() => void save()}
           />
+
+          {hasSavedBody ? (
+            <Button
+              testID="body-data-delete-button"
+              variant="danger"
+              label="Delete all body data"
+              loading={deleting}
+              disabled={saving}
+              onPress={() => {
+                setDeleteError(null);
+                setConfirmDeleteVisible(true);
+              }}
+            />
+          ) : null}
         </View>
       ) : null}
+
+      <Dialog
+        testID="body-data-delete-dialog"
+        visible={confirmDeleteVisible && hasSavedBody}
+        title="Delete all body data?"
+        message="This deletes all saved body data in one step and leaves your saved nutrition targets untouched."
+        cancelLabel="Cancel"
+        confirmLabel="Delete"
+        onCancel={() => setConfirmDeleteVisible(false)}
+        onConfirm={() => void confirmDelete()}
+      />
     </Screen>
   );
 }
