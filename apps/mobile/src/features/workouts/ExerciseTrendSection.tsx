@@ -1,4 +1,5 @@
 // Trend of one exercise, loaded on its own: US-0008 AC-1, AC-9, and AC-11.
+// Supports `until` and `compact` for embedding in session exercise cards (US-0043 AC-2, AC-3, AC-7).
 import { type ExerciseHistoryResponse, listExerciseHistory } from '@elumia/api-client';
 import { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -16,6 +17,14 @@ import { SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
 const LOAD_ERROR = 'Unable to load the exercise trend. Check your connection and try again.';
+const SKELETON_HEIGHT = 120;
+const COMPACT_SKELETON_HEIGHT = 96;
+
+export type ExerciseHistoryQuery = {
+  limit: number;
+  offset: number;
+  until?: string;
+};
 
 type HistoryResult = {
   data?: ExerciseHistoryResponse;
@@ -27,7 +36,7 @@ type HistoryResult = {
 // share one request if the page gets slow.
 const requestHistory = (
   exerciseId: string,
-  query: { limit: number; offset: number },
+  query: ExerciseHistoryQuery,
 ): Promise<HistoryResult> =>
   listExerciseHistory({ client: apiClient, path: { exercise_id: exerciseId }, query });
 
@@ -37,9 +46,13 @@ export interface ExerciseTrendSectionProps {
   name: string;
   modality: 'strength' | 'cardio';
   unitSystem: UnitSystem;
-  heading: string;
+  heading?: string;
   /** Prefix of the parts: `-chart`, `-value`, `-date`, `-empty`, `-loading`, `-error`, and so on. */
   testID: string;
+  /** ISO timestamp upper bound; shows the latest sessions up to and including this session. */
+  until?: string;
+  /** Tighter layout without a section heading, for embedding inside `SessionExerciseCard`. */
+  compact?: boolean;
   /** Adds the `Open insights` button. */
   onOpen?: () => void;
   /** Replaces the API request. Keep it stable: a new function loads again. */
@@ -53,23 +66,34 @@ export function ExerciseTrendSection({
   unitSystem,
   heading,
   testID,
+  until,
+  compact = false,
   onOpen,
   loadHistory = requestHistory,
 }: ExerciseTrendSectionProps) {
   const { palette } = useTheme().firstLight;
+  const trimmedUntil = until?.trim();
   const request = useCallback(
-    () => loadHistory(exerciseId, { limit: TREND_SESSIONS, offset: 0 }),
-    [exerciseId, loadHistory],
+    () =>
+      loadHistory(
+        exerciseId,
+        trimmedUntil
+          ? { limit: TREND_SESSIONS, offset: 0, until: trimmedUntil }
+          : { limit: TREND_SESSIONS, offset: 0 },
+      ),
+    [exerciseId, loadHistory, trimmedUntil],
   );
   const { data, loading, error, retry } = useFocusLoad(request, LOAD_ERROR);
   const trend = data ? buildExerciseTrend(data.items, { name, modality, unitSystem }) : null;
   const secondary = [TYPE_ROLES.caption, { color: palette.inkSecondary }];
 
   return (
-    <View style={styles.section}>
-      <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
-        {heading}
-      </Text>
+    <View style={compact ? styles.compactSection : styles.section}>
+      {heading && !compact ? (
+        <Text accessibilityRole="header" style={[TYPE_ROLES.heading, { color: palette.ink }]}>
+          {heading}
+        </Text>
+      ) : null}
       {trend?.summary ? <Text style={secondary}>{trend.summary}</Text> : null}
 
       <LoadError testID={`${testID}-error`} message={error} onRetry={retry} />
@@ -83,7 +107,7 @@ export function ExerciseTrendSection({
         />
       ) : loading ? (
         <SkeletonGroup testID={`${testID}-loading`} label="Loading exercise trend">
-          <Skeleton height={120} />
+          <Skeleton height={compact ? COMPACT_SKELETON_HEIGHT : SKELETON_HEIGHT} />
         </SkeletonGroup>
       ) : null}
 
@@ -94,7 +118,7 @@ export function ExerciseTrendSection({
       ) : null}
 
       {/* After a `401` there is nothing to show or to open. */}
-      {onOpen && (data || loading || error) ? (
+      {!compact && onOpen && (data || loading || error) ? (
         <Button
           testID={`${testID}-open-button`}
           variant="secondary"
@@ -109,5 +133,8 @@ export function ExerciseTrendSection({
 const styles = StyleSheet.create({
   section: {
     gap: SPACING.md,
+  },
+  compactSection: {
+    gap: SPACING.sm,
   },
 });
