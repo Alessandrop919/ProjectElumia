@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SavedMealsView, type SavedMealsViewProps } from '@/features/nutrition/SavedMealsView';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { EmptyFigure } from '@/ui/figures/EmptyFigure';
+import { ICON_PATHS } from '@/ui/primitives/Icon';
 import { ToastProvider } from '@/ui/primitives/Toast';
 
 jest.mock('@elumia/api-client', () => {
@@ -127,9 +129,28 @@ describe('SavedMealsView', () => {
 
     expect(screen.getByTestId('saved-meals-empty')).toBeTruthy();
     const figure = screen.getByTestId('saved-meals-empty-figure', { includeHiddenElements: true });
-    expect(figure).toBeTruthy();
+    const pathsOf = (node: typeof figure) =>
+      node.queryAll((child) => typeof child.props.d === 'string').map((child) => child.props.d);
+    const drawn = pathsOf(figure);
     await press('saved-meals-empty-new-button');
     expect(push).toHaveBeenCalledWith('/(app)/nutrition/saved-meals/new');
+
+    await render(
+      <ThemeProvider>
+        <EmptyFigure testID="reference" kind="meals" />
+      </ThemeProvider>,
+    );
+    expect(drawn).toEqual(
+      pathsOf(screen.getByTestId('reference', { includeHiddenElements: true })),
+    );
+  });
+
+  it('shows Edit as a named icon button without the word', async () => {
+    await renderView();
+
+    const edit = screen.getByRole('button', { name: 'Edit Morning oats' });
+    expect(edit.queryAll((node) => node.props.d === ICON_PATHS.edit)).not.toHaveLength(0);
+    expect(screen.queryByText('Edit')).toBeNull();
   });
 
   it('retries a failed first load', async () => {

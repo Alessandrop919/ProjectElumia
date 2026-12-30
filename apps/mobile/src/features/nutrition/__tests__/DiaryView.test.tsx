@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DiaryView, type DiaryViewProps } from '@/features/nutrition/DiaryView';
 import { stepIsoDate } from '@/features/nutrition/formatting';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { MealFigure } from '@/ui/figures/MealFigure';
 
 jest.mock('@elumia/api-client', () => {
   const actual = jest.requireActual('@elumia/api-client');
@@ -233,6 +234,29 @@ describe('DiaryView', () => {
     });
     expect(screen.queryByTestId('diary-slot-snacks-photo-3', hidden)).toBeNull();
     expect(screen.getByTestId('diary-slot-snacks-photos-overflow')).toHaveTextContent('+1');
+  });
+
+  it('draws the figure of its own meal, hidden from screen readers, in each row', async () => {
+    const hidden = { includeHiddenElements: true };
+    const pathsOf = (node: ReturnType<typeof screen.getByTestId>) =>
+      node.queryAll((child) => typeof child.props.d === 'string').map((child) => child.props.d);
+    await renderView();
+
+    const slots = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
+    const drawn = slots.map((slot) => {
+      const figure = screen.getByTestId(`diary-slot-${slot}-figure`, hidden);
+      expect(figure).toHaveProp('aria-hidden', true);
+      return pathsOf(figure);
+    });
+
+    for (const [index, slot] of slots.entries()) {
+      await render(
+        <ThemeProvider>
+          <MealFigure testID="reference" meal={slot} />
+        </ThemeProvider>,
+      );
+      expect(drawn[index]).toEqual(pathsOf(screen.getByTestId('reference', hidden)));
+    }
   });
 
   it('makes a chosen macro the main number, and back', async () => {

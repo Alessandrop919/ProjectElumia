@@ -20,6 +20,7 @@ import { parseApiError } from '@/lib/api-error';
 import { DayPlanet } from '@/ui/celestial/DayPlanet';
 import { targetShare } from '@/ui/celestial/geometry';
 import type { MacroKey } from '@/ui/celestial/MacroOrbits';
+import { MealFigure } from '@/ui/figures/MealFigure';
 import { Button } from '@/ui/primitives/Button';
 import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
@@ -45,6 +46,8 @@ export interface DiaryDayResult {
 
 const MAX_SLOT_THUMBS = 3;
 const THUMB_SIZE = CONTROL_HEIGHT.sm;
+// DESIGN_SYSTEM.md Section 7.1: figures in lists are 24 to 32.
+const MEAL_FIGURE_SIZE = 32;
 
 export interface DiaryViewProps {
   initialDate?: string;
@@ -200,40 +203,45 @@ function MealSlotRow({
           focusVisible && focusRing(palette.ink),
         ]}
       >
-        <View style={styles.slotHeader}>
-          <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
-          <Text
-            testID={`diary-slot-${id}-subtotal`}
-            style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}
-          >
-            {formatKcal(slot.subtotal.calories_kcal)}
-          </Text>
-        </View>
-        {visibleEntries.length > 0 ? (
-          <View testID={`diary-slot-${id}-photos`} style={styles.slotPhotos}>
-            {visibleEntries.map((entry, index) => (
-              <FoodThumb
-                key={entry.id}
-                testID={`diary-slot-${id}-photo-${index}`}
-                uri={entry.image_url}
-                size={THUMB_SIZE}
-              />
-            ))}
-            {overflow > 0 ? (
-              <View
-                testID={`diary-slot-${id}-photos-overflow`}
-                style={[
-                  styles.overflowBadge,
-                  { backgroundColor: derived.fill, borderColor: derived.line },
-                ]}
-              >
-                <Text style={[TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }]}>
-                  {`+${overflow}`}
-                </Text>
-              </View>
-            ) : null}
+        <MealFigure testID={`diary-slot-${id}-figure`} meal={id} size={MEAL_FIGURE_SIZE} />
+        <View style={styles.slotBody}>
+          <View style={styles.slotHeader}>
+            <Text style={[TYPE_ROLES.label, { color: palette.ink }]}>{label}</Text>
+            <Text
+              testID={`diary-slot-${id}-subtotal`}
+              style={[TYPE_ROLES.value, styles.figures, { color: palette.ink }]}
+            >
+              {formatKcal(slot.subtotal.calories_kcal)}
+            </Text>
           </View>
-        ) : null}
+          {visibleEntries.length > 0 ? (
+            <View testID={`diary-slot-${id}-photos`} style={styles.slotPhotos}>
+              {visibleEntries.map((entry, index) => (
+                <FoodThumb
+                  key={entry.id}
+                  testID={`diary-slot-${id}-photo-${index}`}
+                  uri={entry.image_url}
+                  size={THUMB_SIZE}
+                />
+              ))}
+              {overflow > 0 ? (
+                <View
+                  testID={`diary-slot-${id}-photos-overflow`}
+                  style={[
+                    styles.overflowBadge,
+                    { backgroundColor: derived.fill, borderColor: derived.line },
+                  ]}
+                >
+                  <Text
+                    style={[TYPE_ROLES.caption, styles.figures, { color: palette.inkSecondary }]}
+                  >
+                    {`+${overflow}`}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       </Pressable>
       <IconButton
         testID={`diary-slot-${id}-add-food`}
@@ -598,10 +606,15 @@ const styles = StyleSheet.create({
   slotPress: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: SPACING.sm,
     borderRadius: RADIUS.control,
     ...NO_OUTLINE,
+  },
+  slotBody: {
+    flex: 1,
+    gap: SPACING.sm,
   },
   slotHeader: {
     flexDirection: 'row',

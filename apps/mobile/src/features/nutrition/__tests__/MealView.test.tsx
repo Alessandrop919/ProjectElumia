@@ -15,6 +15,8 @@ import NutritionMealScreen from '@/app/(app)/nutrition/meal';
 import { notifyDiaryChanged, useDiaryChanges } from '@/features/nutrition/diary-changes';
 import { MealView, type MealViewProps } from '@/features/nutrition/MealView';
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { EmptyFigure } from '@/ui/figures/EmptyFigure';
+import { MealFigure } from '@/ui/figures/MealFigure';
 import { ICON_PATHS } from '@/ui/primitives/Icon';
 import { ToastProvider } from '@/ui/primitives/Toast';
 import { dockHidden } from '@/ui/shell/Dock';
@@ -195,6 +197,39 @@ describe('MealView and /nutrition/meal route', () => {
     const saveButton = screen.getByRole('button', { name: 'Save as meal from breakfast' });
     expect(saveButton).toBeTruthy();
     expect(saveButton.queryAll((node) => node.props.d === ICON_PATHS.food)).not.toHaveLength(0);
+  });
+
+  it.each(['breakfast', 'lunch', 'dinner', 'snacks'] as const)(
+    'draws the %s figure at the top of its page, hidden from screen readers',
+    async (slot) => {
+      const hidden = { includeHiddenElements: true };
+      const pathsOf = (testID: string) =>
+        screen
+          .getByTestId(testID, hidden)
+          .queryAll((node) => typeof node.props.d === 'string')
+          .map((node) => node.props.d);
+      await renderMealView({ slot });
+
+      expect(screen.getByTestId('meal-figure', hidden)).toHaveProp('aria-hidden', true);
+      const drawn = pathsOf('meal-figure');
+
+      await render(wrap(<MealFigure testID="reference" meal={slot} />));
+      expect(drawn).toEqual(pathsOf('reference'));
+    },
+  );
+
+  it('uses the empty plate figure on a meal without foods', async () => {
+    const hidden = { includeHiddenElements: true };
+    const pathsOf = (testID: string) =>
+      screen
+        .getByTestId(testID, hidden)
+        .queryAll((node) => typeof node.props.d === 'string')
+        .map((node) => node.props.d);
+    await renderMealView({ slot: 'lunch' });
+    const drawn = pathsOf('meal-empty-figure');
+
+    await render(wrap(<EmptyFigure testID="reference" kind="foods" />));
+    expect(drawn).toEqual(pathsOf('reference'));
   });
 
   it('formats dates outside today and outside the current year', async () => {

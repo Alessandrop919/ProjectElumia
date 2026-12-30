@@ -22,6 +22,7 @@ import { apiClient } from '@/lib/api';
 import { parseApiError } from '@/lib/api-error';
 import { Button } from '@/ui/primitives/Button';
 import { EmptyState } from '@/ui/primitives/EmptyState';
+import { IconButton } from '@/ui/primitives/IconButton';
 import { LoadError } from '@/ui/primitives/LoadError';
 import { Skeleton, SkeletonGroup } from '@/ui/primitives/Skeleton';
 import { focusRing, NO_OUTLINE, useFocusVisible } from '@/ui/primitives/states';
@@ -113,12 +114,10 @@ function MealRow({
           accessibilityLabel={`Apply ${meal.name}`}
           onPress={onApply}
         />
-        <Button
+        <IconButton
           testID={`saved-meal-edit-${meal.id}`}
-          variant="ghost"
-          size="sm"
-          label="Edit"
-          accessibilityLabel={`Edit ${meal.name}`}
+          icon="edit"
+          label={`Edit ${meal.name}`}
           onPress={onOpen}
         />
       </View>
@@ -262,6 +261,7 @@ export function SavedMealsView({
           <View style={styles.empty}>
             <EmptyState
               testID="saved-meals-empty"
+              figure="meals"
               title="No saved meals yet"
               description="Create one here, or save a diary slot as a meal."
             />
@@ -354,6 +354,7 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: SPACING.sm,
   },
 });

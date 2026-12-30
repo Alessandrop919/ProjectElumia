@@ -21,6 +21,7 @@ import { MealEntryRow } from '@/features/nutrition/MealEntryRow';
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { apiClient } from '@/lib/api';
 import { useFocusLoad } from '@/lib/useFocusLoad';
+import { MealFigure } from '@/ui/figures/MealFigure';
 import { Button } from '@/ui/primitives/Button';
 import { EmptyState } from '@/ui/primitives/EmptyState';
 import { IconButton } from '@/ui/primitives/IconButton';
@@ -183,6 +184,7 @@ export function MealView({
             {formatDay(date, day?.today_date)}
           </Text>
         </View>
+        <MealFigure testID="meal-figure" meal={slot} size={FIGURE_SIZE} />
       </View>
 
       <LoadError
@@ -266,6 +268,7 @@ export function MealView({
           ) : (
             <EmptyState
               testID="meal-empty"
+              figure="foods"
               title={`No foods logged in ${mealName}`}
               description="Add a food or apply a saved meal."
             />
@@ -327,6 +330,8 @@ export function MealView({
 }
 
 const DOT_SIZE = 7;
+// Showcase size of DESIGN_SYSTEM.md Section 7.1.
+const FIGURE_SIZE = 56;
 
 const styles = StyleSheet.create({
   header: {
