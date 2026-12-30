@@ -2,7 +2,7 @@
 
 - **ID:** `US-0045`
 - **Tracking Issue:** `#449`
-- **Status:** `In Review`
+- **Status:** `Done`
 - **Priority:** `Medium`
 - **Impacted Areas:** `mobile, docs`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.13 (Symbols and figures); user feedback of 2026-12-28
@@ -51,16 +51,16 @@ The user finds too much text in the whole app. Two levels are approved: small ic
 
 Two PRs: 1/2 rules, icons, and figures (`0350`–`0354`), 2/2 screens (`0355`–`0359`).
 
-- [ ] [`TASK-0350`](../../delivery/tasks/archive/US-0045/TASK-0350-docs-symbols-figures-rules.md) (`#499`)
-- [ ] [`TASK-0351`](../../delivery/tasks/archive/US-0045/TASK-0351-mobile-lucide-icons.md) (`#500`)
-- [ ] [`TASK-0352`](../../delivery/tasks/archive/US-0045/TASK-0352-mobile-meal-figures.md) (`#501`)
-- [ ] [`TASK-0353`](../../delivery/tasks/archive/US-0045/TASK-0353-mobile-muscle-group-figures.md) (`#502`)
-- [ ] [`TASK-0354`](../../delivery/tasks/archive/US-0045/TASK-0354-mobile-empty-food-figures.md) (`#503`)
-- [ ] [`TASK-0355`](../../delivery/tasks/archive/US-0045/TASK-0355-mobile-symbols-nutrition.md) (`#504`)
-- [ ] [`TASK-0356`](../../delivery/tasks/archive/US-0045/TASK-0356-mobile-symbols-workouts.md) (`#505`)
-- [ ] [`TASK-0357`](../../delivery/tasks/archive/US-0045/TASK-0357-mobile-symbols-home-briefing.md) (`#506`)
-- [ ] [`TASK-0358`](../../delivery/tasks/archive/US-0045/TASK-0358-mobile-symbols-profile-integrations.md) (`#507`)
-- [ ] [`TASK-0359`](../../delivery/tasks/archive/US-0045/TASK-0359-mobile-symbols-access.md) (`#508`)
+- [x] [`TASK-0350`](../../delivery/tasks/archive/US-0045/TASK-0350-docs-symbols-figures-rules.md) (`#499`)
+- [x] [`TASK-0351`](../../delivery/tasks/archive/US-0045/TASK-0351-mobile-lucide-icons.md) (`#500`)
+- [x] [`TASK-0352`](../../delivery/tasks/archive/US-0045/TASK-0352-mobile-meal-figures.md) (`#501`)
+- [x] [`TASK-0353`](../../delivery/tasks/archive/US-0045/TASK-0353-mobile-muscle-group-figures.md) (`#502`)
+- [x] [`TASK-0354`](../../delivery/tasks/archive/US-0045/TASK-0354-mobile-empty-food-figures.md) (`#503`)
+- [x] [`TASK-0355`](../../delivery/tasks/archive/US-0045/TASK-0355-mobile-symbols-nutrition.md) (`#504`)
+- [x] [`TASK-0356`](../../delivery/tasks/archive/US-0045/TASK-0356-mobile-symbols-workouts.md) (`#505`)
+- [x] [`TASK-0357`](../../delivery/tasks/archive/US-0045/TASK-0357-mobile-symbols-home-briefing.md) (`#506`)
+- [x] [`TASK-0358`](../../delivery/tasks/archive/US-0045/TASK-0358-mobile-symbols-profile-integrations.md) (`#507`)
+- [x] [`TASK-0359`](../../delivery/tasks/archive/US-0045/TASK-0359-mobile-symbols-access.md) (`#508`)
 
 ## Definition of Ready Checklist
 
