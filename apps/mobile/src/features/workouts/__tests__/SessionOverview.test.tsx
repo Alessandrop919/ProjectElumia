@@ -1,7 +1,11 @@
 import type { WorkoutSessionDetailResponse, WorkoutSetResponse } from '@elumia/api-client';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import { ThemeProvider } from '@/features/theme/ThemeProvider';
+import { DEFAULT_LIGHT_THEME } from '@/features/theme/tokens';
+import { PALETTES, SPECTRUM } from '@/ui/tokens';
 
 import { SessionOverview, type SessionOverviewProps } from '../SessionOverview';
 
@@ -215,5 +219,108 @@ describe('SessionOverview', () => {
     expect(screen.queryByTestId('session-overview-duration')).toBeNull();
     expect(screen.queryByTestId('session-overview-average_rpe')).toBeNull();
     expect(screen.queryByTestId('session-overview-records')).toBeNull();
+  });
+
+  it('renders calories estimate, missing-weight link to body data, and omits when duration is missing or 0', async () => {
+    jest.clearAllMocks();
+
+    await renderOverview({
+      session: session({ estimated_kcal: 320, calories_missing_weight_only: false }),
+    });
+    expect(byId('session-overview-calories-value')).toHaveTextContent('≈ 320 kcal · estimate');
+    expect(byId('session-overview-calories')).toHaveProp(
+      'accessibilityLabel',
+      'Calories burned, approximately 320 kcal, estimate',
+    );
+    expect(screen.queryByTestId('session-overview-calories-missing-weight')).toBeNull();
+
+    await renderOverview({
+      session: session({
+        duration_seconds: 1800,
+        estimated_kcal: null,
+        calories_missing_weight_only: true,
+      }),
+    });
+    expect(screen.queryByTestId('session-overview-calories')).toBeNull();
+    expect(byId('session-overview-calories-missing-weight')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Add your body weight to estimate calories burned.'),
+    ).toBeOnTheScreen();
+    const link = screen.getByRole('link', { name: 'Add body weight' });
+    await fireEvent.press(link);
+    expect(router.push).toHaveBeenCalledWith('/(app)/profile/body');
+
+    await renderOverview({
+      session: session({
+        duration_seconds: null,
+        estimated_kcal: null,
+        calories_missing_weight_only: false,
+      }),
+    });
+    expect(screen.queryByTestId('session-overview-calories')).toBeNull();
+    expect(screen.queryByTestId('session-overview-calories-missing-weight')).toBeNull();
+
+    await renderOverview({
+      session: session({ estimated_kcal: 0, calories_missing_weight_only: false }),
+    });
+    expect(screen.queryByTestId('session-overview-calories')).toBeNull();
+    expect(screen.queryByTestId('session-overview-calories-missing-weight')).toBeNull();
+  });
+
+  it('renders same-template volume delta in metric and imperial with neutral non-judging color', async () => {
+    const lightPalette = PALETTES[DEFAULT_LIGHT_THEME];
+    const lightSpectrum = SPECTRUM.light;
+
+    await renderOverview({
+      unitSystem: 'metric',
+      session: session({ total_volume_kg: 600, previous_template_volume_kg: 480 }),
+    });
+    const more = byId('session-overview-volume-comparison');
+    expect(more).toHaveTextContent('+120 kg vs previous');
+    expect(more).toHaveProp('accessibilityLabel', '120 kg more volume than previous session');
+    const moreColor = StyleSheet.flatten(more.props.style).color;
+    expect(moreColor).toBe(lightPalette.ink);
+    expect(moreColor).not.toBe(lightSpectrum.recovery);
+    expect(moreColor).not.toBe(lightSpectrum.danger);
+
+    await renderOverview({
+      unitSystem: 'imperial',
+      session: session({ total_volume_kg: 600, previous_template_volume_kg: 480 }),
+    });
+    expect(byId('session-overview-volume-comparison')).toHaveTextContent('+265 lb vs previous');
+    expect(byId('session-overview-volume-comparison')).toHaveProp(
+      'accessibilityLabel',
+      '265 lb more volume than previous session',
+    );
+
+    await renderOverview({
+      unitSystem: 'metric',
+      session: session({ total_volume_kg: 435, previous_template_volume_kg: 480 }),
+    });
+    const less = byId('session-overview-volume-comparison');
+    expect(less).toHaveTextContent('−45 kg vs previous');
+    expect(less).toHaveProp('accessibilityLabel', '45 kg less volume than previous session');
+    const lessColor = StyleSheet.flatten(less.props.style).color;
+    expect(lessColor).toBe(lightPalette.ink);
+    expect(lessColor).not.toBe(lightSpectrum.danger);
+    expect(lessColor).not.toBe(lightSpectrum.dangerText);
+
+    await renderOverview({
+      unitSystem: 'metric',
+      session: session({ total_volume_kg: 480, previous_template_volume_kg: 480 }),
+    });
+    const equal = byId('session-overview-volume-comparison');
+    expect(equal).toHaveTextContent('0 kg vs previous');
+    expect(equal).toHaveProp('accessibilityLabel', 'Equal volume to previous session, 0 kg');
+    expect(StyleSheet.flatten(equal.props.style).color).toBe(lightPalette.ink);
+
+    for (const omitted of [
+      { total_volume_kg: 480, previous_template_volume_kg: null },
+      { total_volume_kg: 480, previous_template_volume_kg: 0 },
+      { total_volume_kg: 0, previous_template_volume_kg: 480 },
+    ]) {
+      await renderOverview({ session: session(omitted) });
+      expect(screen.queryByTestId('session-overview-volume-comparison')).toBeNull();
+    }
   });
 });

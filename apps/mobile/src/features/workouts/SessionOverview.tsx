@@ -1,11 +1,13 @@
-// First Light workout session overview: US-0043 AC-1, AC-4.
+// First Light workout session overview: US-0043 AC-1, AC-4, AC-5, AC-6.
 import type { WorkoutSessionDetailResponse } from '@elumia/api-client';
+import { type Href, router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { type StyleProp, StyleSheet, Text, type TextStyle, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { useTheme } from '@/features/theme/ThemeProvider';
 import { moveTo } from '@/ui/motion';
+import { TextLink } from '@/ui/primitives/TextLink';
 import { LINE_WIDTH, RADIUS, SPACING } from '@/ui/tokens';
 import { TYPE_ROLES } from '@/ui/tokens/typography';
 
@@ -132,20 +134,32 @@ export function SessionOverview({
       ) : null}
 
       {overview.mainMetric ? (
-        <View
-          testID={`${testID}-main`}
-          accessible
-          accessibilityLabel={overview.mainMetric.accessibilityLabel}
-          style={styles.mainMetric}
-        >
-          <Text style={[TYPE_ROLES.caption, secondaryColor]}>{overview.mainMetric.label}</Text>
-          <Text testID={`${testID}-main-value`} style={[TYPE_ROLES.display, primaryColor]}>
-            {overview.mainMetric.value}
-          </Text>
+        <View style={styles.mainSection}>
+          <View
+            testID={`${testID}-main`}
+            accessible
+            accessibilityLabel={overview.mainMetric.accessibilityLabel}
+            style={styles.mainMetric}
+          >
+            <Text style={[TYPE_ROLES.caption, secondaryColor]}>{overview.mainMetric.label}</Text>
+            <Text testID={`${testID}-main-value`} style={[TYPE_ROLES.display, primaryColor]}>
+              {overview.mainMetric.value}
+            </Text>
+          </View>
+          {overview.volumeComparison ? (
+            <Text
+              testID={`${testID}-volume-comparison`}
+              accessibilityLabel={overview.volumeComparison.accessibilityLabel}
+              style={[TYPE_ROLES.caption, primaryColor]}
+            >
+              {overview.volumeComparison.deltaText}
+              <Text style={secondaryColor}> vs previous</Text>
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
-      {overview.metrics.length > 0 ? (
+      {overview.metrics.length > 0 || overview.calories?.kind === 'estimate' ? (
         <View testID={`${testID}-metrics`} style={styles.metrics}>
           {overview.metrics.map((metric) => (
             <View
@@ -161,6 +175,38 @@ export function SessionOverview({
               </Text>
             </View>
           ))}
+          {overview.calories?.kind === 'estimate' ? (
+            <View
+              testID={`${testID}-calories`}
+              accessible
+              accessibilityLabel={overview.calories.accessibilityLabel}
+              style={styles.metric}
+            >
+              <Text style={[TYPE_ROLES.caption, secondaryColor]}>Calories</Text>
+              <Text testID={`${testID}-calories-value`} style={[TYPE_ROLES.value, primaryColor]}>
+                {overview.calories.value}
+                <Text style={[TYPE_ROLES.caption, secondaryColor]}>
+                  {` · ${overview.calories.qualifier}`}
+                </Text>
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {overview.calories?.kind === 'missing_weight' ? (
+        <View testID={`${testID}-calories-missing-weight`} style={styles.caloriesPrompt}>
+          <Text style={[TYPE_ROLES.caption, secondaryColor]}>
+            Add your body weight to estimate calories burned.
+          </Text>
+          <View style={styles.caloriesPromptLink}>
+            <TextLink
+              testID={`${testID}-add-weight-link`}
+              label="Add body weight"
+              accessibilityLabel="Add body weight"
+              onPress={() => router.push('/(app)/profile/body' as Href)}
+            />
+          </View>
         </View>
       ) : null}
 
@@ -222,6 +268,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  mainSection: {
+    gap: SPACING.xs,
+  },
   mainMetric: {
     gap: SPACING.xs,
   },
@@ -232,6 +281,12 @@ const styles = StyleSheet.create({
   },
   metric: {
     flexGrow: 1,
+  },
+  caloriesPrompt: {
+    gap: SPACING.xs,
+  },
+  caloriesPromptLink: {
+    alignSelf: 'flex-start',
   },
   musclesSection: {
     paddingTop: SPACING.md,

@@ -1,8 +1,15 @@
-// Overview calculations for a saved workout session: US-0043 AC-1.
+// Overview calculations for a saved workout session: US-0043 AC-1, AC-5, AC-6.
 import type { WorkoutSessionDetailResponse, WorkoutSetResponse } from '@elumia/api-client';
 
 import { formatMuscleGroupLabel, MUSCLE_GROUP_OPTIONS } from './exercise-options';
-import { formatDistance, formatDuration, formatVolume, type UnitSystem } from './units';
+import {
+  formatDistance,
+  formatDuration,
+  formatVolume,
+  getWeightUnitLabel,
+  KG_TO_LB,
+  type UnitSystem,
+} from './units';
 
 export type MuscleGroup = WorkoutSetResponse['muscle_group'];
 
@@ -27,13 +34,37 @@ export interface SessionOverviewMetric {
   accessibilityLabel: string;
 }
 
+export type SessionOverviewCalories =
+  | {
+      kind: 'estimate';
+      value: string;
+      qualifier: string;
+      accessibilityLabel: string;
+    }
+  | {
+      kind: 'missing_weight';
+    };
+
+export interface SessionOverviewVolumeComparison {
+  /** Signed delta with unit, e.g. `+120 kg`, `−45 kg`, or `0 kg`. */
+  deltaText: string;
+  /** Full display string, e.g. `+120 kg vs previous`. */
+  text: string;
+  /** Word-based screen-reader description. */
+  accessibilityLabel: string;
+}
+
 export interface SessionOverviewData {
   performedAtText: string;
   performedAtLabel: string;
   /** Headline metric (volume, or distance for cardio-only, or duration, or sets). */
   mainMetric: SessionOverviewMetric | null;
+  /** Same-template volume delta when both current and previous sessions have positive volume. */
+  volumeComparison: SessionOverviewVolumeComparison | null;
   /** Quieter metrics; never duplicates `mainMetric` and omits zero/absent values. */
   metrics: SessionOverviewMetric[];
+  /** Estimated calories burned or missing-weight prompt (`null` when duration is missing). */
+  calories: SessionOverviewCalories | null;
   /** Muscle groups ordered by descending set count, then canonical display order. */
   muscleGroups: SessionOverviewMuscleGroup[];
   exerciseCount: number;
@@ -67,9 +98,75 @@ export function formatPerformedAt(isoString: string): string {
   )}:${pad(date.getMinutes())}`;
 }
 
+function buildCaloriesOverview(
+  session: WorkoutSessionDetailResponse,
+): SessionOverviewCalories | null {
+  const rawKcal = session.estimated_kcal;
+  if (rawKcal != null && Number.isFinite(rawKcal) && rawKcal > 0) {
+    const roundedKcal = Math.round(rawKcal);
+    if (roundedKcal <= 0) {
+      return null;
+    }
+    const formattedKcal = roundedKcal.toLocaleString('en-US');
+    return {
+      kind: 'estimate',
+      value: `≈ ${formattedKcal} kcal`,
+      qualifier: 'estimate',
+      accessibilityLabel: `Calories burned, approximately ${formattedKcal} kcal, estimate`,
+    };
+  }
+  if (session.calories_missing_weight_only === true && rawKcal == null) {
+    return { kind: 'missing_weight' };
+  }
+  return null;
+}
+
+function buildVolumeComparison(
+  session: WorkoutSessionDetailResponse,
+  unitSystem: UnitSystem,
+): SessionOverviewVolumeComparison | null {
+  const currentKg = session.total_volume_kg;
+  const previousKg = session.previous_template_volume_kg;
+  if (
+    !Number.isFinite(currentKg) ||
+    currentKg <= 0 ||
+    previousKg == null ||
+    !Number.isFinite(previousKg) ||
+    previousKg <= 0
+  ) {
+    return null;
+  }
+
+  const deltaKg = currentKg - previousKg;
+  const unit = getWeightUnitLabel(unitSystem);
+  const factor = unitSystem === 'imperial' ? KG_TO_LB : 1;
+  const roundedMagnitude = Math.round(Math.abs(deltaKg) * factor);
+  const magnitudeText = `${roundedMagnitude.toLocaleString('en-US')} ${unit}`;
+
+  if (roundedMagnitude === 0) {
+    const deltaText = `0 ${unit}`;
+    return {
+      deltaText,
+      text: `${deltaText} vs previous`,
+      accessibilityLabel: `Equal volume to previous session, ${deltaText}`,
+    };
+  }
+
+  const isMore = deltaKg > 0;
+  const deltaText = `${isMore ? '+' : '−'}${magnitudeText}`;
+  return {
+    deltaText,
+    text: `${deltaText} vs previous`,
+    accessibilityLabel: isMore
+      ? `${magnitudeText} more volume than previous session`
+      : `${magnitudeText} less volume than previous session`,
+  };
+}
+
 /**
  * Aggregates muscle groups (most sets first, deterministic tie-breaker), exercise entries,
- * set count, average RPE, volume/distance, duration, and record count for AC-1 of US-0043.
+ * set count, average RPE, volume/distance, duration, calories, volume comparison, and record count
+ * for AC-1, AC-5, and AC-6 of US-0043.
  */
 export function buildSessionOverview(
   session: WorkoutSessionDetailResponse,
@@ -196,6 +293,8 @@ export function buildSessionOverview(
       : null;
 
   const mainMetric = volumeMetric ?? distanceMetric ?? durationMetric ?? setsMetric;
+  const volumeComparison = buildVolumeComparison(session, unitSystem);
+  const calories = buildCaloriesOverview(session);
   const metrics = [
     distanceMetric,
     durationMetric,
@@ -211,7 +310,9 @@ export function buildSessionOverview(
     performedAtText,
     performedAtLabel,
     mainMetric,
+    volumeComparison,
     metrics,
+    calories,
     muscleGroups,
     exerciseCount,
     setCount,

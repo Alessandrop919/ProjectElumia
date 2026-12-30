@@ -291,7 +291,163 @@ describe('workouts/session-overview.ts', () => {
     );
     expect(empty.mainMetric).toBeNull();
     expect(empty.metrics).toEqual([]);
+    expect(empty.calories).toBeNull();
+    expect(empty.volumeComparison).toBeNull();
     expect(empty.muscleGroups).toEqual([]);
     expect(empty.recordsText).toBeNull();
+  });
+
+  it('builds calories estimate, missing-weight prompt, and missing-duration null states with boundaries', () => {
+    expect(
+      buildSessionOverview(
+        session({ estimated_kcal: 320, calories_missing_weight_only: false }),
+        'metric',
+      ).calories,
+    ).toEqual({
+      kind: 'estimate',
+      value: '≈ 320 kcal',
+      qualifier: 'estimate',
+      accessibilityLabel: 'Calories burned, approximately 320 kcal, estimate',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ estimated_kcal: 1, calories_missing_weight_only: false }),
+        'metric',
+      ).calories,
+    ).toEqual({
+      kind: 'estimate',
+      value: '≈ 1 kcal',
+      qualifier: 'estimate',
+      accessibilityLabel: 'Calories burned, approximately 1 kcal, estimate',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ estimated_kcal: 1250, calories_missing_weight_only: false }),
+        'metric',
+      ).calories,
+    ).toEqual({
+      kind: 'estimate',
+      value: '≈ 1,250 kcal',
+      qualifier: 'estimate',
+      accessibilityLabel: 'Calories burned, approximately 1,250 kcal, estimate',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ estimated_kcal: null, calories_missing_weight_only: true }),
+        'metric',
+      ).calories,
+    ).toEqual({ kind: 'missing_weight' });
+
+    expect(
+      buildSessionOverview(
+        session({ estimated_kcal: undefined, calories_missing_weight_only: true }),
+        'metric',
+      ).calories,
+    ).toEqual({ kind: 'missing_weight' });
+
+    for (const emptyCase of [
+      { estimated_kcal: null, calories_missing_weight_only: false },
+      { estimated_kcal: undefined, calories_missing_weight_only: undefined },
+      { estimated_kcal: 0, calories_missing_weight_only: false },
+      { estimated_kcal: 0, calories_missing_weight_only: true },
+      { estimated_kcal: -50, calories_missing_weight_only: false },
+      { estimated_kcal: Number.NaN, calories_missing_weight_only: false },
+    ]) {
+      expect(buildSessionOverview(session(emptyCase), 'metric').calories).toBeNull();
+    }
+  });
+
+  it('builds same-template volume comparison for more, less, equal, imperial, and absent boundaries', () => {
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 600, previous_template_volume_kg: 480 }),
+        'metric',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '+120 kg',
+      text: '+120 kg vs previous',
+      accessibilityLabel: '120 kg more volume than previous session',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 600, previous_template_volume_kg: 480 }),
+        'imperial',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '+265 lb',
+      text: '+265 lb vs previous',
+      accessibilityLabel: '265 lb more volume than previous session',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 435, previous_template_volume_kg: 480 }),
+        'metric',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '−45 kg',
+      text: '−45 kg vs previous',
+      accessibilityLabel: '45 kg less volume than previous session',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 435, previous_template_volume_kg: 480 }),
+        'imperial',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '−99 lb',
+      text: '−99 lb vs previous',
+      accessibilityLabel: '99 lb less volume than previous session',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 480, previous_template_volume_kg: 480 }),
+        'metric',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '0 kg',
+      text: '0 kg vs previous',
+      accessibilityLabel: 'Equal volume to previous session, 0 kg',
+    });
+
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 480, previous_template_volume_kg: 480 }),
+        'imperial',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '0 lb',
+      text: '0 lb vs previous',
+      accessibilityLabel: 'Equal volume to previous session, 0 lb',
+    });
+
+    // Sub-half-unit difference rounds to 0 without a minus/plus sign.
+    expect(
+      buildSessionOverview(
+        session({ total_volume_kg: 480.2, previous_template_volume_kg: 480 }),
+        'metric',
+      ).volumeComparison,
+    ).toEqual({
+      deltaText: '0 kg',
+      text: '0 kg vs previous',
+      accessibilityLabel: 'Equal volume to previous session, 0 kg',
+    });
+
+    for (const absentCase of [
+      { total_volume_kg: 480, previous_template_volume_kg: null },
+      { total_volume_kg: 480, previous_template_volume_kg: undefined },
+      { total_volume_kg: 480, previous_template_volume_kg: 0 },
+      { total_volume_kg: 480, previous_template_volume_kg: -100 },
+      { total_volume_kg: 0, previous_template_volume_kg: 480 },
+      { total_volume_kg: 0, previous_template_volume_kg: 0 },
+    ]) {
+      expect(buildSessionOverview(session(absentCase), 'metric').volumeComparison).toBeNull();
+    }
   });
 });

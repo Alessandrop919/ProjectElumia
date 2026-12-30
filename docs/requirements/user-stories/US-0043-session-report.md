@@ -2,7 +2,7 @@
 
 - **ID:** `US-0043`
 - **Tracking Issue:** `#447`
-- **Status:** `Draft`
+- **Status:** `In Review`
 - **Priority:** `Medium`
 - **Impacted Areas:** `api, api-client, mobile`
 - **Origin / Product Vision:** [PRODUCT_BRIEF.md](../../product/PRODUCT_BRIEF.md) Section 3.5 (Session report) and Section 3.13 (Estimated calories burned); user feedback of 2026-12-28
