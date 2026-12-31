@@ -49,9 +49,9 @@ Approved baseline stack (see workspace manifests for exact versions):
 
 1. Enable the protected-`main` hooks in [`.githooks/`](.githooks/) (local Git config, not carried by `git clone`): `git config core.hooksPath .githooks`
 2. Install JS/TS dependencies: `pnpm install`
-3. Generate local ES256 signing key (UTF-8 without BOM):
-   - PowerShell: `pnpm exec supabase gen signing-key --algorithm ES256 | Out-File -FilePath supabase/signing_keys.json -Encoding utf8NoBOM`
-   - POSIX: `pnpm exec supabase gen signing-key --algorithm ES256 > supabase/signing_keys.json`
+3. Generate local ES256 signing key (UTF-8 without BOM, as a JSON array; run outside the repo root so Supabase CLI does not fail reading a missing/empty `signing_keys.json` from `supabase/config.jsonc`):
+   - POSIX: `bin="$PWD/node_modules/.bin/supabase"; (cd "$(mktemp -d)" && "$bin" gen signing-key --algorithm ES256) | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8"));process.stdout.write(JSON.stringify(Array.isArray(d)?d:[d],null,2)+"\n")' > supabase/signing_keys.json`
+   - PowerShell: `$bin = "$PWD\node_modules\.bin\supabase.cmd"; $k = & { Push-Location $env:TEMP; try { & $bin gen signing-key --algorithm ES256 } finally { Pop-Location } }; $k | node -e "const fs=require('fs'),d=JSON.parse(fs.readFileSync(0,'utf8'));fs.writeFileSync('supabase/signing_keys.json',JSON.stringify(Array.isArray(d)?d:[d],null,2)+'\n')"`
 4. Copy `apps/api/.env.example` -> `apps/api/.env` and `apps/mobile/.env.example` -> `apps/mobile/.env` (populate the local publishable key from `pnpm exec supabase status`).
 5. Build `@elumia/api-client` `dist/` before mobile checks: `pnpm --filter @elumia/api-client run build`
 6. Generate gitignored `apps/mobile/expo-env.d.ts` once if missing: `pnpm --filter mobile exec npx expo customize tsconfig.json`
