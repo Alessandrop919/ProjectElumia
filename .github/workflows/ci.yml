@@ -1,4 +1,4 @@
-# Minimal PR verification (TASK-0073). Each job runs only the checks its area
+# Minimal PR and main-push verification (TASK-0073). Each job runs only the checks its area
 # AGENTS.md / README.md mandates, from the committed lockfiles (frozen).
 # shortcut: no Supabase CI (needs Docker + local stack), add when RLS regressions reach main
 name: CI
@@ -6,12 +6,14 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -33,9 +35,18 @@ jobs:
       - id: filter
         name: Detect changed areas
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          # HEAD is the PR merge commit; HEAD^1 is the current tip of main.
-          changed="$(git diff --name-only HEAD^1 HEAD)"
+          # On pull_request, HEAD is the synthetic merge commit and HEAD^1 is main.
+          # On push to main, diff from PUSH_BEFORE when valid (covers multi-commit merges/pushes).
+          base="HEAD^1"
+          if [ "$EVENT_NAME" = "push" ] && [[ "$PUSH_BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$PUSH_BEFORE"
+            base="$PUSH_BEFORE"
+          fi
+          changed="$(git diff --name-only "$base" HEAD)"
           printf '%s\n' "$changed"
           match() {
             if grep -qE "$1" <<<"$changed"; then echo true; else echo false; fi
