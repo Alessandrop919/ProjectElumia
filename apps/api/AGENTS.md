@@ -16,6 +16,7 @@ Run from `apps/api/`:
 uv run ruff check                              # lint check
 uv run pytest -rs                              # unit tests + local Supabase RLS integration tests (-rs reports skips truthfully)
 uv run python scripts/export_openapi.py --check # verify OpenAPI 3.1 contract has zero drift
+uv run uvicorn api.main:app --host 127.0.0.1 --port 8000 # local dev server (on Windows add --loop asyncio:SelectorEventLoop)
 ```
 
 `ruff format` is not a repository check; do not run it or report it.
