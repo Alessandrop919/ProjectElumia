@@ -118,7 +118,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Claude Code Settings | [settings.json](../.claude/settings.json) | Project permission rules (`deny`/`ask`) and hooks for Claude Code |
 | GitHub Story Issue Template | [user_story.yml](../.github/ISSUE_TEMPLATE/user_story.yml) | Issue form mirroring the story template |
 | GitHub Task Issue Template | [task.yml](../.github/ISSUE_TEMPLATE/task.yml) | Issue form mirroring the task template |
-| GitHub CI Workflow | [ci.yml](../.github/workflows/ci.yml) | Path-filtered PR CI running mobile, api, api-client, scripts, and governance checks |
+| GitHub CI Workflow | [ci.yml](../.github/workflows/ci.yml) | Path-filtered PR and main-push CI running mobile, api, api-client, scripts, and governance checks |
 | GitHub Post-Merge Sweep Workflow | [post-merge-sweep.yml](../.github/workflows/post-merge-sweep.yml) | Post-merge workflow running `task-sync sweep` on pushes to `main` and opening cleanup PRs |
 
 ## Maintenance Rules
