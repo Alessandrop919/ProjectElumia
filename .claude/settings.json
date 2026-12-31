@@ -152,7 +152,6 @@
       "Bash(git restore *)",
       "Bash(git branch -*d *)",
       "Bash(git branch -*m *)",
-      "Bash(gh pr merge *)",
 
       "PowerShell(git push *--delete*)",
       "PowerShell(git push -d*)",
@@ -182,7 +181,6 @@
       "PowerShell(git restore *)",
       "PowerShell(git branch -*d *)",
       "PowerShell(git branch -*m *)",
-      "PowerShell(gh pr merge *)",
 
       "Edit(/docs/product/**)",
       "Edit(/docs/requirements/**)",

@@ -24,7 +24,7 @@ This skill implements Phase 1–3 of [docs/delivery/AGENT_WORKFLOW.md](../../../
 ### 1. Inspect Context and Assign Sequential IDs
 
 1. Read [AGENTS.md](../../../AGENTS.md), [docs/delivery/DEFINITION_OF_READY.md](../../../docs/delivery/DEFINITION_OF_READY.md), [docs/templates/USER_STORY_TEMPLATE.md](../../../docs/templates/USER_STORY_TEMPLATE.md), and [docs/templates/TASK_TEMPLATE.md](../../../docs/templates/TASK_TEMPLATE.md).
-2. Check existing files in `docs/requirements/user-stories/`, `docs/delivery/tasks/` (including `docs/delivery/tasks/archive/`), and open/closed GitHub Issues (`gh issue list --state all --limit 100`) to assign the next monotonic IDs (`US-0001`, `TASK-0001`, etc.).
+2. Check existing files in `docs/requirements/user-stories/`, `docs/delivery/tasks/` (including `docs/delivery/tasks/archive/`), and open/closed owner-authored GitHub Issues (`gh issue list --author Alessandrop919 --state all --limit 100`) to assign the next monotonic IDs (`US-0001`, `TASK-0001`, etc.).
 3. Inspect every target workspace (`apps/mobile`, `apps/api`, `supabase`, `packages/api-client`) and its local `AGENTS.md` / `README.md` contracts so `File Scope` lists real paths and prevents parallel file collisions.
 
 ### 2. Present Breakdown for Human Approval
