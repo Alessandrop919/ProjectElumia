@@ -181,8 +181,6 @@ describe("hook-antigravity-guard: run_command", () => {
     "git branch -d feat/x",
     "git branch -D feat/x",
     "git branch --delete feat/x",
-    "gh pr merge 123 --squash",
-    "gh -R owner/repo pr merge 123",
     "pwsh -Command \"git rebase main\"",
     "npx -c\"git reset --hard\"",
   ];
@@ -215,6 +213,8 @@ describe("hook-antigravity-guard: run_command", () => {
     "git branch --show-current",
     "gh pr view 123",
     "gh pr create --fill",
+    "gh pr merge 123 --merge --delete-branch",
+    "gh -R owner/repo pr merge 123",
     "npx --no-install jest",
     "npx --no-install expo-doctor",
     "npx --no-install eas-cli --version",

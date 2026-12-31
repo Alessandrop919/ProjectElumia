@@ -65,6 +65,7 @@ const GIT_GLOBAL_VALUE_FLAGS = new Set([
 ]);
 
 const DENIED_GH_SUBCOMMANDS = new Set(['pr', 'issue', 'project']);
+const GH_GLOBAL_VALUE_FLAGS = new Set(['-R', '--repo', '-h', '--hostname']);
 
 const ENV_VALUE_FLAGS = new Set(['-u', '--unset', '-C', '--chdir']);
 const POSIX_SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ash', 'ksh']);
@@ -587,6 +588,11 @@ function checkGitSegment(tokens, cmdIdx) {
 function checkGhSegment(tokens, cmdIdx) {
   for (let i = cmdIdx + 1; i < tokens.length; i += 1) {
     const tok = tokens[i];
+    if (tok === '--') break;
+    if (GH_GLOBAL_VALUE_FLAGS.has(tok)) {
+      i += 1;
+      continue;
+    }
     if (tok.startsWith('-')) continue;
     const sub = tok.toLowerCase();
     if (DENIED_GH_SUBCOMMANDS.has(sub)) {

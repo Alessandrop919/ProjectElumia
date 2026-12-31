@@ -15,7 +15,7 @@
  *     `--no-verify` / `commit -n` / `core.hooksPath=`, and
  *     `npx expo-doctor` / `npx eas-cli` without `--no-install`.
  *   - `"force_ask"` on `git reset --hard`, `git rebase`, `git merge`,
- *     `git branch -d/-D`, and `gh pr merge`.
+ *     and `git branch -d/-D`.
  *
  * Guarantees:
  * - Zero external dependencies (Node built-ins only).
@@ -93,8 +93,6 @@ const GIT_CONFIG_VALUE_FLAGS = new Set([
   "--comment",
   "--value",
 ]);
-
-const GH_GLOBAL_VALUE_FLAGS = new Set(["-R", "--repo", "-h", "--hostname"]);
 
 const ENV_VALUE_FLAGS = new Set(["-u", "--unset", "-C", "--chdir"]);
 const POSIX_SHELLS = new Set(["sh", "bash", "zsh", "dash", "ash", "ksh"]);
@@ -989,30 +987,6 @@ function checkNpxSegment(tokens, cmdIdx, isPowerShell) {
   return result;
 }
 
-function checkGhSegment(tokens, cmdIdx) {
-  const positionals = [];
-  for (let i = cmdIdx + 1; i < tokens.length; i += 1) {
-    const tok = tokens[i];
-    if (tok === "--") break;
-    if (GH_GLOBAL_VALUE_FLAGS.has(tok)) {
-      i += 1;
-      continue;
-    }
-    if (tok.startsWith("-")) continue;
-    positionals.push(tok.toLowerCase());
-    if (positionals.length >= 2) break;
-  }
-
-  if (positionals[0] === "pr" && positionals[1] === "merge") {
-    return {
-      decision: "force_ask",
-      reason: "Human approval required (AGENTS.md): `gh pr merge` requires explicit confirmation.",
-    };
-  }
-
-  return { decision: "allow" };
-}
-
 function checkSegment(rawTokens, isPowerShell) {
   const resolved = resolveCommandTokens(rawTokens, isPowerShell);
   if (resolved.result) return resolved.result;
@@ -1028,9 +1002,6 @@ function checkSegment(rawTokens, isPowerShell) {
   }
   if (cmd === "npx") {
     return pickStricter(result, checkNpxSegment(tokens, cmdIdx, isPowerShell));
-  }
-  if (cmd === "gh") {
-    return pickStricter(result, checkGhSegment(tokens, cmdIdx));
   }
 
   if (POSIX_SHELLS.has(cmd)) {

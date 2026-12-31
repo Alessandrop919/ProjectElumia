@@ -29,7 +29,7 @@ Task planning and execution use GitHub CLI (`gh`, scopes `repo`, `workflow`, `pr
 
 Workspace skills in `.agents/skills/` omit `disable-model-invocation` for progressive disclosure and own operational procedures, labels, and status transitions:
 - [`github-task-planner`](../../.agents/skills/github-task-planner/SKILL.md) — decomposes approved stories/prompts into `docs/delivery/tasks/`, GitHub Issues, native sub-issues, and Project `#1` items.
-- [`github-task-runner`](../../.agents/skills/github-task-runner/SKILL.md) — schedules `Ready` waves, runs isolated implementer + reviewer subagents, posts Issue handoff comments, and moves cards to `In Review`.
+- [`github-task-runner`](../../.agents/skills/github-task-runner/SKILL.md) — schedules `Ready` waves, runs isolated implementer + reviewer subagents, posts Issue handoff comments, moves cards to `In Review`, and merges qualifying PRs autonomously.
 
 ## Portability Principles Across Antigravity, Claude Code, and Codex
 
