@@ -1,0 +1,29 @@
+# Root-owned release configuration (/etc/elumia/release.conf, chmod 600).
+# Never commit hostnames, IPs, or secrets into the repository.
+
+# Public GitHub repository slug (<owner>/<repo>) and branch tracked by releases.
+GITHUB_REPO="Alessandrop919/ProjectElumia"
+GITHUB_BRANCH="main"
+
+# Persistent production directories (root-owned, mode 0700).
+ELUMIA_ETC_DIR="/etc/elumia"
+ELUMIA_DATA_DIR="/data/elumia"
+ELUMIA_ENV_FILE="/data/elumia/.env"
+
+# Seconds to wait for in-progress GitHub Actions checks on the target commit.
+CI_WAIT_SECONDS=300
+
+# Seconds to wait for post-cutover /health, JWKS, and Web SPA verification.
+VERIFY_TIMEOUT_SECONDS=60
+
+# Number of successful versions (API images + Web bundles + APKs) to retain.
+RETAIN_VERSIONS=3
+
+# Android APK build resource limits and minimum available RAM pre-flight check (MiB).
+MIN_APK_AVAIL_MB=4096
+APK_BUILD_MEMORY="6g"
+APK_BUILD_MEMORY_SWAP="10g"
+
+# Optional root-only rollback drill: set to a 40-char commit SHA to force post-start
+# health verification failure on that commit and test automatic API/Web rollback.
+DRILL_FAIL_SHA=""

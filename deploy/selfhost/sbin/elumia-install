@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+unset DOCKER_HOST DOCKER_CONTEXT GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY BASH_ENV ENV CDPATH
+umask 077
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ -f /etc/elumia/common.sh ]]; then
+  # shellcheck disable=SC1091
+  source /etc/elumia/common.sh
+elif [[ -f "$SCRIPT_DIR/../etc/common.sh" ]]; then
+  # shellcheck disable=SC1091
+  source "$SCRIPT_DIR/../etc/common.sh"
+else
+  echo "ERROR: Cannot locate common.sh helper library." >&2
+  exit 1
+fi
+
+require_root
+
+MODE="interactive"
+if [[ $# -gt 1 ]]; then
+  echo "Usage: elumia-install [--diff | --yes]" >&2
+  exit 2
+elif [[ $# -eq 1 ]]; then
+  case "$1" in
+    --diff) MODE="diff" ;;
+    --yes) MODE="yes" ;;
+    *)
+      echo "Usage: elumia-install [--diff | --yes]" >&2
+      exit 2
+      ;;
+  esac
+fi
+
+ETC_DIR="/etc/elumia"
+DATA_DIR="/data/elumia"
+GITHUB_REPO="Alessandrop919/ProjectElumia"
+GITHUB_BRANCH="main"
+CI_WAIT_SECONDS=300
+
+if [[ -f "$ETC_DIR/release.conf" ]]; then
+  load_env_file "$ETC_DIR/release.conf"
+  ETC_DIR="${ELUMIA_ETC_DIR:-/etc/elumia}"
+  DATA_DIR="${ELUMIA_DATA_DIR:-/data/elumia}"
+fi
+
+mkdir -p "$ETC_DIR" "$DATA_DIR" "$DATA_DIR/tmp"
+chmod 0700 "$ETC_DIR" "$DATA_DIR" "$DATA_DIR/tmp"
+chown root:root "$ETC_DIR"
+
+WORK_DIR="$(mktemp -d "$DATA_DIR/tmp/install-XXXXXX")"
+cleanup_install() {
+  rm -rf "$WORK_DIR"
+}
+trap cleanup_install EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+REPO_GIT="$DATA_DIR/repo.git"
+echo "Fetching ${GITHUB_REPO} (${GITHUB_BRANCH}) into root mirror ${REPO_GIT}..."
+TARGET_SHA="$(ensure_bare_repo_and_fetch "$REPO_GIT" "$GITHUB_REPO" "$GITHUB_BRANCH")"
+echo "Target commit: ${TARGET_SHA}"
+
+echo "Verifying GitHub Actions CI status for ${TARGET_SHA}..."
+wait_for_commit_ci "$GITHUB_REPO" "$TARGET_SHA" "$CI_WAIT_SECONDS"
+
+EXTRACT_DIR="$WORK_DIR/src"
+mkdir -p "$EXTRACT_DIR"
+git --git-dir="$REPO_GIT" archive "$TARGET_SHA" deploy/selfhost | tar -x -C "$EXTRACT_DIR"
+CANDIDATE="$EXTRACT_DIR/deploy/selfhost"
+
+if [[ ! -d "$CANDIDATE/sbin" || ! -f "$CANDIDATE/docker-compose.yml" ]]; then
+  echo "ERROR: Commit ${TARGET_SHA} does not contain the Phase 4 deploy/selfhost layout." >&2
+  exit 1
+fi
+
+echo ""
+echo "=== Diff against currently installed /etc/elumia/installed-selfhost ==="
+if [[ -d "$ETC_DIR/installed-selfhost" ]]; then
+  if diff -ruN "$ETC_DIR/installed-selfhost" "$CANDIDATE"; then
+    echo "(No differences in deploy/selfhost tree.)"
+  fi
+else
+  echo "(Initial installation — no previous /etc/elumia/installed-selfhost found.)"
+  find "$CANDIDATE" -maxdepth 3 -type f | sort
+fi
+echo "======================================================================="
+
+if [[ "$MODE" == "diff" ]]; then
+  exit 0
+fi
+
+echo "Validating sudoers and Docker Compose configuration..."
+visudo -cf "$CANDIDATE/etc/sudoers.elumia-dev" >/dev/null
+
+DUMMY_ENV="$WORK_DIR/dummy.env"
+cat > "$DUMMY_ENV" <<DUMMY
+ELUMIA_DATA_DIR=/data/elumia
+ELUMIA_PROXY_PORT=8090
+ELUMIA_CADDYFILE_PATH=$CANDIDATE/Caddyfile
+ELUMIA_ACTIVE_COMMIT=$TARGET_SHA
+PUBLIC_BASE_URL=https://example.invalid:8443
+POSTGRES_PASSWORD=dummy_password_for_config_check
+ELUMIA_API_DB_PASSWORD=dummy_password_for_config_check
+GOTRUE_JWT_SECRET=dummy_jwt_secret_at_least_32_characters_long
+GOTRUE_JWT_KEYS=[]
+GOTRUE_DISABLE_SIGNUP=true
+DUMMY
+docker compose --env-file "$DUMMY_ENV" -f "$CANDIDATE/docker-compose.yml" config >/dev/null
+
+if [[ "$MODE" == "interactive" ]]; then
+  read -r -p "Install deploy/selfhost @ ${TARGET_SHA:0:12} into /etc/elumia and /usr/local/sbin? [y/N] " reply
+  if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+    echo "Installation cancelled."
+    exit 1
+  fi
+fi
+
+mkdir -p \
+  "$DATA_DIR/versions" \
+  "$DATA_DIR/releases" \
+  "$DATA_DIR/build-cache/pnpm-store" \
+  "$DATA_DIR/build-cache/gradle" \
+  "$DATA_DIR/state" \
+  "$DATA_DIR/logs" \
+  /data/backups/elumia
+
+chown root:root "$DATA_DIR" "$DATA_DIR/state" "$DATA_DIR/logs" /data/backups /data/backups/elumia 2>/dev/null || true
+chmod 0700 "$DATA_DIR" "$DATA_DIR/state" "$DATA_DIR/logs" /data/backups /data/backups/elumia 2>/dev/null || true
+chmod 0755 "$DATA_DIR/versions" "$DATA_DIR/releases"
+
+# Ensure existing runtime secrets and keystore are owned by root:root (mode 0600) without touching pgdata.
+if [[ -f "$DATA_DIR/.env" && ! -L "$DATA_DIR/.env" ]]; then
+  chown root:root "$DATA_DIR/.env"
+  chmod 0600 "$DATA_DIR/.env"
+fi
+if [[ -d "$DATA_DIR/keystore" && ! -L "$DATA_DIR/keystore" ]]; then
+  chown root:root "$DATA_DIR/keystore"
+  chmod 0700 "$DATA_DIR/keystore"
+  for kf in "$DATA_DIR/keystore/elumia-release.jks" "$DATA_DIR/keystore/keystore.pass"; do
+    if [[ -f "$kf" && ! -L "$kf" ]]; then
+      chown root:root "$kf"
+      chmod 0600 "$kf"
+    fi
+  done
+fi
+
+install -o root -g root -m 0644 "$CANDIDATE/Caddyfile" "$ETC_DIR/Caddyfile"
+install -o root -g root -m 0640 "$CANDIDATE/docker-compose.yml" "$ETC_DIR/docker-compose.yml"
+install -o root -g root -m 0640 "$CANDIDATE/Dockerfile.android-builder" "$ETC_DIR/Dockerfile.android-builder"
+install -o root -g root -m 0640 "$CANDIDATE/etc/common.sh" "$ETC_DIR/common.sh"
+
+if [[ ! -f "$ETC_DIR/release.conf" ]]; then
+  install -o root -g root -m 0600 "$CANDIDATE/etc/release.conf.example" "$ETC_DIR/release.conf"
+  echo "Created initial $ETC_DIR/release.conf (mode 0600)."
+fi
+if [[ ! -f "$ETC_DIR/backup.conf" ]]; then
+  install -o root -g root -m 0600 "$CANDIDATE/etc/backup.conf.example" "$ETC_DIR/backup.conf"
+  echo "Created initial $ETC_DIR/backup.conf (mode 0600) — review remote settings before running backups."
+fi
+
+install -o root -g root -m 0750 "$CANDIDATE/sbin/elumia-install" /usr/local/sbin/elumia-install
+install -o root -g root -m 0755 "$CANDIDATE/sbin/elumia-release" /usr/local/sbin/elumia-release
+install -o root -g root -m 0755 "$CANDIDATE/sbin/elumia-status" /usr/local/sbin/elumia-status
+install -o root -g root -m 0750 "$CANDIDATE/sbin/elumia-backup" /usr/local/sbin/elumia-backup
+install -o root -g root -m 0750 "$CANDIDATE/sbin/elumia-restore" /usr/local/sbin/elumia-restore
+
+STAGED_SUDOERS="$WORK_DIR/elumia-dev.sudoers"
+install -o root -g root -m 0440 "$CANDIDATE/etc/sudoers.elumia-dev" "$STAGED_SUDOERS"
+visudo -cf "$STAGED_SUDOERS" >/dev/null
+mv -f "$STAGED_SUDOERS" /etc/sudoers.d/elumia-dev
+
+install -o root -g root -m 0644 "$CANDIDATE/systemd/elumia-backup.service" /etc/systemd/system/elumia-backup.service
+install -o root -g root -m 0644 "$CANDIDATE/systemd/elumia-backup.timer" /etc/systemd/system/elumia-backup.timer
+systemctl daemon-reload
+
+rm -rf "$ETC_DIR/installed-selfhost.new"
+cp -a "$CANDIDATE" "$ETC_DIR/installed-selfhost.new"
+chown -R root:root "$ETC_DIR/installed-selfhost.new"
+rm -rf "$ETC_DIR/installed-selfhost"
+mv "$ETC_DIR/installed-selfhost.new" "$ETC_DIR/installed-selfhost"
+
+compute_selfhost_manifest "$ETC_DIR/installed-selfhost" > "$ETC_DIR/installed.manifest"
+sha256sum "$ETC_DIR/installed.manifest" | awk '{print $1}' > "$ETC_DIR/installed.sha256"
+printf '%s\n' "$TARGET_SHA" > "$ETC_DIR/installed.commit"
+chmod 0600 "$ETC_DIR/installed.manifest" "$ETC_DIR/installed.sha256" "$ETC_DIR/installed.commit"
+
+echo "Installation complete from commit ${TARGET_SHA}."

@@ -69,9 +69,8 @@ services:
 
   api:
     container_name: elumia-api
-    build:
-      context: ../../apps/api
-      dockerfile: Dockerfile
+    image: elumia-api:${ELUMIA_ACTIVE_COMMIT:?ELUMIA_ACTIVE_COMMIT is required}
+    pull_policy: never
     restart: unless-stopped
     logging: *default-logging
     depends_on:
@@ -86,6 +85,12 @@ services:
       SUPABASE_JWT_AUDIENCE: authenticated
       JWKS_CACHE_TTL_SECONDS: 600
       CORS_ORIGINS: '["${PUBLIC_BASE_URL}"]'
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
     networks:
       - elumia_net
 
@@ -98,12 +103,13 @@ services:
       auth:
         condition: service_healthy
       api:
-        condition: service_started
+        condition: service_healthy
     ports:
       - "127.0.0.1:${ELUMIA_PROXY_PORT:-8090}:8080"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${ELUMIA_DATA_DIR:-/data/elumia}/web:/srv/web:ro
+      - ${ELUMIA_CADDYFILE_PATH:-/etc/elumia/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ${ELUMIA_DATA_DIR:-/data/elumia}/versions/${ELUMIA_ACTIVE_COMMIT:?ELUMIA_ACTIVE_COMMIT is required}/web:/srv/web:ro
+      - ${ELUMIA_DATA_DIR:-/data/elumia}/releases:/srv/releases:ro
     networks:
       - elumia_net
 

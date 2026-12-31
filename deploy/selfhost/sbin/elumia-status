@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+unset DOCKER_HOST DOCKER_CONTEXT GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY BASH_ENV ENV CDPATH
+umask 077
+
+if [[ ! -f /etc/elumia/common.sh ]]; then
+  echo "ERROR: /etc/elumia/common.sh not found. Run elumia-install as root first." >&2
+  exit 1
+fi
+# shellcheck disable=SC1091
+source /etc/elumia/common.sh
+require_root
+
+SHOW_LOGS=0
+if [[ $# -gt 1 ]]; then
+  echo "Usage: elumia-status [--logs]" >&2
+  exit 2
+elif [[ $# -eq 1 ]]; then
+  if [[ "$1" == "--logs" ]]; then
+    SHOW_LOGS=1
+  else
+    echo "Usage: elumia-status [--logs]" >&2
+    exit 2
+  fi
+fi
+
+ETC_DIR="/etc/elumia"
+DATA_DIR="/data/elumia"
+ENV_FILE="/data/elumia/.env"
+BACKUP_MAX_AGE_HOURS=48
+
+if [[ -f "$ETC_DIR/release.conf" ]]; then
+  load_env_file "$ETC_DIR/release.conf"
+  ETC_DIR="${ELUMIA_ETC_DIR:-/etc/elumia}"
+  DATA_DIR="${ELUMIA_DATA_DIR:-/data/elumia}"
+  ENV_FILE="${ELUMIA_ENV_FILE:-/data/elumia/.env}"
+fi
+if [[ -f "$ETC_DIR/backup.conf" ]]; then
+  load_env_file "$ETC_DIR/backup.conf"
+fi
+
+PROXY_PORT=8090
+if [[ -f "$ENV_FILE" ]]; then
+  port_line="$(grep -E '^ELUMIA_PROXY_PORT=' "$ENV_FILE" | tail -n 1 | cut -d= -f2- | tr -d "'\"\r " || true)"
+  if [[ "$port_line" =~ ^[0-9]+$ ]]; then
+    PROXY_PORT="$port_line"
+  fi
+fi
+
+if [[ "$SHOW_LOGS" -eq 1 ]]; then
+  {
+    echo "=== Release History (last 20 entries) ==="
+    if [[ -f "$DATA_DIR/logs/releases.log" ]]; then
+      tail -n 20 "$DATA_DIR/logs/releases.log"
+    else
+      echo "(no release history yet)"
+    fi
+
+    echo ""
+    echo "=== Latest Release Run Log (last 60 lines) ==="
+    latest_run_log="$(ls -1t "$DATA_DIR/logs"/release-*.log 2>/dev/null | head -n 1 || true)"
+    if [[ -n "$latest_run_log" && -f "$latest_run_log" ]]; then
+      echo "[file: $(basename "$latest_run_log")]"
+      tail -n 60 "$latest_run_log"
+    else
+      echo "(no release run logs yet)"
+    fi
+
+    echo ""
+    echo "=== Nightly Backup Service Logs (last 40 lines) ==="
+    journalctl -u elumia-backup.service -n 40 --no-pager 2>/dev/null || echo "(no backup service journal)"
+
+    for cname in elumia-db elumia-auth elumia-api elumia-proxy; do
+      echo ""
+      echo "=== Container: ${cname} (last 40 lines) ==="
+      if docker inspect "$cname" >/dev/null 2>&1; then
+        docker logs --tail 40 "$cname" 2>&1 || true
+      else
+        echo "(container not present)"
+      fi
+    done
+  } | sanitize_logs
+  exit 0
+fi
+
+echo "=== ProjectElumia Production Status ==="
+ACTIVE_COMMIT="(none)"
+if [[ -f "$DATA_DIR/state/active.env" ]]; then
+  ACTIVE_COMMIT="$(grep -E '^ELUMIA_ACTIVE_COMMIT=' "$DATA_DIR/state/active.env" | head -n 1 | cut -d= -f2- || echo "(none)")"
+fi
+INSTALLED_COMMIT="(unknown)"
+if [[ -f "$ETC_DIR/installed.commit" ]]; then
+  INSTALLED_COMMIT="$(cat "$ETC_DIR/installed.commit")"
+fi
+echo "Active release commit : ${ACTIVE_COMMIT}"
+echo "Installed config base : ${INSTALLED_COMMIT}"
+
+if systemctl is-active --quiet elumia-release.service 2>/dev/null; then
+  echo "Release service       : RUNNING (elumia-release.service)"
+else
+  echo "Release service       : idle"
+fi
+
+if [[ -d "$DATA_DIR/versions" ]]; then
+  retained="$(find "$DATA_DIR/versions" -mindepth 1 -maxdepth 1 -type d -printf '%f ' 2>/dev/null || true)"
+  echo "Retained versions     : ${retained:-(none)}"
+fi
+
+if [[ -f "$DATA_DIR/releases/elumia-latest.apk" ]]; then
+  apk_meta="$(stat -c '%y (%s bytes)' "$DATA_DIR/releases/elumia-latest.apk")"
+  echo "Latest signed APK     : present — ${apk_meta} (/downloads/elumia-latest.apk)"
+else
+  echo "Latest signed APK     : (not built yet)"
+fi
+
+echo ""
+echo "=== Containers & Local Health ==="
+docker ps -a --filter "name=^elumia-(db|auth|api|proxy)$" \
+  --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
+
+if health_out="$(curl -fsS --max-time 5 "http://127.0.0.1:${PROXY_PORT}/health" 2>/dev/null)"; then
+  echo "HTTP /health probe    : OK (${health_out})"
+else
+  echo "HTTP /health probe    : FAILED (http://127.0.0.1:${PROXY_PORT}/health)"
+fi
+
+echo ""
+echo "=== Encrypted Backup Status ==="
+backup_rc=0
+check_backup_age_status "$DATA_DIR/state/last-backup.json" "$(date +%s)" "$BACKUP_MAX_AGE_HOURS" || backup_rc=$?
+if systemctl is-enabled --quiet elumia-backup.timer 2>/dev/null; then
+  next_run="$(systemctl show elumia-backup.timer -p NextElapseUSecRealtime --value 2>/dev/null || echo "unknown")"
+  echo "Nightly timer (03:30) : enabled (next: ${next_run})"
+else
+  echo "Nightly timer (03:30) : NOT ENABLED"
+fi
+
+echo ""
+echo "=== Storage & Memory ==="
+df -h "$DATA_DIR"
+free -h
+
+if [[ "$backup_rc" -ne 0 ]]; then
+  echo ""
+  echo "NOTE: Backup warning active (missing or older than ${BACKUP_MAX_AGE_HOURS}h)."
+fi

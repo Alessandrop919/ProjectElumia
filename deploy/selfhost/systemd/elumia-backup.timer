@@ -1,0 +1,11 @@
+[Unit]
+Description=Run ProjectElumia encrypted backup nightly at 03:30 with boot catch-up
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=0
+Unit=elumia-backup.service
+
+[Install]
+WantedBy=timers.target

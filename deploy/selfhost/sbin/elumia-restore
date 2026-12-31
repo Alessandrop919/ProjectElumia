@@ -1,0 +1,484 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+unset DOCKER_HOST DOCKER_CONTEXT GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY BASH_ENV ENV CDPATH
+umask 077
+
+if [[ ! -f /etc/elumia/common.sh ]]; then
+  echo "ERROR: /etc/elumia/common.sh not found. Run elumia-install as root first." >&2
+  exit 1
+fi
+# shellcheck disable=SC1091
+source /etc/elumia/common.sh
+require_root
+
+usage() {
+  cat >&2 <<'USAGE'
+Usage:
+  elumia-restore --list
+  elumia-restore --verify [--snapshot <latest|id>]
+  elumia-restore --full [--snapshot <latest|id>] [--yes]
+USAGE
+  exit 2
+}
+
+MODE=""
+SNAPSHOT="latest"
+ASSUME_YES=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --list)
+      [[ -z "$MODE" ]] || usage
+      MODE="list"
+      shift
+      ;;
+    --verify)
+      [[ -z "$MODE" ]] || usage
+      MODE="verify"
+      shift
+      ;;
+    --full)
+      [[ -z "$MODE" ]] || usage
+      MODE="full"
+      shift
+      ;;
+    --snapshot)
+      [[ $# -ge 2 ]] || usage
+      SNAPSHOT="$2"
+      shift 2
+      ;;
+    --yes)
+      ASSUME_YES=1
+      shift
+      ;;
+    *)
+      usage
+      ;;
+  esac
+done
+
+[[ -n "$MODE" ]] || usage
+
+ETC_DIR="/etc/elumia"
+load_env_file "$ETC_DIR/release.conf"
+load_env_file "$ETC_DIR/backup.conf"
+
+DATA_DIR="${ELUMIA_DATA_DIR:-/data/elumia}"
+assert_safe_secret_file "$RESTIC_PASSWORD_FILE"
+assert_safe_secret_file "$RCLONE_CONFIG"
+export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE RCLONE_CONFIG
+
+if [[ "$MODE" == "list" ]]; then
+  restic snapshots
+  exit 0
+fi
+
+mkdir -p "$DATA_DIR/tmp"
+chmod 0700 "$DATA_DIR/tmp"
+
+RESTORE_TMP="$(mktemp -d "$DATA_DIR/tmp/restore-XXXXXX")"
+VERIFY_CONTAINER="elumia-restore-verify-$$"
+
+cleanup_restore() {
+  docker rm -f "$VERIFY_CONTAINER" >/dev/null 2>&1 || true
+  rm -rf "$RESTORE_TMP"
+}
+trap cleanup_restore EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+echo "[restore] Downloading encrypted snapshot '${SNAPSHOT}' from primary restic repository..."
+restic restore "$SNAPSHOT" --target "$RESTORE_TMP" --quiet
+
+PAYLOAD="$(find "$RESTORE_TMP" -maxdepth 4 -type f -name 'manifest.json' -printf '%h\n' | head -n 1 || true)"
+if [[ -z "$PAYLOAD" || ! -d "$PAYLOAD" ]]; then
+  echo "ERROR: Could not locate backup payload (manifest.json) inside restored snapshot." >&2
+  exit 1
+fi
+
+echo "[restore] Validating restored secret, config, keystore, and DB files..."
+for req_file in \
+  "$PAYLOAD/manifest.json" \
+  "$PAYLOAD/db/elumia.dump" \
+  "$PAYLOAD/db/roles.sql" \
+  "$PAYLOAD/db/schemas.txt" \
+  "$PAYLOAD/data/dot-env" \
+  "$PAYLOAD/data/keystore/elumia-release.jks" \
+  "$PAYLOAD/data/keystore/keystore.pass" \
+  "$PAYLOAD/etc-elumia/docker-compose.yml" \
+  "$PAYLOAD/etc-elumia/Caddyfile"; do
+  if [[ ! -s "$req_file" ]]; then
+    echo "ERROR: Restored file missing or empty: $req_file" >&2
+    exit 1
+  fi
+done
+
+chmod 0600 "$PAYLOAD/data/dot-env" "$PAYLOAD/data/keystore/elumia-release.jks" "$PAYLOAD/data/keystore/keystore.pass"
+
+(
+  set -a
+  # shellcheck disable=SC1090
+  source "$PAYLOAD/data/dot-env"
+  set +a
+  if [[ -z "${POSTGRES_PASSWORD:-}" || -z "${ELUMIA_API_DB_PASSWORD:-}" || -z "${GOTRUE_JWT_SECRET:-}" || -z "${GOTRUE_JWT_KEYS:-}" ]]; then
+    echo "ERROR: Restored .env is missing required variables." >&2
+    exit 1
+  fi
+  if ! jq -e 'type == "array" and length >= 1 and (.[0].alg == "ES256")' >/dev/null <<<"$GOTRUE_JWT_KEYS"; then
+    echo "ERROR: Restored GOTRUE_JWT_KEYS is not a valid ES256 JWK array." >&2
+    exit 1
+  fi
+)
+
+if docker image inspect elumia-android-builder:latest >/dev/null 2>&1; then
+  echo "[restore] Verifying restored Android keystore unlocks offline..."
+  ks_pass="$(tr -d '\r\n' < "$PAYLOAD/data/keystore/keystore.pass")"
+  KS_PASS="$ks_pass" docker run --rm --network=none \
+    -v "$PAYLOAD/data/keystore:/keystore:ro" \
+    -e KS_PASS \
+    elumia-android-builder:latest \
+    keytool -list -keystore /keystore/elumia-release.jks -alias elumia-release -storepass:env KS_PASS >/dev/null
+  unset ks_pass
+fi
+
+PG_IMAGE="$(jq -r '.postgres_image // "supabase/postgres:17.12.0.013"' "$PAYLOAD/manifest.json")"
+
+run_db_verification_queries() {
+  local container="$1"
+  local has_app="$2"
+
+  echo "[restore] Verifying fail-closed elumia_api role attributes and grants..."
+  docker exec -i "$container" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U supabase_admin -d postgres <<'SQL'
+DO $$
+DECLARE
+  r RECORD;
+  direct_grants INTEGER;
+BEGIN
+  SELECT rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolbypassrls
+    INTO r
+    FROM pg_roles
+   WHERE rolname = 'elumia_api';
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Role elumia_api is missing after restore';
+  END IF;
+
+  IF r.rolsuper OR r.rolinherit OR r.rolcreaterole OR r.rolcreatedb OR NOT r.rolcanlogin OR r.rolbypassrls THEN
+    RAISE EXCEPTION 'Role elumia_api violates fail-closed attributes: %', r;
+  END IF;
+
+  IF NOT pg_has_role('elumia_api', 'authenticated', 'USAGE') AND NOT EXISTS (
+    SELECT 1
+      FROM pg_auth_members m
+      JOIN pg_roles member ON member.oid = m.member
+      JOIN pg_roles role ON role.oid = m.roleid
+     WHERE member.rolname = 'elumia_api' AND role.rolname = 'authenticated'
+  ) THEN
+    RAISE EXCEPTION 'Role elumia_api is not granted authenticated membership';
+  END IF;
+
+  SELECT count(*) INTO direct_grants
+    FROM information_schema.role_table_grants
+   WHERE grantee = 'elumia_api' AND table_schema = 'app';
+
+  IF direct_grants <> 0 THEN
+    RAISE EXCEPTION 'Role elumia_api has % unexpected direct table grants in app schema', direct_grants;
+  END IF;
+END
+$$;
+SQL
+
+  echo "[restore] Verifying auth.uid() JWT claim resolution..."
+  uid_probe="$(
+    docker exec -i "$container" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -tA -U supabase_admin -d postgres <<'SQL'
+BEGIN;
+SET LOCAL ROLE elumia_api;
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true),
+       pg_catalog.set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+SELECT auth.uid()::text;
+ROLLBACK;
+SQL
+  )"
+  uid_val="$(grep -E '^[0-9a-f-]{36}$' <<<"$uid_probe" | head -n 1 || true)"
+  if [[ "$uid_val" != "00000000-0000-0000-0000-000000000001" ]]; then
+    echo "ERROR: auth.uid() probe failed (got '$uid_probe')." >&2
+    return 1
+  fi
+
+  if [[ "$has_app" == "1" ]]; then
+    echo "[restore] Verifying ENABLE + FORCE ROW LEVEL SECURITY and policies on every app.* table..."
+    docker exec -i "$container" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U supabase_admin -d postgres <<'SQL'
+DO $$
+DECLARE
+  bad_rls TEXT;
+  no_policy TEXT;
+  tbl_count INTEGER;
+BEGIN
+  SELECT count(*) INTO tbl_count
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'app' AND c.relkind = 'r';
+
+  IF tbl_count = 0 THEN
+    RAISE EXCEPTION 'Schema app exists in backup but contains 0 tables';
+  END IF;
+
+  SELECT string_agg(c.relname, ', ') INTO bad_rls
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'app'
+     AND c.relkind = 'r'
+     AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity);
+
+  IF bad_rls IS NOT NULL THEN
+    RAISE EXCEPTION 'Tables in app missing ENABLE/FORCE RLS: %', bad_rls;
+  END IF;
+
+  SELECT string_agg(c.relname, ', ') INTO no_policy
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'app'
+     AND c.relkind = 'r'
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_policies p WHERE p.schemaname = 'app' AND p.tablename = c.relname
+     );
+
+  IF no_policy IS NOT NULL THEN
+    RAISE EXCEPTION 'Tables in app missing RLS policies: %', no_policy;
+  END IF;
+END
+$$;
+SQL
+  fi
+
+  echo "[restore] Restored row counts:"
+  docker exec -i "$container" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U supabase_admin -d postgres <<'SQL'
+CREATE TEMP TABLE _counts (table_name TEXT PRIMARY KEY, row_count BIGINT);
+DO $$
+DECLARE
+  rec RECORD;
+  cnt BIGINT;
+BEGIN
+  FOR rec IN
+    SELECT n.nspname, c.relname
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relkind = 'r'
+       AND ((n.nspname = 'auth' AND c.relname IN ('users', 'identities'))
+            OR n.nspname IN ('app', 'elumia_meta'))
+     ORDER BY n.nspname, c.relname
+  LOOP
+    EXECUTE format('SELECT count(*) FROM %I.%I', rec.nspname, rec.relname) INTO cnt;
+    INSERT INTO _counts VALUES (rec.nspname || '.' || rec.relname, cnt);
+  END LOOP;
+END
+$$;
+SELECT table_name, row_count FROM _counts ORDER BY table_name;
+SQL
+}
+
+restore_dump_into_container() {
+  local container="$1"
+  mapfile -t DUMP_SCHEMAS < "$PAYLOAD/db/schemas.txt"
+  docker exec -i "$container" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U supabase_admin -d postgres < "$PAYLOAD/db/roles.sql"
+
+  local s
+  for s in "${DUMP_SCHEMAS[@]}"; do
+    if [[ "$s" =~ ^(auth|app|elumia_meta)$ ]]; then
+      docker exec "$container" psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U supabase_admin -d postgres \
+        -c "DROP SCHEMA IF EXISTS ${s} CASCADE;"
+    fi
+  done
+
+  docker exec -i "$container" pg_restore -h 127.0.0.1 -U supabase_admin -d postgres --exit-on-error --single-transaction \
+    < "$PAYLOAD/db/elumia.dump"
+}
+
+HAS_APP=0
+if grep -qx 'app' "$PAYLOAD/db/schemas.txt"; then
+  HAS_APP=1
+fi
+
+if [[ "$MODE" == "verify" ]]; then
+  echo "[restore] Starting isolated ephemeral container (${VERIFY_CONTAINER}, image=${PG_IMAGE}, --network=none)..."
+  VERIFY_PW="$(openssl rand -hex 16)"
+  VERIFY_JWT="$(openssl rand -hex 24)"
+  POSTGRES_PASSWORD="$VERIFY_PW" JWT_SECRET="$VERIFY_JWT" docker run -d --rm --network=none \
+    --name "$VERIFY_CONTAINER" \
+    -e POSTGRES_PASSWORD \
+    -e POSTGRES_DB=postgres \
+    -e JWT_SECRET \
+    -e JWT_EXP=3600 \
+    "$PG_IMAGE" >/dev/null
+  unset VERIFY_PW VERIFY_JWT
+
+  wait_for_postgres_tcp "$VERIFY_CONTAINER" 60
+
+  echo "[restore] Restoring roles and PostgreSQL custom dump into isolated container..."
+  restore_dump_into_container "$VERIFY_CONTAINER"
+  run_db_verification_queries "$VERIFY_CONTAINER" "$HAS_APP"
+
+  if docker inspect elumia-db >/dev/null 2>&1 && docker exec elumia-db pg_isready -h 127.0.0.1 -U supabase_admin -d postgres >/dev/null 2>&1; then
+    live_users="$(docker exec elumia-db psql -h 127.0.0.1 -tA -U supabase_admin -d postgres -c 'SELECT count(*) FROM auth.users;')"
+    rest_users="$(docker exec "$VERIFY_CONTAINER" psql -h 127.0.0.1 -tA -U supabase_admin -d postgres -c 'SELECT count(*) FROM auth.users;')"
+    echo "[restore] auth.users comparison: restored=${rest_users}, live=${live_users}"
+  fi
+
+  echo "RESTORE VERIFICATION PASSED (snapshot=${SNAPSHOT})."
+  exit 0
+fi
+
+# MODE == "full"
+RESTORED_COMMIT="$(jq -r '.active_commit // ""' "$PAYLOAD/manifest.json")"
+echo "WARNING: Full disaster-recovery restore will STOP live production and replace:"
+echo "  - ${DATA_DIR}/pgdata (existing directory moved to pgdata.pre-restore-<timestamp>)"
+echo "  - ${DATA_DIR}/.env, ${DATA_DIR}/keystore, ${DATA_DIR}/state"
+echo "  - ${ETC_DIR} configs (preserving restic.pass and rclone.conf)"
+echo "  - Active commit target: ${RESTORED_COMMIT:-unknown}"
+
+if [[ "$ASSUME_YES" -ne 1 ]]; then
+  read -r -p "Type 'RESTORE' to proceed with full production restore: " confirm
+  if [[ "$confirm" != "RESTORE" ]]; then
+    echo "Full restore cancelled."
+    exit 1
+  fi
+fi
+
+if [[ -f "$ETC_DIR/docker-compose.yml" && -f "$DATA_DIR/.env" && -f "$DATA_DIR/state/active.env" ]]; then
+  docker compose --project-name elumia \
+    --env-file "$DATA_DIR/.env" \
+    --env-file "$DATA_DIR/state/active.env" \
+    -f "$ETC_DIR/docker-compose.yml" down || true
+else
+  docker rm -f elumia-proxy elumia-api elumia-auth elumia-db >/dev/null 2>&1 || true
+fi
+
+STAMP="$(date -u +%Y%m%d-%H%M%S)"
+if [[ -d "$DATA_DIR/pgdata" ]]; then
+  mv "$DATA_DIR/pgdata" "$DATA_DIR/pgdata.pre-restore-${STAMP}"
+  echo "[restore] Existing pgdata moved to $DATA_DIR/pgdata.pre-restore-${STAMP}"
+fi
+mkdir -p "$DATA_DIR/pgdata" "$DATA_DIR/keystore" "$DATA_DIR/state" "$DATA_DIR/versions" "$DATA_DIR/releases"
+chmod 0700 "$DATA_DIR" "$DATA_DIR/keystore" "$DATA_DIR/state"
+chmod 0755 "$DATA_DIR/versions" "$DATA_DIR/releases"
+
+install -o root -g root -m 0600 "$PAYLOAD/data/dot-env" "$DATA_DIR/.env"
+install -o root -g root -m 0600 "$PAYLOAD/data/keystore/elumia-release.jks" "$DATA_DIR/keystore/elumia-release.jks"
+install -o root -g root -m 0600 "$PAYLOAD/data/keystore/keystore.pass" "$DATA_DIR/keystore/keystore.pass"
+cp -a "$PAYLOAD/data/state/." "$DATA_DIR/state/" 2>/dev/null || true
+
+for fname in docker-compose.yml Caddyfile Dockerfile.android-builder common.sh release.conf backup.conf installed.manifest installed.sha256 installed.commit; do
+  if [[ -f "$PAYLOAD/etc-elumia/$fname" ]]; then
+    cp -a "$PAYLOAD/etc-elumia/$fname" "$ETC_DIR/$fname"
+    chown root:root "$ETC_DIR/$fname"
+  fi
+done
+chmod 0644 "$ETC_DIR/Caddyfile"
+chmod 0640 "$ETC_DIR/docker-compose.yml" "$ETC_DIR/Dockerfile.android-builder" "$ETC_DIR/common.sh"
+chmod 0600 "$ETC_DIR/release.conf" "$ETC_DIR/backup.conf"
+
+load_env_file "$DATA_DIR/.env"
+if [[ ! -f "$DATA_DIR/state/active.env" && "$RESTORED_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+  printf 'ELUMIA_ACTIVE_COMMIT=%s\n' "$RESTORED_COMMIT" > "$DATA_DIR/state/active.env"
+  chmod 0600 "$DATA_DIR/state/active.env"
+fi
+
+ACTIVE_SHA="$(grep -E '^ELUMIA_ACTIVE_COMMIT=' "$DATA_DIR/state/active.env" | head -n 1 | cut -d= -f2- || true)"
+if [[ ! "$ACTIVE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "ERROR: Restored state lacks a valid 40-char ELUMIA_ACTIVE_COMMIT." >&2
+  exit 1
+fi
+
+if [[ ! -s "$DATA_DIR/versions/$ACTIVE_SHA/web/index.html" ]] || ! docker image inspect "elumia-api:$ACTIVE_SHA" >/dev/null 2>&1; then
+  echo "[restore] Rebuilding missing artifacts for restored commit ${ACTIVE_SHA} from GitHub..."
+  ensure_bare_repo_and_fetch "$DATA_DIR/repo.git" "$GITHUB_REPO" "$GITHUB_BRANCH" >/dev/null
+  SRC_TMP="$RESTORE_TMP/rebuild-src"
+  WEB_STAGE="$RESTORE_TMP/web-out"
+  mkdir -p "$SRC_TMP" "$WEB_STAGE" "$DATA_DIR/build-cache/pnpm-store"
+  git --git-dir="$DATA_DIR/repo.git" archive "$ACTIVE_SHA" | tar -x -C "$SRC_TMP"
+  chmod 0755 "$RESTORE_TMP" "$SRC_TMP"
+  chmod -R a+rX "$SRC_TMP"
+  docker build -t "elumia-api:$ACTIVE_SHA" -f "$SRC_TMP/apps/api/Dockerfile" "$SRC_TMP/apps/api"
+  docker run --rm --security-opt=no-new-privileges --memory=4g \
+    -v "$SRC_TMP:/src:ro" \
+    -v "$WEB_STAGE:/out" \
+    -v "$DATA_DIR/build-cache/pnpm-store:/pnpm-store" \
+    -e EXPO_PUBLIC_SUPABASE_URL="$PUBLIC_BASE_URL" \
+    -e EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" \
+    -e EXPO_PUBLIC_API_BASE_URL="$PUBLIC_BASE_URL" \
+    -e CI=1 \
+    node:22-slim bash -euo pipefail -c '
+      corepack enable
+      mkdir -p /work/packages /work/apps
+      cp -a /src/package.json /src/pnpm-lock.yaml /src/pnpm-workspace.yaml /work/
+      cp -a /src/packages/api-client /work/packages/api-client
+      cp -a /src/apps/mobile /work/apps/mobile
+      cd /work
+      pnpm config set store-dir /pnpm-store
+      pnpm install --frozen-lockfile --filter @elumia/api-client --filter mobile
+      pnpm --filter @elumia/api-client run build
+      cd /work/apps/mobile
+      npx --no-install expo export --platform web --output-dir /tmp/web-dist
+      rm -rf /out/*
+      cp -a /tmp/web-dist/. /out/
+    '
+  if [[ ! -s "$WEB_STAGE/index.html" ]]; then
+    echo "ERROR: Rebuilt Web SPA is missing index.html." >&2
+    exit 1
+  fi
+  chmod -R u=rwX,go=rX "$WEB_STAGE"
+  mkdir -p "$DATA_DIR/versions/$ACTIVE_SHA"
+  chmod 0755 "$DATA_DIR/versions/$ACTIVE_SHA"
+  rm -rf "$DATA_DIR/versions/$ACTIVE_SHA/web.new"
+  mv "$WEB_STAGE" "$DATA_DIR/versions/$ACTIVE_SHA/web.new"
+  rm -rf "$DATA_DIR/versions/$ACTIVE_SHA/web"
+  mv "$DATA_DIR/versions/$ACTIVE_SHA/web.new" "$DATA_DIR/versions/$ACTIVE_SHA/web"
+fi
+
+echo "[restore] Starting clean elumia-db container..."
+docker compose --project-name elumia \
+  --env-file "$DATA_DIR/.env" \
+  --env-file "$DATA_DIR/state/active.env" \
+  -f "$ETC_DIR/docker-compose.yml" up -d db
+
+wait_for_postgres_tcp elumia-db 60
+
+echo "[restore] Restoring PostgreSQL dump and synchronizing service passwords..."
+restore_dump_into_container elumia-db
+AUTH_PW="$POSTGRES_PASSWORD" API_PW="$ELUMIA_API_DB_PASSWORD" docker exec -i -e AUTH_PW -e API_PW elumia-db \
+  psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -U supabase_admin -d postgres <<'SQL'
+\getenv auth_pw AUTH_PW
+\getenv api_pw API_PW
+ALTER ROLE supabase_auth_admin WITH PASSWORD :'auth_pw';
+ALTER ROLE elumia_api WITH PASSWORD :'api_pw';
+SQL
+
+run_db_verification_queries elumia-db "$HAS_APP"
+
+echo "[restore] Starting full production stack..."
+docker compose --project-name elumia \
+  --env-file "$DATA_DIR/.env" \
+  --env-file "$DATA_DIR/state/active.env" \
+  -f "$ETC_DIR/docker-compose.yml" up -d --remove-orphans
+
+PROXY_PORT="${ELUMIA_PROXY_PORT:-8090}"
+ok=0
+for _ in $(seq 1 30); do
+  if curl -fsS --max-time 3 "http://127.0.0.1:${PROXY_PORT}/health" | jq -e '.status == "ok"' >/dev/null 2>&1 \
+    && curl -fsS --max-time 3 "http://127.0.0.1:${PROXY_PORT}/auth/v1/.well-known/jwks.json" | jq -e '.keys | length >= 1' >/dev/null 2>&1 \
+    && curl -fsS --max-time 3 "http://127.0.0.1:${PROXY_PORT}/" | grep -qi '<html'; then
+    ok=1
+    break
+  fi
+  sleep 2
+done
+
+if [[ "$ok" -ne 1 ]]; then
+  echo "ERROR: Post-restore HTTP verification failed." >&2
+  exit 1
+fi
+
+echo "FULL PRODUCTION RESTORE COMPLETE (commit=${ACTIVE_SHA})."

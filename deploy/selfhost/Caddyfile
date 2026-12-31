@@ -16,6 +16,15 @@
 		reverse_proxy api:8000
 	}
 
+	handle /downloads/elumia-latest.apk {
+		root * /srv/releases
+		rewrite * /elumia-latest.apk
+		header Content-Type "application/vnd.android.package-archive"
+		header Content-Disposition "attachment; filename=\"elumia-latest.apk\""
+		header Cache-Control "no-store"
+		file_server
+	}
+
 	handle {
 		root * /srv/web
 		try_files {path} /index.html
