@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LC_ALL=C
+unset DOCKER_HOST DOCKER_CONTEXT GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY BASH_ENV ENV CDPATH
+umask 077
+
+if [[ ! -f /etc/elumia/common.sh ]]; then
+  echo "ERROR: /etc/elumia/common.sh not found. Run elumia-install as root first." >&2
+  exit 1
+fi
+# shellcheck disable=SC1091
+source /etc/elumia/common.sh
+require_root
+
+BACKUP_TAG="manual"
+if [[ $# -gt 1 ]]; then
+  echo "Usage: elumia-backup [--scheduled | --pre-release]" >&2
+  exit 2
+elif [[ $# -eq 1 ]]; then
+  case "$1" in
+    --scheduled) BACKUP_TAG="scheduled" ;;
+    --pre-release) BACKUP_TAG="pre-release" ;;
+    *)
+      echo "Usage: elumia-backup [--scheduled | --pre-release]" >&2
+      exit 2
+      ;;
+  esac
+fi
+
+exec 8>/run/elumia-backup.lock
+if ! flock -w 600 8; then
+  echo "ERROR: Timed out waiting for /run/elumia-backup.lock." >&2
+  exit 1
+fi
+
+ETC_DIR="/etc/elumia"
+load_env_file "$ETC_DIR/release.conf"
+load_env_file "$ETC_DIR/backup.conf"
+
+DATA_DIR="${ELUMIA_DATA_DIR:-/data/elumia}"
+ENV_FILE="${ELUMIA_ENV_FILE:-/data/elumia/.env}"
+STAGE_ROOT="${BACKUP_STAGE_ROOT:-/data/backups/elumia}"
+STAGE_DIR="${STAGE_ROOT}/current-snapshot"
+
+assert_safe_secret_file "$ENV_FILE"
+assert_safe_secret_file "$RESTIC_PASSWORD_FILE"
+assert_safe_secret_file "$RCLONE_CONFIG"
+
+if [[ -z "${RESTIC_REPOSITORY:-}" ]]; then
+  echo "ERROR: RESTIC_REPOSITORY is not configured in $ETC_DIR/backup.conf." >&2
+  exit 1
+fi
+
+export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE RCLONE_CONFIG
+
+if ! docker inspect elumia-db >/dev/null 2>&1 || ! wait_for_postgres_tcp elumia-db 10; then
+  echo "ERROR: elumia-db is not running or not ready on TCP; aborting backup." >&2
+  exit 1
+fi
+
+mkdir -p "$STAGE_ROOT" "$DATA_DIR/state"
+chmod 0700 "$STAGE_ROOT" "$DATA_DIR/state"
+
+cleanup_stage() {
+  rm -rf "$STAGE_DIR"
+}
+trap cleanup_stage EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+rm -rf "$STAGE_DIR"
+mkdir -p "$STAGE_DIR/db" "$STAGE_DIR/data/keystore" "$STAGE_DIR/data/state" "$STAGE_DIR/etc-elumia"
+chmod 0700 "$STAGE_DIR"
+
+echo "[backup] Inspecting PostgreSQL schemas to dump..."
+mapfile -t SCHEMAS < <(
+  docker exec elumia-db psql -h 127.0.0.1 -v ON_ERROR_STOP=1 -tA -U supabase_admin -d postgres \
+    -c "SELECT nspname FROM pg_namespace WHERE nspname IN ('auth', 'app', 'elumia_meta') ORDER BY nspname;"
+)
+
+if [[ "${#SCHEMAS[@]}" -eq 0 ]]; then
+  echo "ERROR: Expected at least 'auth' schema in elumia-db, found none." >&2
+  exit 1
+fi
+
+schema_args=()
+for s in "${SCHEMAS[@]}"; do
+  schema_args+=(--schema="$s")
+done
+printf '%s\n' "${SCHEMAS[@]}" > "$STAGE_DIR/db/schemas.txt"
+
+echo "[backup] Dumping PostgreSQL schemas (${SCHEMAS[*]}) with owners, ACLs, and RLS..."
+docker exec elumia-db pg_dump -h 127.0.0.1 -U supabase_admin -d postgres --format=custom "${schema_args[@]}" \
+  > "$STAGE_DIR/db/elumia.dump"
+
+if [[ ! -s "$STAGE_DIR/db/elumia.dump" ]] || ! docker exec -i elumia-db pg_restore --list < "$STAGE_DIR/db/elumia.dump" >/dev/null; then
+  echo "ERROR: PostgreSQL custom dump validation failed." >&2
+  exit 1
+fi
+
+cat > "$STAGE_DIR/db/roles.sql" <<'SQL'
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'elumia_api') THEN
+        CREATE ROLE elumia_api
+            LOGIN
+            NOSUPERUSER
+            NOCREATEDB
+            NOCREATEROLE
+            NOINHERIT
+            NOBYPASSRLS;
+    ELSE
+        ALTER ROLE elumia_api
+            LOGIN
+            NOSUPERUSER
+            NOCREATEDB
+            NOCREATEROLE
+            NOINHERIT
+            NOBYPASSRLS;
+    END IF;
+END
+$$;
+GRANT authenticated TO elumia_api;
+SQL
+
+docker exec elumia-db pg_dumpall -h 127.0.0.1 -U supabase_admin --roles-only > "$STAGE_DIR/db/pg_dumpall_roles.sql"
+
+cp -a "$ENV_FILE" "$STAGE_DIR/data/dot-env"
+chmod 0600 "$STAGE_DIR/data/dot-env"
+
+if [[ ! -f "$DATA_DIR/keystore/elumia-release.jks" || ! -f "$DATA_DIR/keystore/keystore.pass" ]]; then
+  echo "ERROR: Android keystore files missing in $DATA_DIR/keystore." >&2
+  exit 1
+fi
+assert_safe_secret_file "$DATA_DIR/keystore/elumia-release.jks"
+assert_safe_secret_file "$DATA_DIR/keystore/keystore.pass"
+cp -a "$DATA_DIR/keystore/elumia-release.jks" "$STAGE_DIR/data/keystore/elumia-release.jks"
+cp -a "$DATA_DIR/keystore/keystore.pass" "$STAGE_DIR/data/keystore/keystore.pass"
+
+if [[ -d "$DATA_DIR/state" ]]; then
+  cp -a "$DATA_DIR/state/." "$STAGE_DIR/data/state/" 2>/dev/null || true
+fi
+
+for fname in docker-compose.yml Caddyfile Dockerfile.android-builder common.sh release.conf backup.conf installed.manifest installed.sha256 installed.commit; do
+  if [[ -f "$ETC_DIR/$fname" ]]; then
+    cp -a "$ETC_DIR/$fname" "$STAGE_DIR/etc-elumia/$fname"
+  fi
+done
+
+ACTIVE_COMMIT="none"
+if [[ -f "$DATA_DIR/state/active.env" ]]; then
+  ACTIVE_COMMIT="$(grep -E '^ELUMIA_ACTIVE_COMMIT=' "$DATA_DIR/state/active.env" | head -n 1 | cut -d= -f2- || echo "none")"
+fi
+PG_IMAGE="$(docker inspect -f '{{.Config.Image}}' elumia-db)"
+NOW_EPOCH="$(date +%s)"
+NOW_ISO="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+jq -n \
+  --arg ts_iso "$NOW_ISO" \
+  --argjson ts_epoch "$NOW_EPOCH" \
+  --arg tag "$BACKUP_TAG" \
+  --arg active_commit "$ACTIVE_COMMIT" \
+  --arg pg_image "$PG_IMAGE" \
+  --arg schemas "${SCHEMAS[*]}" \
+  '{
+    timestamp_iso: $ts_iso,
+    timestamp_epoch: $ts_epoch,
+    tag: $tag,
+    active_commit: $active_commit,
+    postgres_image: $pg_image,
+    schemas: ($schemas | split(" "))
+  }' > "$STAGE_DIR/manifest.json"
+
+echo "[backup] Uploading encrypted snapshot to primary restic repository (${BACKUP_TAG})..."
+restic backup --quiet --tag "$BACKUP_TAG" "$STAGE_DIR"
+
+echo "[backup] Applying retention policy (${KEEP_DAILY:-7}d / ${KEEP_WEEKLY:-4}w / ${KEEP_MONTHLY:-12}m)..."
+restic forget --quiet --group-by host,paths \
+  --keep-daily "${KEEP_DAILY:-7}" \
+  --keep-weekly "${KEEP_WEEKLY:-4}" \
+  --keep-monthly "${KEEP_MONTHLY:-12}" \
+  --prune
+
+SNAP_ID="$(restic snapshots --json --latest 1 --path "$STAGE_DIR" | jq -r '.[-1].short_id // "unknown"')"
+
+PEER_STATUS="disabled"
+if [[ -n "${PEER_SSH_TARGET:-}" && -n "${PEER_RESTIC_REPOSITORY:-}" ]]; then
+  peer_opts=()
+  if [[ -n "${PEER_SSH_OPTS:-}" ]]; then
+    read -r -a peer_opts <<<"$PEER_SSH_OPTS"
+  fi
+  if ssh "${peer_opts[@]}" -o BatchMode=yes -o ConnectTimeout=4 "$PEER_SSH_TARGET" true >/dev/null 2>&1; then
+    echo "[backup] Secondary peer ($PEER_SSH_TARGET) is online; syncing encrypted backup..."
+    restic_peer_args=(-r "$PEER_RESTIC_REPOSITORY")
+    if [[ "$PEER_RESTIC_REPOSITORY" == sftp:* ]]; then
+      restic_peer_args+=(-o "sftp.command=ssh ${PEER_SSH_OPTS:+$PEER_SSH_OPTS }-o BatchMode=yes -o ConnectTimeout=10 ${PEER_SSH_TARGET} -s sftp")
+    fi
+    if (
+      ( restic "${restic_peer_args[@]}" cat config >/dev/null 2>&1 || restic "${restic_peer_args[@]}" init --quiet ) \
+        && restic "${restic_peer_args[@]}" backup --quiet --tag "$BACKUP_TAG" "$STAGE_DIR" \
+        && restic "${restic_peer_args[@]}" forget --quiet --group-by host,paths \
+          --keep-daily "${KEEP_DAILY:-7}" \
+          --keep-weekly "${KEEP_WEEKLY:-4}" \
+          --keep-monthly "${KEEP_MONTHLY:-12}" \
+          --prune
+    ); then
+      PEER_STATUS="ok"
+    else
+      echo "[backup] WARNING: Opportunistic copy to secondary peer failed; primary backup succeeded." >&2
+      PEER_STATUS="warn_failed"
+    fi
+  else
+    echo "[backup] Secondary peer ($PEER_SSH_TARGET) is offline; skipping opportunistic copy."
+    PEER_STATUS="skipped_offline"
+  fi
+fi
+
+LAST_TMP="$DATA_DIR/state/last-backup.json.tmp"
+jq -n \
+  --arg ts_iso "$NOW_ISO" \
+  --argjson ts_epoch "$NOW_EPOCH" \
+  --arg snapshot_id "$SNAP_ID" \
+  --arg tag "$BACKUP_TAG" \
+  --arg active_commit "$ACTIVE_COMMIT" \
+  --arg peer_status "$PEER_STATUS" \
+  '{
+    timestamp_iso: $ts_iso,
+    timestamp_epoch: $ts_epoch,
+    snapshot_id: $snapshot_id,
+    tag: $tag,
+    active_commit: $active_commit,
+    peer_status: $peer_status
+  }' > "$LAST_TMP"
+chmod 0600 "$LAST_TMP"
+mv -f "$LAST_TMP" "$DATA_DIR/state/last-backup.json"
+
+echo "[backup] Backup complete (snapshot=${SNAP_ID}, peer=${PEER_STATUS})."

@@ -1,0 +1,10 @@
+# Managed by elumia-install (/etc/sudoers.d/elumia-dev, mode 0440).
+# Grants user 'dev' exact-argument execution of release and read-only status commands.
+Cmnd_Alias ELUMIA_DEV_CMDS = \
+    /usr/local/sbin/elumia-release "", \
+    /usr/local/sbin/elumia-release --apk, \
+    /usr/local/sbin/elumia-status "", \
+    /usr/local/sbin/elumia-status --logs
+
+Defaults!ELUMIA_DEV_CMDS env_reset, !setenv, secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+dev ALL=(root) NOPASSWD: ELUMIA_DEV_CMDS

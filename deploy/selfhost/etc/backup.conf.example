@@ -1,0 +1,25 @@
+# Root-owned encrypted backup configuration (/etc/elumia/backup.conf, chmod 600).
+# Never commit rclone tokens, restic passwords, or private hostnames/IPs.
+
+# Primary encrypted restic repository on Google Drive via rclone (scope: drive.file).
+RESTIC_REPOSITORY="rclone:elumia-gdrive:ProjectElumia-restic"
+RESTIC_PASSWORD_FILE="/etc/elumia/restic.pass"
+RCLONE_CONFIG="/etc/elumia/rclone.conf"
+
+# Local staging root (0700, plaintext contents wiped immediately on exit).
+BACKUP_STAGE_ROOT="/data/backups/elumia"
+
+# Retention policy applied after every backup.
+KEEP_DAILY=7
+KEEP_WEEKLY=4
+KEEP_MONTHLY=12
+
+# Maximum backup age (hours) before elumia-status raises a warning.
+BACKUP_MAX_AGE_HOURS=48
+
+# Optional opportunistic secondary host copy (e.g. a second personal machine on LAN/VPN).
+# Leave empty to disable. When set, elumia-backup probes SSH first and skips cleanly (exit 0)
+# whenever the secondary host is powered off or unreachable.
+PEER_SSH_TARGET=""
+PEER_SSH_OPTS=""
+PEER_RESTIC_REPOSITORY=""
