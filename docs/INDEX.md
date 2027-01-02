@@ -19,7 +19,7 @@ Map of the permanent documentation of `ProjectElumia`: name, path, and one-line 
 | Shared API Client Contract | [packages/api-client/README.md](../packages/api-client/README.md) | Contract of `@elumia/api-client` (OpenAPI codegen, build) |
 | Supabase Agent Instructions | [supabase/AGENTS.md](../supabase/AGENTS.md) | Area rules for migrations, RLS, roles, secret hygiene |
 | Supabase Workspace Contract | [supabase/README.md](../supabase/README.md) | Contract of `supabase/` (config, migrations, seed) |
-| Self-Hosted Deployment Contract | [deploy/selfhost/README.md](../deploy/selfhost/README.md) | Contract of the 4-container Docker Compose stack and Web/APK build scripts |
+| Self-Hosted Deployment Contract | [deploy/selfhost/README.md](../deploy/selfhost/README.md) | Contract of the 4-container Docker Compose stack and its root release, status, backup and restore commands |
 
 ## Product, Requirements, Design & Architecture
 
