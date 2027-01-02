@@ -286,7 +286,7 @@ Drawings use only paths, clip paths, and gradients in `react-native-svg`. No fil
 
 ### 9.3 Logo
 
-A four-point star in `ink`. The wordmark `Elumia` is set in Geologica Medium.
+A four-point star split by a curved edge: the lit side in `ink`, the shaded side in `controlBorder`, with a gap between them. Where only one color is available, both sides use it and the gap is wider. The wordmark `Elumia` is set in Geologica Medium. The app icon shows the `umbra` logo on the `umbra` sky. The splash screen shows the `umbra` logo on its `sky` in dark mode, and the `aphelion` logo on its `sky` in light mode.
 
 ---
 
